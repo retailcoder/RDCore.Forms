@@ -1,6 +1,11 @@
 # RDCore.Forms
 <sup>_Ce document est disponible en [français](index.fr.md)_</sup>
 
+![VIVAT CUCUMIS](images/vivat-cucumis-stonecore.png)
+<h6 align='center'>V I V A T ❤️ C U C U M I S ™</h6>
+<p align='center'><small><a href='https://rubberduckvba.ca'>rubberduckvba.ca</a></small></p>
+<hr/>
+
 RDCore.Forms is RDForms, the form toolkit of the [RDCore](https://github.com/rubberduck-vba/RDCore) platform. It describes forms, their controls and their events, and imports the forms of Visual Basic 6.0 projects (`.frm` and `.frx` files). Its renderer shows those forms with [Avalonia](https://avaloniaui.net) on Windows, Linux and macOS.
 
 The RDCore runtime runs the code behind a form. RDCore.Forms shows the form and raises its controls' events to that code.
