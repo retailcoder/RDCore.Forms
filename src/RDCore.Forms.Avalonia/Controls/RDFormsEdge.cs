@@ -105,7 +105,7 @@ public sealed class RDFormsEdge : Decorator
         context.FillRectangle(dark, new Rect(w - at - 1, at, 1, Math.Max(0, h - 2 * at)));
     }
 
-    // The edge of a control's BorderStyle and SpecialEffect: a single border is sunken when sunken and one pixel when flat.
+    // The edge of a control's BorderStyle and SpecialEffect: a single border is one pixel when flat, and sunken otherwise.
     internal static RDFormsEdgeStyle Of(Model.BorderStyle border, Model.SpecialEffect effect) =>
         border == Model.BorderStyle.None ? RDFormsEdgeStyle.None
         : effect == Model.SpecialEffect.Flat ? RDFormsEdgeStyle.Single

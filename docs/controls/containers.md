@@ -42,7 +42,7 @@ Each scroll that moves the inside raises `Scroll(ActionX, ActionY, RequestDx, Re
 
 [`RDFormsPictureBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsPictureBox.yml)
 
-- Its border is a sunken edge when `SpecialEffect` is Sunken, and one pixel when Flat. The controls it holds are placed inside the border, from its client origin.
+- Its border is one pixel when `SpecialEffect` is Flat, and a sunken edge otherwise. The controls it holds are placed inside the border, from its client origin.
 - Its `Picture` is drawn at its own size in pixels from the client origin, clipped, under the controls it holds.
 - Where `AutoSize` is set, it takes its picture's size: see [A size from the picture](#a-size-from-the-picture).
 - Where `Align` is set, it is docked to an edge of its form: see [An aligned PictureBox](#an-aligned-picturebox).

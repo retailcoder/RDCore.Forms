@@ -40,8 +40,8 @@ Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de 
 |Un MultiPage|Un `RDForms.MultiPage`. Chacune de ses pages est un `RDForms.Page`, avec le `Caption` de son onglet et les contrôles qu'elle contient; une page remplit son MultiPage, donc sa propre taille n'est pas gardée.|
 |Un TabStrip|Un `RDForms.TabStrip`, avec ses `Tabs` dans leur ordre : le nom de chaque onglet, son `Caption` avec son `Accelerator`, son `ControlTipText` comme `ToolTipText`, son `Tag`, son `Enabled` et son `Visible`.|
 |`Caption` et `Accelerator`|`Caption`, chaque `&` littéral étant doublé et un `&` étant placé devant la première lettre qui correspond à `Accelerator`. La légende d'un formulaire est gardée telle quelle.|
-|`SpecialEffect`|Plat et enfoncé sont gardés. Un Frame est dessiné gravé.|
-|Le `PictureSizeMode` d'une Image|Rogner et étirer sont gardés.|
+|`SpecialEffect`|Gardé, avec chacune de ses valeurs. Raised, Etched et Bump sont dessinés comme Sunken. Un Frame, qui n'a pas de `SpecialEffect`, est dessiné gravé.|
+|Le `PictureSizeMode` d'une Image|Gardé : Clip, Stretch et Zoom.|
 |`Picture`, `MouseIcon`|Les octets de l'image. Un CommandButton qui a une image est graphique (`Style` 1), puisque MSForms montre toujours son image.|
 |`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` et les membres du même nom|Copiés.|
 |`ControlSource`, `RowSource`|Gardés sous forme de texte, dans les mêmes membres. Rien ne les résout, et chacun est signalé.|
@@ -62,7 +62,7 @@ Une lecture ne lève pas d'exception pour ce que contient un fichier. Une propri
 |`MissingCompanion`, `UnreadableDesignerData`|Warning|Le formulaire est lu à partir de son seul bloc de conception, sans contrôles.|
 |`UnmodelledClass`|Information|Le contrôle est gardé comme `UnmodelledComponent`, sans texte : ses données de conception sont binaires. Les contrôles qu'il contient sont laissés de côté.|
 |`InvalidValue`|Warning|Une valeur que la propriété RDForms ne peut pas contenir, comme une couleur hors des couleurs OLE, est gardée sous forme de texte.|
-|`ValueNotPorted`|Warning|Une valeur sans équivalent RDForms, comme un `SpecialEffect` en relief, un `PictureSizeMode` en zoom, un `GroupName`, ou l'image d'un CheckBox ou d'un OptionButton, est gardée sous forme de texte.|
+|`ValueNotPorted`|Warning|Une valeur sans équivalent RDForms, comme le `SpecialEffect` d'un Frame autre que gravé, un `GroupName`, ou l'image d'un CheckBox ou d'un OptionButton, est gardée sous forme de texte.|
 |`NotImplemented`|Warning|Un `Zoom` ou un `IMEMode` autre que sa valeur par défaut est gardé sous forme de texte.|
 |`MetafilePicture`|Warning|L'image est gardée mais pas dessinée.|
 |`AcceleratorNotInCaption`|Warning|La légende n'a pas de touche d'accès.|

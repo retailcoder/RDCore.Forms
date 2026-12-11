@@ -171,7 +171,7 @@ public static class Properties
     public static readonly PropertyDefinition<TextAlignment> Alignment = new("Alignment", PropertyCategory.Misc);
 
     /// <summary>
-    /// How the control's edge is drawn: flat or sunken.
+    /// How the control's edge is drawn: one pixel where it is Flat, and sunken otherwise.
     /// </summary>
     public static readonly PropertyDefinition<SpecialEffect> SpecialEffect = new("SpecialEffect", PropertyCategory.Appearance, Model.SpecialEffect.Sunken);
 
@@ -408,7 +408,7 @@ public static class Properties
     public static readonly PropertyDefinition<OLEDropMode> OLEDropMode = new("OLEDropMode", PropertyCategory.Behavior);
 
     /// <summary>
-    /// Whether an Image scales its picture to its size; where the picture is clipped, the Image takes its picture's size.
+    /// How an Image shows its picture: clipped, stretched or zoomed. Where it is clipped, the Image takes its picture's size.
     /// </summary>
     public static readonly PropertyDefinition<PictureSizeMode> PictureSizeMode =
         new("PictureSizeMode", PropertyCategory.Appearance, Model.PictureSizeMode.Clip);
