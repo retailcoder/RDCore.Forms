@@ -29,7 +29,9 @@ public sealed class RDFormsLibraryUnionTests
     // The rename rows of the port data, each with the RDForms classes it applies to (every class, for the extender's).
     private static IEnumerable<(MemberPort Row, IEnumerable<string> Classes)> PortRows(LibraryDescription rdforms) =>
         new[] { FormsPortMap.VB6, FormsPortMap.MSForms }.SelectMany(map => map.Members.Select(member =>
-            (member, member.LegacyClass == FormsPortMap.ExtenderClass ? rdforms.Classes.Select(declared => declared.Name) : ClassesOf(map, member.LegacyClass))));
+            (member, member.LegacyClass == FormsPortMap.ExtenderClass
+                ? rdforms.Classes.Select(declared => declared.Name)
+                : ClassesOf(map, member.LegacyClass))));
 
     // The pairs a class of the library declares both names of, for the rows that rename: the detection the guard and the fixture test run.
     private static List<(string Class, string First, string Second)> Declared(LibraryDescription rdforms,
