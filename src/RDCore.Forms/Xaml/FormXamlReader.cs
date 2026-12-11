@@ -212,6 +212,9 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
             case "ListImages" when instance.Class.Has(P.ListImages):
                 ReadListImages(element, instance);
                 return;
+            case "ColumnHeaders" when instance.Class.Has(P.ColumnHeaders):
+                ReadColumnHeaders(element, instance);
+                return;
             case "UnmodelledProperties":
                 foreach (var property in element.Elements())
                 {
@@ -368,6 +371,47 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         }
 
         instance.Set(P.ListImages, [.. images]);
+    }
+
+    // One ColumnHeader for each header, with its Text, and its Alignment, Width, Key, Tag and Icon where it has them. A header with no
+    // Text is kept as text, and a value that is not one is reported and left at its default.
+    private void ReadColumnHeaders(XElement element, ComponentInstance instance)
+    {
+        var headers = new List<ColumnHeader>();
+        foreach (var item in element.Elements())
+        {
+            if (item.Name != Ns + "ColumnHeader" || (string?)item.Attribute("Text") is not { } text)
+            {
+                Unmodelled(item, instance);
+                continue;
+            }
+
+            var index = headers.Count;
+            var alignment = TextAlignment.LeftJustify;
+            var width = 0d;
+            if (!Optional(item, "Alignment", ref alignment) || !Enum.IsDefined(alignment))
+            {
+                Invalid(instance, $"ColumnHeaders({index}).Alignment", (string?)item.Attribute("Alignment") ?? "", item);
+                alignment = TextAlignment.LeftJustify;
+            }
+
+            if (!Optional(item, "Width", ref width) || width < 0)
+            {
+                Invalid(instance, $"ColumnHeaders({index}).Width", (string?)item.Attribute("Width") ?? "", item);
+                width = 0;
+            }
+
+            headers.Add(new ColumnHeader(text)
+            {
+                Alignment = alignment,
+                Width = width,
+                Key = (string?)item.Attribute("Key") ?? "",
+                Tag = (string?)item.Attribute("Tag") ?? "",
+                Icon = (string?)item.Attribute("Icon") ?? "",
+            });
+        }
+
+        instance.Set(P.ColumnHeaders, [.. headers]);
     }
 
     private void ReadControlLibraries(XElement element, ComponentInstance instance)

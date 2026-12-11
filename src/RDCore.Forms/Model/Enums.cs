@@ -916,3 +916,26 @@ public enum DropAction
     /// </summary>
     DragDrop = 3,
 }
+
+/// <summary>
+/// How a ListView shows its items: its <c>View</c>, MSComctlLib's <c>ListViewConstants</c>.
+/// </summary>
+public enum ListViewMode
+{
+    /// <summary>
+    /// Large icons, the default (<c>lvwIcon</c>).
+    /// </summary>
+    Icon = 0,
+    /// <summary>
+    /// Small icons (<c>lvwSmallIcon</c>).
+    /// </summary>
+    SmallIcon = 1,
+    /// <summary>
+    /// A list of small icons in columns (<c>lvwList</c>).
+    /// </summary>
+    List = 2,
+    /// <summary>
+    /// A report: a row for each item, and a column for each column header (<c>lvwReport</c>).
+    /// </summary>
+    Report = 3,
+}

@@ -1000,6 +1000,64 @@ public static class Properties
     };
 
     /// <summary>
+    /// A ListView's column headers, in their order: none by default.
+    /// </summary>
+    public static readonly PropertyDefinition<IReadOnlyList<ColumnHeader>> ColumnHeaders = new("ColumnHeaders", PropertyCategory.List, [])
+    {
+        Valid = headers => headers.All(h => h is not null),
+    };
+
+    /// <summary>
+    /// How a ListView shows its items; large icons by default.
+    /// </summary>
+    public static readonly PropertyDefinition<ListViewMode> View = new("View", PropertyCategory.Appearance, ListViewMode.Icon) { Valid = Enum.IsDefined };
+
+    /// <summary>
+    /// Whether a ListView shows a check box by each item.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> Checkboxes = new("Checkboxes", PropertyCategory.Appearance);
+
+    /// <summary>
+    /// Whether selecting an item of a ListView in the report view highlights its whole row.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> FullRowSelect = new("FullRowSelect", PropertyCategory.Appearance);
+
+    /// <summary>
+    /// Whether a ListView in the report view draws lines between its rows and columns.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> GridLines = new("GridLines", PropertyCategory.Appearance);
+
+    /// <summary>
+    /// Whether a ListView in the report view hides its column headers.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> HideColumnHeaders = new("HideColumnHeaders", PropertyCategory.Appearance);
+
+    /// <summary>
+    /// Whether a ListView lets the user select more than one item; a ListBox's is <see cref="MultiSelect"/>.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> ListViewMultiSelect = new("MultiSelect", PropertyCategory.Behavior);
+
+    /// <summary>
+    /// Whether a ListView shows its selection only while it has the focus. True by default.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> HideSelection = new("HideSelection", PropertyCategory.Behavior, true);
+
+    /// <summary>
+    /// The name of the ImageList of the form that holds a ListView's large icons; none where it is empty.
+    /// </summary>
+    public static readonly PropertyDefinition<string> Icons = new("Icons", PropertyCategory.Misc, "");
+
+    /// <summary>
+    /// The name of the ImageList of the form that holds a ListView's small icons; none where it is empty.
+    /// </summary>
+    public static readonly PropertyDefinition<string> SmallIcons = new("SmallIcons", PropertyCategory.Misc, "");
+
+    /// <summary>
+    /// The name of the ImageList of the form that holds a ListView's column header icons; none where it is empty.
+    /// </summary>
+    public static readonly PropertyDefinition<string> ColumnHeaderIcons = new("ColumnHeaderIcons", PropertyCategory.Misc, "");
+
+    /// <summary>
     /// The width of an ImageList's pictures, in pixels; 0 by default, which takes the first picture's.
     /// </summary>
     public static readonly PropertyDefinition<short> ImageWidth = new("ImageWidth", PropertyCategory.Appearance) { Valid = static w => w >= 0 };
