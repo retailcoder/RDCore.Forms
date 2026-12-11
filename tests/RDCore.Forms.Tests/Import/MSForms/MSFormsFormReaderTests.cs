@@ -251,6 +251,34 @@ public sealed class MSFormsFormReaderTests
         CollectionAssert.AreEqual(new[] { "OptionButton1", "OptionButton2" }, Find(import, "OptionsFrame").Contents.Select(c => c.Name).ToArray());
     }
 
+    // a stored SpecialEffect or PictureSizeMode is read as the model's enum of the same value, with no diagnostic, whichever of its values it is.
+    [TestMethod]
+    public void AStoredSpecialEffectAndPictureSizeMode_AreReadAsTheModelsEnums_WithNoDiagnostic()
+    {
+        var design = MSFormsReader.Read(Bytes("AllControls.storage"));
+        var import = AllControls();
+        var read = 0;
+        foreach (var control in design.Form.DescendantsAndSelf())
+        {
+            if (import.Form!.Find(control.Name) is not { } instance)
+                continue;
+            if (instance.Class.Has(P.SpecialEffect) && control.Properties.TryGet("SpecialEffect", out var effect))
+            {
+                Assert.AreEqual((SpecialEffect)Convert.ToInt32(effect), instance.Get(P.SpecialEffect), control.Name);
+                read++;
+            }
+
+            if (instance.Class.Has(P.PictureSizeMode) && control.Properties.TryGet("PictureSizeMode", out var mode))
+            {
+                Assert.AreEqual((PictureSizeMode)Convert.ToInt32(mode), instance.Get(P.PictureSizeMode), control.Name);
+                read++;
+            }
+        }
+
+        Assert.IsGreaterThan(0, read);
+        Assert.IsFalse(import.Diagnostics.Any(d => d.Kind == MSFormsImportDiagnosticKind.ValueNotPorted));
+    }
+
     [TestMethod]
     public void ALiteralAmpersandInACaption_IsDoubled()
     {

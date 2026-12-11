@@ -117,6 +117,20 @@ public sealed class VB6FormReaderTests
         Assert.IsEmpty(import.Diagnostics);
     }
 
+    // a root reads a property through the port map as a control does: an MDIForm's and a UserControl's Appearance is their SpecialEffect.
+    [TestMethod]
+    [DataRow("MDIForm", "0", SpecialEffect.Flat)]
+    [DataRow("MDIForm", "1", SpecialEffect.Sunken)]
+    [DataRow("UserControl", "0", SpecialEffect.Flat)]
+    public void ARootsAppearance_IsReadAsItsSpecialEffect(string root, string appearance, SpecialEffect expected)
+    {
+        var import = VB6FormReader.Read($"VERSION 5.00\r\nBegin VB.{root} {root}1 \r\n   Appearance      =   {appearance}\r\nEnd\r\n");
+
+        Assert.AreEqual(expected, import.Form!.Root.Get(Properties.SpecialEffect));
+        Assert.IsEmpty(import.Form.Root.UnmodelledProperties);
+        Assert.IsEmpty(import.Diagnostics);
+    }
+
     [TestMethod]
     public void ATextBoxWithNoAppearance_IsSunken_AsVB6sDefaultIs3D()
     {

@@ -134,7 +134,8 @@ public sealed class PictureControlTests
     {
         var pixels = UI.Run(() =>
         {
-            var image = new RDFormsImage(new ComponentInstance(ComponentClasses.Image, "Image1").Set(P.Picture, Png(2, 1, 0xFF0000FF, 0xFFFF0000)).Set(P.PictureSizeMode, PictureSizeMode.Stretch));
+            var image = new RDFormsImage(new ComponentInstance(ComponentClasses.Image, "Image1")
+                .Set(P.Picture, Png(2, 1, 0xFF0000FF, 0xFFFF0000)).Set(P.PictureSizeMode, PictureSizeMode.Stretch));
             var (window, _) = ControlHost.Show((image, new Rect(10, 5, 40, 40)));
             var pixels = PixelsAt(window, new(10, 25), new(29, 25), new(30, 25), new(49, 25));
             window.Close();
@@ -142,6 +143,25 @@ public sealed class PictureControlTests
         });
 
         CollectionAssert.AreEqual(new[] { Blue, Blue, Red, Red }, pixels);
+    }
+
+    // a 2 by 1 picture zoomed into 40 by 40 pixels is 40 by 20, centred: it starts 10 pixels below the top of the control.
+    [TestMethod]
+    public void AZoomedPicture_KeepsItsProportions_AndIsCentred()
+    {
+        var pixels = UI.Run(() =>
+        {
+            var image = new RDFormsImage(new ComponentInstance(ComponentClasses.Image, "Image1")
+                .Set(P.Picture, Png(2, 1, 0xFF0000FF, 0xFFFF0000)).Set(P.PictureSizeMode, PictureSizeMode.Zoom));
+            var (window, _) = ControlHost.Show((image, new Rect(10, 5, 40, 40)));
+            var pixels = PixelsAt(window, new(10, 16), new(49, 16), new(10, 33), new(49, 33), new(10, 12), new(10, 38));
+            window.Close();
+            return pixels;
+        });
+
+        CollectionAssert.AreEqual(new[] { Blue, Red, Blue, Red }, pixels.Take(4).ToArray());
+        Assert.AreNotEqual(Blue, pixels[4]);
+        Assert.AreNotEqual(Blue, pixels[5]);
     }
 
     [TestMethod]

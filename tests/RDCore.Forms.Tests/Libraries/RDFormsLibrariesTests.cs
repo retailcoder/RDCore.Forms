@@ -599,6 +599,31 @@ public sealed class RDFormsLibrariesTests
     public void AMembersType_IsRDFormsOwn_OrQualifiedWithItsLibrary(string className, string member, string type)
         => Assert.AreEqual(type, Own(className).Members.First(candidate => candidate.Name == member).Type);
 
+    // one concept, one type: every class that has SpecialEffect or PictureSizeMode types it as the MSForms enum whose values the model's has.
+    [TestMethod]
+    [DataRow("SpecialEffect", "fmSpecialEffect")]
+    [DataRow("PictureSizeMode", "fmPictureSizeMode")]
+    public void EveryClassesMemberOfAnFmConcept_HasTheOneType(string member, string type)
+    {
+        var typed = RDForms().Classes.SelectMany(declared => declared.Members.Where(candidate => candidate.Name == member
+            && candidate.Kind == MemberKind.PropertyGet).Select(candidate => (declared.Name, candidate.Type))).ToList();
+
+        Assert.IsNotEmpty(typed);
+        Assert.IsEmpty(typed.Where(found => found.Type != type), string.Join(", ", typed.Where(found => found.Type != type)));
+    }
+
+    // the model's enum holds every value of the fm enum it is typed as, so that assigning a constant of the library's never raises error 380.
+    [TestMethod]
+    [DataRow(typeof(SpecialEffect), "fmSpecialEffect")]
+    [DataRow(typeof(PictureSizeMode), "fmPictureSizeMode")]
+    public void AModelEnum_HoldsEveryValueOfItsFmEnum(Type model, string fmEnum)
+    {
+        var declared = RDForms().Enums.Single(candidate => candidate.Name == fmEnum).Members.Select(member => Convert.ToInt64(member.Value)).Order();
+        var held = Enum.GetValues(model).Cast<object>().Select(Convert.ToInt64).Order();
+
+        CollectionAssert.AreEqual(declared.ToArray(), held.ToArray());
+    }
+
     [TestMethod]
     public void NothingInRDForms_IsAnAddition()
         => Assert.IsFalse(RDForms().Classes.Any(declared => declared.IsAddition

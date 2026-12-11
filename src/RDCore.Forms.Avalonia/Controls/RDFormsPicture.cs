@@ -247,16 +247,23 @@ public static class RDFormsPicture
         return copy;
     }
 
-    // Draws a picture at its size in pixels from the top left corner of the area, clipped to it, or stretched over it.
-    internal static void Draw(DrawingContext context, Bitmap? picture, Size area, bool stretch = false)
+    // Draws a picture at its size in pixels from the top left corner of the area, clipped to it, stretched over it, or scaled to fit it centred.
+    internal static void Draw(DrawingContext context, Bitmap? picture, Size area, PictureSizeMode mode = PictureSizeMode.Clip)
     {
         if (picture is null || area.Width <= 0 || area.Height <= 0)
             return;
         // A pixel of the picture is a pixel of the form, whatever resolution its file states. The source is in the bitmap's own units,
         // which that resolution sets.
         var pixels = picture.PixelSize;
-        var destination = stretch ? new Rect(area) : new Rect(0, 0, Math.Min(pixels.Width, area.Width), Math.Min(pixels.Height, area.Height));
-        var source = stretch
+        var scale = Math.Min(area.Width / pixels.Width, area.Height / pixels.Height);
+        var zoomed = new Size(pixels.Width * scale, pixels.Height * scale);
+        var destination = mode switch
+        {
+            PictureSizeMode.Stretch => new Rect(area),
+            PictureSizeMode.Zoom => new Rect((area.Width - zoomed.Width) / 2, (area.Height - zoomed.Height) / 2, zoomed.Width, zoomed.Height),
+            _ => new Rect(0, 0, Math.Min(pixels.Width, area.Width), Math.Min(pixels.Height, area.Height)),
+        };
+        var source = mode != PictureSizeMode.Clip
             ? new Rect(picture.Size)
             : new Rect(0, 0, destination.Width * picture.Size.Width / pixels.Width, destination.Height * picture.Size.Height / pixels.Height);
         // A stretched picture repeats its pixels, as VB6's StretchBlt does. The backend's default filter blends neighbors, and differs

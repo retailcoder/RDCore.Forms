@@ -13,9 +13,21 @@ public enum SpecialEffect
     /// </summary>
     Flat = 0,
     /// <summary>
+    /// Raised. Drawn as <see cref="Sunken"/>.
+    /// </summary>
+    Raised = 1,
+    /// <summary>
     /// Sunken, the default.
     /// </summary>
     Sunken = 2,
+    /// <summary>
+    /// Etched. Drawn as <see cref="Sunken"/>.
+    /// </summary>
+    Etched = 3,
+    /// <summary>
+    /// Bump. Drawn as <see cref="Sunken"/>.
+    /// </summary>
+    Bump = 6,
 }
 
 /// <summary>
@@ -31,6 +43,10 @@ public enum PictureSizeMode
     /// The picture scaled over the whole Image.
     /// </summary>
     Stretch = 1,
+    /// <summary>
+    /// The picture scaled to fit the Image with its proportions kept, centred.
+    /// </summary>
+    Zoom = 3,
 }
 
 /// <summary>
