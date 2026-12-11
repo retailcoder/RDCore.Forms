@@ -26,21 +26,17 @@ public sealed class RDFormsLibraryUnionTests
                 .Select(name => name[(name.IndexOf('.') + 1)..])
             : [];
 
-    // Each pair of names a rename row of the port data gives, for the RDForms classes it applies to (every class, for the extender's).
-    private static IEnumerable<(string Class, string First, string Second)> Pairs(LibraryDescription rdforms)
-    {
-        foreach (var map in new[] { FormsPortMap.VB6, FormsPortMap.MSForms })
-        {
-            foreach (var member in map.Members.Where(member => member.IsRenamed))
-            {
-                var classes = member.LegacyClass == FormsPortMap.ExtenderClass
-                    ? rdforms.Classes.Select(declared => declared.Name)
-                    : ClassesOf(map, member.LegacyClass);
-                foreach (var name in classes)
-                    yield return (name, member.LegacyName, member.RDFormsName);
-            }
-        }
-    }
+    // The rename rows of the port data, each with the RDForms classes it applies to (every class, for the extender's).
+    private static IEnumerable<(MemberPort Row, IEnumerable<string> Classes)> PortRows(LibraryDescription rdforms) =>
+        new[] { FormsPortMap.VB6, FormsPortMap.MSForms }.SelectMany(map => map.Members.Select(member =>
+            (member, member.LegacyClass == FormsPortMap.ExtenderClass ? rdforms.Classes.Select(declared => declared.Name) : ClassesOf(map, member.LegacyClass))));
+
+    // The pairs a class of the library declares both names of, for the rows that rename: the detection the guard and the fixture test run.
+    private static List<(string Class, string First, string Second)> Declared(LibraryDescription rdforms,
+        IEnumerable<(MemberPort Row, IEnumerable<string> Classes)> rows) =>
+        [.. rows.Where(row => row.Row.IsRenamed)
+            .SelectMany(row => row.Classes.Select(name => (Class: name, First: row.Row.LegacyName, Second: row.Row.RDFormsName)))
+            .Where(pair => Has(rdforms, pair.Class, pair.First) && Has(rdforms, pair.Class, pair.Second))];
 
     private static bool Has(LibraryDescription rdforms, string className, string member) =>
         rdforms.Classes.FirstOrDefault(declared => declared.Name == className) is { } found
@@ -56,7 +52,7 @@ public sealed class RDFormsLibraryUnionTests
     public void NoClassOfTheLibrary_DeclaresTwoNamesOfOneConcept_ButTheKnownExceptions()
     {
         var rdforms = RDForms();
-        var unlisted = Pairs(rdforms).Where(pair => Has(rdforms, pair.Class, pair.First) && Has(rdforms, pair.Class, pair.Second))
+        var unlisted = Declared(rdforms, PortRows(rdforms))
             .Where(pair => !KnownExceptions.Any(known => (known.Class is null || known.Class == pair.Class)
                 && known.First == pair.First && known.Second == pair.Second))
             .Select(pair => $"{pair.Class}.{pair.First}/{pair.Second}").Distinct().Order();
@@ -73,5 +69,24 @@ public sealed class RDFormsLibraryUnionTests
             Assert.IsTrue(rdforms.Classes.Any(declared => (known.Class is null || declared.Name == known.Class)
                     && Has(rdforms, declared.Name, known.First) && Has(rdforms, declared.Name, known.Second)),
                 $"No class declares both {known.First} and {known.Second} ({known.Concept}) any more: delete the exception.");
+    }
+
+    [TestMethod]
+    public void ARenameRow_WhoseTwoNamesAClassDeclares_IsFound_AndARowThatKeepsItsNameIsNot()
+    {
+        static MemberDescription Property(string name) => new() { Name = name, Kind = MemberKind.PropertyGet, Type = "Long" };
+        var fixture = new LibraryDescription
+        {
+            Name = "Fixture",
+            Classes = [new ClassDescription { Name = "Widget", Members = [Property("Old"), Property("New"), Property("Same")] }],
+        };
+        IEnumerable<string> widget = ["Widget"];
+        var rows = new (MemberPort, IEnumerable<string>)[]
+        {
+            (new MemberPort("Gadget", "Old", "New", PortUnit.None, null, null), widget),
+            (new MemberPort("Gadget", "Same", "Same", PortUnit.None, null, null), widget),
+        };
+
+        CollectionAssert.AreEqual(new[] { ("Widget", "Old", "New") }, Declared(fixture, rows));
     }
 }
