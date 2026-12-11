@@ -71,9 +71,6 @@ public sealed class RDFormsListView : Control
                 background = ComponentBinding.Brush(this, e.After);
                 InvalidateVisual();
                 break;
-            case nameof(P.ForeColor):
-                SetValue(TextElement.ForegroundProperty, ComponentBinding.Brush(this, e.After));
-                break;
             default:
                 ComponentBinding.ApplyCommon(this, e.Property, e.After);
                 break;

@@ -100,9 +100,6 @@ public sealed class RDFormsFrame : Control, IRDFormsContainer
                 caption.Background = background;
                 InvalidateVisual();
                 break;
-            case nameof(P.ForeColor):
-                SetValue(TextElement.ForegroundProperty, ComponentBinding.Brush(this, e.After));
-                break;
             default:
                 ComponentBinding.ApplyCommon(this, e.Property, e.After);
                 break;

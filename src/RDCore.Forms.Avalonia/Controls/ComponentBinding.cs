@@ -4,11 +4,13 @@
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using MousePointer = RDCore.Forms.Model.MousePointer;
 using P = RDCore.Forms.Model.Properties;
@@ -128,7 +130,13 @@ internal static class ComponentBinding
                 return true;
         }
         if (control is not TemplatedControl templated)
-            return false;
+        {
+            // The text its content draws in. The form and a UserControl hold their controls, which would inherit it: they keep their own.
+            if (property.Name != nameof(P.ForeColor) || control is RDFormsFormView or RDFormsUserControl)
+                return false;
+            control.SetValue(TextElement.ForegroundProperty, Brush(control, value));
+            return true;
+        }
         switch (property.Name)
         {
             case nameof(P.BackColor):

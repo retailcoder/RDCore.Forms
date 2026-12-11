@@ -131,9 +131,6 @@ public sealed class RDFormsPictureBox : Control, IRDFormsContainer, IRaisesKeyEv
                 background = ComponentBinding.Brush(this, e.After);
                 InvalidateVisual();
                 break;
-            case nameof(P.ForeColor):
-                SetValue(TextElement.ForegroundProperty, ComponentBinding.Brush(this, e.After));
-                break;
             case nameof(P.Picture):
                 if (picture.Take((byte[]?)e.After))
                 {
