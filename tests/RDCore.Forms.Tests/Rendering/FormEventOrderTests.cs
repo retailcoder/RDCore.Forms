@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
@@ -274,4 +276,32 @@ public sealed class FormEventOrderTests
         Assert.AreEqual("TextBox1", active);
         Expect.Lines(["TextBox1.Exit", "TextBox2.Enter"], then);
     }
+
+    // The events of a click on a control, from its press to its release.
+    private static List<string> ClickOn(string name)
+    {
+        var (window, sink) = FocusedOn("TextBox1");
+        var control = window.View.ControlOf(Named(window.Root, name))!;
+        var at = control.TranslatePoint(new global::Avalonia.Point(10, 10), window)!.Value;
+        sink.Raised.Clear();
+        window.MouseDown(at, global::Avalonia.Input.MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        window.MouseUp(at, global::Avalonia.Input.MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        var result = Trace(sink).Where(e => e.Contains($"{name}.") && !e.Contains(".Mouse")).ToList();
+        window.Close();
+        return result;
+    }
+
+    // Not measured: the author's Keys probe (check-space) raises the user's toggles. The order expected is the one measured for code.
+    [TestMethod]
+    [Ignore("not measured: author's Keys probe, check-space/option-space")]
+    public void CheckBoxClick_RaisesClick_ThenBeforeUpdateAndAfterUpdate_ExpectedNotMeasured() =>
+        Expect.Lines(["CheckBox1.Enter", "CheckBox1.Click", "CheckBox1.BeforeUpdate", "CheckBox1.AfterUpdate"], UI.Run(() => ClickOn("CheckBox1")));
+
+    [TestMethod]
+    [Ignore("not measured: author's Keys probe, check-space/option-space")]
+    public void OptionButtonClick_RaisesClick_ThenBeforeUpdateAndAfterUpdate_ExpectedNotMeasured() =>
+        Expect.Lines(["OptionButton1.Enter", "OptionButton1.Click", "OptionButton1.BeforeUpdate", "OptionButton1.AfterUpdate"],
+            UI.Run(() => ClickOn("OptionButton1")));
 }

@@ -173,7 +173,7 @@ public sealed class ControlKeyTests
         });
 
         Expect.Lines(["Check1.KeyDown(Integer 32, Integer 0)", "Check1.KeyPress(Integer 32)", "Check1.KeyUp(Integer 32, Integer 0)",
-            "Check1.Click", "Check1.BeforeUpdate(Boolean False)", "Check1.AfterUpdate"], check);
+            "Check1.Click"], check);
         Expect.Lines(["Option1.KeyDown(Integer 32, Integer 0)", "Option1.KeyPress(Integer 32)", "Option1.KeyUp(Integer 32, Integer 0)"], option);
     }
 

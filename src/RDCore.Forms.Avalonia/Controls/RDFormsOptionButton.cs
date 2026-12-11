@@ -40,6 +40,8 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
     private readonly ComponentInstance instance;
     private readonly GraphicalFace? face;
     private bool showing;
+    // Set while the user's click, or the focus, selects it: only a Value set from code raises BeforeUpdate and AfterUpdate (Excel).
+    private bool fromUser;
     // Set while the focus selects it, until its GotFocus has been raised.
     private bool clickAfterFocus;
     // The TabStop of the component, apart from the stop the group allows.
@@ -68,7 +70,6 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
                 return;
             option.clickAfterFocus = false;
             RDFormsControl.Raise(option, Events.Click);
-            ControlEvents.KeepValue(option);
         }, handledEventsToo: true);
         KeyboardNavigation.IsTabStopProperty.Changed.AddClassHandler<RDFormsOptionButton>((option, e) =>
         {
@@ -113,7 +114,17 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
             return;
         // A selection by a click, by the focus or by the group clearing it goes to the component, which raises Click from it.
         if (!showing)
-            instance.Set(P.OptionButtonValue, IsChecked == true);
+        {
+            fromUser = true;
+            try
+            {
+                instance.Set(P.OptionButtonValue, IsChecked == true);
+            }
+            finally
+            {
+                fromUser = false;
+            }
+        }
         // Selecting it makes it its group's stop again, whatever TabStop it had.
         if (IsChecked == true)
             tabStop = true;
@@ -161,7 +172,8 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
             if (selected && !Equals(e.Before, e.After) && !clickAfterFocus)
             {
                 RDFormsControl.Raise(this, Events.Click);
-                ControlEvents.KeepValue(this);
+                if (!fromUser)
+                    ControlEvents.KeepValue(this);
             }
         }
         else if (ReferenceEquals(e.Property, P.Caption))

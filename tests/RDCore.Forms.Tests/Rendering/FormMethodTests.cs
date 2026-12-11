@@ -356,8 +356,7 @@ public sealed class FormMethodTests
             return result;
         });
 
-        Expect.Lines(["TextBox1.Validate(Boolean False)", "TextBox1.LostFocus", "OptionButton2.GotFocus", "OptionButton2.Click",
-            "OptionButton2.BeforeUpdate(Boolean False)", "OptionButton2.AfterUpdate"], raised);
+        Expect.Lines(["TextBox1.Validate(Boolean False)", "TextBox1.LostFocus", "OptionButton2.GotFocus", "OptionButton2.Click"], raised);
         Assert.IsTrue(value);
     }
 
