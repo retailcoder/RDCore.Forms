@@ -121,6 +121,9 @@ internal static class FormXamlWriter
         if (component.Class.Has(P.ListImages) && component.IsSet(P.ListImages))
             WriteListImages(writer, component, owner);
 
+        if (component.Class.Has(P.ColumnHeaders) && component.IsSet(P.ColumnHeaders))
+            WriteColumnHeaders(writer, component, owner);
+
         if (component.UnmodelledProperties.Count > 0)
         {
             writer.WriteStartElement($"{owner}.UnmodelledProperties", Ns);
@@ -191,6 +194,30 @@ internal static class FormXamlWriter
                 writer.WriteAttributeString("Key", image.Key);
             if (image.Tag.Length > 0)
                 writer.WriteAttributeString("Tag", image.Tag);
+            writer.WriteEndElement();
+        }
+
+        writer.WriteEndElement();
+    }
+
+    // One ColumnHeader for each header, with its Caption, and its other members where they are not a header's defaults.
+    private static void WriteColumnHeaders(XmlWriter writer, ComponentInstance component, string owner)
+    {
+        writer.WriteStartElement($"{owner}.ColumnHeaders", Ns);
+        foreach (var header in component.Get(P.ColumnHeaders))
+        {
+            writer.WriteStartElement("ColumnHeader", Ns);
+            writer.WriteAttributeString("Caption", header.Caption);
+            if (header.Alignment != TextAlignment.LeftJustify)
+                writer.WriteAttributeString("Alignment", FormXamlValues.Format(header.Alignment));
+            if (header.Width != 0)
+                writer.WriteAttributeString("Width", FormXamlValues.Format(header.Width));
+            if (header.Key.Length > 0)
+                writer.WriteAttributeString("Key", header.Key);
+            if (header.Tag.Length > 0)
+                writer.WriteAttributeString("Tag", header.Tag);
+            if (header.Icon.Length > 0)
+                writer.WriteAttributeString("Icon", header.Icon);
             writer.WriteEndElement();
         }
 

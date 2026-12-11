@@ -277,6 +277,17 @@ public static class ComponentClasses
         notAvailableAtRunTime: [P.Left, P.Top]);
 
     /// <summary>
+    /// <c>RDForms.ListView</c>, MSComctlLib's: a list of items, which its <c>ColumnHeaders</c> lay out in columns in the report view. Its
+    /// border is a single line, its background the window colour and its text the window's text colour. It has no default member, and
+    /// no events yet.
+    /// </summary>
+    public static readonly ComponentClass ListView = Control("RDForms.ListView", "ListView",
+        [P.View, P.Checkboxes, P.FullRowSelect, P.GridLines, P.HideColumnHeaders, P.ListViewMultiSelect, P.HideSelection, P.Appearance,
+         P.BorderStyle, P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MousePointer, P.Icons, P.SmallIcons, P.ColumnHeaderIcons,
+         P.ColumnHeaders],
+        [], Defaults((P.BorderStyle, BorderStyle.FixedSingle), (P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)));
+
+    /// <summary>
     /// <c>RDForms.HScrollBar</c>.
     /// </summary>
     public static readonly ComponentClass HScrollBar = Control("RDForms.HScrollBar", "HScroll", ScrollBarProperties, ScrollBarEvents);
@@ -384,7 +395,7 @@ public static class ComponentClasses
     public static IReadOnlyList<ComponentClass> All { get; } =
         [Form, MDIForm, UserControl, PropertyPage, CommandButton, TextBox, Label, CheckBox, OptionButton, Frame, ListBox, ComboBox, PictureBox, Image,
          Timer, HScrollBar, VScrollBar, Shape, Line, Menu, DriveListBox, DirListBox, FileListBox, Data, ToggleButton, SpinButton, MultiPage, Page, TabStrip,
-         ImageList];
+         ImageList, ListView];
 
     private static readonly Dictionary<string, ComponentClass> byTypeName =
         All.ToDictionary(c => c.TypeName, StringComparer.OrdinalIgnoreCase);
