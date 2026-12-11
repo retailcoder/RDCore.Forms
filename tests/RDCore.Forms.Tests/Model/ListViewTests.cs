@@ -61,7 +61,7 @@ public sealed class ListViewTests
     }
 
     [TestMethod]
-    public void TwoColumnHeaders_AreEqualWhereTheirTextAndEveryMemberAre()
+    public void TwoColumnHeaders_AreEqualWhereTheirCaptionAndEveryMemberAre()
     {
         var header = new ColumnHeader("Size") { Alignment = TextAlignment.RightJustify, Width = 60, Key = "k", Tag = "t", Icon = "i" };
 
@@ -69,7 +69,7 @@ public sealed class ListViewTests
         foreach (var other in new[]
         {
             header with { Alignment = TextAlignment.Center }, header with { Width = 61 }, header with { Key = "K2" }, header with { Tag = "" },
-            header with { Icon = "j" }, header with { Text = "Size2" },
+            header with { Icon = "j" }, header with { Caption = "Size2" },
         })
             Assert.AreNotEqual(header, other);
     }

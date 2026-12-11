@@ -200,14 +200,14 @@ internal static class FormXamlWriter
         writer.WriteEndElement();
     }
 
-    // One ColumnHeader for each header, with its Text, and its other members where they are not a header's defaults.
+    // One ColumnHeader for each header, with its Caption, and its other members where they are not a header's defaults.
     private static void WriteColumnHeaders(XmlWriter writer, ComponentInstance component, string owner)
     {
         writer.WriteStartElement($"{owner}.ColumnHeaders", Ns);
         foreach (var header in component.Get(P.ColumnHeaders))
         {
             writer.WriteStartElement("ColumnHeader", Ns);
-            writer.WriteAttributeString("Text", header.Text);
+            writer.WriteAttributeString("Caption", header.Caption);
             if (header.Alignment != TextAlignment.LeftJustify)
                 writer.WriteAttributeString("Alignment", FormXamlValues.Format(header.Alignment));
             if (header.Width != 0)
