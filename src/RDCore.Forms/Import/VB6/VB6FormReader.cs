@@ -145,7 +145,7 @@ public static partial class VB6FormReader
         }
     }
 
-    [GeneratedRegex(@"^\s*(?:(?:Public|Private|Friend)\s+)?Sub\s+(?<name>(?<control>\w+)_Change)\s*\(", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:(?:Public|Private|Friend)\s+)?(?:Static\s+)?Sub\s+(?<name>(?<control>\w+)_Change)\s*\(", RegexOptions.IgnoreCase)]
     private static partial Regex ChangeSub();
 
     // The path a cited companion is looked for at, and the file found there. A rooted name, a network path among them, is not in the

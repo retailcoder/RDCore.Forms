@@ -38,16 +38,18 @@ public sealed class VB6FormReaderTests
             "Private Sub List1_Click()\r\nEnd Sub\r\n" +
             "Private Sub List1_Change()\r\nEnd Sub\r\n" +
             "Private Sub Text1_Change()\r\nEnd Sub\r\n" +
+            "Private Static Sub Option1_Change()\r\nEnd Sub\r\n" +
             "Private Sub Missing_Change()\r\nEnd Sub\r\n";
 
         var import = VB6FormReader.Read(text);
 
         var reported = import.Diagnostics.Where(d => d.Kind == VB6ImportDiagnosticKind.ChangeHandlerNowLive).ToList();
-        CollectionAssert.AreEqual(new[] { "Check1_Change", "option1_change", "List1_Change" }, reported.Select(d => d.Port!.Arguments.Single()).ToArray());
+        CollectionAssert.AreEqual(new[] { "Check1_Change", "option1_change", "List1_Change", "Option1_Change" }, reported.Select(d => d.Port!.Arguments.Single()).ToArray());
         Assert.IsTrue(reported.All(d => d.Port!.Code == "RDC40014" && d.Message == d.Port.Message));
         CollectionAssert.AreEqual(
             reported.Select(d => text.Split("\r\n")[d.Line - 1]).ToArray(),
-            new[] { "Private Sub Check1_Change()", "Private Sub option1_change(Index As Integer)", "Private Sub List1_Change()" });
+            new[] { "Private Sub Check1_Change()", "Private Sub option1_change(Index As Integer)", "Private Sub List1_Change()",
+                "Private Static Sub Option1_Change()" });
     }
 
     [TestMethod]
