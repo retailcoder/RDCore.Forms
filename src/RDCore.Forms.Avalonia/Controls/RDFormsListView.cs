@@ -20,12 +20,18 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// It has no items yet, so every view of it shows an empty body. Its <c>Checkboxes</c>, <c>FullRowSelect</c>, <c>MultiSelect</c>,
 /// <c>HideSelection</c> and image lists have nothing to show until it has.
 /// </para>
+/// <para>
+/// The report view shows its <c>ColumnHeaders</c> in a row along the top, each as wide as its <c>Width</c> in pixels, its text aligned
+/// as its <c>Alignment</c> says, unless <c>HideColumnHeaders</c> is set; and, where <c>GridLines</c> is set, a line at the right edge of
+/// each column below them. The other views show neither.
+/// </para>
 /// </remarks>
 public sealed class RDFormsListView : Control
 {
     private readonly ComponentInstance instance;
     private readonly Panel body = new() { ClipToBounds = true };
     private readonly RDFormsEdge edge = new();
+    private readonly ListViewColumns columns = new();
     private IBrush background = Brushes.Transparent;
 
     /// <summary>
@@ -39,6 +45,7 @@ public sealed class RDFormsListView : Control
         this.instance = instance;
         VisualChildren.Add(edge);
         LogicalChildren.Add(edge);
+        body.Children.Add(columns);
         edge.Child = body;
         ComponentBinding.Bind(this, instance, ComponentClasses.ListView, Apply);
     }
@@ -55,6 +62,10 @@ public sealed class RDFormsListView : Control
         {
             case nameof(P.BorderStyle) or nameof(P.Appearance):
                 edge.Edge = RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.Appearance));
+                break;
+            case nameof(P.View) or nameof(P.HideColumnHeaders) or nameof(P.GridLines) or nameof(P.ColumnHeaders):
+                var report = instance.Get(P.View) == ListViewMode.Report;
+                columns.Show(this, report ? instance.Get(P.ColumnHeaders) : [], !instance.Get(P.HideColumnHeaders), report && instance.Get(P.GridLines));
                 break;
             case nameof(P.BackColor):
                 background = ComponentBinding.Brush(this, e.After);
