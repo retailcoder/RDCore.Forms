@@ -14,7 +14,7 @@ public sealed record ColumnHeader(string Caption)
     public TextAlignment Alignment { get; init; }
 
     /// <summary>
-    /// The column's width; 0 by default. Its unit is not settled yet.
+    /// The column's width, kept as the number the form gives; 0 by default. The model gives it no unit.
     /// </summary>
     public double Width { get; init; }
 

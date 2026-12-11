@@ -278,8 +278,8 @@ public static class ComponentClasses
 
     /// <summary>
     /// <c>RDForms.ListView</c>, MSComctlLib's: a list of items, which its <c>ColumnHeaders</c> lay out in columns in the report view. Its
-    /// border is a single line, its background the window colour and its text the window's text colour. It has no default member, and
-    /// no events yet.
+    /// border is a single line, its background the window colour and its text the window's text colour. It has no default member and
+    /// no events.
     /// </summary>
     public static readonly ComponentClass ListView = Control("RDForms.ListView", "ListView",
         [P.View, P.Checkboxes, P.FullRowSelect, P.GridLines, P.HideColumnHeaders, P.ListViewMultiSelect, P.HideSelection, P.Appearance,
