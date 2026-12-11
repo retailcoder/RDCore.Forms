@@ -51,7 +51,11 @@ public sealed class ComponentClassTests
     [TestMethod]
     public void EveryClass_ButAUserControlAPropertyPageAPageAnImageListAndAListView_HasADefaultMember() =>
         CollectionAssert.AreEquivalent(
-            new[] { ComponentClasses.UserControl, ComponentClasses.PropertyPage, ComponentClasses.Page, ComponentClasses.ImageList, ComponentClasses.ListView },
+            new[]
+            {
+                ComponentClasses.UserControl, ComponentClasses.PropertyPage, ComponentClasses.Page, ComponentClasses.ImageList,
+                ComponentClasses.ListView,
+            },
             ComponentClasses.All.Where(c => c.DefaultMember is null).ToArray());
 
     [TestMethod]

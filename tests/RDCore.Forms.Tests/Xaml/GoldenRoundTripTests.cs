@@ -195,7 +195,8 @@ public sealed class GoldenRoundTripTests
         if (type == typeof(IReadOnlyList<Tab>))
             return [(IReadOnlyList<Tab>)[new("First", "&One <é>") { ToolTipText = "tip \"x\"", Tag = "t" }, new("Second", "") { Enabled = false, Visible = false }]];
         if (type == typeof(IReadOnlyList<ColumnHeader>))
-            return [(IReadOnlyList<ColumnHeader>)[new("Name <&>") { Width = 12.5, Key = "k", Tag = "t \"x\"", Icon = "i" }, new("Size") { Alignment = TextAlignment.Center }]];
+            return [(IReadOnlyList<ColumnHeader>)[new("Name <&>") { Width = 12.5, Key = "k", Tag = "t \"x\"", Icon = "i" },
+                new("Size") { Alignment = TextAlignment.Center }]];
         return [];
     }
 }
