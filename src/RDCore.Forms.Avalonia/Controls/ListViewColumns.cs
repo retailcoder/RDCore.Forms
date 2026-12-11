@@ -48,7 +48,7 @@ internal sealed class ListViewColumns : Control
         BorderThickness = new Thickness(0, 0, 1, 1),
         Child = new TextBlock
         {
-            Text = column.Text,
+            Text = column.Caption,
             TextAlignment = RDFormsTextBox.ToAvalonia(column.Alignment),
             Foreground = ComponentBinding.Brush(owner, SystemColor.ButtonText),
             TextTrimming = TextTrimming.CharacterEllipsis,
