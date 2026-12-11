@@ -52,6 +52,6 @@
     <value>{0} looks for a UserForm's window by its class, ThunderDFrame. A ported form is an RDForms window, so the call finds none: to change the form's icon, set its Icon property.</value>
   </data>
   <data name="ChangeHandlerNowLive" xml:space="preserve">
-    <value>VB6 never raised {0}: its control has no Change event there. RDForms raises Change on every control that has a value, so {0} now runs when the value changes from code.</value>
+    <value>VB6 never raised {0}: its control has no Change event there. RDForms raises Change on every control that has a value, so {0} runs when the value changes from code.</value>
   </data>
 </root>

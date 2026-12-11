@@ -52,6 +52,6 @@
     <value>{0} cherche la fenêtre d'un UserForm par sa classe, ThunderDFrame. Un formulaire porté est une fenêtre RDForms, donc l'appel n'en trouve aucune : pour changer l'icône du formulaire, affectez sa propriété Icon.</value>
   </data>
   <data name="ChangeHandlerNowLive" xml:space="preserve">
-    <value>VB6 ne déclenchait jamais {0} : son contrôle n'y a pas d'événement Change. RDForms déclenche Change sur tout contrôle qui a une valeur, donc {0} s'exécute maintenant quand la valeur change depuis le code.</value>
+    <value>VB6 ne déclenchait jamais {0} : son contrôle n'y a pas d'événement Change. RDForms déclenche Change sur tout contrôle qui a une valeur, donc {0} s'exécute quand la valeur change depuis le code.</value>
   </data>
 </root>
