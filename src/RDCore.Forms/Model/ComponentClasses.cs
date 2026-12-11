@@ -104,7 +104,7 @@ public static class ComponentClasses
     /// <c>RDForms.PropertyPage</c>: a PropertyPage's designer root.
     /// </summary>
     public static readonly ComponentClass PropertyPage = Root("RDForms.PropertyPage", "PropertyPage",
-        [P.BackColor, P.Caption, P.Font, P.ForeColor, P.HelpContextID, P.KeyPreview],
+        [P.BackColor, P.Caption, P.Font, P.ForeColor, P.HelpContextID, P.KeyPreview, P.SpecialEffect],
         [ApplyChanges, Click, DblClick, DragDrop, DragOver, EditProperty, GotFocus, Initialize, KeyDown, KeyPress, KeyUp, LostFocus,
          MouseDown, MouseMove, MouseUp, OLECompleteDrag, OLEDragDrop, OLEDragOver, OLEGiveFeedback, OLESetData, OLEStartDrag, Paint,
          SelectionChanged, Terminate],

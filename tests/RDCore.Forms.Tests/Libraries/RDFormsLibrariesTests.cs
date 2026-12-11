@@ -53,7 +53,7 @@ public sealed class RDFormsLibrariesTests
         "Image.PictureSizeMode", "Image.Opacity", "Image.ContextMenu",
         "Image.BeforeDragOver", "Image.BeforeDropOrPaste", "Image.Error",
         "Data.SpecialEffect", "Data.Opacity", "Data.ContextMenu",
-        "UserControl.SpecialEffect",
+        "UserControl.SpecialEffect", "PropertyPage.SpecialEffect",
         "VBControlExtender.Opacity",
     ];
 
