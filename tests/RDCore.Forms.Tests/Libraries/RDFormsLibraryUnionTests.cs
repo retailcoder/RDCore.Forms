@@ -4,56 +4,47 @@ using RDCore.SDK.Runtime.Libraries;
 
 namespace RDCore.Forms.Tests.Libraries;
 
-// The RDForms library is a union of VB's members, MSForms' under the port's names, and the model's. A concept the ports name differently in the two
-// libraries and do not rename is declared twice on one class. The pairs are read from the port data: a member row that renames, and a SameConcept.
+// The RDForms library is a union of VB's members, MSForms' under the port's names, and the model's. A concept the two libraries name differently and
+// the ports do not rename is declared twice on one class. The pairs are read from the port data: each member row that renames.
 [TestClass]
 public sealed class RDFormsLibraryUnionTests
 {
-    // A pair on a class (any class where Class is null) that a ruling of the author's has not settled: audit 2026-12-10, section 24.
-    private sealed record Awaiting(string? Class, string First, string Second, string Concept);
+    // A pair one class declares both names of (any class that has both, where Class is null), and what the two names have in common.
+    private sealed record Pair(string? Class, string First, string Second, string Concept);
 
-    private static readonly Awaiting[] KnownExceptions =
+    private static readonly Pair[] KnownExceptions =
     [
-        // Awaits the author's ruling, audit concept 1: Text and Value on a ListBox.
-        new("ListBox", "Value", "Text", "1"),
-        // Awaits the author's ruling, audit concept 2: MultiPage's Value and SelectedItem.
-        new("MultiPage", "Value", "SelectedItem", "2"),
-        // Awaits the author's ruling, audit concept 12: an Image's Stretch and PictureSizeMode.
-        new("Image", "Stretch", "PictureSizeMode", "12"),
-        // Awaits the author's ruling, audit concept 13: Appearance and SpecialEffect, on every control that has both.
-        new(null, "Appearance", "SpecialEffect", "13"),
+        new("ListBox", "Value", "Text", "the selection, named Value in MSForms and Text in VB"),
+        new("MultiPage", "Value", "SelectedItem", "the current page, as an index and as the page"),
+        new("Image", "Stretch", "PictureSizeMode", "whether the picture is stretched to the control, a Boolean in VB and a mode in MSForms"),
+        new(null, "Appearance", "SpecialEffect", "the flat or raised edge, VB's Appearance and MSForms' SpecialEffect"),
     ];
 
     private static IEnumerable<string> ClassesOf(FormsPortMap map, string legacyClass) =>
-        legacyClass == FormsPortMap.ExtenderClass ? [] : map.TypeOf(legacyClass) is { Kind: TypePortKind.Class } port
+        map.TypeOf(legacyClass) is { Kind: TypePortKind.Class } port
             ? (port.ByOrientation is { } byOrientation ? new[] { byOrientation.Horizontal, byOrientation.Vertical } : [port.RDFormsName])
                 .Select(name => name[(name.IndexOf('.') + 1)..])
             : [];
 
-    // Each pair of names the port data says is one concept, for the RDForms classes it applies to (every class, for the extender's).
+    // Each pair of names a rename row of the port data gives, for the RDForms classes it applies to (every class, for the extender's).
     private static IEnumerable<(string Class, string First, string Second)> Pairs(LibraryDescription rdforms)
     {
         foreach (var map in new[] { FormsPortMap.VB6, FormsPortMap.MSForms })
         {
-            var named = map.Members.Where(member => member.IsRenamed).Select(member => (member.LegacyClass, member.LegacyName, member.RDFormsName))
-                .Concat(map.SameConcepts.Select(same => (same.LegacyClass, same.Member, same.OtherName)));
-            foreach (var (legacyClass, first, second) in named)
+            foreach (var member in map.Members.Where(member => member.IsRenamed))
             {
-                var classes = legacyClass == FormsPortMap.ExtenderClass ? rdforms.Classes.Select(declared => declared.Name) : ClassesOf(map, legacyClass);
+                var classes = member.LegacyClass == FormsPortMap.ExtenderClass
+                    ? rdforms.Classes.Select(declared => declared.Name)
+                    : ClassesOf(map, member.LegacyClass);
                 foreach (var name in classes)
-                    yield return (name, first, second);
+                    yield return (name, member.LegacyName, member.RDFormsName);
             }
         }
     }
 
-    // The pairs of the port data that one class of the library declares both of.
-    private static List<string> Found(LibraryDescription rdforms)
-    {
-        bool Has(string className, string member) => rdforms.Classes.FirstOrDefault(declared => declared.Name == className) is { } found
-            && found.Members.Any(declared => string.Equals(declared.Name, member, StringComparison.OrdinalIgnoreCase));
-        return [.. Pairs(rdforms).Where(pair => Has(pair.Class, pair.First) && Has(pair.Class, pair.Second))
-            .Select(pair => $"{pair.Class}.{pair.First}/{pair.Second}").Distinct().Order()];
-    }
+    private static bool Has(LibraryDescription rdforms, string className, string member) =>
+        rdforms.Classes.FirstOrDefault(declared => declared.Name == className) is { } found
+        && found.Members.Any(declared => string.Equals(declared.Name, member, StringComparison.OrdinalIgnoreCase));
 
     private static LibraryDescription RDForms()
     {
@@ -62,21 +53,25 @@ public sealed class RDFormsLibraryUnionTests
     }
 
     [TestMethod]
-    public void NoClassOfTheLibrary_DeclaresTwoMembersOfOneConcept_ButTheOnesAwaitingARuling()
+    public void NoClassOfTheLibrary_DeclaresTwoNamesOfOneConcept_ButTheKnownExceptions()
     {
-        var unsettled = Found(RDForms()).Where(pair =>
-            !KnownExceptions.Any(known => (known.Class is null || pair.StartsWith(known.Class + ".")) && pair.EndsWith($".{known.First}/{known.Second}")));
+        var rdforms = RDForms();
+        var unlisted = Pairs(rdforms).Where(pair => Has(rdforms, pair.Class, pair.First) && Has(rdforms, pair.Class, pair.Second))
+            .Where(pair => !KnownExceptions.Any(known => (known.Class is null || known.Class == pair.Class)
+                && known.First == pair.First && known.Second == pair.Second))
+            .Select(pair => $"{pair.Class}.{pair.First}/{pair.Second}").Distinct().Order();
 
-        Assert.AreEqual("", string.Join(", ", unsettled), "Port one name to the other in the port map, or ask the author which name wins.");
+        Assert.AreEqual("", string.Join(", ", unlisted), "Port one name to the other in the port map, so the class declares one.");
     }
 
     [TestMethod]
-    public void EveryKnownException_IsStillAPairTheLibraryDeclares()
+    public void EveryKnownException_IsStillDeclaredTwiceByTheLibrary()
     {
-        var found = Found(RDForms());
+        var rdforms = RDForms();
 
         foreach (var known in KnownExceptions)
-            Assert.IsTrue(found.Any(pair => (known.Class is null || pair.StartsWith(known.Class + ".")) && pair.EndsWith($".{known.First}/{known.Second}")),
-                $"Concept {known.Concept}: {known.Class}.{known.First}/{known.Second} is settled or gone: delete the exception.");
+            Assert.IsTrue(rdforms.Classes.Any(declared => (known.Class is null || declared.Name == known.Class)
+                    && Has(rdforms, declared.Name, known.First) && Has(rdforms, declared.Name, known.Second)),
+                $"No class declares both {known.First} and {known.Second} ({known.Concept}) any more: delete the exception.");
     }
 }

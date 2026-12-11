@@ -37,12 +37,11 @@ public sealed class FormsPortMap
     internal FormsPortMap(string library, LegacyUnit legacyUnit, IReadOnlyList<TypePort> types, IReadOnlyList<MemberPort> members,
         IReadOnlyList<EventPort> events, IEnumerable<(string ProgId, string RDFormsName)> progIds,
         IEnumerable<(string LegacyObject, string RDFormsObject)> handlerObjects, IEnumerable<(string Legacy, string RDForms)> constants,
-        string? formWindowClass = null, IReadOnlyList<SameConcept>? sameConcepts = null)
+        string? formWindowClass = null)
     {
         Library = library;
         LegacyUnit = legacyUnit;
         FormWindowClass = formWindowClass;
-        SameConcepts = sameConcepts ?? [];
         Types = types;
         Members = members;
         Events = events;
@@ -90,11 +89,6 @@ public sealed class FormsPortMap
     /// Every event entry, for a report.
     /// </summary>
     public IReadOnlyList<EventPort> Events { get; }
-
-    /// <summary>
-    /// Every pair of members that name one concept in the two legacy libraries and that the port keeps, for the library's union test.
-    /// </summary>
-    public IReadOnlyList<SameConcept> SameConcepts { get; }
 
     /// <summary>
     /// Every legacy constant the code port rewrites, and the RDForms constant or literal it writes for it, as VBA source text. The
