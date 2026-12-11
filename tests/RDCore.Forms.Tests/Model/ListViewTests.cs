@@ -4,7 +4,7 @@ using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Tests.Model;
 
-// MSComctlLib's ListView as the model has it so far: its properties and defaults, and its column headers.
+// MSComctlLib's ListView in the model: its properties and defaults, and its column headers.
 [TestClass]
 public sealed class ListViewTests
 {
