@@ -82,6 +82,12 @@ public enum PortDiagnosticKind
     /// call finds no window. Code that finds the window to set its icon sets the form's <c>Icon</c> property instead.
     /// </summary>
     FindWindowThunderDFrame,
+
+    /// <summary>
+    /// A VB6 form's <c>Sub Name_Change</c> for a CheckBox, an OptionButton or a ListBox. VB6 gave these controls no Change event, so
+    /// the sub was never a handler; RDForms raises Change on every control that has a value, so it is one now.
+    /// </summary>
+    ChangeHandlerNowLive,
 }
 
 /// <summary>
@@ -266,6 +272,13 @@ public sealed record PortDiagnostic
     /// <param name="function">The name the code calls the declared function by, such as <c>FindWindow</c> or <c>FindWindowA</c>.</param>
     /// <returns>The diagnostic.</returns>
     public static PortDiagnostic FindWindowThunderDFrame(string function) => new(PortDiagnosticKind.FindWindowThunderDFrame, function);
+
+    /// <summary>
+    /// A <c>Name_Change</c> sub VB6 never raised and RDForms does: <see cref="PortDiagnosticKind.ChangeHandlerNowLive"/>.
+    /// </summary>
+    /// <param name="procedure">The sub's name, such as <c>Check1_Change</c>.</param>
+    /// <returns>The diagnostic.</returns>
+    public static PortDiagnostic ChangeHandlerNowLive(string procedure) => new(PortDiagnosticKind.ChangeHandlerNowLive, procedure);
 
     /// <summary>
     /// Whether another diagnostic is of the same kind, with the same arguments.

@@ -18,7 +18,6 @@ namespace RDCore.Forms.Tests.Rendering;
 // control's LostFocus has no MSForms event and is left out. [set] marks where the assignment returned.
 //
 // Where RDForms differs from the rows, as these tests state it:
-//  - A CheckBox and an OptionButton declare no Change: the rows' Change of C5 and C6 is not raised.
 //  - SetFocus moves the focus after the call returns, as measured with VB6 (see FormMethodTests): Excel's Enter comes before the return.
 //    The events of the leaving control, up to its Exit, are raised in the call, so that a Cancel can refuse the move.
 [TestClass]
@@ -159,9 +158,8 @@ public sealed class FormEventOrderTests
         Expect.Lines(["ComboBox1.Change", "[set]", "ComboBox1.BeforeUpdate", "ComboBox1.AfterUpdate", "ComboBox1.Exit", "CheckBox1.Enter"], trace);
     }
 
-    // C5, without the Change a CheckBox does not declare.
     [TestMethod]
-    public void C5_ACheckBoxValueSetFromCode_RaisesClickBeforeUpdateAndAfterUpdateAtOnce_ThenExitAndEnter()
+    public void C5_ACheckBoxValueSetFromCode_RaisesChangeClickBeforeUpdateAndAfterUpdateAtOnce_ThenExitAndEnter()
     {
         var trace = UI.Run(() =>
         {
@@ -174,12 +172,12 @@ public sealed class FormEventOrderTests
             return result;
         });
 
-        Expect.Lines(["CheckBox1.Click", "CheckBox1.BeforeUpdate", "CheckBox1.AfterUpdate", "[set]", "CheckBox1.Exit", "TextBox4.Enter"], trace);
+        Expect.Lines(["CheckBox1.Change", "CheckBox1.Click", "CheckBox1.BeforeUpdate", "CheckBox1.AfterUpdate", "[set]", "CheckBox1.Exit",
+            "TextBox4.Enter"], trace);
     }
 
-    // C6, without the Change an OptionButton does not declare.
     [TestMethod]
-    public void C6_AnOptionButtonValueSetFromCode_RaisesClickBeforeUpdateAndAfterUpdateAtOnce_ThenExitAndEnter()
+    public void C6_AnOptionButtonValueSetFromCode_RaisesChangeClickBeforeUpdateAndAfterUpdateAtOnce_ThenExitAndEnter()
     {
         var trace = UI.Run(() =>
         {
@@ -195,8 +193,8 @@ public sealed class FormEventOrderTests
             return result;
         });
 
-        Expect.Lines(["OptionButton1.Click", "OptionButton1.BeforeUpdate", "OptionButton1.AfterUpdate", "[set]", "OptionButton1.Exit",
-            "TextBox4.Enter"], trace);
+        Expect.Lines(["OptionButton1.Change", "OptionButton1.Click", "OptionButton1.BeforeUpdate", "OptionButton1.AfterUpdate", "[set]",
+            "OptionButton1.Exit", "TextBox4.Enter"], trace);
     }
 
     // C7.
@@ -298,6 +296,11 @@ public sealed class FormEventOrderTests
     [Ignore("not measured: author's Keys probe, check-space/option-space")]
     public void CheckBoxClick_RaisesClick_ThenBeforeUpdateAndAfterUpdate_ExpectedNotMeasured() =>
         Expect.Lines(["CheckBox1.Enter", "CheckBox1.Click", "CheckBox1.BeforeUpdate", "CheckBox1.AfterUpdate"], UI.Run(() => ClickOn("CheckBox1")));
+
+    [TestMethod]
+    [Ignore("not measured: author's Keys probe, check-space/option-space")]
+    public void CheckBoxClick_RaisesChange_BeforeItsClick_ExpectedNotMeasured() =>
+        Expect.Lines(["CheckBox1.Enter", "CheckBox1.Change", "CheckBox1.Click"], UI.Run(() => ClickOn("CheckBox1")));
 
     [TestMethod]
     [Ignore("not measured: author's Keys probe, check-space/option-space")]

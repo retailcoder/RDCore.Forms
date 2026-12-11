@@ -171,6 +171,8 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
             }
             if (selected && !Equals(e.Before, e.After) && !clickAfterFocus)
             {
+                if (!fromUser)
+                    RDFormsControl.Raise(this, Events.Change);
                 RDFormsControl.Raise(this, Events.Click);
                 if (!fromUser)
                     ControlEvents.KeepValue(this);

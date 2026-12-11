@@ -123,6 +123,8 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
             }
             if (!Equals(e.Before, e.After))
             {
+                if (!fromUser)
+                    RDFormsControl.Raise(this, Events.Change);
                 RDFormsControl.Raise(this, Events.Click);
                 if (!fromUser)
                     ControlEvents.KeepValue(this);

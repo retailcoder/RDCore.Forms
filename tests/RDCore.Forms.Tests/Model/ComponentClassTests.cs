@@ -16,6 +16,29 @@ public sealed class ComponentClassTests
             new ComponentClass("Test.Widget", "Widget", ComponentKind.Control, [Caption, other], []));
     }
 
+    // One concept, one name and one shape: every control that has a value declares Change, with no arguments.
+    [TestMethod]
+    [DataRow("RDForms.CheckBox")]
+    [DataRow("RDForms.OptionButton")]
+    [DataRow("RDForms.ListBox")]
+    [DataRow("RDForms.TextBox")]
+    [DataRow("RDForms.ComboBox")]
+    [DataRow("RDForms.ToggleButton")]
+    [DataRow("RDForms.SpinButton")]
+    [DataRow("RDForms.HScrollBar")]
+    [DataRow("RDForms.VScrollBar")]
+    [DataRow("RDForms.MultiPage")]
+    [DataRow("RDForms.TabStrip")]
+    [DataRow("RDForms.DriveListBox")]
+    [DataRow("RDForms.DirListBox")]
+    public void AControlWithAValue_DeclaresChange_WithNoArguments(string typeName)
+    {
+        var change = ComponentClasses.ByTypeName(typeName)!.Events.Single(e => e.Name == "Change");
+
+        Assert.AreSame(Events.Change, change);
+        Assert.IsEmpty(change.Parameters);
+    }
+
     // The member each VB class's default member stands for, as VB6 reads and assigns it through the instance.
     [TestMethod]
     [DataRow("RDForms.Form", "Controls")]

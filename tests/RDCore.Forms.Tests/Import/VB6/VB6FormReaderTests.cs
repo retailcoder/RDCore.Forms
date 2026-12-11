@@ -24,6 +24,32 @@ public sealed class VB6FormReaderTests
 
     private static byte[] Bytes(params int[] bytes) => bytes.Select(b => (byte)b).ToArray();
 
+    // VB6 raised no Change for a CheckBox, an OptionButton or a ListBox: such a sub was never a handler, and RDForms makes it one.
+    [TestMethod]
+    public void ANameChangeSub_OfACheckBoxAnOptionButtonOrAListBox_IsReportedAsAHandlerThatNowRuns()
+    {
+        var text = Form(
+            "   Begin VB.CheckBox Check1 ", "   End",
+            "   Begin VB.OptionButton Option1 ", "   End",
+            "   Begin VB.ListBox List1 ", "   End",
+            "   Begin VB.TextBox Text1 ", "   End") +
+            "Private Sub Check1_Change()\r\nEnd Sub\r\n" +
+            "Private Sub option1_change(Index As Integer)\r\nEnd Sub\r\n" +
+            "Private Sub List1_Click()\r\nEnd Sub\r\n" +
+            "Private Sub List1_Change()\r\nEnd Sub\r\n" +
+            "Private Sub Text1_Change()\r\nEnd Sub\r\n" +
+            "Private Sub Missing_Change()\r\nEnd Sub\r\n";
+
+        var import = VB6FormReader.Read(text);
+
+        var reported = import.Diagnostics.Where(d => d.Kind == VB6ImportDiagnosticKind.ChangeHandlerNowLive).ToList();
+        CollectionAssert.AreEqual(new[] { "Check1_Change", "option1_change", "List1_Change" }, reported.Select(d => d.Port!.Arguments.Single()).ToArray());
+        Assert.IsTrue(reported.All(d => d.Port!.Code == "RDC40014" && d.Message == d.Port.Message));
+        CollectionAssert.AreEqual(
+            reported.Select(d => text.Split("\r\n")[d.Line - 1]).ToArray(),
+            new[] { "Private Sub Check1_Change()", "Private Sub option1_change(Index As Integer)", "Private Sub List1_Change()" });
+    }
+
     [TestMethod]
     public void AFileWithNoBeginBlock_HoldsNoForm()
     {

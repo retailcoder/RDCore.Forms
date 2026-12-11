@@ -118,8 +118,35 @@ public static partial class VB6FormReader
         var file = DesignerFile.Parse(designerFile, diagnostics);
         var importer = new Importer(diagnostics, companions, options.Classes);
         var form = file.Root is null ? null : importer.Import(file, file.Root);
+        if (form is not null)
+        {
+            ReportChangeHandlers(form, file, diagnostics);
+        }
+
         return new VB6FormImport(form, importer.UnmodelledRoot, importer.UnmodelledHeader, file.ModuleText, file.ModuleLine, diagnostics.Items);
     }
+
+    // VB6 raised no Change for a CheckBox, an OptionButton or a ListBox, so a Name_Change sub of one was never a handler; RDForms
+    // raises it, so each such sub is reported.
+    private static void ReportChangeHandlers(FormDefinition form, DesignerFile file, DiagnosticBag diagnostics)
+    {
+        var names = form.Controls
+            .Where(c => c.Class == ComponentClasses.CheckBox || c.Class == ComponentClasses.OptionButton || c.Class == ComponentClasses.ListBox)
+            .Select(c => c.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var lines = file.ModuleText.Split('\n');
+        for (var i = 0; i < lines.Length; i++)
+        {
+            if (ChangeSub().Match(lines[i]) is { Success: true } sub && names.Contains(sub.Groups["control"].Value))
+            {
+                diagnostics.Add(VB6ImportDiagnosticKind.ChangeHandlerNowLive, file.ModuleLine + i,
+                    PortDiagnostic.ChangeHandlerNowLive(sub.Groups["name"].Value));
+            }
+        }
+    }
+
+    [GeneratedRegex(@"^\s*(?:(?:Public|Private|Friend)\s+)?Sub\s+(?<name>(?<control>\w+)_Change)\s*\(", RegexOptions.IgnoreCase)]
+    private static partial Regex ChangeSub();
 
     // The path a cited companion is looked for at, and the file found there. A rooted name, a network path among them, is not in the
     // designer file's folder, and a name with a NUL is no file's: neither is looked for.
