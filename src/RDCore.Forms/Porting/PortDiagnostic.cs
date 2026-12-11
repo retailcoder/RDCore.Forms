@@ -85,7 +85,7 @@ public enum PortDiagnosticKind
 
     /// <summary>
     /// A VB6 form's <c>Sub Name_Change</c> for a CheckBox, an OptionButton or a ListBox. VB6 gave these controls no Change event, so
-    /// the sub was never a handler; RDForms raises Change on every control that has a value, so it is one now.
+    /// the sub was never a handler; RDForms raises Change on every control that has a value, so it is one in RDForms.
     /// </summary>
     ChangeHandlerNowLive,
 }

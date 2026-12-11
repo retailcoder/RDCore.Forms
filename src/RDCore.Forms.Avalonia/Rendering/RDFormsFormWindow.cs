@@ -364,13 +364,13 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// </para>
     /// <para>
     /// <c>SetFocus</c> is error 5 while the window is not shown, and on a control that is hidden or disabled. Otherwise the control that
-    /// has the focus keeps its edit and raises its Validate in the call, as Excel's MSForms raises BeforeUpdate, AfterUpdate and Exit
-    /// (see the Form events page): a handler that sets its <c>Cancel</c> to True refuses the move with error -2147467259, "Unspecified
-    /// error", and the focus stays. Then <see cref="ActiveControl"/> names the control at once, and the focus moves after the call
-    /// returns, with the LostFocus of the control that had it, then the GotFocus of this one. Where another of the program's forms is the
-    /// active one, this window is activated. A control that has the focus already raises nothing, and so does the root's <c>SetFocus</c>
-    /// on the active form. A disabled or hidden container makes its controls refuse the focus, and the root's <c>SetFocus</c> activates a
-    /// shown form that is not the active one: these two rules were not measured, and RDForms sets them.
+    /// has the focus raises its BeforeUpdate and AfterUpdate, where its value changed, and its Validate in the call, as Excel's MSForms
+    /// raises BeforeUpdate, AfterUpdate and Exit (see the Form events page): a handler that sets its <c>Cancel</c> to True refuses the
+    /// move with error -2147467259, "Unspecified error", and the focus stays. Then <see cref="ActiveControl"/> names the control at once,
+    /// and the focus moves after the call returns, with the LostFocus of the control that had it, then the GotFocus of this one. Where
+    /// another of the program's forms is the active one, this window is activated. A control that has the focus already raises nothing,
+    /// and so does the root's <c>SetFocus</c> on the active form. A disabled or hidden container makes its controls refuse the focus, and
+    /// the root's <c>SetFocus</c> activates a shown form that is not the active one: these two rules were not measured, and RDForms sets them.
     /// </para>
     /// <para>
     /// <c>ZOrder</c> brings a control to the front of its plane in its container, for a <c>Position</c> of 0 or none, and sends it to the
@@ -595,7 +595,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         }
         if (control is not { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true })
             throw new FormErrorException(FormError.InvalidProcedureCall);
-        // The control that has the focus keeps its edit and raises its Validate in the call, where a Cancel refuses the move.
+        // The control that has the focus raises its BeforeUpdate and AfterUpdate, where its value changed, and its Validate in the call;
+        // a Cancel refuses the move.
         if (ReferenceEquals(Program.Active, this) && focused is { } leaving && !ReferenceEquals(leaving, control) && !Leaves(leaving, control))
             throw new FormErrorException(FormError.UnspecifiedError);
         activeControl = control;

@@ -34,7 +34,7 @@ public sealed class ListControlTests
     }
 
     [TestMethod]
-    [Ignore("not measured: author's Keys probe, ListBox click/arrow")]
+    [Ignore("Excel's order of Change and Click for a click or an arrow key in a ListBox is not measured")]
     public void AnArrowInAListBox_RaisesChange_BeforeTheClickOfTheSelection_ExpectedNotMeasured()
     {
         var raised = UI.Run(() =>

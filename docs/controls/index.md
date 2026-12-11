@@ -117,7 +117,7 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |`ReturnInteger`, `ReturnBoolean`, `ReturnString`, `ReturnSingle`|A ByRef `Integer`, `Boolean`, `String` or `Single`. The wrapper's `.Value` is the argument itself.|
 |`DataObject`, `ReturnEffect`, `Font`, `NewFont`|`RDForms.DataObject`, `RDForms.ReturnEffect`, `RDForms.Font`.|
 |`ThunderDFrame`, the window class of a UserForm|None: a ported form is an RDForms window. A `FindWindow` call that looks for it is RDC40013.|
-|A `Check1_Change`, `Option1_Change` or `List1_Change` sub of a VB6 form|A handler now: VB6 gave a CheckBox, an OptionButton and a ListBox no Change, and RDForms gives every control with a value one. The import reports it as RDC40014.|
+|A `Check1_Change`, `Option1_Change` or `List1_Change` sub of a VB6 form|A handler of the control's Change: VB6 gave a CheckBox, an OptionButton and a ListBox no Change, and RDForms gives every control with a value one. The import reports it as RDC40014.|
 |A member of the same name and meaning (`Caption`, `BackColor`, `Enabled`, ...)|The same.|
 
 > [!NOTE]
