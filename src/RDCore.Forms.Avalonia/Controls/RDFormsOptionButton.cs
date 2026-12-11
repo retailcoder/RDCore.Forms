@@ -68,6 +68,7 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
                 return;
             option.clickAfterFocus = false;
             RDFormsControl.Raise(option, Events.Click);
+            ControlEvents.KeepValue(option);
         }, handledEventsToo: true);
         KeyboardNavigation.IsTabStopProperty.Changed.AddClassHandler<RDFormsOptionButton>((option, e) =>
         {
@@ -158,7 +159,10 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
                         other.instance.Set(P.OptionButtonValue, false);
             }
             if (selected && !Equals(e.Before, e.After) && !clickAfterFocus)
+            {
                 RDFormsControl.Raise(this, Events.Click);
+                ControlEvents.KeepValue(this);
+            }
         }
         else if (ReferenceEquals(e.Property, P.Caption))
             GraphicalFace.ShowCaption(this, face, (string)e.After!);

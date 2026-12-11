@@ -111,7 +111,10 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
                 showing = false;
             }
             if (!Equals(e.Before, e.After))
+            {
                 RDFormsControl.Raise(this, Events.Click);
+                ControlEvents.KeepValue(this);
+            }
         }
         else if (ReferenceEquals(e.Property, P.Caption))
             GraphicalFace.ShowCaption(this, face, (string)e.After!);

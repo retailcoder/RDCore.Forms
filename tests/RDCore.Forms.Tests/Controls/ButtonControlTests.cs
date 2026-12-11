@@ -134,6 +134,8 @@ public sealed class ButtonControlTests
             "Check1.GotFocus",
             "Check1.MouseDown(Integer 1, Integer 0, Single 150, Single 75)",
             "Check1.Click",
+            "Check1.BeforeUpdate(Boolean False)",
+            "Check1.AfterUpdate",
             "Check1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
         }, raised);
     }
@@ -176,7 +178,7 @@ public sealed class ButtonControlTests
 
         Assert.IsFalse(first);
         Assert.IsTrue(second);
-        Expect.Lines(new[] { "Option2.Click" }, raised);
+        Expect.Lines(new[] { "Option2.Click", "Option2.BeforeUpdate(Boolean False)", "Option2.AfterUpdate" }, raised);
     }
 
     [TestMethod]
@@ -210,6 +212,6 @@ public sealed class ButtonControlTests
             return sink.Raised;
         });
 
-        Expect.Lines(new[] { "Option1.GotFocus", "Option1.Click" }, raised);
+        Expect.Lines(new[] { "Option1.GotFocus", "Option1.Click", "Option1.BeforeUpdate(Boolean False)", "Option1.AfterUpdate" }, raised);
     }
 }

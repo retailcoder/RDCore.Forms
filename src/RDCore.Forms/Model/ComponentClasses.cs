@@ -168,11 +168,14 @@ public static class ComponentClasses
          AfterUpdate, BeforeDragOver, BeforeDropOrPaste, Error]);
 
     /// <summary>
-    /// <c>RDForms.Frame</c>, a container.
+    /// <c>RDForms.Frame</c>, a container. It takes no focus, and raises GotFocus as the focus enters it and Validate as the focus leaves it,
+    /// as Excel's MSForms Frame raises Enter and Exit.
     /// </summary>
     public static readonly ComponentClass Frame = Control("RDForms.Frame", "Frame",
-        [P.Caption, P.Enabled, P.BackColor, P.ForeColor, P.Font, P.MousePointer, P.MouseIcon, P.TabIndex, P.ToolTipText, .. ScrollingProperties],
-        [Click, DblClick, MouseDown, MouseMove, MouseUp, ContainerScroll, ContainerBeforeDragOver, ContainerBeforeDropOrPaste, Error], isContainer: true);
+        [P.Caption, P.Enabled, P.BackColor, P.ForeColor, P.Font, P.MousePointer, P.MouseIcon, P.TabIndex, P.ToolTipText, P.CausesValidation,
+         .. ScrollingProperties],
+        [Click, DblClick, GotFocus, Validate, MouseDown, MouseMove, MouseUp, ContainerScroll, ContainerBeforeDragOver, ContainerBeforeDropOrPaste,
+         Error], isContainer: true);
 
     /// <summary>
     /// <c>RDForms.ListBox</c>. Its colors default to the window's. A program reaches its items through its list members, which its window
@@ -422,7 +425,8 @@ public static class ComponentClasses
         new(typeName, defaultName, ComponentKind.Root, [.. properties, P.Left, P.Top, P.Width, P.Height, .. ScaleProperties, P.Tag], events,
             defaults, isContainer: true, methods: methods, defaultMember: DefaultMembers.GetValueOrDefault(typeName));
 
-    // A control that takes the mouse also has the ContextMenu of RD-VBA. One that can take the focus has SetFocus. A class's own
+    // A control that takes the mouse also has the ContextMenu of RD-VBA. One that can take the focus, and so raises LostFocus (a Frame
+    // raises GotFocus as the focus enters it, and takes none), has SetFocus. A class's own
     // methods follow the ones every control has.
     private static ComponentClass Control(string typeName, string defaultName, PropertyDefinition[] properties, EventDefinition[] events,
         IReadOnlyDictionary<PropertyDefinition, object?>? defaults = null, bool isContainer = false, bool isWindowless = false,
@@ -431,7 +435,7 @@ public static class ComponentClasses
             [.. properties, P.Left, P.Top, P.Width, P.Height, P.Visible, P.Opacity, P.Tag,
              .. events.Contains(MouseUp) ? [P.ContextMenu] : Array.Empty<PropertyDefinition>()],
             events, defaults, isContainer, isWindowless,
-            methods: [M.Move, M.Refresh, .. events.Contains(GotFocus) ? [M.SetFocus] : Array.Empty<MethodDefinition>(), M.ZOrder, .. methods ?? []],
+            methods: [M.Move, M.Refresh, .. events.Contains(LostFocus) ? [M.SetFocus] : Array.Empty<MethodDefinition>(), M.ZOrder, .. methods ?? []],
             defaultMember: DefaultMembers.GetValueOrDefault(typeName), writableAtRunTimeOnAnRDFormsForm: writableOnAnRDFormsForm);
 
     private static Dictionary<PropertyDefinition, object?> Defaults(params (PropertyDefinition Property, object? Value)[] defaults) =>

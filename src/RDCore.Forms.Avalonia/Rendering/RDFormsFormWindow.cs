@@ -99,9 +99,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     // back raise nothing.
     private Control? keeping;
 
-    // The control a SetFocus gives the focus to, while it takes it: that move raises no Validate.
+    // The control a SetFocus gives the focus to, while it takes it: the call raised the events of the move's start, up to the Validate.
     private Control? setFocusTo;
     private Control? activeControl;
+
+    // The Frames the focus is in, the outermost first: the focus entering one raises its GotFocus, and leaving it its Validate.
+    private IReadOnlyList<ComponentInstance> enteredFrames = [];
     private bool rootFocused;
 
     /// <summary>
@@ -316,9 +319,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// none of the form's controls has had the focus.
     /// </summary>
     /// <remarks>
-    /// A <c>SetFocus</c> call names its control here at once, before the focus moves.
+    /// A <c>SetFocus</c> call names its control here at once, before the focus moves. For a control inside a Frame it is the outermost
+    /// Frame that holds it, as Excel's MSForms names it.
     /// </remarks>
-    public ComponentInstance? ActiveControl => activeControl is { } control ? RDFormsControl.GetInstance(control) : null;
+    public ComponentInstance? ActiveControl =>
+        activeControl is { } control && RDFormsControl.GetInstance(control) is { } instance ? FramesOf(instance).FirstOrDefault() ?? instance : null;
 
     /// <summary>
     /// Runs one of the methods of the root or of a control of the form, or reads one of the properties the window answers, as a
@@ -358,12 +363,14 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// changes the size raises one Resize, where setting <c>Width</c> and then <c>Height</c> raises two.
     /// </para>
     /// <para>
-    /// <c>SetFocus</c> is error 5 while the window is not shown, and on a control that is hidden or disabled. Otherwise
-    /// <see cref="ActiveControl"/> names the control at once, and the focus moves after the call returns, with the LostFocus of the control
-    /// that had it, then the GotFocus of this one. Where another of the program's forms is the active one, this window is activated. A
-    /// control that has the focus already raises nothing, and so does the root's <c>SetFocus</c> on the active form. <c>SetFocus</c> raises
-    /// no Validate. A disabled or hidden container makes its controls refuse the focus, and the root's <c>SetFocus</c> activates a shown form
-    /// that is not the active one: these two rules were not measured with VB6, and RDForms sets them.
+    /// <c>SetFocus</c> is error 5 while the window is not shown, and on a control that is hidden or disabled. Otherwise the control that
+    /// has the focus keeps its edit and raises its Validate in the call, as Excel's MSForms raises BeforeUpdate, AfterUpdate and Exit
+    /// (see the Form events page): a handler that sets its <c>Cancel</c> to True refuses the move with error -2147467259, "Unspecified
+    /// error", and the focus stays. Then <see cref="ActiveControl"/> names the control at once, and the focus moves after the call
+    /// returns, with the LostFocus of the control that had it, then the GotFocus of this one. Where another of the program's forms is the
+    /// active one, this window is activated. A control that has the focus already raises nothing, and so does the root's <c>SetFocus</c>
+    /// on the active form. A disabled or hidden container makes its controls refuse the focus, and the root's <c>SetFocus</c> activates a
+    /// shown form that is not the active one: these two rules were not measured, and RDForms sets them.
     /// </para>
     /// <para>
     /// <c>ZOrder</c> brings a control to the front of its plane in its container, for a <c>Position</c> of 0 or none, and sends it to the
@@ -588,6 +595,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         }
         if (control is not { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true })
             throw new FormErrorException(FormError.InvalidProcedureCall);
+        // The control that has the focus keeps its edit and raises its Validate in the call, where a Cancel refuses the move.
+        if (ReferenceEquals(Program.Active, this) && focused is { } leaving && !ReferenceEquals(leaving, control) && !Leaves(leaving, control))
+            throw new FormErrorException(FormError.UnspecifiedError);
         activeControl = control;
         if (!ReferenceEquals(Program.Active, this))
             Dispatcher.UIThread.Post(Activate);
@@ -692,6 +702,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             Program.Active = null;
         focused = null;
         rootFocused = false;
+        enteredFrames = [];
         base.OnClosed(e);
     }
 
@@ -840,12 +851,13 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             // The root, or a control that lost the window system's focus to none, as it was hidden or disabled.
             LoseFocus();
             focused = control;
+            EnterFrames(control);
             RDFormsControl.Raise(control, Events.GotFocus);
         }
         else if (ReferenceEquals(control, focused) && !toNone && IsActive
                  && !(to is not null && TopLevel.GetTopLevel(to) is RDFormsFormWindow other && !ReferenceEquals(other, this)))
         {
-            if (to is not null && !Leaves(control, to))
+            if (to is not null && !ReferenceEquals(to, setFocusTo) && !Leaves(control, to))
             {
                 keeping = control;
                 Dispatcher.UIThread.Post(() =>
@@ -861,17 +873,46 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     }
 
     // Whether the focus leaves a control for another of the form: its edit is kept, with BeforeUpdate and AfterUpdate, then it raises
-    // Validate where the other control's CausesValidation is True, unless a SetFocus moves the focus. A handler that cancels either
-    // keeps the focus on the control.
+    // Validate where the other control's CausesValidation is True. A control inside a Frame that the focus leaves raises none: the
+    // Frames it leaves do, the innermost first, as Excel's MSForms raises the Frame's Exit and not the control's. A handler that
+    // cancels any of them keeps the focus on the control.
     private bool Leaves(Control control, Control to)
     {
         if (control is IKeepsEdits edits && !edits.KeepEdit())
             return false;
-        if (ReferenceEquals(to, setFocusTo) || RDFormsControl.GetInstance(control) is not { } instance
-            || !instance.Class.Events.Contains(Events.Validate) || RDFormsControl.GetInstance(to) is not { } next
+        if (RDFormsControl.GetInstance(control) is not { } instance || RDFormsControl.GetInstance(to) is not { } next
             || !next.Class.Has(P.CausesValidation) || !next.Get(P.CausesValidation))
             return true;
-        return !ControlEvents.Cancelled(RDFormsControl.Raise(control, Events.Validate, FormValue.FromBoolean(false)));
+        var entering = FramesOf(next);
+        var left = FramesOf(instance).Where(frame => !entering.Contains(frame)).Reverse().ToList();
+        foreach (var exiting in left.Count > 0 ? left.Select(frame => View.ControlOf(frame)!) : [control])
+        {
+            if (RDFormsControl.GetInstance(exiting) is { } exited && exited.Class.Events.Contains(Events.Validate)
+                && ControlEvents.Cancelled(RDFormsControl.Raise(exiting, Events.Validate, FormValue.FromBoolean(false))))
+                return false;
+        }
+        return true;
+    }
+
+    // The Frames that hold a component, the outermost first.
+    private static List<ComponentInstance> FramesOf(ComponentInstance component)
+    {
+        var frames = new List<ComponentInstance>();
+        for (var container = component.Container; container is not null; container = container.Container)
+        {
+            if (ReferenceEquals(container.Class, ComponentClasses.Frame))
+                frames.Insert(0, container);
+        }
+        return frames;
+    }
+
+    // The Frames the control is in that the focus was not in raise GotFocus, the outermost first, before the control's own.
+    private void EnterFrames(Control control)
+    {
+        var frames = RDFormsControl.GetInstance(control) is { } instance ? FramesOf(instance) : [];
+        foreach (var frame in frames.Where(frame => !enteredFrames.Contains(frame)))
+            RDFormsControl.Raise(View.ControlOf(frame)!, Events.GotFocus);
+        enteredFrames = frames;
     }
 
     // VB's UnloadMode for a close the user or the system asks for: none for a close VB has no mode for.

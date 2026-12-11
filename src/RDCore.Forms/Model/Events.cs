@@ -356,20 +356,22 @@ public static class Events
         new EventParameter("RequestDx", "Single"), new EventParameter("RequestDy", "Single"), new EventParameter("ActualDx", "Single"), new EventParameter("ActualDy", "Single"));
 
     /// <summary>
-    /// The focus is about to leave a control for another control of its form whose <c>CausesValidation</c> is True. A handler that sets
-    /// <c>Cancel</c> to True keeps the focus on the control, and the control raises no LostFocus.
+    /// The focus is about to leave a control for another control of its form whose <c>CausesValidation</c> is True, after the control's
+    /// BeforeUpdate and AfterUpdate: Excel's MSForms <c>Exit</c>. A Frame the focus leaves raises it in place of the control it holds.
+    /// A handler that sets <c>Cancel</c> to True keeps the focus on the control, and the control raises no LostFocus.
     /// </summary>
     public static readonly EventDefinition Validate = new("Validate", Cancel);
 
     /// <summary>
-    /// The user changed a control's value, and the change is about to be kept: for a TextBox, as the focus leaves it after an edit. A
-    /// handler that sets <c>Cancel</c> to True keeps the focus on the control with its value as the user left it, and raises the event
-    /// again as the focus next leaves it.
+    /// A control's value changed, and the change is about to be kept: for a TextBox or a ComboBox, as the focus leaves it after its text
+    /// changed, by the user or from code; for a CheckBox or an OptionButton, as its value is set, after its Click. A handler that sets
+    /// <c>Cancel</c> to True keeps the focus on the control with its value as it was left, and raises the event again as the focus next
+    /// leaves it.
     /// </summary>
     public static readonly EventDefinition BeforeUpdate = new("BeforeUpdate", Cancel);
 
     /// <summary>
-    /// The user's change to a control's value was kept, after its BeforeUpdate.
+    /// A change to a control's value was kept, after its BeforeUpdate.
     /// </summary>
     public static readonly EventDefinition AfterUpdate = new("AfterUpdate");
 

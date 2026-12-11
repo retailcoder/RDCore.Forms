@@ -74,6 +74,27 @@ internal static class ControlEvents
         }, handledEventsToo: true);
     }
 
+    // BeforeUpdate, then AfterUpdate, for a control whose value changed (edited), which the control then clears: false where the
+    // BeforeUpdate's handler cancelled, and the change stays to keep.
+    public static bool KeepEdit(Control control, ref bool edited)
+    {
+        if (!edited)
+            return true;
+        if (Cancelled(RDFormsControl.Raise(control, Events.BeforeUpdate, FormValue.FromBoolean(false))))
+            return false;
+        edited = false;
+        RDFormsControl.Raise(control, Events.AfterUpdate);
+        return true;
+    }
+
+    // A CheckBox's or an OptionButton's new value is kept as it is set, after its Click: BeforeUpdate, then AfterUpdate, as Excel's
+    // MSForms raises them for a value set from code. A Cancel is not read: what a cancelled one does here was not measured.
+    public static void KeepValue(Control control)
+    {
+        RDFormsControl.Raise(control, Events.BeforeUpdate, FormValue.FromBoolean(false));
+        RDFormsControl.Raise(control, Events.AfterUpdate);
+    }
+
     // Whether an event's handler set its Cancel, the argument of the given place, to True.
     public static bool Cancelled(FormValue[]? after, int place = 0) =>
         after is { } arguments && arguments[place] is { Kind: FormValueKind.Boolean } cancel && cancel.AsBoolean();

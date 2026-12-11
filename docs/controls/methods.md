@@ -46,13 +46,13 @@ The window system's smallest size for a window is not modelled: a form takes the
 |---|---|
 |The form is not shown|Error 5, on a control and on the form.|
 |The control is hidden or disabled|Error 5, and nothing changes.|
-|Otherwise|[`ActiveControl`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsFormWindow.yml) names the control at once. After the call returns, the control that had the focus raises LostFocus, then this one GotFocus.|
+|Otherwise|The control that had the focus keeps its edit and raises its Validate in the call, and a handler that cancels refuses the move with error -2147467259, "Unspecified error". [`ActiveControl`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsFormWindow.yml) names the control at once. After the call returns, the control that had the focus raises LostFocus, then this one GotFocus.|
 |The control is on a form that is not the active one|That form is activated, and the control takes the focus after its Activate.|
 |The control has the focus already|Nothing.|
 |The form's own `SetFocus`, on the active form|Nothing.|
 |An OptionButton|It is selected, and raises Click after its GotFocus.|
 
-`SetFocus` raises no Validate. These rules are measured with VB6. Two are RDForms' own: a control in a hidden or disabled container refuses the focus with error 5, and the form's own `SetFocus` activates a shown form that is not the active one.
+The events of the move are as the [Form events](form-events.md#leaving-a-control) page gives them, measured in Excel. The other rules are measured with VB6. Two are RDForms' own: a control in a hidden or disabled container refuses the focus with error 5, and the form's own `SetFocus` activates a shown form that is not the active one.
 
 ## ZOrder
 

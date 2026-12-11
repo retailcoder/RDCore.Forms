@@ -294,8 +294,9 @@ public sealed class FormMethodTests
         });
 
         Assert.AreEqual("TextBox2", active);
-        Expect.Lines([], during);
-        Expect.Lines(["TextBox1.LostFocus", "TextBox2.GotFocus"], after);
+        // The Validate is Excel's Exit, raised in the call (see FormEventOrderTests): the focus itself moves after it.
+        Expect.Lines(["TextBox1.Validate(Boolean False)"], during);
+        Expect.Lines(["TextBox1.Validate(Boolean False)", "TextBox1.LostFocus", "TextBox2.GotFocus"], after);
     }
 
     [TestMethod]
@@ -355,7 +356,8 @@ public sealed class FormMethodTests
             return result;
         });
 
-        Expect.Lines(["TextBox1.LostFocus", "OptionButton2.GotFocus", "OptionButton2.Click"], raised);
+        Expect.Lines(["TextBox1.Validate(Boolean False)", "TextBox1.LostFocus", "OptionButton2.GotFocus", "OptionButton2.Click",
+            "OptionButton2.BeforeUpdate(Boolean False)", "OptionButton2.AfterUpdate"], raised);
         Assert.IsTrue(value);
     }
 
