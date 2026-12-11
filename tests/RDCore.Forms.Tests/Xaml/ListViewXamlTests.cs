@@ -43,6 +43,20 @@ public sealed class ListViewXamlTests
     }
 
     [TestMethod]
+    public void AListViewsMultiSelect_IsWrittenAsTheBooleanAttributeMultiSelect_AndReadBack()
+    {
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1");
+        new ComponentInstance(ComponentClasses.ListView, "ListView1").Set(P.ListViewMultiSelect, true).SetContainer(root);
+
+        var written = FormXaml.Write(new FormDefinition(root));
+        var read = FormXaml.Read(written);
+
+        Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
+        StringAssert.Contains(written, " MultiSelect=\"True\"");
+        Assert.IsTrue(read.Form!.Root.Contents.Single().Get(P.ListViewMultiSelect));
+    }
+
+    [TestMethod]
     public void AListViewWithNoColumnHeadersWritten_HasNone_AndWritesNone()
     {
         var root = new ComponentInstance(ComponentClasses.Form, "Form1");
