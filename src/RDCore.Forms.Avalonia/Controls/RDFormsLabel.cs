@@ -111,8 +111,8 @@ public sealed class RDFormsLabel : Control
             case nameof(P.UseMnemonic) or nameof(P.Alignment):
                 ShowCaption();
                 break;
-            case nameof(P.BorderStyle) or nameof(P.Appearance):
-                edge.Edge = RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.Appearance));
+            case nameof(P.BorderStyle) or nameof(P.SpecialEffect):
+                edge.Edge = RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.SpecialEffect));
                 if (changed && e.Property.Name == nameof(P.BorderStyle) && Fit(widthSet: false))
                     ShowCaption();
                 break;
@@ -182,7 +182,7 @@ public sealed class RDFormsLabel : Control
         var font = PrintFont.Of(instance.Get(P.Font));
         var caption = instance.Get(P.Caption);
         var shown = instance.Get(P.UseMnemonic) ? RDFormsCaption.Parse(caption).Shown : caption;
-        var border = 2 * RDFormsEdge.WidthOf(RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.Appearance)));
+        var border = 2 * RDFormsEdge.WidthOf(RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.SpecialEffect)));
         var (left, top, width) = (instance.Get(P.Left), instance.Get(P.Top), instance.Get(P.Width));
         var wraps = instance.Get(P.WordWrap);
         var across = widthSet ? width : Whole(width);

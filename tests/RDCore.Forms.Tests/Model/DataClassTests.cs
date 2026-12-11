@@ -59,7 +59,7 @@ public sealed class DataClassTests
         Assert.AreEqual((short)0, Data.DefaultOf(P.Options));
         Assert.IsFalse(Data.DefaultOf(P.Exclusive));
         Assert.AreEqual(Align.None, Data.DefaultOf(P.Align));
-        Assert.AreEqual(Appearance.ThreeD, Data.DefaultOf(P.Appearance));
+        Assert.AreEqual(SpecialEffect.Sunken, Data.DefaultOf(P.SpecialEffect));
         Assert.AreEqual(FormColor.FromSystem(SystemColor.Window), Data.DefaultOf(P.BackColor));
         Assert.AreEqual(FormColor.FromSystem(SystemColor.WindowText), Data.DefaultOf(P.ForeColor));
     }

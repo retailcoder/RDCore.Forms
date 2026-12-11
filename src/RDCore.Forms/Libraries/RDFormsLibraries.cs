@@ -217,6 +217,13 @@ public sealed class RDFormsLibraries : ILibrarySource
         if (modelled is not null)
             AddFromModel(modelled, members, events, exported, defaultMember: head is null);
 
+        // A VB member the port renames is declared once, under its RDForms name: VB's Appearance is the SpecialEffect MSForms and the model declare.
+        if (fromVB is not null)
+        {
+            var declared = members.Select(member => member.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            members.RemoveAll(member => FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name) is { IsRenamed: true } port && declared.Contains(port.RDFormsName));
+        }
+
         // MSForms' Name Let, which renames only a control a program added (FormDefinition.RenameControl).
         for (var at = 0; at < members.Count; at++)
             if (members[at] is { Kind: MemberKind.PropertyLet } let && string.Equals(let.Name, NameMember, StringComparison.OrdinalIgnoreCase))

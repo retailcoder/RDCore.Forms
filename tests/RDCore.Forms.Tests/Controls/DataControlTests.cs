@@ -27,7 +27,7 @@ public sealed class DataControlTests
         ["D3"] = (8, 72, 160, 40, data => data.Set(P.Caption, "Data2")),
         ["D4"] = (8, 120, 60, 23, data => data.Set(P.Caption, "Long caption text")),
         ["D5"] = (184, 8, 160, 23, data => data.Set(P.Caption, "Off").Set(P.Enabled, false)),
-        ["D6"] = (184, 40, 160, 23, data => data.Set(P.Caption, "Flat").Set(P.Appearance, Appearance.Flat)),
+        ["D6"] = (184, 40, 160, 23, data => data.Set(P.Caption, "Flat").Set(P.SpecialEffect, SpecialEffect.Flat)),
         ["D7"] = (184, 72, 160, 23, data => data.Set(P.Caption, "Colour")
             .Set(P.BackColor, FormColor.FromRgb(255, 0, 0)).Set(P.ForeColor, FormColor.FromRgb(0, 0, 255))),
         ["D8"] = (184, 104, 40, 23, data => data.Set(P.Caption, "X")),

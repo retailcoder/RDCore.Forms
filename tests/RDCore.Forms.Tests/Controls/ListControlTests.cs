@@ -232,7 +232,7 @@ public sealed class ListControlTests
         var (sunken, flat, container) = UI.Run(() =>
         {
             var sunken = new RDFormsPictureBox(new ComponentInstance(ComponentClasses.PictureBox, "Picture1"));
-            var flat = new RDFormsPictureBox(new ComponentInstance(ComponentClasses.PictureBox, "Picture2").Set(P.Appearance, Appearance.Flat));
+            var flat = new RDFormsPictureBox(new ComponentInstance(ComponentClasses.PictureBox, "Picture2").Set(P.SpecialEffect, SpecialEffect.Flat));
             return (sunken.Edge, flat.Edge, sunken is IRDFormsContainer && new RDFormsFrame(new ComponentInstance(ComponentClasses.Frame, "Frame1")) is IRDFormsContainer);
         });
 

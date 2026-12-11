@@ -16,23 +16,24 @@ public sealed class RDFormsLibrariesTests
     // What RDForms adds to VB6.OLB. A member the model gains that VB6.OLB does not declare fails the step test until it is listed here.
     private static readonly string[] Additions =
     [
-        "PictureBox.Opacity", "PictureBox.ContextMenu",
-        "Label.Picture", "Label.PicturePosition", "Label.Opacity", "Label.ContextMenu",
+        "PictureBox.SpecialEffect", "PictureBox.Opacity", "PictureBox.ContextMenu",
+        "Label.SpecialEffect", "Label.Picture", "Label.PicturePosition", "Label.Opacity", "Label.ContextMenu",
         "Label.BeforeDragOver", "Label.BeforeDropOrPaste", "Label.Error",
-        "TextBox.ControlSource", "TextBox.Opacity", "TextBox.ContextMenu",
+        "TextBox.SpecialEffect", "TextBox.ControlSource", "TextBox.Opacity", "TextBox.ContextMenu",
         "TextBox.BeforeUpdate", "TextBox.AfterUpdate", "TextBox.BeforeDragOver", "TextBox.BeforeDropOrPaste", "TextBox.Error",
         "Frame.ScrollBars", "Frame.KeepScrollBarsVisible", "Frame.ScrollHeight", "Frame.ScrollWidth", "Frame.ScrollLeft", "Frame.ScrollTop",
         "Frame.Opacity", "Frame.ContextMenu", "Frame.Scroll",
         "Frame.BeforeDragOver", "Frame.BeforeDropOrPaste", "Frame.Error",
-        "CommandButton.Opacity", "CommandButton.ContextMenu",
+        "CommandButton.SpecialEffect", "CommandButton.Opacity", "CommandButton.ContextMenu",
         "CommandButton.Validate", "CommandButton.BeforeDragOver", "CommandButton.BeforeDropOrPaste", "CommandButton.Error",
-        "CheckBox.TripleState", "CheckBox.ControlSource", "CheckBox.Opacity", "CheckBox.ContextMenu",
+        "CheckBox.TripleState", "CheckBox.SpecialEffect", "CheckBox.ControlSource", "CheckBox.Opacity", "CheckBox.ContextMenu",
         "CheckBox.BeforeUpdate", "CheckBox.AfterUpdate", "CheckBox.BeforeDragOver", "CheckBox.BeforeDropOrPaste", "CheckBox.Error",
-        "OptionButton.ControlSource", "OptionButton.Opacity", "OptionButton.ContextMenu",
+        "OptionButton.SpecialEffect", "OptionButton.ControlSource", "OptionButton.Opacity", "OptionButton.ContextMenu",
         "OptionButton.BeforeUpdate", "OptionButton.AfterUpdate", "OptionButton.BeforeDragOver", "OptionButton.BeforeDropOrPaste", "OptionButton.Error",
-        "ComboBox.ItemIcon", "ComboBox.ControlSource", "ComboBox.RowSource", "ComboBox.Opacity",
+        "ComboBox.ItemIcon", "ComboBox.SpecialEffect", "ComboBox.ControlSource", "ComboBox.RowSource", "ComboBox.Opacity",
         "ComboBox.BeforeUpdate", "ComboBox.AfterUpdate", "ComboBox.BeforeDragOver", "ComboBox.BeforeDropOrPaste", "ComboBox.Error",
-        "ListBox.ItemIcon", "ListBox.CheckBoxes", "ListBox.ControlSource", "ListBox.RowSource", "ListBox.Opacity", "ListBox.ContextMenu",
+        "ListBox.ItemIcon", "ListBox.CheckBoxes", "ListBox.SpecialEffect", "ListBox.ControlSource", "ListBox.RowSource",
+        "ListBox.Opacity", "ListBox.ContextMenu",
         "ListBox.BeforeUpdate", "ListBox.AfterUpdate", "ListBox.BeforeDragOver", "ListBox.BeforeDropOrPaste", "ListBox.Error",
         "HScrollBar.ControlSource", "HScrollBar.Opacity",
         "HScrollBar.BeforeUpdate", "HScrollBar.AfterUpdate", "HScrollBar.BeforeDragOver", "HScrollBar.BeforeDropOrPaste", "HScrollBar.Error",
@@ -41,16 +42,18 @@ public sealed class RDFormsLibrariesTests
         "Form.ContextMenu", "Form.ScrollBars", "Form.KeepScrollBarsVisible", "Form.ScrollHeight", "Form.ScrollWidth", "Form.ScrollLeft",
         "Form.ScrollTop", "Form.Scroll",
         "Form.BeforeDragOver", "Form.BeforeDropOrPaste", "Form.Error",
-        "DriveListBox.Opacity",
-        "DirListBox.Opacity", "DirListBox.ContextMenu",
-        "FileListBox.Opacity", "FileListBox.ContextMenu",
+        "DriveListBox.SpecialEffect", "DriveListBox.Opacity",
+        "DirListBox.SpecialEffect", "DirListBox.Opacity", "DirListBox.ContextMenu",
+        "FileListBox.SpecialEffect", "FileListBox.Opacity", "FileListBox.ContextMenu",
         "Menu.CheckOnClick", "Menu.Picture",
+        "MDIForm.SpecialEffect",
         "App.PlatformVersion", "App.ComponentVersion", "App.KeepSystemTheme",
         "Shape.Opacity",
         "Line.Opacity",
-        "Image.Opacity", "Image.ContextMenu",
+        "Image.PictureSizeMode", "Image.Opacity", "Image.ContextMenu",
         "Image.BeforeDragOver", "Image.BeforeDropOrPaste", "Image.Error",
-        "Data.Opacity", "Data.ContextMenu",
+        "Data.SpecialEffect", "Data.Opacity", "Data.ContextMenu",
+        "UserControl.SpecialEffect",
         "VBControlExtender.Opacity",
     ];
 
@@ -440,7 +443,9 @@ public sealed class RDFormsLibrariesTests
     {
         var described = VB().Classes.Single(declared => declared.Name == name);
         var own = Own(name);
-        var members = described.Members.Select(member => member.Name).Distinct().ToArray();
+        // A member the port renames (VB's Appearance) is declared once, under its RDForms name, and so is not among VB's own.
+        var members = described.Members.Where(member => FormsPortMap.VB6.MemberOf(name, member.Name) is not { IsRenamed: true })
+            .Select(member => member.Name).Distinct().ToArray();
 
         CollectionAssert.AreEqual(members, own.Members.Select(member => member.Name).Distinct().Take(members.Length).ToArray());
         CollectionAssert.AreEqual(described.Events.Select(raised => raised.Name).ToArray(), own.Events.Take(described.Events.Length).Select(raised => raised.Name).ToArray());

@@ -17,12 +17,12 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <remarks>
 /// <para>
 /// Its single border is a sunken edge. Its <c>Picture</c> is drawn inside its border: stretched over the whole of it where
-/// <c>Stretch</c> is set, and otherwise at its own size in pixels from the top left corner, clipped. A metafile
+/// <c>PictureSizeMode</c> is Stretch, and otherwise at its own size in pixels from the top left corner, clipped. A metafile
 /// is not drawn. Neither is a picture <see cref="RDFormsPicture.Decode"/> refuses, and <see cref="PictureError"/> says why.
 /// </para>
 /// <para>
-/// Where <c>Stretch</c> is not set, it takes its picture's size inside its border as its <c>Picture</c> changes or its
-/// <c>Stretch</c> is cleared, and its <c>Left</c> and <c>Top</c> go to whole pixels. It keeps its size where its <c>Picture</c> is
+/// Where <c>PictureSizeMode</c> is Clip, it takes its picture's size inside its border as its <c>Picture</c> changes or its
+/// <c>PictureSizeMode</c> becomes Clip, and its <c>Left</c> and <c>Top</c> go to whole pixels. It keeps its size where its <c>Picture</c> is
 /// cleared, and a size set by code also when the same picture is set again.
 /// </para>
 /// <para>
@@ -93,7 +93,7 @@ public sealed class RDFormsImage : Control, ICustomHitTest
         switch (e.Property.Name)
         {
             case nameof(P.BorderStyle):
-                edge.Edge = RDFormsEdge.Of((BorderStyle)e.After!, Appearance.ThreeD);
+                edge.Edge = RDFormsEdge.Of((BorderStyle)e.After!, SpecialEffect.Sunken);
                 InvalidateVisual();
                 break;
             case nameof(P.Picture):
@@ -103,8 +103,8 @@ public sealed class RDFormsImage : Control, ICustomHitTest
                     FitToPicture();
                 }
                 break;
-            case nameof(P.Stretch):
-                stretch = (bool)e.After!;
+            case nameof(P.PictureSizeMode):
+                stretch = (PictureSizeMode)e.After! == PictureSizeMode.Stretch;
                 InvalidateVisual();
                 if (!Equals(e.Before, e.After))
                     FitToPicture();
@@ -115,14 +115,14 @@ public sealed class RDFormsImage : Control, ICustomHitTest
         }
     }
 
-    // An Image whose Stretch is not set takes its picture's size, inside its border, as its picture changes or its Stretch is cleared,
-    // and its Left and Top go to whole pixels. It keeps its size where it has no picture. It reads Stretch and BorderStyle from its
+    // An Image whose PictureSizeMode is Clip takes its picture's size, inside its border, as its picture changes or its mode becomes Clip,
+    // and its Left and Top go to whole pixels. It keeps its size where it has no picture. It reads PictureSizeMode and BorderStyle from its
     // component, whatever order they are applied in.
     private void FitToPicture()
     {
-        if (instance.Get(P.Stretch) || picture.Picture is not { } shown)
+        if (instance.Get(P.PictureSizeMode) == PictureSizeMode.Stretch || picture.Picture is not { } shown)
             return;
-        var border = 2 * RDFormsEdge.WidthOf(RDFormsEdge.Of(instance.Get(P.BorderStyle), Appearance.ThreeD));
+        var border = 2 * RDFormsEdge.WidthOf(RDFormsEdge.Of(instance.Get(P.BorderStyle), SpecialEffect.Sunken));
         instance.Set(P.Left, Math.Round(instance.Get(P.Left))).Set(P.Top, Math.Round(instance.Get(P.Top)))
             .Set(P.Width, shown.PixelSize.Width + border).Set(P.Height, shown.PixelSize.Height + border);
     }

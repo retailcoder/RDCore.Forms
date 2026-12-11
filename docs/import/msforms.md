@@ -40,8 +40,8 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 |A MultiPage|An `RDForms.MultiPage`. Each of its pages is an `RDForms.Page`, with its tab's `Caption` and the controls it holds; a page fills its MultiPage, so its own size is not kept.|
 |A TabStrip|An `RDForms.TabStrip`, with its `Tabs` in their order: each tab's name, its `Caption` with its `Accelerator`, its `ControlTipText` as `ToolTipText`, its `Tag`, `Enabled` and `Visible`.|
 |`Caption` and `Accelerator`|`Caption`, with each literal `&` doubled and a `&` before the first letter that matches the `Accelerator`. A form's caption is kept as it is.|
-|`SpecialEffect`|Flat and sunken are `Appearance` Flat and 3D. A Frame is drawn etched.|
-|An Image's `PictureSizeMode`|Clip and stretch are `Stretch` False and True.|
+|`SpecialEffect`|Flat and sunken are kept. A Frame is drawn etched.|
+|An Image's `PictureSizeMode`|Clip and stretch are kept.|
 |`Picture`, `MouseIcon`|The picture's bytes. A CommandButton with a picture is graphical (`Style` 1), as MSForms always shows its picture.|
 |`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` and the members of the same name|Copied.|
 |`ControlSource`, `RowSource`|Kept as text, on the same members. Nothing resolves them, and each one is reported.|

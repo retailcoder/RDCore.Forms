@@ -106,6 +106,38 @@ public sealed class VB6FormReaderTests
     }
 
     [TestMethod]
+    [DataRow("0", SpecialEffect.Flat)]
+    [DataRow("1", SpecialEffect.Sunken)]
+    public void ATextBoxsAppearance_IsReadAsItsSpecialEffect(string appearance, SpecialEffect expected)
+    {
+        var import = VB6FormReader.Read(Form("   Begin VB.TextBox Text1 ", "      Appearance      =   " + appearance, "   End"));
+
+        Assert.AreEqual(expected, import.Form!.Find("Text1")!.Get(Properties.SpecialEffect));
+        Assert.IsEmpty(import.Form.Find("Text1")!.UnmodelledProperties);
+        Assert.IsEmpty(import.Diagnostics);
+    }
+
+    [TestMethod]
+    public void ATextBoxWithNoAppearance_IsSunken_AsVB6sDefaultIs3D()
+    {
+        var import = VB6FormReader.Read(Form("   Begin VB.TextBox Text1 ", "   End"));
+
+        Assert.AreEqual(SpecialEffect.Sunken, import.Form!.Find("Text1")!.Get(Properties.SpecialEffect));
+    }
+
+    [TestMethod]
+    [DataRow("0", PictureSizeMode.Clip)]
+    [DataRow("-1", PictureSizeMode.Stretch)]
+    public void AnImagesStretch_IsReadAsItsPictureSizeMode(string stretch, PictureSizeMode expected)
+    {
+        var import = VB6FormReader.Read(Form("   Begin VB.Image Image1 ", "      Stretch         =   " + stretch, "   End"));
+
+        Assert.AreEqual(expected, import.Form!.Find("Image1")!.Get(Properties.PictureSizeMode));
+        Assert.IsEmpty(import.Form.Find("Image1")!.UnmodelledProperties);
+        Assert.IsEmpty(import.Diagnostics);
+    }
+
+    [TestMethod]
     [DataRow("0", false)]
     [DataRow("1", true)]
     public void ACheckBoxsValue_IsReadAsFalseOrTrue(string value, bool expected)

@@ -603,9 +603,10 @@ public static partial class VB6FormReader
 
             if (values is not null && literal is ValueLiteral.Number legacy)
             {
-                // a value the port maps, such as a CheckBox's 2: Null.
+                // a value the port maps, such as a CheckBox's 2: Null, or a TextBox's Appearance 1: SpecialEffect Sunken.
                 if (values.Convert(legacy.Value) is { IsConvertible: true } converted
-                    && instance.TryRead(definition, converted.Value is DBNull ? null : converted.Value))
+                    && instance.TryRead(definition, converted.Value is DBNull ? null
+                        : converted.Value is int number && definition.ValueType.IsEnum ? Enum.ToObject(definition.ValueType, number) : converted.Value))
                 {
                     return;
                 }

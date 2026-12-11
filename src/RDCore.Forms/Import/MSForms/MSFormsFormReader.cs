@@ -460,17 +460,17 @@ public static class MSFormsFormReader
             }
         }
 
-        // MSForms' edge to RDForms': flat and sunken are Appearance's two; a Frame is drawn etched. Any other has no equivalent. A class with
-        // no Appearance reports only an edge its form stores: a ToggleButton has the format's default sunken edge, though MSForms gives it no
+        // MSForms' edge to RDForms': flat and sunken are SpecialEffect's two; a Frame is drawn etched. Any other has no equivalent. A class with
+        // no SpecialEffect reports only an edge its form stores: a ToggleButton has the format's default sunken edge, though MSForms gives it no
         // SpecialEffect.
         private void PortSpecialEffect(ComponentInstance instance, string legacyClass, object value, bool stored)
         {
             const int Flat = 0, Sunken = 2, Etched = 3;
-            if (instance.Class.Has(P.Appearance) && value is Flat or Sunken)
+            if (instance.Class.Has(P.SpecialEffect) && value is Flat or Sunken)
             {
-                SetIfChanged(instance, P.Appearance, value is Flat ? Appearance.Flat : Appearance.ThreeD);
+                SetIfChanged(instance, P.SpecialEffect, value is Flat ? SpecialEffect.Flat : SpecialEffect.Sunken);
             }
-            else if ((stored || instance.Class.Has(P.Appearance)) && (legacyClass == "Frame" ? value is not Etched : value is not Flat))
+            else if ((stored || instance.Class.Has(P.SpecialEffect)) && (legacyClass == "Frame" ? value is not Etched : value is not Flat))
             {
                 diagnostics.Add(MSFormsImportDiagnosticKind.ValueNotPorted, instance.Name, "SpecialEffect", instance.Name, "SpecialEffect", Text(value));
                 Keep(instance, "SpecialEffect", value);
@@ -481,11 +481,11 @@ public static class MSFormsFormReader
         private void PortPictureSizeMode(ComponentInstance instance, object value, bool stored)
         {
             const int Clip = 0, Stretch = 1;
-            if (instance.Class.Has(P.Stretch) && value is Clip or Stretch)
+            if (instance.Class.Has(P.PictureSizeMode) && value is Clip or Stretch)
             {
-                SetIfChanged(instance, P.Stretch, value is Stretch);
+                SetIfChanged(instance, P.PictureSizeMode, value is Stretch ? PictureSizeMode.Stretch : PictureSizeMode.Clip);
             }
-            else if (instance.Class.Has(P.Stretch))
+            else if (instance.Class.Has(P.PictureSizeMode))
             {
                 diagnostics.Add(MSFormsImportDiagnosticKind.ValueNotPorted, instance.Name, "PictureSizeMode", instance.Name, "PictureSizeMode", Text(value));
                 Keep(instance, "PictureSizeMode", value);

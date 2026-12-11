@@ -42,7 +42,7 @@ Each scroll that moves the inside raises `Scroll(ActionX, ActionY, RequestDx, Re
 
 [`RDFormsPictureBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsPictureBox.yml)
 
-- Its border is a sunken edge when 3-D, and one pixel when flat. The controls it holds are placed inside the border, from its client origin.
+- Its border is a sunken edge when `SpecialEffect` is Sunken, and one pixel when Flat. The controls it holds are placed inside the border, from its client origin.
 - Its `Picture` is drawn at its own size in pixels from the client origin, clipped, under the controls it holds.
 - Where `AutoSize` is set, it takes its picture's size: see [A size from the picture](#a-size-from-the-picture).
 - Where `Align` is set, it is docked to an edge of its form: see [An aligned PictureBox](#an-aligned-picturebox).
@@ -57,8 +57,8 @@ Its key events are RDForms' own, not measured with VB6. With the focus, it raise
 [`RDFormsImage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsImage.yml) is windowless: it takes no focus, and it is under every windowed control in its container.
 
 - Its single border is a sunken edge.
-- Its `Picture` is drawn inside its border: stretched over the whole of it where `Stretch` is set, and otherwise at its own size in pixels from the top left corner, clipped.
-- Where `Stretch` is not set, it takes its picture's size: see [A size from the picture](#a-size-from-the-picture).
+- Its `Picture` is drawn inside its border: stretched over the whole of it where `PictureSizeMode` is Stretch, and otherwise at its own size in pixels from the top left corner, clipped.
+- Where `PictureSizeMode` is Clip, it takes its picture's size: see [A size from the picture](#a-size-from-the-picture).
 - The whole rectangle takes the pointer, where it draws nothing too. It raises MouseUp before Click, and Click only where the release is over the image again.
 
 ## MultiPage
@@ -102,15 +102,15 @@ A MultiPage added by a program gets two pages, named `Page` and the first free n
 
 ## A size from the picture
 
-An Image whose `Stretch` is not set, and a PictureBox whose `AutoSize` is set, take the size of their `Picture` inside their border. A sunken border adds 2 pixels on each side, and a flat one 1.
+An Image whose `PictureSizeMode` is Clip, and a PictureBox whose `AutoSize` is set, take the size of their `Picture` inside their border. A sunken border adds 2 pixels on each side, and a flat one 1.
 
-|Case|Image, `Stretch` not set|PictureBox, `AutoSize` set|
+|Case|Image, `PictureSizeMode` Clip|PictureBox, `AutoSize` set|
 |---|---|---|
 |`Picture` set|Takes the picture's size. Its `Left` and `Top` go to whole pixels.|Takes the picture's size. Its `Left` and `Top` are kept.|
 |A picture from the form's `.frx`|Takes the picture's size as the control is made, whatever size the form file holds.|The same.|
 |`Picture` cleared|Keeps its size.|Keeps its size.|
-|`Stretch` cleared, or `AutoSize` set, where there is a picture|Takes the picture's size.|Takes the picture's size.|
-|`Stretch` set, or `AutoSize` cleared|Keeps its size.|Keeps its size.|
+|`PictureSizeMode` set to Clip, or `AutoSize` set, where there is a picture|Takes the picture's size.|Takes the picture's size.|
+|`PictureSizeMode` set to Stretch, or `AutoSize` cleared|Keeps its size.|Keeps its size.|
 |`Width` or `Height` set by code|Kept, also when the same picture is set again.|Kept, also when the same picture is set again.|
 
 ## A PictureBox's Resize

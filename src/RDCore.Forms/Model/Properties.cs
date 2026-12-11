@@ -171,9 +171,9 @@ public static class Properties
     public static readonly PropertyDefinition<TextAlignment> Alignment = new("Alignment", PropertyCategory.Misc);
 
     /// <summary>
-    /// Whether the control is drawn flat or with a three-dimensional edge.
+    /// How the control's edge is drawn: flat or sunken.
     /// </summary>
-    public static readonly PropertyDefinition<Appearance> Appearance = new("Appearance", PropertyCategory.Appearance, Model.Appearance.ThreeD);
+    public static readonly PropertyDefinition<SpecialEffect> SpecialEffect = new("SpecialEffect", PropertyCategory.Appearance, Model.SpecialEffect.Sunken);
 
     /// <summary>
     /// Whether the control resizes itself to fit its contents.
@@ -408,9 +408,10 @@ public static class Properties
     public static readonly PropertyDefinition<OLEDropMode> OLEDropMode = new("OLEDropMode", PropertyCategory.Behavior);
 
     /// <summary>
-    /// Whether an Image scales its picture to its size; when not set, the Image takes its picture's size.
+    /// Whether an Image scales its picture to its size; where the picture is clipped, the Image takes its picture's size.
     /// </summary>
-    public static readonly PropertyDefinition<bool> Stretch = new("Stretch", PropertyCategory.Appearance);
+    public static readonly PropertyDefinition<PictureSizeMode> PictureSizeMode =
+        new("PictureSizeMode", PropertyCategory.Appearance, Model.PictureSizeMode.Clip);
 
     /// <summary>
     /// The names a FileListBox lists: one pattern, or several separated by semicolons, such as <c>*.txt;*.bas</c>.

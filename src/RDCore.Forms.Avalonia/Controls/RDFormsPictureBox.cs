@@ -115,8 +115,8 @@ public sealed class RDFormsPictureBox : Control, IRDFormsContainer, IRaisesKeyEv
     {
         switch (e.Property.Name)
         {
-            case nameof(P.BorderStyle) or nameof(P.Appearance):
-                edge.Edge = RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.Appearance));
+            case nameof(P.BorderStyle) or nameof(P.SpecialEffect):
+                edge.Edge = RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.SpecialEffect));
                 Resized();
                 break;
             case nameof(P.Width) or nameof(P.Height):
@@ -149,13 +149,13 @@ public sealed class RDFormsPictureBox : Control, IRDFormsContainer, IRaisesKeyEv
     }
 
     // A PictureBox whose AutoSize is set takes its picture's size inside its border, as its picture changes or its AutoSize is set.
-    // It keeps its size where it has no picture. It reads AutoSize, BorderStyle and Appearance from its component, whatever order
+    // It keeps its size where it has no picture. It reads AutoSize, BorderStyle and SpecialEffect from its component, whatever order
     // they are applied in.
     private void FitToPicture()
     {
         if (!instance.Get(P.AutoSize) || picture.Picture is not { } shown)
             return;
-        var border = 2 * RDFormsEdge.WidthOf(RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.Appearance)));
+        var border = 2 * RDFormsEdge.WidthOf(RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.SpecialEffect)));
         Resizing(() => instance.Set(P.Width, shown.PixelSize.Width + border).Set(P.Height, shown.PixelSize.Height + border));
     }
 

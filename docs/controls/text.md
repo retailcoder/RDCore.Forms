@@ -11,7 +11,7 @@ Label and TextBox. The behaviour below was measured with VB6.
 |`Caption`, `UseMnemonic`|Where `UseMnemonic` is set, a single `&` marks an access key; otherwise every `&` is drawn.|
 |`Alignment`, `WordWrap`|Align the caption. It wraps at the label's width, except where `AutoSize` is set and `WordWrap` is not: that caption stays on one line.|
 |`BackStyle`, `BackColor`|Transparent paints no background. While the label is transparent, a running program's `BackColor` assignment is dropped, with no error: the property reads back the colour it had, and making the label opaque shows that colour. A form's file sets it all the same.|
-|`BorderStyle`, `Appearance`|A single border is a sunken edge when 3-D, and one pixel when flat.|
+|`BorderStyle`, `SpecialEffect`|A single border is a sunken edge when sunken, and one pixel when flat.|
 |`Picture`, `PicturePosition`|RD-VBA addition: a picture laid out against the caption, as MSForms' Label lays it out. See [Picture](#picture).|
 
 It raises MouseUp before Click, and Click only where the release is over the label again.

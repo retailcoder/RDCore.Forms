@@ -65,16 +65,16 @@ public readonly record struct DrawingScale(double TwipsAcross, double TwipsDown,
     /// <param name="component">The component.</param>
     /// <returns>The inside's width and height in twips, 0 where the component has no size.</returns>
     /// <remarks>
-    /// A border is a pixel wide where the component's <c>Appearance</c> is Flat, and two pixels wide where it is 3D.
+    /// A border is a pixel wide where the component's <c>SpecialEffect</c> is Flat, and two pixels wide where it is Sunken.
     /// </remarks>
     public static (double Width, double Height) InsideOf(ComponentInstance component)
     {
         ArgumentNullException.ThrowIfNull(component);
         double width = component.Class.Has(P.Width) ? component.Get(P.Width) : 0, height = component.Class.Has(P.Height) ? component.Get(P.Height) : 0;
-        if (component.Class.Kind != ComponentKind.Root && component.Class.Has(P.Appearance) && component.Class.Has(P.BorderStyle)
+        if (component.Class.Kind != ComponentKind.Root && component.Class.Has(P.SpecialEffect) && component.Class.Has(P.BorderStyle)
             && component.Get(P.BorderStyle) != Model.BorderStyle.None)
         {
-            var border = component.Get(P.Appearance) == Model.Appearance.Flat ? 2 : 4;
+            var border = component.Get(P.SpecialEffect) == Model.SpecialEffect.Flat ? 2 : 4;
             (width, height) = (Math.Max(0, width - border), Math.Max(0, height - border));
         }
         return (Units.ToTwips(width), Units.ToTwips(height));

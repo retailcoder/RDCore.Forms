@@ -246,7 +246,7 @@ public sealed class MSFormsFormReaderTests
         CollectionAssert.IsSubsetOf(new[] { "ShowModal", "TypeInfoVer" }, root.UnmodelledProperties.Select(p => p.Name).ToArray());
         Assert.IsTrue(Find(import, "CancelButton").Get(P.Cancel));
         Assert.AreEqual("Cancel", Find(import, "CancelButton").Get(P.Caption));
-        Assert.AreEqual(Appearance.Flat, Find(import, "AmountBox").Get(P.Appearance));
+        Assert.AreEqual(SpecialEffect.Flat, Find(import, "AmountBox").Get(P.SpecialEffect));
         Assert.AreEqual(6, Find(import, "OptionsFrame").Get(P.Font).Size, Delta);
         CollectionAssert.AreEqual(new[] { "OptionButton1", "OptionButton2" }, Find(import, "OptionsFrame").Contents.Select(c => c.Name).ToArray());
     }
