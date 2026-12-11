@@ -75,7 +75,8 @@ public static class Events
     /// <summary>
     /// A control's value changed: a TextBox's or ComboBox's text, a scroll bar's, a CheckBox's, an OptionButton's, a ToggleButton's or a
     /// SpinButton's value, a ListBox's selection, a DirListBox's <c>Path</c> or a DriveListBox's <c>Drive</c>. A CheckBox's or an
-    /// OptionButton's is raised for a value set from code, before its Click; a ListBox raises none yet, as no probe measured it.
+    /// OptionButton's is raised for a value set from code, before its Click; a ListBox's is raised for a <c>ListIndex</c> set from code, in an
+    /// order not yet measured in Excel.
     /// </summary>
     public static readonly EventDefinition Change = new("Change");
 

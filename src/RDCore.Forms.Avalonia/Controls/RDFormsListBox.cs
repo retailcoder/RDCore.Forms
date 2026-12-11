@@ -154,7 +154,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// </summary>
     /// <exception cref="FormErrorException">Set outside -1 to <see cref="ListCount"/> - 1: 380, Invalid property value.</exception>
     /// <remarks>
-    /// Setting it raises Click when it moves the selection, and none when it is set again. On a multi-select list it moves the focus,
+    /// Setting it raises Change, then Click (the order of a CheckBox's Value, not yet measured in Excel for a ListBox) when it moves
+    /// the selection, and none when it is set again. On a multi-select list it moves the focus,
     /// and selects and clears nothing.
     /// </remarks>
     public int ListIndex
@@ -171,6 +172,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
             else
                 SelectedIndex = value;
             top.Show(value, raise: false);
+            RDFormsControl.Raise(this, Events.Change);
             RDFormsControl.Raise(this, Events.Click);
         }
     }

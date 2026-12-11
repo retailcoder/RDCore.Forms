@@ -16,7 +16,7 @@ public sealed class ListControlTests
         new ComponentInstance(ComponentClasses.ListBox, name).Set(P.List, items);
 
     [TestMethod]
-    public void AListBoxsListIndexFromCode_RaisesClick_WhenItMoves_AndNoneWhenSetAgain()
+    public void AListBoxsListIndexFromCode_RaisesChangeThenClick_WhenItMoves_AndNoneWhenSetAgain()
     {
         var (index, text, raised) = UI.Run(() =>
         {
@@ -30,7 +30,25 @@ public sealed class ListControlTests
 
         Assert.AreEqual(1, index);
         Assert.AreEqual("two", text);
-        Expect.Lines(new[] { "List1.Click" }, raised);
+        Expect.Lines(new[] { "List1.Change", "List1.Click" }, raised);
+    }
+
+    [TestMethod]
+    [Ignore("not measured: author's Keys probe, ListBox click/arrow")]
+    public void AnArrowInAListBox_RaisesChange_BeforeTheClickOfTheSelection_ExpectedNotMeasured()
+    {
+        var raised = UI.Run(() =>
+        {
+            var list = new RDFormsListBox(List("List1", "one", "two"));
+            var (window, sink) = ControlHost.Show(list);
+            list.Focus();
+            sink.Raised.Clear();
+            window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+            window.Close();
+            return sink.Raised.Where(e => !e.Contains(".Key", StringComparison.Ordinal)).ToList();
+        });
+
+        Expect.Lines(new[] { "List1.Change", "List1.Click" }, raised);
     }
 
     [TestMethod]
