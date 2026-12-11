@@ -39,7 +39,13 @@ internal static class MSFormsPortData
         handlerObjects: [("UserForm", "Form")],
         // RDForms declares MSForms' enumerations, so their constants port unchanged.
         constants: [],
-        formWindowClass: "ThunderDFrame");
+        formWindowClass: "ThunderDFrame",
+        sameConcepts:
+        [
+            // The selection of a ListBox is VB's Text and MSForms' Value; a MultiPage's current page is its Value, an index, and its SelectedItem.
+            new("ListBox", "Value", "Text"),
+            new("MultiPage", "Value", "SelectedItem"),
+        ]);
 
     private static TypePort[] Types() =>
     [
