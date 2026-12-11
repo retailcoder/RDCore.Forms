@@ -4,8 +4,8 @@ namespace RDCore.Forms.Model;
 /// One column header of a ListView: an item of its <see cref="Properties.ColumnHeaders"/>, as MSComctlLib's ColumnHeader. Two are equal
 /// where all their members are.
 /// </summary>
-/// <param name="Text">The text the header shows.</param>
-public sealed record ColumnHeader(string Text)
+/// <param name="Caption">The text the header shows: RDForms' name for MSComctlLib's <c>ColumnHeader.Text</c>.</param>
+public sealed record ColumnHeader(string Caption)
 {
     /// <summary>
     /// How the column's text is aligned: <see cref="TextAlignment.LeftJustify"/> (0, MSComctlLib's <c>lvwColumnLeft</c>) by default,

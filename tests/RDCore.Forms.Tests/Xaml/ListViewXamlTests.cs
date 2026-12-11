@@ -36,10 +36,10 @@ public sealed class ListViewXamlTests
         Assert.AreEqual((ListViewMode.Report, true, "ImageList1"), (back.Get(P.View), back.Get(P.GridLines), back.Get(P.SmallIcons)));
         Assert.AreEqual(written, FormXaml.Write(read.Form));
         StringAssert.Contains(written, "<ListView.ColumnHeaders>");
-        StringAssert.Contains(written, "<ColumnHeader Text=\"Name\" Width=\"120.5\" Key=\"name\" Tag=\"first\" Icon=\"folder\" />");
-        StringAssert.Contains(written, "<ColumnHeader Text=\"Size\" Alignment=\"RightJustify\" Width=\"60\" />");
-        StringAssert.Contains(written, "<ColumnHeader Text=\"Kind\" Alignment=\"Center\" />");
-        StringAssert.Contains(written, "<ColumnHeader Text=\"\" />");
+        StringAssert.Contains(written, "<ColumnHeader Caption=\"Name\" Width=\"120.5\" Key=\"name\" Tag=\"first\" Icon=\"folder\" />");
+        StringAssert.Contains(written, "<ColumnHeader Caption=\"Size\" Alignment=\"RightJustify\" Width=\"60\" />");
+        StringAssert.Contains(written, "<ColumnHeader Caption=\"Kind\" Alignment=\"Center\" />");
+        StringAssert.Contains(written, "<ColumnHeader Caption=\"\" />");
     }
 
     [TestMethod]
@@ -71,15 +71,15 @@ public sealed class ListViewXamlTests
     }
 
     [TestMethod]
-    [DataRow("<ColumnHeader Key=\"k\" />", DisplayName = "No Text")]
+    [DataRow("<ColumnHeader Key=\"k\" />", DisplayName = "No Caption")]
     [DataRow("<Tab Text=\"t\" />", DisplayName = "Another element")]
     public void AColumnHeaderThatIsNotOne_IsKeptAsText_AndTheOthersAreRead(string item)
     {
-        var read = Read($"<ListView Name=\"ListView1\"><ListView.ColumnHeaders>{item}<ColumnHeader Text=\"kept\" /></ListView.ColumnHeaders></ListView>");
+        var read = Read($"<ListView Name=\"ListView1\"><ListView.ColumnHeaders>{item}<ColumnHeader Caption=\"kept\" /></ListView.ColumnHeaders></ListView>");
         var listView = read.Form!.Root.Contents.Single();
 
         Assert.AreEqual(K.UnmodelledElement, read.Diagnostics.Single().Kind);
-        Assert.AreEqual("kept", listView.Get(P.ColumnHeaders).Single().Text);
+        Assert.AreEqual("kept", listView.Get(P.ColumnHeaders).Single().Caption);
         Assert.HasCount(1, listView.UnmodelledContents);
     }
 
@@ -90,7 +90,7 @@ public sealed class ListViewXamlTests
     [DataRow("Width=\"-1\"", "ColumnHeaders(0).Width", DisplayName = "A negative width")]
     public void AColumnHeaderValueThatIsNotOne_IsReported_AndLeftAtItsDefault(string attribute, string property)
     {
-        var read = Read($"<ListView Name=\"ListView1\"><ListView.ColumnHeaders><ColumnHeader Text=\"a\" {attribute} /></ListView.ColumnHeaders></ListView>");
+        var read = Read($"<ListView Name=\"ListView1\"><ListView.ColumnHeaders><ColumnHeader Caption=\"a\" {attribute} /></ListView.ColumnHeaders></ListView>");
 
         var header = read.Form!.Root.Contents.Single().Get(P.ColumnHeaders).Single();
         Assert.AreEqual(new ColumnHeader("a"), header);

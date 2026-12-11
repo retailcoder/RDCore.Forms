@@ -373,14 +373,14 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         instance.Set(P.ListImages, [.. images]);
     }
 
-    // One ColumnHeader for each header, with its Text, and its Alignment, Width, Key, Tag and Icon where it has them. A header with no
-    // Text is kept as text, and a value that is not one is reported and left at its default.
+    // One ColumnHeader for each header, with its Caption, and its Alignment, Width, Key, Tag and Icon where it has them. A header with no
+    // Caption is kept as text, and a value that is not one is reported and left at its default.
     private void ReadColumnHeaders(XElement element, ComponentInstance instance)
     {
         var headers = new List<ColumnHeader>();
         foreach (var item in element.Elements())
         {
-            if (item.Name != Ns + "ColumnHeader" || (string?)item.Attribute("Text") is not { } text)
+            if (item.Name != Ns + "ColumnHeader" || (string?)item.Attribute("Caption") is not { } text)
             {
                 Unmodelled(item, instance);
                 continue;
