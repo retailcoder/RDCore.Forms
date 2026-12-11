@@ -38,7 +38,7 @@ A handler that sets `Cancel` to True, in BeforeUpdate or in Validate, keeps the 
 
 This order is the one Excel's MSForms measures for a move made from code (Excel 16.0, 64-bit): BeforeUpdate and AfterUpdate, then Exit, which ports to Validate, then the other control's Enter, which ports to GotFocus. A change made from code raises its Change at once, and BeforeUpdate and AfterUpdate at the next move.
 
-A CheckBox or an OptionButton whose `Value` is set raises Click, then BeforeUpdate and AfterUpdate, at the assignment. The move that follows raises Validate and GotFocus only. A click or a key that toggles one raises Click and no BeforeUpdate or AfterUpdate: Excel was not measured for it yet.
+A CheckBox or an OptionButton whose `Value` is set raises Click, then BeforeUpdate and AfterUpdate, at the assignment. The move that follows raises Validate and GotFocus only. A click or a key that toggles one raises Click, and no BeforeUpdate or AfterUpdate. Excel's order for that case is not measured.
 
 A move made by `SetFocus` raises the same events as the user's, with one difference: the control that has the focus raises its BeforeUpdate, AfterUpdate and Validate in the call, and the focus moves after the call returns. Where a handler cancels, `SetFocus` is error -2147467259, "Unspecified error", and the focus stays on the control. The keyboard and the mouse were not measured in Excel, and raise the same events by the same code.
 

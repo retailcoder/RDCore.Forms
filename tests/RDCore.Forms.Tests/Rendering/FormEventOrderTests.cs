@@ -13,12 +13,12 @@ using UI = RDCore.Forms.Tests.Headless.Headless;
 
 namespace RDCore.Forms.Tests.Rendering;
 
-// The focus and update events of a move made from code, in the order Excel's MSForms raises them (data/vba-probe-msforms-event-order-code.md,
-// rows C1 to C9, Excel 16.0 build 20625, 64-bit). The traces are Excel's, through the port map: Enter is GotFocus and Exit is Validate. A
-// control's LostFocus has no MSForms event and is left out. [set] marks where the assignment returned.
+// The focus and update events of a move made from code, in the order Excel's MSForms raises them (Excel 16.0 build 20625, 64-bit).
+// The traces are Excel's, through the port map: Enter is GotFocus and Exit is Validate. A control's LostFocus has no MSForms event and
+// is left out. [set] marks where the assignment returned.
 //
-// Where RDForms differs from the rows, as these tests state it:
-//  - A CheckBox and an OptionButton declare no Change: the rows' Change of C5 and C6 is not raised.
+// Where RDForms differs from Excel, as these tests state it:
+//  - A CheckBox and an OptionButton declare no Change: the Change Excel raises for a Value set from code is not raised.
 //  - SetFocus moves the focus after the call returns, as measured with VB6 (see FormMethodTests): Excel's Enter comes before the return.
 //    The events of the leaving control, up to its Exit, are raised in the call, so that a Cancel can refuse the move.
 [TestClass]
@@ -97,9 +97,8 @@ public sealed class FormEventOrderTests
                 arguments[0] = FormValue.FromBoolean(true);
         };
 
-    // C1.
     [TestMethod]
-    public void C1_ATextBoxTextSetFromCode_RaisesChangeAtOnce_ThenBeforeUpdateAfterUpdateExitAndEnterAtTheNextMove()
+    public void ATextBoxTextSetFromCode_RaisesChangeAtOnce_ThenBeforeUpdateAfterUpdateExitAndEnterAtTheNextMove()
     {
         var trace = UI.Run(() =>
         {
@@ -115,9 +114,9 @@ public sealed class FormEventOrderTests
         Expect.Lines(["TextBox1.Change", "[set]", "TextBox1.BeforeUpdate", "TextBox1.AfterUpdate", "TextBox1.Exit", "TextBox2.Enter"], trace);
     }
 
-    // C2: Value is the Text.
+    // Value is the Text.
     [TestMethod]
-    public void C2_ATextBoxValueSetFromCode_RaisesWhatItsTextDoes()
+    public void ATextBoxValueSetFromCode_RaisesWhatItsTextDoes()
     {
         // A ported form's Value is the Text, and its Enter and Exit are GotFocus and Validate: the rows' traces are RDForms' by that map.
         Assert.AreEqual("Text", FormsPortMap.MSForms.MemberOf("TextBox", "Value")?.RDFormsName);
@@ -125,9 +124,8 @@ public sealed class FormEventOrderTests
         Assert.AreEqual("Validate", FormsPortMap.MSForms.EventOf("TextBox", "Exit")?.RDFormsName);
     }
 
-    // C3.
     [TestMethod]
-    public void C3_SetFocusWithNoChange_RaisesExit_ThenEnter()
+    public void SetFocusWithNoChange_RaisesExit_ThenEnter()
     {
         var trace = UI.Run(() =>
         {
@@ -141,9 +139,8 @@ public sealed class FormEventOrderTests
         Expect.Lines(["TextBox1.Exit", "TextBox2.Enter"], trace);
     }
 
-    // C4.
     [TestMethod]
-    public void C4_AComboBoxTextSetFromCode_RaisesChangeAtOnce_ThenBeforeUpdateAfterUpdateExitAndEnterAtTheNextMove()
+    public void AComboBoxTextSetFromCode_RaisesChangeAtOnce_ThenBeforeUpdateAfterUpdateExitAndEnterAtTheNextMove()
     {
         var trace = UI.Run(() =>
         {
@@ -159,9 +156,9 @@ public sealed class FormEventOrderTests
         Expect.Lines(["ComboBox1.Change", "[set]", "ComboBox1.BeforeUpdate", "ComboBox1.AfterUpdate", "ComboBox1.Exit", "CheckBox1.Enter"], trace);
     }
 
-    // C5, without the Change a CheckBox does not declare.
+    // Without the Change a CheckBox does not declare.
     [TestMethod]
-    public void C5_ACheckBoxValueSetFromCode_RaisesClickBeforeUpdateAndAfterUpdateAtOnce_ThenExitAndEnter()
+    public void ACheckBoxValueSetFromCode_RaisesClickBeforeUpdateAndAfterUpdateAtOnce_ThenExitAndEnter()
     {
         var trace = UI.Run(() =>
         {
@@ -177,14 +174,14 @@ public sealed class FormEventOrderTests
         Expect.Lines(["CheckBox1.Click", "CheckBox1.BeforeUpdate", "CheckBox1.AfterUpdate", "[set]", "CheckBox1.Exit", "TextBox4.Enter"], trace);
     }
 
-    // C6, without the Change an OptionButton does not declare.
+    // Without the Change an OptionButton does not declare.
     [TestMethod]
-    public void C6_AnOptionButtonValueSetFromCode_RaisesClickBeforeUpdateAndAfterUpdateAtOnce_ThenExitAndEnter()
+    public void AnOptionButtonValueSetFromCode_RaisesClickBeforeUpdateAndAfterUpdateAtOnce_ThenExitAndEnter()
     {
         var trace = UI.Run(() =>
         {
             var (window, sink) = FocusedOn("OptionButton1");
-            // The focus selected it: the probe's button starts unselected.
+            // The focus selected it: the button Excel was measured with starts unselected.
             Named(window.Root, "OptionButton1").Set(P.OptionButtonValue, false);
             sink.Raised.Clear();
             Named(window.Root, "OptionButton1").Set(P.OptionButtonValue, true);
@@ -199,9 +196,8 @@ public sealed class FormEventOrderTests
             "TextBox4.Enter"], trace);
     }
 
-    // C7.
     [TestMethod]
-    public void C7_IntoAFrame_RaisesTheFramesEnterThenTheInnerControls_OutOfIt_TheFramesExitOnly_AndTheFrameIsTheActiveControl()
+    public void IntoAFrame_RaisesTheFramesEnterThenTheInnerControls_OutOfIt_TheFramesExitOnly_AndTheFrameIsTheActiveControl()
     {
         var (into, activeInside, outOf, activeOutside) = UI.Run(() =>
         {
@@ -223,9 +219,8 @@ public sealed class FormEventOrderTests
         Assert.AreEqual("TextBox4", activeOutside);
     }
 
-    // C8.
     [TestMethod]
-    public void C8_ABeforeUpdateThatCancels_RefusesSetFocusWithUnspecifiedError_TheFocusStays_AndTheChangeStaysPending()
+    public void ABeforeUpdateThatCancels_RefusesSetFocusWithUnspecifiedError_TheFocusStays_AndTheChangeStaysPending()
     {
         var (refused, number, active, then) = UI.Run(() =>
         {
@@ -250,9 +245,8 @@ public sealed class FormEventOrderTests
         Expect.Lines(["TextBox1.BeforeUpdate", "TextBox1.AfterUpdate", "TextBox1.Exit", "TextBox2.Enter"], then);
     }
 
-    // C9.
     [TestMethod]
-    public void C9_AnExitThatCancels_RefusesSetFocusWithUnspecifiedError_TheFocusStays_AndTheNextMoveRaisesExitOnly()
+    public void AnExitThatCancels_RefusesSetFocusWithUnspecifiedError_TheFocusStays_AndTheNextMoveRaisesExitOnly()
     {
         var (refused, number, active, then) = UI.Run(() =>
         {
@@ -293,14 +287,14 @@ public sealed class FormEventOrderTests
         return result;
     }
 
-    // Not measured: the author's Keys probe (check-space) raises the user's toggles. The order expected is the one measured for code.
+    // Excel's order for a toggle by the user, a click or the Space key, is not measured. The order expected is the one measured for code.
     [TestMethod]
-    [Ignore("not measured: author's Keys probe, check-space/option-space")]
+    [Ignore("Excel's order for a click or the Space key on this control is not measured")]
     public void CheckBoxClick_RaisesClick_ThenBeforeUpdateAndAfterUpdate_ExpectedNotMeasured() =>
         Expect.Lines(["CheckBox1.Enter", "CheckBox1.Click", "CheckBox1.BeforeUpdate", "CheckBox1.AfterUpdate"], UI.Run(() => ClickOn("CheckBox1")));
 
     [TestMethod]
-    [Ignore("not measured: author's Keys probe, check-space/option-space")]
+    [Ignore("Excel's order for a click or the Space key on this control is not measured")]
     public void OptionButtonClick_RaisesClick_ThenBeforeUpdateAndAfterUpdate_ExpectedNotMeasured() =>
         Expect.Lines(["OptionButton1.Enter", "OptionButton1.Click", "OptionButton1.BeforeUpdate", "OptionButton1.AfterUpdate"],
             UI.Run(() => ClickOn("OptionButton1")));
