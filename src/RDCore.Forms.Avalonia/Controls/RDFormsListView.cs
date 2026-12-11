@@ -14,11 +14,11 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <remarks>
 /// <para>
 /// It draws its background in its <c>BackColor</c>, inside the edge its <c>BorderStyle</c> and <c>Appearance</c> give it: a single
-/// border is a sunken edge when 3-D, and one pixel when flat. Its <c>Font</c> and <c>ForeColor</c> are the text its items will draw in.
+/// border is a sunken edge when 3-D, and one pixel when flat. Its <c>Font</c> and <c>ForeColor</c> are those of its items' text.
 /// </para>
 /// <para>
-/// It has no items yet, so every view of it shows an empty body. Its <c>Checkboxes</c>, <c>FullRowSelect</c>, <c>MultiSelect</c>,
-/// <c>HideSelection</c> and image lists have nothing to show until it has.
+/// It has no items: every view of it shows an empty body, and its <c>Checkboxes</c>, <c>FullRowSelect</c>, <c>MultiSelect</c>,
+/// <c>HideSelection</c> and image lists show nothing.
 /// </para>
 /// <para>
 /// The report view shows its <c>ColumnHeaders</c> in a row along the top, each as wide as its <c>Width</c> in pixels, its text aligned
