@@ -123,7 +123,7 @@ public sealed class ValuePortTests
     public void EveryValuePort_ConvertsEachDocumentedValue_AndNothingElse()
     {
         var ports = EveryValuePort.ToList();
-        Assert.HasCount(10, ports);
+        Assert.HasCount(12, ports);
         foreach (var port in ports)
         {
             foreach (var (legacy, expected) in port.Values)

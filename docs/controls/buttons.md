@@ -32,8 +32,8 @@ A CommandButton has no `ForeColor`, as in VB6, where a program's read or assignm
 
 |Case|Behaviour|
 |---|---|
-|A click|Clears a checked or grayed box, and checks a cleared one.|
-|`Value` from code|Shows in the box.|
+|A click|Checks a cleared box, and clears a checked one. With `TripleState` True, a click on a checked box makes it Null. A click on a Null box clears it.|
+|`Value` from code|Shows in the box. It is True, False or Null, as a ToggleButton's is; Null shows as a grayed box.|
 |Click|Raised when `Value` changes, by a click or by code, and only then. It comes before MouseUp.|
 |An arrow key|Moves the focus to the previous or next control in its container, and changes no `Value`.|
 |The pointer|The whole rectangle takes it, whatever part of it the theme draws.|
@@ -84,7 +84,7 @@ A CommandButton, a CheckBox and an OptionButton have a `Style`: Standard, the de
 |Standard|The control shows its caption only. Its `Picture` is not drawn.|
 |Graphical|A push button, in its `BackColor`. The caption is at the bottom and the `Picture` is centred above it, or centred in the button where there is no caption. A CheckBox or an OptionButton keeps its behaviour, and is drawn as a push button.|
 
-A Graphical button is down while it is pressed, and a Graphical CheckBox or OptionButton is also down while it is checked or selected. A grayed CheckBox is drawn as a cleared one.
+A Graphical button is down while it is pressed, and a Graphical CheckBox or OptionButton is also down while it is checked or selected. A Null CheckBox is drawn as a cleared one.
 
 |State|Picture|
 |---|---|

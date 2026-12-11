@@ -36,14 +36,14 @@ public sealed class ComponentInstanceTests
     {
         var check = new ComponentInstance(ComponentClasses.CheckBox, "Check1");
 
-        var wrongType = check.TrySet(Properties.CheckBoxValue, true);
+        var wrongType = check.TrySet(Properties.TriStateValue, 2);
         var foreign = check.TrySet(Properties.OptionButtonValue, true);
-        var accepted = check.TrySet(Properties.CheckBoxValue, CheckBoxValue.Grayed);
+        var accepted = check.TrySet(Properties.TriStateValue, null);
 
         Assert.IsFalse(wrongType);
         Assert.IsFalse(foreign);
         Assert.IsTrue(accepted);
-        Assert.AreEqual(CheckBoxValue.Grayed, check.Get(Properties.CheckBoxValue));
+        Assert.IsNull(check.Get(Properties.TriStateValue));
     }
 
     [TestMethod]

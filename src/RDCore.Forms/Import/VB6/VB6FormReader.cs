@@ -304,9 +304,14 @@ public static partial class VB6FormReader
                 foreach (var property in child.Properties)
                 {
                     // a property only a running program sets is not the form's: one in the file is kept as it is.
-                    if (componentClass.Property(property.Name) is { RunTimeOnly: false } definition)
+                    // a VB6 member RDForms names or values differently reads through the port map: a ListBox's Style as CheckBoxes, a
+                    // CheckBox's 2 as Null.
+                    var port = FormsPortMap.VB6.MemberOf(child.TypeName, property.Name);
+                    var definition = componentClass.Property(property.Name) ?? (port is null ? null : componentClass.Property(port.RDFormsName));
+                    if (definition is { RunTimeOnly: false })
                     {
-                        SetFromText(instance, definition, property, instance.ToString());
+                        var values = port?.Value is { } ported && definition.Name.Equals(port.RDFormsName, StringComparison.OrdinalIgnoreCase) ? ported : null;
+                        SetFromText(instance, definition, property, instance.ToString(), values);
                     }
                     else if (!property.Name.Equals("Index", StringComparison.OrdinalIgnoreCase) || property == invalidIndex)
                     {
@@ -586,12 +591,26 @@ public static partial class VB6FormReader
             return false;
         }
 
-        private void SetFromText(ComponentInstance instance, PropertyDefinition definition, DesignerProperty property, string component)
+        private void SetFromText(ComponentInstance instance, PropertyDefinition definition, DesignerProperty property, string component,
+            ValuePort? values = null)
         {
             var literal = ValueLiteral.Parse(property.Value);
             if (literal is ValueLiteral.Citation citation)
             {
                 SetFromCompanion(instance, definition, property, component, citation);
+                return;
+            }
+
+            if (values is not null && literal is ValueLiteral.Number legacy)
+            {
+                // a value the port maps, such as a CheckBox's 2: Null.
+                if (values.Convert(legacy.Value) is { IsConvertible: true } converted
+                    && instance.TryRead(definition, converted.Value is DBNull ? null : converted.Value))
+                {
+                    return;
+                }
+
+                KeepInvalid(instance, property, component);
                 return;
             }
 

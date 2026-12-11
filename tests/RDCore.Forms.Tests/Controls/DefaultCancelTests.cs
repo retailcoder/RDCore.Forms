@@ -158,14 +158,14 @@ public sealed class DefaultCancelTests
             var window = Open(root, control, sink);
             Press(window, Key.Enter);
             Press(window, Key.Escape);
-            var result = (Raised(sink), type == "CheckBox" ? control.Get(P.CheckBoxValue) : CheckBoxValue.Unchecked);
+            var result = (Raised(sink), type == "CheckBox" ? control.Get(P.TriStateValue) : false);
             window.Close();
             return result;
         });
 
         Expect.Lines(["Control1.KeyDown(Integer 13, Integer 0)", "Control1.KeyPress(Integer 13)", "Control1.KeyUp(Integer 13, Integer 0)",
             "Control1.KeyDown(Integer 27, Integer 0)", "Control1.KeyPress(Integer 27)", "Control1.KeyUp(Integer 27, Integer 0)"], raised);
-        Assert.AreEqual(CheckBoxValue.Unchecked, value);
+        Assert.AreEqual<bool?>(false, value);
     }
 
     [TestMethod]

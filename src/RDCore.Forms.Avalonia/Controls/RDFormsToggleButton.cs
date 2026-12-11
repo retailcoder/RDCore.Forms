@@ -64,7 +64,7 @@ public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesK
         // The component takes the state the click leads to, and the button shows it: it does not toggle itself.
         if (instance.Get(P.Locked))
             return;
-        instance.Set(P.ToggleButtonValue, instance.Get(P.ToggleButtonValue) switch
+        instance.Set(P.TriStateValue, instance.Get(P.TriStateValue) switch
         {
             false => true,
             true => instance.Get(P.TripleState) ? null : false,
@@ -74,7 +74,7 @@ public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesK
 
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
-        if (ReferenceEquals(e.Property, P.ToggleButtonValue))
+        if (ReferenceEquals(e.Property, P.TriStateValue))
         {
             // A Null button is drawn up.
             IsChecked = (bool?)e.After == true;

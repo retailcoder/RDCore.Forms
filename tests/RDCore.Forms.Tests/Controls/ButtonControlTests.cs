@@ -125,10 +125,10 @@ public sealed class ButtonControlTests
             window.MouseDown(new Point(20, 10), MouseButton.Left);
             window.MouseUp(new Point(20, 10), MouseButton.Left);
             window.Close();
-            return (instance.Get(P.CheckBoxValue), sink.WithoutMoves);
+            return (instance.Get(P.TriStateValue), sink.WithoutMoves);
         });
 
-        Assert.AreEqual(CheckBoxValue.Checked, value);
+        Assert.AreEqual<bool?>(true, value);
         Expect.Lines(new[]
         {
             "Check1.GotFocus",
@@ -139,25 +139,47 @@ public sealed class ButtonControlTests
     }
 
     [TestMethod]
-    public void ACheckBoxsValueFromCode_RaisesClick_OnlyWhenItChanges_AndAClickClearsAGrayedBox()
+    public void ACheckBoxsValueFromCode_RaisesClick_OnlyWhenItChanges_AndAClickClearsANullBox()
     {
         var (raised, shown, afterClick) = UI.Run(() =>
         {
             var instance = new ComponentInstance(ComponentClasses.CheckBox, "Check1");
             var check = new RDFormsCheckBox(instance);
             var (window, sink) = ControlHost.Show(check);
-            instance.Set(P.CheckBoxValue, CheckBoxValue.Grayed);
-            instance.Set(P.CheckBoxValue, CheckBoxValue.Grayed);
+            instance.Set(P.TriStateValue, null);
+            instance.Set(P.TriStateValue, null);
             var shown = check.IsChecked;
             window.MouseDown(new Point(20, 10), MouseButton.Left);
             window.MouseUp(new Point(20, 10), MouseButton.Left);
             window.Close();
-            return (sink.Raised.Count(e => e == "Check1.Click"), shown, instance.Get(P.CheckBoxValue));
+            return (sink.Raised.Count(e => e == "Check1.Click"), shown, instance.Get(P.TriStateValue));
         });
 
         Assert.AreEqual(2, raised);
         Assert.IsNull(shown);
-        Assert.AreEqual(CheckBoxValue.Unchecked, afterClick);
+        Assert.AreEqual<bool?>(false, afterClick);
+    }
+
+    [TestMethod]
+    public void ACheckBoxWithTripleState_GoesFromCheckedToNull_AndAClickThenClearsIt()
+    {
+        var values = UI.Run(() =>
+        {
+            var instance = new ComponentInstance(ComponentClasses.CheckBox, "Check1").Set(P.TripleState, true);
+            var (window, _) = ControlHost.Show(new RDFormsCheckBox(instance));
+            var seen = new List<bool?>();
+            for (var click = 0; click < 3; click++)
+            {
+                window.MouseDown(new Point(20, 10), MouseButton.Left);
+                window.MouseUp(new Point(20, 10), MouseButton.Left);
+                seen.Add(instance.Get(P.TriStateValue));
+            }
+
+            window.Close();
+            return seen;
+        });
+
+        CollectionAssert.AreEqual(new bool?[] { true, null, false }, values);
     }
 
     [TestMethod]

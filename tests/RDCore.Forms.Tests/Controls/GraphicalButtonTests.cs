@@ -232,11 +232,11 @@ public sealed class GraphicalButtonTests
             var other = new RDFormsCheckBox(downInstance);
             var (window, _) = ControlHost.Show((box, Cell), (other, Cell.Translate(new Vector(120, 0))));
             var cleared = Box(window, box, Red);
-            instance.Set(P.CheckBoxValue, CheckBoxValue.Checked);
+            instance.Set(P.TriStateValue, true);
             var checkedBox = Box(window, box, Red);
-            instance.Set(P.CheckBoxValue, CheckBoxValue.Grayed);
+            instance.Set(P.TriStateValue, null);
             var grayed = Box(window, box, Red);
-            downInstance.Set(P.CheckBoxValue, CheckBoxValue.Checked);
+            downInstance.Set(P.TriStateValue, true);
             var withDown = Box(window, other, Blue);
             window.Close();
             return (cleared, checkedBox, grayed, withDown);
@@ -257,12 +257,12 @@ public sealed class GraphicalButtonTests
             var (window, sink) = ControlHost.Show((box, Cell));
             Down(box, true);
             Down(box, false);
-            var result = (instance.Get(P.CheckBoxValue), sink.WithoutMoves.Where(e => e.EndsWith(".Click")).ToList());
+            var result = (instance.Get(P.TriStateValue), sink.WithoutMoves.Where(e => e.EndsWith(".Click")).ToList());
             window.Close();
             return result;
         });
 
-        Assert.AreEqual(CheckBoxValue.Checked, value);
+        Assert.AreEqual<bool?>(true, value);
         Expect.Lines(["Button1.Click"], raised);
     }
 

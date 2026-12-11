@@ -637,12 +637,6 @@ public static class MSFormsFormReader
                 _ when type == typeof(string) && value is char character => character == '\0' ? "" : character.ToString(),
                 _ when type == typeof(short) && value is int number and >= short.MinValue and <= short.MaxValue => (short)number,
                 _ when type == typeof(int) && value is int number => number,
-                _ when type == typeof(CheckBoxValue) && value is string text => text switch
-                {
-                    "1" => CheckBoxValue.Checked,
-                    "0" or "" => CheckBoxValue.Unchecked,
-                    _ => null,
-                },
                 _ when type.IsEnum && value is int number && Enum.IsDefined(type, Enum.ToObject(type, number)) => Enum.ToObject(type, number),
                 _ when type == typeof(FormColor) && value is uint ole && FormColor.TryFromOle(unchecked((int)ole), out var color) => color,
                 _ when type == typeof(FormFont) && value is MSFormsFont font => FontOf(font),

@@ -49,25 +49,6 @@ public enum BackStyle
 }
 
 /// <summary>
-/// The state of a VB CheckBox: its <c>Value</c>, an Integer to a program.
-/// </summary>
-public enum CheckBoxValue
-{
-    /// <summary>
-    /// Not checked.
-    /// </summary>
-    Unchecked = 0,
-    /// <summary>
-    /// Checked.
-    /// </summary>
-    Checked = 1,
-    /// <summary>
-    /// Grayed: neither checked nor unchecked.
-    /// </summary>
-    Grayed = 2,
-}
-
-/// <summary>
 /// How a VB control aligns its text: its <c>Alignment</c>.
 /// </summary>
 public enum TextAlignment

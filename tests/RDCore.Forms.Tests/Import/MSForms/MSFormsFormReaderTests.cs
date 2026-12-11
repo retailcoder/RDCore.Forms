@@ -216,7 +216,7 @@ public sealed class MSFormsFormReaderTests
         Assert.AreSame(ComponentClasses.ToggleButton, toggle.Class);
         Assert.AreEqual(36 / 0.75, toggle.Get(P.Width), Delta);
         Assert.AreEqual("Flip", toggle.Get(P.ToolTipText));
-        Assert.AreEqual<bool?>(false, toggle.Get(P.ToggleButtonValue));
+        Assert.AreEqual<bool?>(false, toggle.Get(P.TriStateValue));
         Assert.IsEmpty(import.Diagnostics.Where(d => d.Component == "Switch"), string.Join("\n", import.Diagnostics));
     }
 

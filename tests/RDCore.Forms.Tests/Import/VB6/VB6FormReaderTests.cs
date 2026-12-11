@@ -93,6 +93,41 @@ public sealed class VB6FormReaderTests
         Assert.IsEmpty(import.Diagnostics);
     }
 
+    [TestMethod]
+    [DataRow("0", false)]
+    [DataRow("1", true)]
+    public void AListBoxsStyle_IsReadAsItsCheckBoxes(string style, bool expected)
+    {
+        var import = VB6FormReader.Read(Form("   Begin VB.ListBox List1 ", "      Style           =   " + style, "   End"));
+
+        Assert.AreEqual(expected, import.Form!.Find("List1")!.Get(Properties.CheckBoxes));
+        Assert.IsEmpty(import.Form.Find("List1")!.UnmodelledProperties);
+        Assert.IsEmpty(import.Diagnostics);
+    }
+
+    [TestMethod]
+    [DataRow("0", false)]
+    [DataRow("1", true)]
+    public void ACheckBoxsValue_IsReadAsFalseOrTrue(string value, bool expected)
+    {
+        var import = VB6FormReader.Read(Form("   Begin VB.CheckBox Check1 ", "      Value           =   " + value, "   End"));
+
+        Assert.AreEqual<bool?>(expected, import.Form!.Find("Check1")!.Get(Properties.TriStateValue));
+    }
+
+    [TestMethod]
+    public void ACheckBoxsValueOf2_IsReadAsNull_AndOneOutsideZeroToTwoIsKept()
+    {
+        var import = VB6FormReader.Read(Form(
+            "   Begin VB.CheckBox Check1 ", "      Value           =   2", "   End",
+            "   Begin VB.CheckBox Check2 ", "      Value           =   3", "   End"));
+
+        Assert.IsNull(import.Form!.Find("Check1")!.Get(Properties.TriStateValue));
+        Assert.IsTrue(import.Form.Find("Check1")!.IsSet(Properties.TriStateValue));
+        Assert.AreEqual<bool?>(false, import.Form.Find("Check2")!.Get(Properties.TriStateValue));
+        Assert.HasCount(1, import.Form.Find("Check2")!.UnmodelledProperties);
+    }
+
     // VB6's CommandButton has no ForeColor, and the model's has none: a file that gives it one keeps that line as text.
     [TestMethod]
     public void ACommandButtonsForeColor_IsKeptAsText()

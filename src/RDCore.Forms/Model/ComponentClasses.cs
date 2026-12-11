@@ -149,7 +149,7 @@ public static class ComponentClasses
     /// <c>RDForms.CheckBox</c>.
     /// </summary>
     public static readonly ComponentClass CheckBox = Control("RDForms.CheckBox", "Check",
-        [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.RightToLeft, P.ToolTipText, P.CheckBoxValue, P.Appearance,
+        [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.RightToLeft, P.ToolTipText, P.TriStateValue, P.TripleState, P.Appearance,
          P.TabStop, P.TabIndex, P.ButtonStyle, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor, P.UseMaskColor,
          P.CausesValidation, P.ControlSource],
         [Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, BeforeUpdate, AfterUpdate,
@@ -178,14 +178,14 @@ public static class ComponentClasses
     /// <c>ListIndex</c>, <c>ListCount</c>, <c>NewIndex</c>, <c>SelCount</c>, <c>Text</c> and <c>TopIndex</c>.
     /// </summary>
     public static readonly ComponentClass ListBox = Control("RDForms.ListBox", "List",
-        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.List, P.ItemData, P.ItemIcon, P.MultiSelect, P.IntegralHeight, P.Sorted, P.DragIcon,
+        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.List, P.ItemData, P.ItemIcon, P.MultiSelect, P.CheckBoxes, P.IntegralHeight, P.Sorted, P.DragIcon,
          P.MousePointer, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation, P.ControlSource, P.RowSource],
         [Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Scroll, Validate, BeforeUpdate,
          AfterUpdate, BeforeDragOver, BeforeDropOrPaste, Error],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
         methods: [M.AddItem, M.RemoveItem, M.Clear, M.List, M.ItemData, M.ItemIcon, M.Selected, M.ListIndex, M.ListCount, M.NewIndex, M.SelCount,
             M.ListText, M.TopIndex],
-        writableOnAnRDFormsForm: [P.MultiSelect, P.IntegralHeight]);
+        writableOnAnRDFormsForm: [P.MultiSelect, P.CheckBoxes, P.IntegralHeight]);
 
     /// <summary>
     /// <c>RDForms.ComboBox</c>. Its colors default to the window's. A program reaches its items through the list members of a ListBox
@@ -324,7 +324,7 @@ public static class ComponentClasses
     /// True while it is down, False while it is up, and Null where it is neither. Its caption wraps by default.
     /// </summary>
     public static readonly ComponentClass ToggleButton = Control("RDForms.ToggleButton", "ToggleButton",
-        [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.Picture, P.PicturePosition, P.ToggleButtonValue,
+        [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.Picture, P.PicturePosition, P.TriStateValue,
          P.TripleState, P.Locked, P.AutoSize, P.BackStyle, P.WordWrap, P.ToolTipText, P.TabStop, P.TabIndex, P.CausesValidation,
          P.ControlSource],
         [Click, DblClick, Change, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, BeforeUpdate,

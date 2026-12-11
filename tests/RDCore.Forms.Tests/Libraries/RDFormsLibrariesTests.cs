@@ -26,13 +26,13 @@ public sealed class RDFormsLibrariesTests
         "Frame.BeforeDragOver", "Frame.BeforeDropOrPaste", "Frame.Error",
         "CommandButton.Opacity", "CommandButton.ContextMenu",
         "CommandButton.Validate", "CommandButton.BeforeDragOver", "CommandButton.BeforeDropOrPaste", "CommandButton.Error",
-        "CheckBox.ControlSource", "CheckBox.Opacity", "CheckBox.ContextMenu",
+        "CheckBox.TripleState", "CheckBox.ControlSource", "CheckBox.Opacity", "CheckBox.ContextMenu",
         "CheckBox.BeforeUpdate", "CheckBox.AfterUpdate", "CheckBox.BeforeDragOver", "CheckBox.BeforeDropOrPaste", "CheckBox.Error",
         "OptionButton.ControlSource", "OptionButton.Opacity", "OptionButton.ContextMenu",
         "OptionButton.BeforeUpdate", "OptionButton.AfterUpdate", "OptionButton.BeforeDragOver", "OptionButton.BeforeDropOrPaste", "OptionButton.Error",
         "ComboBox.ItemIcon", "ComboBox.ControlSource", "ComboBox.RowSource", "ComboBox.Opacity",
         "ComboBox.BeforeUpdate", "ComboBox.AfterUpdate", "ComboBox.BeforeDragOver", "ComboBox.BeforeDropOrPaste", "ComboBox.Error",
-        "ListBox.ItemIcon", "ListBox.ControlSource", "ListBox.RowSource", "ListBox.Opacity", "ListBox.ContextMenu",
+        "ListBox.ItemIcon", "ListBox.CheckBoxes", "ListBox.ControlSource", "ListBox.RowSource", "ListBox.Opacity", "ListBox.ContextMenu",
         "ListBox.BeforeUpdate", "ListBox.AfterUpdate", "ListBox.BeforeDragOver", "ListBox.BeforeDropOrPaste", "ListBox.Error",
         "HScrollBar.ControlSource", "HScrollBar.Opacity",
         "HScrollBar.BeforeUpdate", "HScrollBar.AfterUpdate", "HScrollBar.BeforeDragOver", "HScrollBar.BeforeDropOrPaste", "HScrollBar.Error",
@@ -355,6 +355,40 @@ public sealed class RDFormsLibrariesTests
     private static ClassDescription Own(string name) => RDForms().Classes.Single(declared => declared.Name == name);
 
     private static bool Has(ClassDescription declared, string member) => declared.Members.Any(candidate => candidate.Name == member);
+
+    // The checked state is one shape in RDForms: a CheckBox's Value is a Variant, True, False or Null, as a ToggleButton's, not VB's Integer; and a
+    // ListBox shows check boxes through CheckBoxes, a Boolean, in place of VB's Style and MSForms' ListStyle. VB's own class keeps its Integers.
+    [TestMethod]
+    [DataRow("CheckBox")]
+    [DataRow("ToggleButton")]
+    public void ACheckBoxsAndAToggleButtonsValue_IsAVariant_WithTripleState(string className)
+    {
+        var own = Own(className);
+
+        Assert.AreEqual("Variant", own.Members.Single(candidate => candidate.Name == "Value" && candidate.Kind == MemberKind.PropertyGet).Type);
+        var let = own.Members.Single(candidate => candidate.Name == "Value" && candidate.Kind == MemberKind.PropertyLet);
+        Assert.AreEqual("Variant", let.Parameters.Single().Type);
+        Assert.AreEqual("Boolean", own.Members.Single(candidate => candidate.Name == "TripleState" && candidate.Kind == MemberKind.PropertyGet).Type);
+    }
+
+    [TestMethod]
+    public void AVBCheckBoxsValue_StaysAnInteger()
+    {
+        Assert.AreEqual("Integer", VB().Classes.Single(declared => declared.Name == "CheckBox").Members
+            .Single(candidate => candidate.Name == "Value" && candidate.Kind == MemberKind.PropertyGet).Type);
+    }
+
+    [TestMethod]
+    public void AListBoxs_CheckBoxes_ReplacesVBsStyleAndMSFormsListStyle()
+    {
+        var own = Own("ListBox");
+
+        Assert.AreEqual("Boolean", own.Members.Single(candidate => candidate.Name == "CheckBoxes" && candidate.Kind == MemberKind.PropertyGet).Type);
+        Assert.IsTrue(Has(own, "CheckBoxes"));
+        Assert.IsFalse(Has(own, "Style"));
+        Assert.IsFalse(Has(own, "ListStyle"));
+        Assert.IsTrue(Has(VB().Classes.Single(declared => declared.Name == "ListBox"), "Style"));
+    }
 
     [TestMethod]
     public void AProjectsReferenceToFM20_FindsMSForms_TheExportAsWritten()

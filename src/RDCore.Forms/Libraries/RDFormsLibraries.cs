@@ -196,13 +196,23 @@ public sealed class RDFormsLibraries : ILibrarySource
 
         var head = fromVB ?? fromMSForms.FirstOrDefault();
         var members = fromVB?.Members.ToList() ?? [];
+        if (fromVB is not null && modelled is not null)
+        {
+            members.RemoveAll(member => IsPortedToAnotherProperty(FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name), member.Name, modelled));
+            // A member whose values the port converts is typed as the model types it: a CheckBox's Value is a Variant, True, False or Null, not VB's Integer.
+            for (var at = 0; at < members.Count; at++)
+                if (FormsPortMap.VB6.MemberOf(fromVB.Name, members[at].Name) is { Value: not null } port
+                    && string.Equals(port.RDFormsName, members[at].Name, StringComparison.OrdinalIgnoreCase)
+                    && modelled.Property(members[at].Name) is { } property)
+                    members[at] = Typed(members[at], TypeOf(property.ValueType));
+        }
         var events = fromVB?.Events.ToList() ?? [];
         var vbNames = new VBNames(members.Select(member => member.Name).ToHashSet(StringComparer.OrdinalIgnoreCase),
             events.Select(raised => raised.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
         // A control Controls.Add creates has its extender's members, which MSForms declares on Control.
         var legacy = fromMSForms.SelectMany(declared => extender is not null && IsCreated(declared.Name) ? new[] { declared, extender } : [declared]).Distinct();
         foreach (var declared in legacy)
-            AddFromMSForms(declared, keepsDispIds: ReferenceEquals(declared, head), vbNames, members, events);
+            AddFromMSForms(declared, keepsDispIds: ReferenceEquals(declared, head), vbNames, modelled, members, events);
 
         if (modelled is not null)
             AddFromModel(modelled, members, events, exported, defaultMember: head is null);
@@ -235,17 +245,29 @@ public sealed class RDFormsLibraries : ILibrarySource
 
     private static bool IsCreated(string msformsClass) => FormsPortMap.MSForms.ProgIdOf($"Forms.{msformsClass}.1") is not null;
 
+    // Whether a legacy member is the model's property of another name, which the model's class has no property of the member's own name for: VB's Style
+    // of a ListBox is RDForms' CheckBoxes.
+    private static bool IsPortedToAnotherProperty(MemberPort? port, string legacyName, ComponentClass modelled) =>
+        port is not null && !string.Equals(port.RDFormsName, legacyName, StringComparison.OrdinalIgnoreCase)
+        && modelled.Property(legacyName) is null && modelled.Property(port.RDFormsName) is not null;
+
     // The names of the members and events VB's class declares.
     private sealed record VBNames(IReadOnlySet<string> Members, IReadOnlySet<string> Events);
 
     // A class of MSForms' members and events, under the names MSForms' port map gives them, each where its class has no member of that name; a member's
     // dispatch identifier where the class takes its default member from this one. A member or an event VB's class has too is reconciled with VB's.
-    private static void AddFromMSForms(ClassDescription declared, bool keepsDispIds, VBNames vb, List<MemberDescription> members, List<EventDescription> events)
+    private static void AddFromMSForms(ClassDescription declared, bool keepsDispIds, VBNames vb, ComponentClass? modelled, List<MemberDescription> members,
+        List<EventDescription> events)
     {
         var known = members.Select(member => member.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var accessors in declared.Members.GroupBy(member => member.Name, StringComparer.OrdinalIgnoreCase))
         {
-            var name = FormsPortMap.MSForms.MemberOf(declared.Name, accessors.Key)?.RDFormsName ?? accessors.Key;
+            var port = FormsPortMap.MSForms.MemberOf(declared.Name, accessors.Key);
+            // A member whose values the port converts to another property's, as ListStyle's to CheckBoxes, is that property's: the model types it.
+            if (modelled is not null && port?.Value is not null && IsPortedToAnotherProperty(port, accessors.Key, modelled))
+                continue;
+
+            var name = port?.RDFormsName ?? accessors.Key;
             var ported = accessors.Select(member => member with
             {
                 Name = name,
@@ -489,7 +511,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         new() { Name = name, Type = type, IsByVal = byVal, IsOptional = optional };
 
     // The VB type of a model property's values, for an addition VB6.OLB has no member of the name of.
-    private static string TypeOf(Type valueType) => (Nullable.GetUnderlyingType(valueType) ?? valueType) switch
+    private static string TypeOf(Type valueType) => valueType == typeof(bool?) ? "Variant" : (Nullable.GetUnderlyingType(valueType) ?? valueType) switch
     {
         var type when type == typeof(bool) => "Boolean",
         var type when type == typeof(byte) => "Byte",

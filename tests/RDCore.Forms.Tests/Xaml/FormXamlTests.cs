@@ -54,8 +54,9 @@ public sealed class FormXamlTests
         {
             Assert.AreEqual((before.Class, before.Name, before.Index), (after.Class, after.Name, after.Index));
             Assert.AreEqual(before.Container?.Name, after.Container?.Name);
-            // A picture set to none is the default, and is not written.
-            CollectionAssert.AreEquivalent(before.SetValues.Where(v => v.Value is not null).Select(v => v.Key).ToList(), after.SetValues.Keys.ToList(), before.Name);
+            // A picture set to none is the default, and is not written; a Null Value is written, as Null.
+            CollectionAssert.AreEquivalent(before.SetValues.Where(v => v.Value is not null || v.Key.ValueType == typeof(bool?)).Select(v => v.Key).ToList(),
+                after.SetValues.Keys.ToList(), before.Name);
             foreach (var (property, value) in before.SetValues)
                 Assert.AreEqual(FormXamlTestValues.Text(value), FormXamlTestValues.Text(after.GetBoxed(property)), $"{before.Name}.{property.Name}");
             CollectionAssert.AreEqual(before.UnmodelledProperties, after.UnmodelledProperties, before.Name);
@@ -87,6 +88,35 @@ public sealed class FormXamlTests
 
         Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
         Assert.AreEqual(new MenuShortcut(keyCode, modifiers), read.Form!.Components.Single(c => c.Name == "mnuA").Get(P.Shortcut));
+    }
+
+    // The checked state is one shape in a form's file: Value is True, False or Null on a CheckBox as on a ToggleButton, with TripleState, and a
+    // ListBox's CheckBoxes is a Boolean.
+    [TestMethod]
+    [DataRow("True", true)]
+    [DataRow("False", false)]
+    [DataRow("Null", null)]
+    public void ACheckBoxsValue_IsTrueFalseOrNull_AndRoundTrips(string text, bool? expected)
+    {
+        var read = Read($"<CheckBox Name=\"Check1\" TripleState=\"True\" Value=\"{text}\" /><ListBox Name=\"List1\" CheckBoxes=\"True\" />");
+        var check = read.Form!.Components.Single(c => c.Name == "Check1");
+        var again = FormXaml.Read(FormXaml.Write(read.Form!)).Form!;
+
+        Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
+        Assert.AreEqual(expected, check.Get(P.TriStateValue));
+        Assert.IsTrue(check.Get(P.TripleState));
+        Assert.AreEqual(expected, again.Components.Single(c => c.Name == "Check1").Get(P.TriStateValue));
+        Assert.IsTrue(read.Form.Components.Single(c => c.Name == "List1").Get(P.CheckBoxes));
+        Assert.IsTrue(again.Components.Single(c => c.Name == "List1").Get(P.CheckBoxes));
+    }
+
+    [TestMethod]
+    public void ACheckBoxWithItsDefaults_WritesNoValueAndNoTripleState()
+    {
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1");
+        new ComponentInstance(ComponentClasses.CheckBox, "Check1").SetContainer(root);
+
+        StringAssert.Contains(FormXaml.Write(new FormDefinition(root)), "<CheckBox Name=\"Check1\" />");
     }
 
     [TestMethod]

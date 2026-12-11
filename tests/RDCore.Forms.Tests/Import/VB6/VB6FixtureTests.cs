@@ -118,9 +118,10 @@ public sealed class VB6FixtureTests
     }
 
     [TestMethod]
-    public void ACheckBox_ReadsItsGrayedValue_AndItsEnabledFlag()
+    public void ACheckBox_ReadsItsGrayedValueAsNull_AndItsEnabledFlag()
     {
-        Assert.AreEqual(CheckBoxValue.Grayed, Component("chkFlag").Get(Properties.CheckBoxValue));
+        Assert.IsNull(Component("chkFlag").Get(Properties.TriStateValue));
+        Assert.IsTrue(Component("chkFlag").IsSet(Properties.TriStateValue));
         Assert.IsFalse(Component("chkFlag").Get(Properties.Enabled));
     }
 

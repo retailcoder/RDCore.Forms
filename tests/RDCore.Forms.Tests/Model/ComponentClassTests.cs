@@ -83,9 +83,9 @@ public sealed class ComponentClassTests
     [TestMethod]
     public void Property_IsFoundWithoutRegardToCase_AndHasNamesTheDefinitionItself()
     {
-        Assert.AreSame(Properties.CheckBoxValue, ComponentClasses.CheckBox.Property("value"));
+        Assert.AreSame(Properties.TriStateValue, ComponentClasses.CheckBox.Property("value"));
         Assert.IsTrue(ComponentClasses.OptionButton.Has(Properties.OptionButtonValue));
-        Assert.IsFalse(ComponentClasses.OptionButton.Has(Properties.CheckBoxValue));
+        Assert.IsFalse(ComponentClasses.OptionButton.Has(Properties.TriStateValue));
     }
 
     [TestMethod]

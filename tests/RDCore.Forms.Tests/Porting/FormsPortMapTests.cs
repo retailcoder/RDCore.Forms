@@ -241,6 +241,28 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
+    public void AVBListBoxsStyle_IsCheckBoxes_AndAComboBoxsStyleIsKept()
+    {
+        var port = VB6.MemberOf("ListBox", "Style");
+        Assert.AreEqual("CheckBoxes", port?.RDFormsName);
+        Assert.AreEqual(false, port?.Value?.Convert(0).Value);
+        Assert.AreEqual(true, port?.Value?.Convert(1).Value);
+        Assert.IsFalse(port!.Value!.Convert(2).IsConvertible);
+        Assert.AreEqual("True", port.Value.Constants["vbListBoxCheckbox"]);
+        Assert.IsNull(VB6.MemberOf("ComboBox", "Style"));
+    }
+
+    [TestMethod]
+    public void AnMSFormsListBoxsListStyle_IsCheckBoxes()
+    {
+        var port = MSForms.MemberOf("MSForms.ListBox", "ListStyle");
+        Assert.AreEqual("CheckBoxes", port?.RDFormsName);
+        Assert.AreEqual(false, port?.Value?.Convert(0).Value);
+        Assert.AreEqual(true, port?.Value?.Convert(1).Value);
+        Assert.AreEqual("True", port!.Value!.Constants["fmListStyleOption"]);
+    }
+
+    [TestMethod]
     public void AVBCheckBoxsValue_ConvertsItsValues_AndAnOptionButtonsPortsUnchanged()
     {
         var port = VB6.MemberOf("CheckBox", "Value");

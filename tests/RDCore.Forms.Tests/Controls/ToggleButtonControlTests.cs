@@ -28,7 +28,7 @@ public sealed class ToggleButtonControlTests
             Click(window);
             var shown = button.IsChecked;
             window.Close();
-            return (instance.Get(P.ToggleButtonValue), shown, sink.WithoutMoves);
+            return (instance.Get(P.TriStateValue), shown, sink.WithoutMoves);
         });
 
         Assert.IsTrue(value);
@@ -56,7 +56,7 @@ public sealed class ToggleButtonControlTests
             for (var i = 0; i < 3; i++)
             {
                 Click(window);
-                values.Add(instance.Get(P.ToggleButtonValue));
+                values.Add(instance.Get(P.TriStateValue));
             }
             window.Close();
             return values;
@@ -73,10 +73,10 @@ public sealed class ToggleButtonControlTests
             var instance = new ComponentInstance(ComponentClasses.ToggleButton, "ToggleButton1");
             var button = new RDFormsToggleButton(instance);
             var (window, sink) = ControlHost.Show(button);
-            instance.Set(P.ToggleButtonValue, true);
-            instance.Set(P.ToggleButtonValue, true);
+            instance.Set(P.TriStateValue, true);
+            instance.Set(P.TriStateValue, true);
             var down = button.IsChecked;
-            instance.Set(P.ToggleButtonValue, null);
+            instance.Set(P.TriStateValue, null);
             var nullShown = button.IsChecked;
             window.Close();
             return (down, nullShown, sink.Raised);
@@ -96,7 +96,7 @@ public sealed class ToggleButtonControlTests
             var (window, sink) = ControlHost.Show(new RDFormsToggleButton(instance));
             Click(window);
             window.Close();
-            return (instance.Get(P.ToggleButtonValue), sink.WithoutMoves);
+            return (instance.Get(P.TriStateValue), sink.WithoutMoves);
         });
 
         Assert.IsFalse(value);

@@ -15,8 +15,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The component's <c>Value</c> is the box's: a click sets it, and a change to it from code shows in the box. A click on a checked
-/// or a grayed box clears it, and on a cleared one checks it. <c>Click</c> is raised from the component's <c>Value</c>, whichever
+/// The component's <c>Value</c> is the box's, True, False or Null: a click sets it, and a change to it from code shows in the box. A
+/// click on a checked box clears it, or makes it Null where its <c>TripleState</c> is True, and a click on a Null box clears it. A
+/// click on a cleared box checks it. <c>Click</c> is raised from the component's <c>Value</c>, whichever
 /// way it changed, and only when it changed.
 /// </para>
 /// <para>
@@ -81,30 +82,22 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
         // The press toggles the box; the component takes the new state, and raises Click from it.
         base.OnClick();
         if (!showing)
-            instance.Set(P.CheckBoxValue, IsChecked switch
-            {
-                true => CheckBoxValue.Checked,
-                null => CheckBoxValue.Grayed,
-                _ => CheckBoxValue.Unchecked,
-            });
+            instance.Set(P.TriStateValue, IsChecked);
     }
 
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
-        if (ReferenceEquals(e.Property, P.CheckBoxValue))
+        if (ReferenceEquals(e.Property, P.TripleState))
+            IsThreeState = (bool)e.After! || instance.Get(P.TriStateValue) is null;
+        else if (ReferenceEquals(e.Property, P.TriStateValue))
         {
-            var value = (CheckBoxValue)e.After!;
+            var value = (bool?)e.After;
             showing = true;
             try
             {
-                // Grayed only from code or the designer: a click never grays a box.
-                IsThreeState = value == CheckBoxValue.Grayed;
-                IsChecked = value switch
-                {
-                    CheckBoxValue.Checked => true,
-                    CheckBoxValue.Grayed => null,
-                    _ => false,
-                };
+                // Null from a click only where TripleState is True: otherwise from code or the designer, and a click clears it.
+                IsThreeState = instance.Get(P.TripleState) || value is null;
+                IsChecked = value;
             }
             finally
             {

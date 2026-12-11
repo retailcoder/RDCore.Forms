@@ -14,7 +14,7 @@ namespace RDCore.Forms.Model;
 /// <para>
 /// A component's name and its control-array index are not properties here: they are <see cref="ComponentInstance.Name"/> and
 /// <see cref="ComponentInstance.Index"/>. Where two classes have a property of the same name with different types, there is one
-/// definition per type, such as <see cref="CheckBoxValue"/> and <see cref="OptionButtonValue"/>. A picture is held as the bytes of
+/// definition per type, such as <see cref="TriStateValue"/> and <see cref="OptionButtonValue"/>. A picture is held as the bytes of
 /// its image file.
 /// </para>
 /// <para>
@@ -706,11 +706,6 @@ public static class Properties
     public static readonly PropertyDefinition<short> ScrollBarValue = new("Value", PropertyCategory.Misc);
 
     /// <summary>
-    /// A CheckBox's state, an Integer to a program.
-    /// </summary>
-    public static readonly PropertyDefinition<CheckBoxValue> CheckBoxValue = new("Value", PropertyCategory.Misc, Model.CheckBoxValue.Unchecked);
-
-    /// <summary>
     /// Whether an OptionButton is the selected one of its group, a Boolean to a program.
     /// </summary>
     public static readonly PropertyDefinition<bool> OptionButtonValue = new("Value", PropertyCategory.Misc);
@@ -731,6 +726,11 @@ public static class Properties
     /// </summary>
     public static readonly PropertyDefinition<ListBoxMultiSelect> MultiSelect =
         new("MultiSelect", PropertyCategory.Behavior, ListBoxMultiSelect.None) { ReadOnlyAtRunTime = true };
+
+    /// <summary>
+    /// Whether a ListBox shows a check box before each item, which is checked where the item is selected.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> CheckBoxes = new("CheckBoxes", PropertyCategory.Appearance) { ReadOnlyAtRunTime = true };
 
     /// <summary>
     /// How a ComboBox is drawn and behaves.
@@ -840,17 +840,17 @@ public static class Properties
     public static readonly PropertyDefinition<string> ContextMenu = new("ContextMenu", PropertyCategory.Behavior, "");
 
     /// <summary>
-    /// Whether a click can give a ToggleButton the value Null. True makes a click go from False to True, from True to Null, and from
+    /// Whether a click can give a CheckBox or a ToggleButton the value Null. True makes a click go from False to True, from True to Null, and from
     /// Null to False. False, the default, makes a click switch between False and True, and a ToggleButton is Null only where code or
     /// the form's file makes it so.
     /// </summary>
     public static readonly PropertyDefinition<bool> TripleState = new("TripleState", PropertyCategory.Behavior);
 
     /// <summary>
-    /// Whether a ToggleButton is down: True, False, the default, or <see langword="null"/> where it is Null, neither down nor up. A
-    /// Boolean or a Null to a program.
+    /// Whether a CheckBox is checked or a ToggleButton is down: True, False, the default, or <see langword="null"/> where it is Null,
+    /// neither. A Boolean or a Null to a program.
     /// </summary>
-    public static readonly PropertyDefinition<bool?> ToggleButtonValue = new("Value", PropertyCategory.Misc, false);
+    public static readonly PropertyDefinition<bool?> TriStateValue = new("Value", PropertyCategory.Misc, false);
 
     /// <summary>
     /// A SpinButton's value, a Long to a program. Its arrows move it by <see cref="SpinButtonSmallChange"/>, from
