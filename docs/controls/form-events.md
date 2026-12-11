@@ -30,16 +30,24 @@ Each form keeps the control that last had the focus on it: that control takes th
 
 As the focus moves from a control of the active form to another of its controls, by the keyboard or the mouse, the control it leaves raises these events in order:
 
-1. BeforeUpdate, then AfterUpdate, where the control is a TextBox whose text the user changed since the focus last left it. A change from code raises neither.
+1. BeforeUpdate, then AfterUpdate, where the control is a TextBox or a ComboBox whose text changed since the focus last left it, whether the user changed it or code did.
 2. Validate, where the control that takes the focus has `CausesValidation` True, the default.
 3. LostFocus, then the other control's GotFocus.
 
-A handler that sets `Cancel` to True, in BeforeUpdate or in Validate, keeps the focus on the control: nothing else is raised, and the edit stays. The next move raises the events again. A move made by `SetFocus` raises no Validate.
+A handler that sets `Cancel` to True, in BeforeUpdate or in Validate, keeps the focus on the control: nothing else is raised after it. A BeforeUpdate that cancels keeps the edit, and the next move raises BeforeUpdate and AfterUpdate again. A Validate that cancels comes after AfterUpdate, so the next move raises Validate only.
 
-The order of BeforeUpdate, AfterUpdate and Validate is RDForms' own: an MSForms UserForm raises BeforeUpdate and AfterUpdate before its Exit, which ports to Validate.
+This order is the one Excel's MSForms measures for a move made from code (Excel 16.0, 64-bit): BeforeUpdate and AfterUpdate, then Exit, which ports to Validate, then the other control's Enter, which ports to GotFocus. A change made from code raises its Change at once, and BeforeUpdate and AfterUpdate at the next move.
+
+A CheckBox or an OptionButton whose `Value` is set raises Change, then Click, then BeforeUpdate and AfterUpdate, at the assignment. The move that follows raises Validate and GotFocus only. A click or a key that toggles one raises Click and no Change, BeforeUpdate or AfterUpdate: Excel was not measured for it yet. A ListBox whose `ListIndex` is set from code moves its selection and raises Change, then Click, in an order not yet measured in Excel; a user's selection raises no Change.
+
+A move made by `SetFocus` raises the same events as the user's, with one difference: the control that has the focus raises its BeforeUpdate, AfterUpdate and Validate in the call, and the focus moves after the call returns. Where a handler cancels, `SetFocus` is error -2147467259, "Unspecified error", and the focus stays on the control. The keyboard and the mouse were not measured in Excel, and raise the same events by the same code.
+
+### Frames
+
+A Frame raises GotFocus as the focus enters it, then the inner control raises its own. As the focus leaves it for a control outside, the Frame raises Validate, and the inner control raises none. `ActiveControl` is the Frame while the focus is in a control it holds. A move between two controls of the same Frame raises the controls' events only. Nested Frames raise theirs in turn, the outermost first on entering and the innermost first on leaving: that case was not measured.
 
 > [!NOTE]
-> **Not implemented.** The other controls with a value (ComboBox, ListBox, CheckBox, OptionButton, the scroll bars, MultiPage and TabStrip) declare BeforeUpdate and AfterUpdate and raise neither. BeforeDragOver, BeforeDropOrPaste and Error are declared on the controls and containers MSForms gives them, with `RDForms.DataObject` and `RDForms.ReturnEffect` arguments, and never raised. A MultiPage's and a TabStrip's take the page's or the tab's `Index` first, and a MultiPage's Error does too.
+> **Not implemented.** The other controls with a value (ListBox, the scroll bars, MultiPage and TabStrip) declare BeforeUpdate and AfterUpdate and raise neither. BeforeDragOver, BeforeDropOrPaste and Error are declared on the controls and containers MSForms gives them, with `RDForms.DataObject` and `RDForms.ReturnEffect` arguments, and never raised. A MultiPage's and a TabStrip's take the page's or the tab's `Index` first, and a MultiPage's Error does too.
 
 ## Unloading
 

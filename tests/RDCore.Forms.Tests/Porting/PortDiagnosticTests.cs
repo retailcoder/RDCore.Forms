@@ -24,6 +24,7 @@ public sealed class PortDiagnosticTests
         PortDiagnosticKind.CoordinatesConverted => PortDiagnostic.CoordinatesConverted("ToPoints"),
         PortDiagnosticKind.ScrollBarTypeNameChanged => PortDiagnostic.ScrollBarTypeNameChanged("RDForms.HScrollBar"),
         PortDiagnosticKind.FindWindowThunderDFrame => PortDiagnostic.FindWindowThunderDFrame("FindWindowA"),
+        PortDiagnosticKind.ChangeHandlerNowLive => PortDiagnostic.ChangeHandlerNowLive("Check1_Change"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -68,6 +69,7 @@ public sealed class PortDiagnosticTests
     [DataRow(PortDiagnosticKind.CoordinatesConverted, PortDiagnosticSeverity.Hint)]
     [DataRow(PortDiagnosticKind.ScrollBarTypeNameChanged, PortDiagnosticSeverity.Warning)]
     [DataRow(PortDiagnosticKind.FindWindowThunderDFrame, PortDiagnosticSeverity.Warning)]
+    [DataRow(PortDiagnosticKind.ChangeHandlerNowLive, PortDiagnosticSeverity.Warning)]
     public void EveryKind_HasItsSeverity(PortDiagnosticKind kind, PortDiagnosticSeverity severity)
     {
         Assert.AreEqual(severity, PortDiagnostic.SeverityOf(kind));

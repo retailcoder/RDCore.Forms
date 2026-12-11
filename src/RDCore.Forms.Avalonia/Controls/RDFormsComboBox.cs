@@ -76,8 +76,12 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// the pointer pick an item. Its key events are raised. Code's <c>Text</c> and <see cref="ListIndex"/> still set it.
 /// </para>
 /// </remarks>
-public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
+public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, IKeepsEdits
 {
+    // Set as the text changes, by the user or from code, and cleared as the change is kept: the focus leaving the combo raises
+    // BeforeUpdate and AfterUpdate for it.
+    private bool edited;
+
     // Avalonia's editable combo selects the first item its Text matches, without regard to case, whether code or typing put the Text
     // there; VB's selects none. So every item reads as this, which no Text can be, and none matches; but not while Avalonia puts the
     // selected item's own text in the box.
@@ -1043,6 +1047,8 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         RDFormsControl.Raise(this, Events.Click);
     }
 
+    bool IKeepsEdits.KeepEdit() => ControlEvents.KeepEdit(this, ref edited);
+
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
         if (ReferenceEquals(e.Property, P.Text))
@@ -1066,7 +1072,10 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
             }
             // SelText raises a Change for each step, whether or not the text changed.
             if (IsEditable && !textFromSelection && (replaced || !Equals(e.Before, e.After)))
+            {
+                edited = true;
                 RDFormsControl.Raise(this, Events.Change);
+            }
         }
         else if (ReferenceEquals(e.Property, P.SelStart) || ReferenceEquals(e.Property, P.SelLength))
         {

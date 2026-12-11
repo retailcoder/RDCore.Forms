@@ -41,8 +41,8 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents, IKeepsEdits
 {
     private readonly ComponentInstance instance;
 
-    // Set as the user changes the text, and cleared as the change is kept: the focus leaving the box raises BeforeUpdate and
-    // AfterUpdate for it. A change from code is not the user's.
+    // Set as the text changes, by the user or from code, and cleared as the change is kept: the focus leaving the box raises
+    // BeforeUpdate and AfterUpdate for it.
     private bool edited;
 
     // Set while the box's text goes to the component, or the component's comes to the box.
@@ -256,16 +256,7 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents, IKeepsEdits
         base.OnKeyDown(e);
     }
 
-    bool IKeepsEdits.KeepEdit()
-    {
-        if (!edited)
-            return true;
-        if (ControlEvents.Cancelled(RDFormsControl.Raise(this, Events.BeforeUpdate, FormValue.FromBoolean(false))))
-            return false;
-        edited = false;
-        RDFormsControl.Raise(this, Events.AfterUpdate);
-        return true;
-    }
+    bool IKeepsEdits.KeepEdit() => ControlEvents.KeepEdit(this, ref edited);
 
     // The KeyAscii the handlers left, the form's first, the code typed where there are none. One outside a character's range types
     // nothing.
@@ -282,6 +273,9 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents, IKeepsEdits
         if (ReferenceEquals(e.Property, P.Text))
         {
             var text = (string)e.After!;
+            // Excel measures a change from code as the user's: the focus leaving the box raises its BeforeUpdate and AfterUpdate.
+            if (!syncing && !Equals(e.Before, e.After))
+                edited = true;
             if (!syncing && Text != text)
                 Sync(() => Text = text);
             if (!Equals(e.Before, e.After) || ReferenceEquals(e.AssignedProperty, P.SelText))

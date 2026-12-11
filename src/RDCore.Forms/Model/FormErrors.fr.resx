@@ -136,4 +136,7 @@ Recherche de l'objet dont le ProgID est : {0}</value>
   <data name="Error-2147467262" xml:space="preserve">
     <value>Erreur système &amp;H80004002 (-2147467262). Interface non prise en charge</value>
   </data>
+  <data name="Error-2147467259" xml:space="preserve">
+    <value>Erreur non spécifiée</value>
+  </data>
 </root>

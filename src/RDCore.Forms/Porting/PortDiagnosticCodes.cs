@@ -21,6 +21,7 @@ internal static class PortDiagnosticCodes
         [PortDiagnosticKind.CoordinatesConverted] = ("RDC40011", Hint),
         [PortDiagnosticKind.ScrollBarTypeNameChanged] = ("RDC40012", Warning),
         [PortDiagnosticKind.FindWindowThunderDFrame] = ("RDC40013", Warning),
+        [PortDiagnosticKind.ChangeHandlerNowLive] = ("RDC40014", Warning),
     };
 
     public static string CodeOf(PortDiagnosticKind kind) => Table[kind].Code;

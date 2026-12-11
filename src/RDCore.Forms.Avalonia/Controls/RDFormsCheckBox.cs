@@ -37,6 +37,8 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
     private readonly ComponentInstance instance;
     private readonly GraphicalFace? face;
     private bool showing;
+    // Set while the user's click goes to the component: only a Value set from code raises BeforeUpdate and AfterUpdate (Excel).
+    private bool fromUser;
 
     static RDFormsCheckBox()
     {
@@ -80,13 +82,22 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
     {
         // The press toggles the box; the component takes the new state, and raises Click from it.
         base.OnClick();
-        if (!showing)
+        if (showing)
+            return;
+        fromUser = true;
+        try
+        {
             instance.Set(P.CheckBoxValue, IsChecked switch
             {
                 true => CheckBoxValue.Checked,
                 null => CheckBoxValue.Grayed,
                 _ => CheckBoxValue.Unchecked,
             });
+        }
+        finally
+        {
+            fromUser = false;
+        }
     }
 
     private void Apply(ComponentPropertyChangedEventArgs e)
@@ -111,7 +122,13 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
                 showing = false;
             }
             if (!Equals(e.Before, e.After))
+            {
+                if (!fromUser)
+                    RDFormsControl.Raise(this, Events.Change);
                 RDFormsControl.Raise(this, Events.Click);
+                if (!fromUser)
+                    ControlEvents.KeepValue(this);
+            }
         }
         else if (ReferenceEquals(e.Property, P.Caption))
             GraphicalFace.ShowCaption(this, face, (string)e.After!);

@@ -176,7 +176,8 @@ public sealed class ButtonControlTests
 
         Assert.IsFalse(first);
         Assert.IsTrue(second);
-        Expect.Lines(new[] { "Option2.Click" }, raised);
+        // A Value set from code raises its Change, then its Click, then BeforeUpdate and AfterUpdate (measured in Excel, row C6).
+        Expect.Lines(new[] { "Option2.Change", "Option2.Click", "Option2.BeforeUpdate(Boolean False)", "Option2.AfterUpdate" }, raised);
     }
 
     [TestMethod]
