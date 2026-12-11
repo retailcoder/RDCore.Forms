@@ -44,7 +44,9 @@ public sealed class VB6FormReaderTests
         var import = VB6FormReader.Read(text);
 
         var reported = import.Diagnostics.Where(d => d.Kind == VB6ImportDiagnosticKind.ChangeHandlerNowLive).ToList();
-        CollectionAssert.AreEqual(new[] { "Check1_Change", "option1_change", "List1_Change", "Option1_Change" }, reported.Select(d => d.Port!.Arguments.Single()).ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "Check1_Change", "option1_change", "List1_Change", "Option1_Change" },
+            reported.Select(d => d.Port!.Arguments.Single()).ToArray());
         Assert.IsTrue(reported.All(d => d.Port!.Code == "RDC40014" && d.Message == d.Port.Message));
         CollectionAssert.AreEqual(
             reported.Select(d => text.Split("\r\n")[d.Line - 1]).ToArray(),
