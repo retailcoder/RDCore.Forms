@@ -222,14 +222,14 @@ internal sealed class GraphicalFace : Control
                 pixels.Width, pixels.Height);
         }
         // MSForms shrinks a picture larger than its room to fit it.
-        var stretch = position is not null;
+        var mode = position is not null ? PictureSizeMode.Stretch : PictureSizeMode.Clip;
         using (context.PushTransform(Matrix.CreateTranslation(at.X, at.Y)))
         {
             if (!greyed)
-                RDFormsPicture.Draw(context, shown, at.Size, stretch);
+                RDFormsPicture.Draw(context, shown, at.Size, mode);
             else
                 using (context.PushOpacity(GreyedOpacity))
-                    RDFormsPicture.Draw(context, shown, at.Size, stretch);
+                    RDFormsPicture.Draw(context, shown, at.Size, mode);
         }
     }
 

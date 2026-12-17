@@ -283,7 +283,7 @@ public static class ComponentClasses
     /// no events.
     /// </summary>
     public static readonly ComponentClass ListView = Control("RDForms.ListView", "ListView",
-        [P.View, P.Checkboxes, P.FullRowSelect, P.GridLines, P.HideColumnHeaders, P.ListViewMultiSelect, P.HideSelection, P.Appearance,
+        [P.View, P.Checkboxes, P.FullRowSelect, P.GridLines, P.HideColumnHeaders, P.ListViewMultiSelect, P.HideSelection, P.SpecialEffect,
          P.BorderStyle, P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MousePointer, P.Icons, P.SmallIcons, P.ColumnHeaderIcons,
          P.ColumnHeaders],
         [], Defaults((P.BorderStyle, BorderStyle.FixedSingle), (P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)));

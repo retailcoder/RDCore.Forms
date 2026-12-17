@@ -60,8 +60,8 @@ public sealed class RDFormsListView : Control
     {
         switch (e.Property.Name)
         {
-            case nameof(P.BorderStyle) or nameof(P.Appearance):
-                edge.Edge = RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.Appearance));
+            case nameof(P.BorderStyle) or nameof(P.SpecialEffect):
+                edge.Edge = RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.SpecialEffect));
                 break;
             case nameof(P.View) or nameof(P.HideColumnHeaders) or nameof(P.GridLines) or nameof(P.ColumnHeaders):
                 var report = instance.Get(P.View) == ListViewMode.Report;
