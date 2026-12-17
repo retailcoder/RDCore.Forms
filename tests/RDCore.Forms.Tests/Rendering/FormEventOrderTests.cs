@@ -161,7 +161,7 @@ public sealed class FormEventOrderTests
         var trace = UI.Run(() =>
         {
             var (window, sink) = FocusedOn("CheckBox1");
-            Named(window.Root, "CheckBox1").Set(P.CheckBoxValue, CheckBoxValue.Checked);
+            Named(window.Root, "CheckBox1").Set(P.TriStateValue, true);
             Mark(sink);
             SetFocus(window, "TextBox4");
             var result = Trace(sink);

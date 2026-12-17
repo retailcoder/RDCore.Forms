@@ -147,7 +147,7 @@ public sealed class ButtonPictureTests
     public void ADownButton_DrawsItsPictureAndCaptionOnePixelRightAndDown()
     {
         var (up, down) = UI.Run(() => (Laid(Toggle(200, 93, Bitmap(16, 12), "Ab", PicturePosition.LeftCenter)),
-            Laid(Toggle(200, 93, Bitmap(16, 12), "Ab", PicturePosition.LeftCenter), b => b.Set(P.ToggleButtonValue, true))));
+            Laid(Toggle(200, 93, Bitmap(16, 12), "Ab", PicturePosition.LeftCenter), b => b.Set(P.TriStateValue, true))));
 
         Assert.AreEqual(up.Picture!.Value.Translate(new Vector(1, 1)), down.Picture);
         Assert.AreEqual(up.Text!.Value.Translate(new Vector(1, 1)), down.Text);
