@@ -63,14 +63,14 @@ public sealed class RDFormsLibraryUnionTests
     }
 
     [TestMethod]
-    public void EveryKnownException_IsStillDeclaredTwiceByTheLibrary()
+    public void EveryKnownException_IsDeclaredTwiceByTheLibrary()
     {
         var rdforms = RDForms();
 
         foreach (var known in KnownExceptions)
             Assert.IsTrue(rdforms.Classes.Any(declared => (known.Class is null || declared.Name == known.Class)
                     && Has(rdforms, declared.Name, known.First) && Has(rdforms, declared.Name, known.Second)),
-                $"No class declares both {known.First} and {known.Second} ({known.Concept}) any more: delete the exception.");
+                $"No class declares both {known.First} and {known.Second} ({known.Concept}): delete the exception.");
     }
 
     [TestMethod]
