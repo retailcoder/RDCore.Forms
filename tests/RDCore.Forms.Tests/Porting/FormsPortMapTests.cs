@@ -37,7 +37,7 @@ public sealed class FormsPortMapTests
         [ComponentClasses.ToggleButton, ComponentClasses.SpinButton, ComponentClasses.MultiPage, ComponentClasses.Page, ComponentClasses.TabStrip];
 
     // The classes of MSComctlLib (MSCOMCTL.OCX): VB's library has none of them.
-    private static readonly ComponentClass[] CommonControls = [ComponentClasses.ImageList];
+    private static readonly ComponentClass[] CommonControls = [ComponentClasses.ImageList, ComponentClasses.ListView];
 
     [TestMethod]
     public void EveryClassOfTheModel_IsTheRDFormsClassItsVBClassPortsTo_ButThoseOnlyMSFormsOrMSComctlLibHas()
