@@ -474,6 +474,46 @@ public sealed class RDFormsLibrariesTests
             Assert.AreEqual("Variant", own.Type);
     }
 
+    // A length in pixels is the Double the model holds; VB's and MSForms' is a Single, for a Visual Basic 6.0 form's code and a UserForm's.
+    [TestMethod]
+    [DataRow("Form", "Left Top Width Height")]
+    [DataRow("TextBox", "Left Top Width Height")]
+    [DataRow("PictureBox", "Left Top Width Height")]
+    [DataRow("ToggleButton", "Left Top Width Height")]
+    [DataRow("Control", "Left Top Width Height")]
+    [DataRow("Frame", "ScrollLeft ScrollTop ScrollWidth ScrollHeight")]
+    [DataRow("TabStrip", "TabFixedWidth TabFixedHeight")]
+    public void ALengthInPixels_IsADouble_ReadAndAssigned(string className, string members)
+    {
+        foreach (var name in members.Split(' '))
+        {
+            var accessors = Own(className).Members.Where(member => member.Name == name).ToList();
+            Assert.AreEqual("Double", accessors.Single(member => member.Kind == MemberKind.PropertyGet).Type, name);
+            Assert.AreEqual("Double", accessors.Single(member => member.Kind == MemberKind.PropertyLet).Parameters[^1].Type, name);
+        }
+    }
+
+    // a class with no counterpart in MSForms has VB's Move, whose first argument is typed.
+    [TestMethod]
+    [DataRow("PictureBox")]
+    [DataRow("Shape")]
+    public void MovesFirstArgument_IsADouble(string className)
+        => Assert.AreEqual("Double", Own(className).Members.Single(member => member.Name == "Move").Parameters[0].Type);
+
+    // the port writes a length in a scale as it is, and the model computes it in a Single's precision, as VB6 does.
+    [TestMethod]
+    [DataRow("Form", "ScaleWidth")]
+    [DataRow("PictureBox", "CurrentX")]
+    [DataRow("Line", "X1")]
+    [DataRow("CommandButton", "FontSize")]
+    public void ALengthInAScale_AndAFontsSize_AreTheSinglesVBDeclares(string className, string member)
+        => Assert.AreEqual("Single", Own(className).Members.Single(candidate => candidate.Name == member && candidate.Kind == MemberKind.PropertyGet).Type);
+
+    [TestMethod]
+    public void AVisualBasic6FormsLengths_AreTheSinglesVBDeclares()
+        => Assert.IsTrue(VB().Classes.Single(declared => declared.Name == "TextBox").Members
+            .Where(member => member.Name == "Left").All(member => (member.Type ?? member.Parameters[^1].Type) == "Single"));
+
     // Where neither parameter list is wider, VB's stands: Selected and RemoveItem take an Integer index as VB's do.
     [TestMethod]
     [DataRow("ListBox", "Selected", "Integer")]

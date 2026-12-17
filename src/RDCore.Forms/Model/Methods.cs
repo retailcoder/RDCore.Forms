@@ -14,7 +14,7 @@ public static class Methods
     /// <c>Move Left, [Top], [Width], [Height]</c>: sets a component's position and size in one call.
     /// </summary>
     public static readonly MethodDefinition Move = new("Move",
-        new MethodParameter("Left", "Single"), new MethodParameter("Top", "Variant", IsOptional: true),
+        new MethodParameter("Left", "Double"), new MethodParameter("Top", "Variant", IsOptional: true),
         new MethodParameter("Width", "Variant", IsOptional: true), new MethodParameter("Height", "Variant", IsOptional: true));
 
     /// <summary>

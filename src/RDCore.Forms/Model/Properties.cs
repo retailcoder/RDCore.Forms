@@ -19,7 +19,8 @@ namespace RDCore.Forms.Model;
 /// </para>
 /// <para>
 /// A number has the range of its VB type: a <see cref="short"/> is an Integer and an <see cref="int"/> a Long. A
-/// <see cref="double"/> property, such as <see cref="Left"/>, is a Single: the VB6 import refuses a value outside a Single's range.
+/// <see cref="double"/> property, such as <see cref="Left"/>, is a Single in VB6: the VB6 import refuses a value outside a Single's
+/// range. The <c>RDForms</c> library declares one that is a length in pixels as a Double.
 /// </para>
 /// </remarks>
 public static class Properties
