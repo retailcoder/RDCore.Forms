@@ -222,17 +222,6 @@ public sealed class FormsPortMapTests
         Assert.IsNull(VB6.MemberOf("Line", member));
 
     [TestMethod]
-    public void VBsAppearance_IsSpecialEffect()
-    {
-        var port = VB6.MemberOf("CommandButton", "Appearance");
-        Assert.IsNotNull(port);
-        Assert.AreEqual("SpecialEffect", port.RDFormsName);
-        Assert.IsTrue(port.IsRenamed);
-        Assert.IsNotNull(port.Value);
-        Assert.AreEqual(PortUnit.None, port.Unit);
-    }
-
-    [TestMethod]
     public void AVBImagesStretch_IsPictureSizeMode()
     {
         var port = VB6.MemberOf("Image", "Stretch");

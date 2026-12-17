@@ -74,7 +74,7 @@ public static class ComponentClasses
     /// no scale of its own and, as VB6's has none, no <c>Refresh</c>.
     /// </summary>
     public static readonly ComponentClass MDIForm = new("RDForms.MDIForm", "MDIForm", ComponentKind.Root,
-        [P.Caption, P.BackColor, P.Enabled, P.Icon, P.MousePointer, P.MouseIcon, P.Picture, P.StartUpPosition, P.SpecialEffect, P.RightToLeft,
+        [P.Caption, P.BackColor, P.Enabled, P.Icon, P.MousePointer, P.MouseIcon, P.Picture, P.StartUpPosition, P.Appearance, P.RightToLeft,
          P.HelpContextID, P.Visible, P.Left, P.Top, P.Width, P.Height, P.Tag],
         [Click, DblClick, MouseDown, MouseMove, MouseUp, Initialize, Load, Resize, Activate, Deactivate, QueryUnload, Unload, Terminate],
         Defaults((P.BackColor, FormColor.FromSystem(SystemColor.AppWorkspace))), isContainer: true, methods: [M.Move, M.SetFocus],
@@ -86,7 +86,7 @@ public static class ComponentClasses
     /// UserControl is an instance of the class <see cref="UserControlClasses.Of"/> makes from its designer file.
     /// </summary>
     public static readonly ComponentClass UserControl = Root("RDForms.UserControl", "UserControl",
-        [P.AccessKeys, P.Alignable, P.SpecialEffect, P.AutoRedraw, P.BackColor, P.BackStyle, P.BorderStyle, P.CanGetFocus, P.ClipBehavior,
+        [P.AccessKeys, P.Alignable, P.Appearance, P.AutoRedraw, P.BackColor, P.BackStyle, P.BorderStyle, P.CanGetFocus, P.ClipBehavior,
          P.ClipControls, P.ControlContainer, P.DataBindingBehavior, P.DataSourceBehavior, P.DefaultCancel, P.DrawMode, P.DrawStyle,
          P.DrawWidth, P.EditAtDesignTime, P.Enabled, P.FillColor, P.FillStyle, P.Font, P.FontTransparent, P.ForeColor, P.ForwardFocus, P.HasDC,
          P.HitBehavior,
@@ -104,7 +104,7 @@ public static class ComponentClasses
     /// <c>RDForms.PropertyPage</c>: a PropertyPage's designer root.
     /// </summary>
     public static readonly ComponentClass PropertyPage = Root("RDForms.PropertyPage", "PropertyPage",
-        [P.BackColor, P.Caption, P.Font, P.ForeColor, P.HelpContextID, P.KeyPreview, P.SpecialEffect],
+        [P.BackColor, P.Caption, P.Font, P.ForeColor, P.HelpContextID, P.KeyPreview, P.Appearance],
         [ApplyChanges, Click, DblClick, DragDrop, DragOver, EditProperty, GotFocus, Initialize, KeyDown, KeyPress, KeyUp, LostFocus,
          MouseDown, MouseMove, MouseUp, OLECompleteDrag, OLEDragDrop, OLEDragOver, OLEGiveFeedback, OLESetData, OLEStartDrag, Paint,
          SelectionChanged, Terminate],
@@ -116,7 +116,7 @@ public static class ComponentClasses
     /// CommandButton does, and one where it is not keeps VB6's layout.
     /// </summary>
     public static readonly ComponentClass CommandButton = Control("RDForms.CommandButton", "Command",
-        [P.Caption, P.BackColor, P.SpecialEffect, P.Font, P.MousePointer, P.MouseIcon, P.Picture, P.Enabled, P.TabStop, P.TabIndex, P.ToolTipText,
+        [P.Caption, P.BackColor, P.Appearance, P.Font, P.MousePointer, P.MouseIcon, P.Picture, P.Enabled, P.TabStop, P.TabIndex, P.ToolTipText,
          P.Default, P.Cancel, P.ButtonStyle, P.DownPicture, P.DisabledPicture, P.CommandButtonValue, P.MaskColor, P.UseMaskColor,
          P.CausesValidation, P.PicturePosition],
         [Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, BeforeDragOver, BeforeDropOrPaste,
@@ -129,7 +129,7 @@ public static class ComponentClasses
     public static readonly ComponentClass TextBox = Control("RDForms.TextBox", "Text",
         [P.Text, P.Enabled, P.BackColor, P.ForeColor, P.Font, P.TabStop, P.MousePointer, P.MouseIcon, P.TabIndex, P.ToolTipText, P.Locked,
          P.Alignment,
-         P.SpecialEffect, P.BorderStyle, P.MultiLine, P.ScrollBars, P.PasswordChar, P.MaxLength, P.SelStart, P.SelLength, P.SelText,
+         P.Appearance, P.BorderStyle, P.MultiLine, P.ScrollBars, P.PasswordChar, P.MaxLength, P.SelStart, P.SelLength, P.SelText,
          P.CausesValidation, P.ControlSource],
         [KeyDown, KeyPress, KeyUp, Change, Click, DblClick, GotFocus, LostFocus, MouseDown, MouseMove, MouseUp, Validate, BeforeUpdate,
          AfterUpdate, BeforeDragOver, BeforeDropOrPaste, Error],
@@ -141,7 +141,7 @@ public static class ComponentClasses
     /// addition, laid out as MSForms' Label lays them out.
     /// </summary>
     public static readonly ComponentClass Label = Control("RDForms.Label", "Label",
-        [P.Caption, P.Enabled, P.Font, P.BackColor, P.BackStyle, P.Alignment, P.SpecialEffect, P.AutoSize, P.BorderStyle, P.ForeColor,
+        [P.Caption, P.Enabled, P.Font, P.BackColor, P.BackStyle, P.Alignment, P.Appearance, P.AutoSize, P.BorderStyle, P.ForeColor,
          P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.UseMnemonic, P.WhatsThisHelpID, P.WordWrap, P.TabIndex, P.Picture,
          P.PicturePosition],
         [Click, DblClick, MouseDown, MouseMove, MouseUp, BeforeDragOver, BeforeDropOrPaste, Error],
@@ -152,7 +152,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass CheckBox = Control("RDForms.CheckBox", "Check",
         [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.TriStateValue,
-         P.TripleState, P.SpecialEffect, P.TabStop, P.TabIndex, P.ButtonStyle, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor,
+         P.TripleState, P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor,
          P.UseMaskColor,
          P.CausesValidation, P.ControlSource],
         [Change, Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, BeforeUpdate, AfterUpdate,
@@ -163,7 +163,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass OptionButton = Control("RDForms.OptionButton", "Option",
         [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.OptionButtonValue,
-         P.SpecialEffect, P.TabStop, P.TabIndex, P.ButtonStyle, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor, P.UseMaskColor,
+         P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor, P.UseMaskColor,
          P.CausesValidation, P.ControlSource],
         [Change, Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, BeforeUpdate,
          AfterUpdate, BeforeDragOver, BeforeDropOrPaste, Error]);
@@ -185,7 +185,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass ListBox = Control("RDForms.ListBox", "List",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.List, P.ItemData, P.ItemIcon, P.MultiSelect, P.CheckBoxes, P.IntegralHeight, P.Sorted,
-         P.DragIcon, P.MousePointer, P.MouseIcon, P.RightToLeft, P.SpecialEffect, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation,
+         P.DragIcon, P.MousePointer, P.MouseIcon, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation,
          P.ControlSource, P.RowSource],
         [Change, Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Scroll, Validate,
          BeforeUpdate, AfterUpdate, BeforeDragOver, BeforeDropOrPaste, Error],
@@ -200,7 +200,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass ComboBox = Control("RDForms.ComboBox", "Combo",
         [P.Text, P.Enabled, P.Font, P.ForeColor, P.BackColor, P.List, P.ItemData, P.ItemIcon, P.Locked, P.ComboBoxStyle, P.IntegralHeight,
-         P.Sorted, P.MousePointer, P.MouseIcon, P.RightToLeft, P.SpecialEffect, P.TabStop, P.TabIndex, P.ToolTipText, P.SelStart, P.SelLength, P.SelText,
+         P.Sorted, P.MousePointer, P.MouseIcon, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.SelStart, P.SelLength, P.SelText,
          P.CausesValidation, P.ControlSource, P.RowSource],
         [Change, Click, DblClick, DropDown, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Scroll, Validate, BeforeUpdate, AfterUpdate,
          BeforeDragOver, BeforeDropOrPaste, Error],
@@ -214,7 +214,7 @@ public static class ComponentClasses
     /// default to the window's.
     /// </summary>
     public static readonly ComponentClass DriveListBox = Control("RDForms.DriveListBox", "Drive",
-        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.DragIcon, P.MousePointer, P.MouseIcon, P.SpecialEffect, P.TabStop, P.TabIndex, P.ToolTipText,
+        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.DragIcon, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText,
          P.CausesValidation],
         [Change, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Validate],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)));
@@ -224,7 +224,7 @@ public static class ComponentClasses
     /// default to the window's.
     /// </summary>
     public static readonly ComponentClass DirListBox = Control("RDForms.DirListBox", "Dir",
-        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.DragIcon, P.MousePointer, P.MouseIcon, P.SpecialEffect, P.TabStop, P.TabIndex, P.ToolTipText,
+        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.DragIcon, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText,
          P.CausesValidation],
         [Change, Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)));
@@ -235,7 +235,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass FileListBox = Control("RDForms.FileListBox", "File",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Pattern, P.Archive, P.Hidden, P.Normal, P.ReadOnly, P.SystemFiles, P.MultiSelect,
-         P.DragIcon, P.MousePointer, P.MouseIcon, P.SpecialEffect, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
+         P.DragIcon, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
         [Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, PathChange, PatternChange,
          Validate],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)));
@@ -244,7 +244,7 @@ public static class ComponentClasses
     /// <c>RDForms.PictureBox</c>, a container. It has a single-line border by default.
     /// </summary>
     public static readonly ComponentClass PictureBox = Control("RDForms.PictureBox", "Picture",
-        [P.Align, P.SpecialEffect, P.AutoRedraw, P.AutoSize, P.BackColor, P.BorderStyle, P.CausesValidation, P.Enabled, P.FillColor, P.FillStyle,
+        [P.Align, P.Appearance, P.AutoRedraw, P.AutoSize, P.BackColor, P.BorderStyle, P.CausesValidation, P.Enabled, P.FillColor, P.FillStyle,
          P.Font, P.FontTransparent, P.ForeColor, P.MousePointer, P.MouseIcon, P.TabIndex, P.TabStop, P.ToolTipText, P.Picture, P.DrawMode,
          P.DrawStyle, P.DrawWidth,
          .. ScaleProperties],
@@ -283,7 +283,7 @@ public static class ComponentClasses
     /// no events.
     /// </summary>
     public static readonly ComponentClass ListView = Control("RDForms.ListView", "ListView",
-        [P.View, P.Checkboxes, P.FullRowSelect, P.GridLines, P.HideColumnHeaders, P.ListViewMultiSelect, P.HideSelection, P.SpecialEffect,
+        [P.View, P.Checkboxes, P.FullRowSelect, P.GridLines, P.HideColumnHeaders, P.ListViewMultiSelect, P.HideSelection, P.Appearance,
          P.BorderStyle, P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MousePointer, P.Icons, P.SmallIcons, P.ColumnHeaderIcons,
          P.ColumnHeaders],
         [], Defaults((P.BorderStyle, BorderStyle.FixedSingle), (P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)));
@@ -320,7 +320,7 @@ public static class ComponentClasses
     /// on its recordset.
     /// </summary>
     public static readonly ComponentClass Data = Control("RDForms.Data", "Data",
-        [P.Caption, P.Align, P.SpecialEffect, P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MousePointer, P.MouseIcon, P.DragIcon, P.RightToLeft,
+        [P.Caption, P.Align, P.Appearance, P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MousePointer, P.MouseIcon, P.DragIcon, P.RightToLeft,
          P.ToolTipText, P.WhatsThisHelpID, P.Connect, P.DatabaseName, P.RecordSource, P.RecordsetType, P.DefaultType, P.DefaultCursorType,
          P.BOFAction, P.EOFAction, P.Exclusive, P.ReadOnly, P.Options, P.Negotiate],
         [DataValidate, DataError, Reposition, Resize, DragDrop, DragOver, MouseDown, MouseMove, MouseUp, OLECompleteDrag, OLEDragDrop,

@@ -240,7 +240,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         if (modelled is not null)
             AddFromModel(modelled, members, events, exported, defaultMember: head is null);
 
-        // A VB member the port renames is declared once, under its RDForms name: VB's Appearance is the class's SpecialEffect.
+        // A VB member the port renames is declared once, under its RDForms name: VB's Stretch is the class's PictureSizeMode.
         if (fromVB is not null)
         {
             var declared = members.Select(member => member.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -396,14 +396,12 @@ public sealed class RDFormsLibraries : ILibrarySource
         if (name.Contains('.'))
             return type;
 
-        var ported = FormsPortMap.MSForms.TypeOf(name) switch
+        return FormsPortMap.MSForms.TypeOf(name) switch
         {
             { Kind: TypePortKind.Class, ByOrientation: not null } => FormsPortMap.ExtenderClass,
             { } port => Unqualified(port.RDFormsName),
             null => name,
         };
-        // fmButtonEffect holds two of fmSpecialEffect's values: a CheckBox's and an OptionButton's effect is the one concept, typed as it.
-        return ported == "fmButtonEffect" ? "fmSpecialEffect" : ported;
     }
 
     // What the model's class has whose name the class does not have yet: its methods first, as a running program reaches one where a property
@@ -555,7 +553,6 @@ public sealed class RDFormsLibraries : ILibrarySource
         var type when type == typeof(string) => "String",
         var type when type == typeof(FormColor) => "OLE_COLOR",
         // The model's enums whose values an fm enum has are typed as it, so one concept has one type on every class.
-        var type when type == typeof(SpecialEffect) => "fmSpecialEffect",
         var type when type == typeof(PictureSizeMode) => "fmPictureSizeMode",
         var type when type.IsEnum => "Long",
         _ => "Variant",

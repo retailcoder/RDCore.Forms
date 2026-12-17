@@ -16,24 +16,24 @@ public sealed class RDFormsLibrariesTests
     // What RDForms adds to VB6.OLB. A member the model gains that VB6.OLB does not declare fails the step test until it is listed here.
     private static readonly string[] Additions =
     [
-        "PictureBox.SpecialEffect", "PictureBox.Opacity", "PictureBox.ContextMenu",
-        "Label.SpecialEffect", "Label.Picture", "Label.PicturePosition", "Label.Opacity", "Label.ContextMenu",
+        "PictureBox.Opacity", "PictureBox.ContextMenu",
+        "Label.Picture", "Label.PicturePosition", "Label.Opacity", "Label.ContextMenu",
         "Label.BeforeDragOver", "Label.BeforeDropOrPaste", "Label.Error",
-        "TextBox.SpecialEffect", "TextBox.ControlSource", "TextBox.Opacity", "TextBox.ContextMenu",
+        "TextBox.ControlSource", "TextBox.Opacity", "TextBox.ContextMenu",
         "TextBox.BeforeUpdate", "TextBox.AfterUpdate", "TextBox.BeforeDragOver", "TextBox.BeforeDropOrPaste", "TextBox.Error",
         "Frame.CausesValidation", "Frame.ScrollBars", "Frame.KeepScrollBarsVisible", "Frame.ScrollHeight", "Frame.ScrollWidth", "Frame.ScrollLeft",
         "Frame.ScrollTop", "Frame.Opacity", "Frame.ContextMenu", "Frame.GotFocus", "Frame.Validate", "Frame.Scroll",
         "Frame.BeforeDragOver", "Frame.BeforeDropOrPaste", "Frame.Error",
-        "CommandButton.SpecialEffect", "CommandButton.PicturePosition", "CommandButton.Opacity", "CommandButton.ContextMenu",
+        "CommandButton.PicturePosition", "CommandButton.Opacity", "CommandButton.ContextMenu",
         "CommandButton.Validate", "CommandButton.BeforeDragOver", "CommandButton.BeforeDropOrPaste", "CommandButton.Error",
-        "CheckBox.TripleState", "CheckBox.SpecialEffect", "CheckBox.ControlSource", "CheckBox.Opacity", "CheckBox.ContextMenu",
+        "CheckBox.TripleState", "CheckBox.ControlSource", "CheckBox.Opacity", "CheckBox.ContextMenu",
         "CheckBox.Change", "CheckBox.BeforeUpdate", "CheckBox.AfterUpdate", "CheckBox.BeforeDragOver", "CheckBox.BeforeDropOrPaste", "CheckBox.Error",
-        "OptionButton.SpecialEffect", "OptionButton.ControlSource", "OptionButton.Opacity", "OptionButton.ContextMenu",
+        "OptionButton.ControlSource", "OptionButton.Opacity", "OptionButton.ContextMenu",
         "OptionButton.Change", "OptionButton.BeforeUpdate", "OptionButton.AfterUpdate", "OptionButton.BeforeDragOver",
         "OptionButton.BeforeDropOrPaste", "OptionButton.Error",
-        "ComboBox.ItemIcon", "ComboBox.SpecialEffect", "ComboBox.ControlSource", "ComboBox.RowSource", "ComboBox.Opacity",
+        "ComboBox.ItemIcon", "ComboBox.ControlSource", "ComboBox.RowSource", "ComboBox.Opacity",
         "ComboBox.BeforeUpdate", "ComboBox.AfterUpdate", "ComboBox.BeforeDragOver", "ComboBox.BeforeDropOrPaste", "ComboBox.Error",
-        "ListBox.ItemIcon", "ListBox.CheckBoxes", "ListBox.SpecialEffect", "ListBox.ControlSource", "ListBox.RowSource", "ListBox.Opacity", "ListBox.ContextMenu",
+        "ListBox.ItemIcon", "ListBox.CheckBoxes", "ListBox.ControlSource", "ListBox.RowSource", "ListBox.Opacity", "ListBox.ContextMenu",
         "ListBox.Change", "ListBox.BeforeUpdate", "ListBox.AfterUpdate", "ListBox.BeforeDragOver", "ListBox.BeforeDropOrPaste", "ListBox.Error",
         "HScrollBar.ControlSource", "HScrollBar.Opacity",
         "HScrollBar.BeforeUpdate", "HScrollBar.AfterUpdate", "HScrollBar.BeforeDragOver", "HScrollBar.BeforeDropOrPaste", "HScrollBar.Error",
@@ -42,18 +42,16 @@ public sealed class RDFormsLibrariesTests
         "Form.ContextMenu", "Form.ScrollBars", "Form.KeepScrollBarsVisible", "Form.ScrollHeight", "Form.ScrollWidth", "Form.ScrollLeft",
         "Form.ScrollTop", "Form.Scroll",
         "Form.BeforeDragOver", "Form.BeforeDropOrPaste", "Form.Error",
-        "DriveListBox.SpecialEffect", "DriveListBox.Opacity",
-        "DirListBox.SpecialEffect", "DirListBox.Opacity", "DirListBox.ContextMenu",
-        "FileListBox.SpecialEffect", "FileListBox.Opacity", "FileListBox.ContextMenu",
+        "DriveListBox.Opacity",
+        "DirListBox.Opacity", "DirListBox.ContextMenu",
+        "FileListBox.Opacity", "FileListBox.ContextMenu",
         "Menu.CheckOnClick", "Menu.Picture",
-        "MDIForm.SpecialEffect",
         "App.PlatformVersion", "App.ComponentVersion", "App.KeepSystemTheme",
         "Shape.Opacity",
         "Line.Opacity",
         "Image.PictureSizeMode", "Image.Opacity", "Image.ContextMenu",
         "Image.BeforeDragOver", "Image.BeforeDropOrPaste", "Image.Error",
-        "Data.SpecialEffect", "Data.Opacity", "Data.ContextMenu",
-        "UserControl.SpecialEffect", "PropertyPage.SpecialEffect",
+        "Data.Opacity", "Data.ContextMenu",
         "VBControlExtender.Opacity",
     ];
 
@@ -650,9 +648,8 @@ public sealed class RDFormsLibrariesTests
     public void AMembersType_IsRDFormsOwn_OrQualifiedWithItsLibrary(string className, string member, string type)
         => Assert.AreEqual(type, Own(className).Members.First(candidate => candidate.Name == member).Type);
 
-    // one concept, one type: every class that has SpecialEffect or PictureSizeMode types it as the MSForms enum whose values the model's has.
+    // one concept, one type: every class that has PictureSizeMode types it as the MSForms enum whose values the model's has.
     [TestMethod]
-    [DataRow("SpecialEffect", "fmSpecialEffect")]
     [DataRow("PictureSizeMode", "fmPictureSizeMode")]
     public void EveryClassesMemberOfAnFmConcept_HasTheOneType(string member, string type)
     {
@@ -665,7 +662,6 @@ public sealed class RDFormsLibrariesTests
 
     // the model's enum holds every value of the fm enum it is typed as, so that assigning a constant of the library's never raises error 380.
     [TestMethod]
-    [DataRow(typeof(SpecialEffect), "fmSpecialEffect")]
     [DataRow(typeof(PictureSizeMode), "fmPictureSizeMode")]
     public void AModelEnum_HoldsEveryValueOfItsFmEnum(Type model, string fmEnum)
     {

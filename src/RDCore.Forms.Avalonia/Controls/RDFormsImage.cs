@@ -94,7 +94,7 @@ public sealed class RDFormsImage : Control, ICustomHitTest
         switch (e.Property.Name)
         {
             case nameof(P.BorderStyle):
-                edge.Edge = RDFormsEdge.Of((BorderStyle)e.After!, SpecialEffect.Sunken);
+                edge.Edge = RDFormsEdge.Of((BorderStyle)e.After!, Appearance.ThreeD);
                 InvalidateVisual();
                 break;
             case nameof(P.Picture):
@@ -123,7 +123,7 @@ public sealed class RDFormsImage : Control, ICustomHitTest
     {
         if (instance.Get(P.PictureSizeMode) != PictureSizeMode.Clip || picture.Picture is not { } shown)
             return;
-        var border = 2 * RDFormsEdge.WidthOf(RDFormsEdge.Of(instance.Get(P.BorderStyle), SpecialEffect.Sunken));
+        var border = 2 * RDFormsEdge.WidthOf(RDFormsEdge.Of(instance.Get(P.BorderStyle), Appearance.ThreeD));
         instance.Set(P.Left, Math.Round(instance.Get(P.Left))).Set(P.Top, Math.Round(instance.Get(P.Top)))
             .Set(P.Width, shown.PixelSize.Width + border).Set(P.Height, shown.PixelSize.Height + border);
     }

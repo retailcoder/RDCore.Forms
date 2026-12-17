@@ -134,13 +134,13 @@ public sealed class AutoSizeTests
     }
 
     [TestMethod]
-    [DataRow(BorderStyle.FixedSingle, SpecialEffect.Sunken, 28d, 24d)]
-    [DataRow(BorderStyle.FixedSingle, SpecialEffect.Flat, 26d, 22d)]
-    [DataRow(BorderStyle.None, SpecialEffect.Sunken, 24d, 20d)]
+    [DataRow(BorderStyle.FixedSingle, Appearance.ThreeD, 28d, 24d)]
+    [DataRow(BorderStyle.FixedSingle, Appearance.Flat, 26d, 22d)]
+    [DataRow(BorderStyle.None, Appearance.ThreeD, 24d, 20d)]
     public void APictureBoxWithAutoSize_TakesItsPicturesSize_InsideItsBorder_AndKeepsItsLeftAndTop(BorderStyle border,
-        SpecialEffect effect, double width, double height)
+        Appearance appearance, double width, double height)
     {
-        var extents = After(MakePictureBox, PictureBox().Set(P.BorderStyle, border).Set(P.SpecialEffect, effect),
+        var extents = After(MakePictureBox, PictureBox().Set(P.BorderStyle, border).Set(P.Appearance, appearance),
             c => c.Set(P.Picture, Wide));
 
         Assert.AreEqual(Is(At, At, width, height), extents.Single());

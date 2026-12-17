@@ -35,11 +35,6 @@ internal static class VB6PortData
         .. Place.Select(m => Member("Form", m, m, Length)),
         .. Place.Select(m => Member("MDIForm", m, m, Length)),
 
-        // Appearance's 3-D edge is SpecialEffect's sunken one. VB6's VB and VBRUN libraries name no constant of its values.
-        Member(Extender, "Appearance", "SpecialEffect", None, new ValuePort(
-            new Dictionary<object, object> { [0] = 0, [1] = 2 },
-            new Dictionary<string, string>())),
-
         // An Image's Stretch is PictureSizeMode's clip or stretch.
         Member("Image", "Stretch", "PictureSizeMode", None, new ValuePort(
             new Dictionary<object, object> { [false] = 0, [true] = 1 },

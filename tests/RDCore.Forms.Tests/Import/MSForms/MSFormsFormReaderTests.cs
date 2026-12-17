@@ -248,7 +248,7 @@ public sealed class MSFormsFormReaderTests
         CollectionAssert.IsSubsetOf(new[] { "ShowModal", "TypeInfoVer" }, root.UnmodelledProperties.Select(p => p.Name).ToArray());
         Assert.IsTrue(Find(import, "CancelButton").Get(P.Cancel));
         Assert.AreEqual("Cancel", Find(import, "CancelButton").Get(P.Caption));
-        Assert.AreEqual(SpecialEffect.Flat, Find(import, "AmountBox").Get(P.SpecialEffect));
+        Assert.AreEqual(Appearance.Flat, Find(import, "AmountBox").Get(P.Appearance));
         Assert.AreEqual(6, Find(import, "OptionsFrame").Get(P.Font).Size, Delta);
         CollectionAssert.AreEqual(new[] { "OptionButton1", "OptionButton2" }, Find(import, "OptionsFrame").Contents.Select(c => c.Name).ToArray());
     }
@@ -267,13 +267,10 @@ public sealed class MSFormsFormReaderTests
         return (MSFormsProperties)constructor.Invoke(arguments);
     }
 
-    // a stored SpecialEffect or PictureSizeMode is read as the model's enum of the same value, with no diagnostic, whichever of its values it is.
+    // a stored PictureSizeMode is read as the model's enum of the same value, with no diagnostic, whichever of its values it is.
     [TestMethod]
-    [DataRow("Entry", "SpecialEffect", 1, SpecialEffect.Raised)]
-    [DataRow("Entry", "SpecialEffect", 3, SpecialEffect.Etched)]
-    [DataRow("Entry", "SpecialEffect", 6, SpecialEffect.Bump)]
     [DataRow("Picture1", "PictureSizeMode", 3, PictureSizeMode.Zoom)]
-    public void AStoredSpecialEffectOrPictureSizeMode_IsReadAsTheModelsEnum_WithNoDiagnostic(string name, string property, int stored, object expected)
+    public void AStoredPictureSizeMode_IsReadAsTheModelsEnum_WithNoDiagnostic(string name, string property, int stored, object expected)
     {
         var import = AllControls(control => control.Name == name ? control with { Properties = WithValue(control.Properties, property, stored) } : control);
 

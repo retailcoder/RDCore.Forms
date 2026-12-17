@@ -172,9 +172,9 @@ public static class Properties
     public static readonly PropertyDefinition<TextAlignment> Alignment = new("Alignment", PropertyCategory.Misc);
 
     /// <summary>
-    /// How the control's edge is drawn: one pixel where it is Flat, and sunken otherwise.
+    /// Whether the control is drawn flat or with a three-dimensional edge.
     /// </summary>
-    public static readonly PropertyDefinition<SpecialEffect> SpecialEffect = new("SpecialEffect", PropertyCategory.Appearance, Model.SpecialEffect.Sunken);
+    public static readonly PropertyDefinition<Appearance> Appearance = new("Appearance", PropertyCategory.Appearance, Model.Appearance.ThreeD);
 
     /// <summary>
     /// Whether the control resizes itself to fit its contents.

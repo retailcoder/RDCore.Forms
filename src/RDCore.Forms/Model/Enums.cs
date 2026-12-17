@@ -4,30 +4,18 @@
 namespace RDCore.Forms.Model;
 
 /// <summary>
-/// How a control's edge is drawn: its <c>SpecialEffect</c>. The values are those of MSForms' <c>fmSpecialEffect</c>.
+/// Whether a VB control is drawn flat or with a three-dimensional edge: its <c>Appearance</c>.
 /// </summary>
-public enum SpecialEffect
+public enum Appearance
 {
     /// <summary>
     /// Flat.
     /// </summary>
     Flat = 0,
     /// <summary>
-    /// Raised. Drawn as <see cref="Sunken"/>.
+    /// Three-dimensional, the default.
     /// </summary>
-    Raised = 1,
-    /// <summary>
-    /// Sunken, the default.
-    /// </summary>
-    Sunken = 2,
-    /// <summary>
-    /// Etched. Drawn as <see cref="Sunken"/>.
-    /// </summary>
-    Etched = 3,
-    /// <summary>
-    /// Bump. Drawn as <see cref="Sunken"/>.
-    /// </summary>
-    Bump = 6,
+    ThreeD = 1,
 }
 
 /// <summary>

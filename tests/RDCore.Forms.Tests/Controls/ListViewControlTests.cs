@@ -58,7 +58,7 @@ public sealed class ListViewControlTests
     [TestMethod]
     public void AFlatListView_HasAOnePixelBorder()
     {
-        var colours = UI.Run(() => Draw(ListView().Set(P.SpecialEffect, SpecialEffect.Flat), new(10, 5), new(11, 6)));
+        var colours = UI.Run(() => Draw(ListView().Set(P.Appearance, Appearance.Flat), new(10, 5), new(11, 6)));
 
         CollectionAssert.AreEqual(new[] { System(SystemColor.WindowFrame), System(SystemColor.Window) }, colours);
     }

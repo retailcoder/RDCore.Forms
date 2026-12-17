@@ -466,17 +466,17 @@ public static class MSFormsFormReader
             }
         }
 
-        // MSForms' edge is RDForms' SpecialEffect, whose values are MSForms'. A class with no SpecialEffect has no equivalent: a Frame is drawn
-        // etched, and a ToggleButton has the format's default sunken edge, though MSForms gives it no SpecialEffect. It reports only an edge
-        // its form stores.
+        // MSForms' edge to RDForms': flat and sunken are Appearance's two; a Frame is drawn etched. Any other has no equivalent. A class with
+        // no Appearance reports only an edge its form stores: a ToggleButton has the format's default sunken edge, though MSForms gives it no
+        // SpecialEffect.
         private void PortSpecialEffect(ComponentInstance instance, string legacyClass, object value, bool stored)
         {
-            const int Flat = 0, Etched = 3;
-            if (instance.Class.Has(P.SpecialEffect) && value is int effect && Enum.IsDefined((SpecialEffect)effect))
+            const int Flat = 0, Sunken = 2, Etched = 3;
+            if (instance.Class.Has(P.Appearance) && value is Flat or Sunken)
             {
-                SetIfChanged(instance, P.SpecialEffect, (SpecialEffect)effect);
+                SetIfChanged(instance, P.Appearance, value is Flat ? Appearance.Flat : Appearance.ThreeD);
             }
-            else if ((stored || instance.Class.Has(P.SpecialEffect)) && (legacyClass == "Frame" ? value is not Etched : value is not Flat))
+            else if ((stored || instance.Class.Has(P.Appearance)) && (legacyClass == "Frame" ? value is not Etched : value is not Flat))
             {
                 diagnostics.Add(MSFormsImportDiagnosticKind.ValueNotPorted, instance.Name, "SpecialEffect", instance.Name, "SpecialEffect", Text(value));
                 Keep(instance, "SpecialEffect", value);
