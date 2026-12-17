@@ -16,7 +16,7 @@ namespace RDCore.Forms.Drawing;
 /// <see cref="ScaleMode.User"/> keeps the four.
 /// </para>
 /// <para>
-/// A change of size, <c>BorderStyle</c> or <c>Appearance</c> changes the inside. In a unit, <c>ScaleWidth</c> and <c>ScaleHeight</c>
+/// A change of size, <c>BorderStyle</c> or <c>SpecialEffect</c> changes the inside. In a unit, <c>ScaleWidth</c> and <c>ScaleHeight</c>
 /// follow it. In a user scale the unit keeps its size: <c>ScaleWidth</c> and <c>ScaleHeight</c> grow and shrink with the inside, and
 /// <c>ScaleLeft</c> and <c>ScaleTop</c> stay.
 /// </para>
@@ -94,7 +94,7 @@ public static class ScaleRules
                 Rescaled();
             }
             else if (ReferenceEquals(property, P.Width) || ReferenceEquals(property, P.Height)
-                || ReferenceEquals(property, P.BorderStyle) || ReferenceEquals(property, P.Appearance))
+                || ReferenceEquals(property, P.BorderStyle) || ReferenceEquals(property, P.SpecialEffect))
             {
                 Resized(mode);
                 scale = DrawingScale.Of(component);

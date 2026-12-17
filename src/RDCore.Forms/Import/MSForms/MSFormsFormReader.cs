@@ -466,32 +466,31 @@ public static class MSFormsFormReader
             }
         }
 
-        // MSForms' edge to RDForms': flat and sunken are Appearance's two; a Frame is drawn etched. Any other has no equivalent. A class with
-        // no Appearance reports only an edge its form stores: a ToggleButton has the format's default sunken edge, though MSForms gives it no
-        // SpecialEffect.
+        // MSForms' edge is RDForms' SpecialEffect, whose values are MSForms'. A class with no SpecialEffect has no equivalent: a Frame is drawn
+        // etched, and a ToggleButton has the format's default sunken edge, though MSForms gives it no SpecialEffect. It reports only an edge
+        // its form stores.
         private void PortSpecialEffect(ComponentInstance instance, string legacyClass, object value, bool stored)
         {
-            const int Flat = 0, Sunken = 2, Etched = 3;
-            if (instance.Class.Has(P.Appearance) && value is Flat or Sunken)
+            const int Flat = 0, Etched = 3;
+            if (instance.Class.Has(P.SpecialEffect) && value is int effect && Enum.IsDefined((SpecialEffect)effect))
             {
-                SetIfChanged(instance, P.Appearance, value is Flat ? Appearance.Flat : Appearance.ThreeD);
+                SetIfChanged(instance, P.SpecialEffect, (SpecialEffect)effect);
             }
-            else if ((stored || instance.Class.Has(P.Appearance)) && (legacyClass == "Frame" ? value is not Etched : value is not Flat))
+            else if ((stored || instance.Class.Has(P.SpecialEffect)) && (legacyClass == "Frame" ? value is not Etched : value is not Flat))
             {
                 diagnostics.Add(MSFormsImportDiagnosticKind.ValueNotPorted, instance.Name, "SpecialEffect", instance.Name, "SpecialEffect", Text(value));
                 Keep(instance, "SpecialEffect", value);
             }
         }
 
-        // An Image clips or stretches its picture; RDForms' Image has no zoom.
+        // An Image's PictureSizeMode is RDForms' PictureSizeMode, whose values are MSForms'.
         private void PortPictureSizeMode(ComponentInstance instance, object value, bool stored)
         {
-            const int Clip = 0, Stretch = 1;
-            if (instance.Class.Has(P.Stretch) && value is Clip or Stretch)
+            if (instance.Class.Has(P.PictureSizeMode) && value is int mode && Enum.IsDefined((PictureSizeMode)mode))
             {
-                SetIfChanged(instance, P.Stretch, value is Stretch);
+                SetIfChanged(instance, P.PictureSizeMode, (PictureSizeMode)mode);
             }
-            else if (instance.Class.Has(P.Stretch))
+            else if (instance.Class.Has(P.PictureSizeMode))
             {
                 diagnostics.Add(MSFormsImportDiagnosticKind.ValueNotPorted, instance.Name, "PictureSizeMode", instance.Name, "PictureSizeMode", Text(value));
                 Keep(instance, "PictureSizeMode", value);

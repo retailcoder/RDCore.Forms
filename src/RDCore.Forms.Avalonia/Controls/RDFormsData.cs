@@ -46,7 +46,7 @@ public sealed class RDFormsData : Control
     private static readonly (double Base, int Toward, double? Bar)[] Glyphs = [(13, -1, 5), (11, -1, null), (6, 1, null), (5, 1, 12)];
 
     private string caption = "";
-    private Appearance appearance = Appearance.ThreeD;
+    private SpecialEffect effect = SpecialEffect.Sunken;
     // Its BackColor and ForeColor, which the binding gives it as it is made.
     private IBrush back = Brushes.Transparent;
     private IBrush fore = Brushes.Transparent;
@@ -98,7 +98,7 @@ public sealed class RDFormsData : Control
         var (w, h) = (Math.Floor(Bounds.Width), Math.Floor(Bounds.Height));
         if (w <= 0 || h <= 0)
             return;
-        var flat = appearance == Appearance.Flat;
+        var flat = effect == SpecialEffect.Flat;
         var parts = flat ? new Rect(1, 1, w - 1, h - 1) : new Rect(3, 3, w - 6, h - 6);
         if (!flat)
         {
@@ -185,8 +185,8 @@ public sealed class RDFormsData : Control
             case nameof(P.Caption):
                 caption = (string)e.After!;
                 break;
-            case nameof(P.Appearance):
-                appearance = (Appearance)e.After!;
+            case nameof(P.SpecialEffect):
+                effect = (SpecialEffect)e.After!;
                 break;
             case nameof(P.BackColor):
                 back = ComponentBinding.Brush(this, e.After);

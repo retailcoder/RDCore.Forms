@@ -16,8 +16,6 @@ public sealed class RDFormsLibraryUnionTests
     [
         new("ListBox", "Value", "Text", "the selection, named Value in MSForms and Text in VB"),
         new("MultiPage", "Value", "SelectedItem", "the current page, as an index and as the page"),
-        new("Image", "Stretch", "PictureSizeMode", "whether the picture is stretched to the control, a Boolean in VB and a mode in MSForms"),
-        new(null, "Appearance", "SpecialEffect", "the flat or raised edge, VB's Appearance and MSForms' SpecialEffect"),
     ];
 
     private static IEnumerable<string> ClassesOf(FormsPortMap map, string legacyClass) =>

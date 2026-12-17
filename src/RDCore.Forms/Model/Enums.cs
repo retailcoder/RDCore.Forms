@@ -4,18 +4,49 @@
 namespace RDCore.Forms.Model;
 
 /// <summary>
-/// Whether a VB control is drawn flat or with a three-dimensional edge: its <c>Appearance</c>.
+/// How a control's edge is drawn: its <c>SpecialEffect</c>. The values are those of MSForms' <c>fmSpecialEffect</c>.
 /// </summary>
-public enum Appearance
+public enum SpecialEffect
 {
     /// <summary>
     /// Flat.
     /// </summary>
     Flat = 0,
     /// <summary>
-    /// Three-dimensional, the default.
+    /// Raised. Drawn as <see cref="Sunken"/>.
     /// </summary>
-    ThreeD = 1,
+    Raised = 1,
+    /// <summary>
+    /// Sunken, the default.
+    /// </summary>
+    Sunken = 2,
+    /// <summary>
+    /// Etched. Drawn as <see cref="Sunken"/>.
+    /// </summary>
+    Etched = 3,
+    /// <summary>
+    /// Bump. Drawn as <see cref="Sunken"/>.
+    /// </summary>
+    Bump = 6,
+}
+
+/// <summary>
+/// How an Image shows its picture: its <c>PictureSizeMode</c>. The values are those of MSForms' <c>fmPictureSizeMode</c>.
+/// </summary>
+public enum PictureSizeMode
+{
+    /// <summary>
+    /// The picture at its own size, clipped to the Image, the default.
+    /// </summary>
+    Clip = 0,
+    /// <summary>
+    /// The picture scaled over the whole Image.
+    /// </summary>
+    Stretch = 1,
+    /// <summary>
+    /// The picture scaled to fit the Image with its proportions kept, centred.
+    /// </summary>
+    Zoom = 3,
 }
 
 /// <summary>

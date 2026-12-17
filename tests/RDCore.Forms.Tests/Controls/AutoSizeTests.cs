@@ -8,7 +8,7 @@ using UI = RDCore.Forms.Tests.Headless.Headless;
 
 namespace RDCore.Forms.Tests.Controls;
 
-// An Image without Stretch and a PictureBox with AutoSize take their picture's size, as measured with VB6, native and p-code
+// An Image clipped, not stretched, and a PictureBox with AutoSize take their picture's size, as measured with VB6, native and p-code
 // agreeing: inside their border, 2 pixels a side for a sunken one and 1 for a flat one; an Image's Left and Top go to whole pixels;
 // a cleared picture, or a size set by code, is kept.
 [TestClass]
@@ -55,7 +55,7 @@ public sealed class AutoSizeTests
     private static Control MakePictureBox(ComponentInstance component) => new RDFormsPictureBox(component);
 
     [TestMethod]
-    public void AnImageWithoutStretch_TakesItsPicturesSize_AndItsLeftAndTopGoToWholePixels()
+    public void AnImageClipped_TakesItsPicturesSize_AndItsLeftAndTopGoToWholePixels()
     {
         var extents = After(MakeImage, Image(), c => c.Set(P.Picture, Wide));
 
@@ -71,7 +71,7 @@ public sealed class AutoSizeTests
     }
 
     [TestMethod]
-    public void AnImageWithoutStretch_GrowsToItsPicture()
+    public void AnImageClipped_GrowsToItsPicture()
     {
         var extent = UI.Run(() =>
         {
@@ -87,18 +87,18 @@ public sealed class AutoSizeTests
     }
 
     [TestMethod]
-    public void AnImageWithStretch_KeepsItsSize()
+    public void AnImageWithPictureSizeModeStretch_KeepsItsSize()
     {
-        var extents = After(MakeImage, Image().Set(P.Stretch, true), c => c.Set(P.Picture, Wide));
+        var extents = After(MakeImage, Image().Set(P.PictureSizeMode, PictureSizeMode.Stretch), c => c.Set(P.Picture, Wide));
 
         Assert.AreEqual(Is(At, At, 100, 60), extents.Single());
     }
 
     [TestMethod]
-    public void AnImagesStretchCleared_TakesItsPicturesSize_AndSetAgain_KeepsIt()
+    public void AnImagesPictureSizeModeSetToClip_TakesItsPicturesSize_AndSetToStretchAgain_KeepsIt()
     {
-        var extents = After(MakeImage, Image().Set(P.Stretch, true),
-            c => c.Set(P.Picture, Wide), c => c.Set(P.Stretch, false), c => c.Set(P.Stretch, true));
+        var extents = After(MakeImage, Image().Set(P.PictureSizeMode, PictureSizeMode.Stretch), c => c.Set(P.Picture, Wide),
+            c => c.Set(P.PictureSizeMode, PictureSizeMode.Clip), c => c.Set(P.PictureSizeMode, PictureSizeMode.Stretch));
 
         CollectionAssert.AreEqual(new[] { Is(At, At, 100, 60), Is(7, 7, 24, 20), Is(7, 7, 24, 20) }, extents);
     }
@@ -134,13 +134,13 @@ public sealed class AutoSizeTests
     }
 
     [TestMethod]
-    [DataRow(BorderStyle.FixedSingle, Appearance.ThreeD, 28d, 24d)]
-    [DataRow(BorderStyle.FixedSingle, Appearance.Flat, 26d, 22d)]
-    [DataRow(BorderStyle.None, Appearance.ThreeD, 24d, 20d)]
+    [DataRow(BorderStyle.FixedSingle, SpecialEffect.Sunken, 28d, 24d)]
+    [DataRow(BorderStyle.FixedSingle, SpecialEffect.Flat, 26d, 22d)]
+    [DataRow(BorderStyle.None, SpecialEffect.Sunken, 24d, 20d)]
     public void APictureBoxWithAutoSize_TakesItsPicturesSize_InsideItsBorder_AndKeepsItsLeftAndTop(BorderStyle border,
-        Appearance appearance, double width, double height)
+        SpecialEffect effect, double width, double height)
     {
-        var extents = After(MakePictureBox, PictureBox().Set(P.BorderStyle, border).Set(P.Appearance, appearance),
+        var extents = After(MakePictureBox, PictureBox().Set(P.BorderStyle, border).Set(P.SpecialEffect, effect),
             c => c.Set(P.Picture, Wide));
 
         Assert.AreEqual(Is(At, At, width, height), extents.Single());

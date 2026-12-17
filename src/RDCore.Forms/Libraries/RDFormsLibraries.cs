@@ -240,6 +240,14 @@ public sealed class RDFormsLibraries : ILibrarySource
         if (modelled is not null)
             AddFromModel(modelled, members, events, exported, defaultMember: head is null);
 
+        // A VB member the port renames is declared once, under its RDForms name: VB's Appearance is the class's SpecialEffect.
+        if (fromVB is not null)
+        {
+            var declared = members.Select(member => member.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            members.RemoveAll(member =>
+                FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name) is { IsRenamed: true } port && declared.Contains(port.RDFormsName));
+        }
+
         // MSForms' Name Let, which renames only a control a program added (FormDefinition.RenameControl).
         for (var at = 0; at < members.Count; at++)
             if (members[at] is { Kind: MemberKind.PropertyLet } let && string.Equals(let.Name, NameMember, StringComparison.OrdinalIgnoreCase))
@@ -388,12 +396,14 @@ public sealed class RDFormsLibraries : ILibrarySource
         if (name.Contains('.'))
             return type;
 
-        return FormsPortMap.MSForms.TypeOf(name) switch
+        var ported = FormsPortMap.MSForms.TypeOf(name) switch
         {
             { Kind: TypePortKind.Class, ByOrientation: not null } => FormsPortMap.ExtenderClass,
             { } port => Unqualified(port.RDFormsName),
             null => name,
         };
+        // fmButtonEffect holds two of fmSpecialEffect's values: a CheckBox's and an OptionButton's effect is the one concept, typed as it.
+        return ported == "fmButtonEffect" ? "fmSpecialEffect" : ported;
     }
 
     // What the model's class has whose name the class does not have yet: its methods first, as a running program reaches one where a property
@@ -544,6 +554,9 @@ public sealed class RDFormsLibraries : ILibrarySource
         var type when type == typeof(double) => "Double",
         var type when type == typeof(string) => "String",
         var type when type == typeof(FormColor) => "OLE_COLOR",
+        // The model's enums whose values an fm enum has are typed as it, so one concept has one type on every class.
+        var type when type == typeof(SpecialEffect) => "fmSpecialEffect",
+        var type when type == typeof(PictureSizeMode) => "fmPictureSizeMode",
         var type when type.IsEnum => "Long",
         _ => "Variant",
     };

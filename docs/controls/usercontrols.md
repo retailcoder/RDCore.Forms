@@ -18,7 +18,7 @@ The root has the properties VB6's Properties window lists for a UserControl, wit
 |`AccessKeys`|"".|
 |`MaskPicture`, `Palette`, `ToolboxBitmap`|No picture.|
 
-Its drawing properties (`AutoRedraw`, `DrawMode`, `DrawStyle`, `DrawWidth`, `FillColor`, `FillStyle`), `Appearance`, `BorderStyle`, `Picture`, `MouseIcon`, `MousePointer`, `RightToLeft`, `KeyPreview`, `Font`, `BackColor` and `ForeColor` have a form's defaults.
+Its drawing properties (`AutoRedraw`, `DrawMode`, `DrawStyle`, `DrawWidth`, `FillColor`, `FillStyle`), `SpecialEffect`, `BorderStyle`, `Picture`, `MouseIcon`, `MousePointer`, `RightToLeft`, `KeyPreview`, `Font`, `BackColor` and `ForeColor` have a form's defaults.
 
 > [!NOTE]
 > **Not implemented.** `PropertyPages` is kept as text.

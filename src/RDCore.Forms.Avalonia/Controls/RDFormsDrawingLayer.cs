@@ -128,7 +128,7 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
     // Whether a change to a container's property changes its scale.
     internal static bool AffectsScale(PropertyDefinition property) => property.Name is nameof(P.ScaleMode) or nameof(P.ScaleLeft)
         or nameof(P.ScaleTop) or nameof(P.ScaleWidth) or nameof(P.ScaleHeight) or nameof(P.Width) or nameof(P.Height)
-        or nameof(P.BorderStyle) or nameof(P.Appearance);
+        or nameof(P.BorderStyle) or nameof(P.SpecialEffect);
 
     // A component's inside, in twips: a PictureBox's is within its border, and a root's Width and Height are its inside.
     internal static (double Width, double Height) InsideTwips(ComponentInstance component) => DrawingScale.InsideOf(component);
@@ -550,7 +550,7 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
             Erase();
             return;
         }
-        if (e.Property.Name is not (nameof(P.Width) or nameof(P.Height) or nameof(P.BorderStyle) or nameof(P.Appearance)))
+        if (e.Property.Name is not (nameof(P.Width) or nameof(P.Height) or nameof(P.BorderStyle) or nameof(P.SpecialEffect)))
             return;
         var before = inside;
         SizeToInside();

@@ -248,9 +248,38 @@ public sealed class MSFormsFormReaderTests
         CollectionAssert.IsSubsetOf(new[] { "ShowModal", "TypeInfoVer" }, root.UnmodelledProperties.Select(p => p.Name).ToArray());
         Assert.IsTrue(Find(import, "CancelButton").Get(P.Cancel));
         Assert.AreEqual("Cancel", Find(import, "CancelButton").Get(P.Caption));
-        Assert.AreEqual(Appearance.Flat, Find(import, "AmountBox").Get(P.Appearance));
+        Assert.AreEqual(SpecialEffect.Flat, Find(import, "AmountBox").Get(P.SpecialEffect));
         Assert.AreEqual(6, Find(import, "OptionsFrame").Get(P.Font).Size, Delta);
         CollectionAssert.AreEqual(new[] { "OptionButton1", "OptionButton2" }, Find(import, "OptionsFrame").Contents.Select(c => c.Name).ToArray());
+    }
+
+    // The same properties with one value set, as the file would store it: the SDK's property bag has no public constructor, so it is made
+    // with the two dictionaries its own constructor takes.
+    private static MSFormsProperties WithValue(MSFormsProperties properties, string name, object value)
+    {
+        var constructor = typeof(MSFormsProperties).GetConstructors(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
+            | System.Reflection.BindingFlags.Public).Single();
+        var all = properties.Names.ToDictionary(known => known, known => properties.TryGet(known, out object? held) ? held! : 0);
+        var stored = properties.Stored.ToDictionary(known => known.Key, known => known.Value);
+        all[name] = stored[name] = value;
+        var arguments = constructor.GetParameters().Select(parameter => parameter.ParameterType == typeof(MSFormsControlKind) ? properties.Kind
+            : (object)(parameter.Name!.Contains("stored", StringComparison.OrdinalIgnoreCase) ? stored : all)).ToArray();
+        return (MSFormsProperties)constructor.Invoke(arguments);
+    }
+
+    // a stored SpecialEffect or PictureSizeMode is read as the model's enum of the same value, with no diagnostic, whichever of its values it is.
+    [TestMethod]
+    [DataRow("Entry", "SpecialEffect", 1, SpecialEffect.Raised)]
+    [DataRow("Entry", "SpecialEffect", 3, SpecialEffect.Etched)]
+    [DataRow("Entry", "SpecialEffect", 6, SpecialEffect.Bump)]
+    [DataRow("Picture1", "PictureSizeMode", 3, PictureSizeMode.Zoom)]
+    public void AStoredSpecialEffectOrPictureSizeMode_IsReadAsTheModelsEnum_WithNoDiagnostic(string name, string property, int stored, object expected)
+    {
+        var import = AllControls(control => control.Name == name ? control with { Properties = WithValue(control.Properties, property, stored) } : control);
+
+        var instance = Find(import, name);
+        Assert.AreEqual(expected, instance.GetBoxed(instance.Class.Property(property)!));
+        Assert.IsFalse(import.Diagnostics.Any(d => d.Kind == MSFormsImportDiagnosticKind.ValueNotPorted));
     }
 
     [TestMethod]

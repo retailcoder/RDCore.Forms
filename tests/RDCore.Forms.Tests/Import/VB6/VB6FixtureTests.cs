@@ -179,7 +179,7 @@ public sealed class VB6FixtureTests
         Assert.HasCount(70, picture);
         Assert.AreEqual((byte)'B', picture[0]);
         Assert.AreEqual((byte)'M', picture[1]);
-        Assert.AreEqual(Appearance.Flat, Component("picLogo").Get(Properties.Appearance));
+        Assert.AreEqual(SpecialEffect.Flat, Component("picLogo").Get(Properties.SpecialEffect));
     }
 
     [TestMethod]
@@ -189,7 +189,7 @@ public sealed class VB6FixtureTests
 
         Assert.IsTrue(image.IsSet(Properties.Picture));
         Assert.IsNull(image.Get(Properties.Picture));
-        Assert.IsTrue(image.Get(Properties.Stretch));
+        Assert.AreEqual(PictureSizeMode.Stretch, image.Get(Properties.PictureSizeMode));
     }
 
     [TestMethod]
