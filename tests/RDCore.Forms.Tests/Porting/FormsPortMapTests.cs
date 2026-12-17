@@ -218,8 +218,8 @@ public sealed class FormsPortMapTests
     [DataRow("Y1")]
     [DataRow("X2")]
     [DataRow("Y2")]
-    public void AVBLinesEnds_AreInItsContainersScale(string member) =>
-        Assert.AreEqual(PortUnit.ContainerLength, VB6.MemberOf("Line", member)?.Unit);
+    public void AVBLinesEnds_PortUnchanged_AsRDFormsHasThemInItsContainersScaleToo(string member) =>
+        Assert.IsNull(VB6.MemberOf("Line", member));
 
     [TestMethod]
     public void VBsAppearance_IsSpecialEffect()

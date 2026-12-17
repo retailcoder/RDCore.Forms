@@ -53,6 +53,13 @@ namespace RDCore.Forms.Libraries;
 /// its library (<c>MSForms.IFont</c>), and <c>RDForms</c> depends on <c>VB</c>, on <c>MSForms</c>, and on what they depend on. No type library
 /// describes <c>RDForms</c>, so it has no GUID, and nothing in it is marked an addition.
 /// </para>
+/// <para>
+/// A length in pixels is a Double in <c>RDForms</c>, as the model holds it, where <c>VB</c> and <c>MSForms</c> declare a Single: the
+/// <c>Left</c>, <c>Top</c>, <c>Width</c> and <c>Height</c> of a form or a control, the argument of its <c>Move</c>, a container's scroll
+/// position and extent, and a tab's fixed size. A Single keeps about seven digits, which a length in twips or in points loses when it is
+/// converted to pixels and back. A length in a scale, such as <c>ScaleWidth</c>, <c>CurrentX</c> or a Line's <c>X1</c>, is the Single
+/// VB declares.
+/// </para>
 /// </remarks>
 public sealed class RDFormsLibraries : ILibrarySource
 {
@@ -158,7 +165,7 @@ public sealed class RDFormsLibraries : ILibrarySource
                 IsAddition = false,
                 Type = member.Type is { } type ? Qualified(type) : null,
                 Parameters = [.. member.Parameters.Select(QualifiedParameter)],
-            })],
+            }).Select(WithDoubleLengths)],
             Events = [.. declared.Events.Select(raised => raised with { IsAddition = false, Parameters = [.. raised.Parameters.Select(QualifiedParameter)] })],
         };
 
@@ -170,6 +177,22 @@ public sealed class RDFormsLibraries : ILibrarySource
                 .DistinctBy(dependency => dependency.Name, StringComparer.OrdinalIgnoreCase)],
             Enums = [.. msforms.Enums.Select(declared => declared with { IsAddition = false })],
             Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms)))],
+        };
+    }
+
+    // The members whose values are lengths in pixels, which the model holds as Doubles; Move's are its arguments.
+    private static readonly HashSet<string> PixelLengths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Left", "Top", "Width", "Height", "Move", "ScrollLeft", "ScrollTop", "ScrollWidth", "ScrollHeight", "TabFixedWidth", "TabFixedHeight",
+    };
+
+    private static MemberDescription WithDoubleLengths(MemberDescription member)
+    {
+        static string Doubled(string type) => type == "Single" ? "Double" : type;
+        return !PixelLengths.Contains(member.Name) ? member : member with
+        {
+            Type = member.Type is { } type ? Doubled(type) : null,
+            Parameters = [.. member.Parameters.Select(parameter => parameter with { Type = Doubled(parameter.Type) })],
         };
     }
 
