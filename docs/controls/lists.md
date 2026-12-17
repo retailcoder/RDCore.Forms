@@ -231,7 +231,7 @@ The names an MSForms ListBox and ComboBox take in RDForms (see [Converting from 
 |`List`, `ListIndex`, `ListCount`, `Text` and the other members of the same name|The same.|
 
 > [!NOTE]
-> **Not implemented.** A ListBox with `CheckBoxes` True draws no check boxes yet. A ListBox and a ComboBox have no `IMEMode`, and a ComboBox no `Copy`, `Cut`, `Paste` or `CanPaste`. Their BeforeDragOver, BeforeDropOrPaste and Error are declared and never raised.
+> **Not implemented.** A ListBox with `CheckBoxes` True draws no check boxes. A ListBox and a ComboBox have no `IMEMode`, and a ComboBox no `Copy`, `Cut`, `Paste` or `CanPaste`. Their BeforeDragOver, BeforeDropOrPaste and Error are declared and never raised.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | [CONTROLS](index.md) | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)
