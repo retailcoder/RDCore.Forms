@@ -65,7 +65,7 @@ public readonly record struct DrawingScale(double TwipsAcross, double TwipsDown,
     /// <param name="component">The component.</param>
     /// <returns>The inside's width and height in twips, 0 where the component has no size.</returns>
     /// <remarks>
-    /// A border is a pixel wide where the component's <c>SpecialEffect</c> is Flat, and two pixels wide where it is Sunken.
+    /// A border is a pixel wide where the component's <c>SpecialEffect</c> is Flat, and two pixels wide otherwise.
     /// </remarks>
     public static (double Width, double Height) InsideOf(ComponentInstance component)
     {
