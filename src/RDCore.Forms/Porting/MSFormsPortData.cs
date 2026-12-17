@@ -90,6 +90,11 @@ internal static class MSFormsPortData
             new Dictionary<object, object> { [0] = 1, [1] = 0 },
             new Dictionary<string, string> { ["fmAlignmentLeft"] = "1", ["fmAlignmentRight"] = "0" }))),
 
+        // A ListBox shows check boxes where ListStyle is fmListStyleOption: RDForms' CheckBoxes, a Boolean.
+        Member("ListBox", "ListStyle", "CheckBoxes", value: new ValuePort(
+            new Dictionary<object, object> { [0] = false, [1] = true },
+            new Dictionary<string, string> { ["fmListStylePlain"] = "False", ["fmListStyleOption"] = "True" })),
+
         // An access key is a & in the caption.
         .. new[] { "Label", "CommandButton", "CheckBox", "OptionButton", "ToggleButton", "Page", "Tab" }
             .Select(c => new MemberPort(c, "Accelerator", "Caption", None, null, Accelerator)),

@@ -50,6 +50,11 @@ internal static class VB6PortData
             new Dictionary<object, object> { [0] = false, [1] = true, [2] = DBNull.Value },
             new Dictionary<string, string> { ["vbUnchecked"] = "False", ["vbChecked"] = "True", ["vbGrayed"] = "Null" },
             grayedComparesWithIsNull: true)),
+
+        // A ListBox shows check boxes where its Style is 1: RDForms' CheckBoxes, a Boolean.
+        Member("ListBox", "Style", "CheckBoxes", None, new ValuePort(
+            new Dictionary<object, object> { [0] = false, [1] = true },
+            new Dictionary<string, string> { ["vbListBoxStandard"] = "False", ["vbListBoxCheckbox"] = "True" })),
     ];
 
     // The events whose X and Y are in the container's scale, and DblClick, whose RDForms handler takes Cancel, as an MSForms one does.

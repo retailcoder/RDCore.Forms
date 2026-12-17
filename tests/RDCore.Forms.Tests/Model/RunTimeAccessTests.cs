@@ -10,7 +10,7 @@ namespace RDCore.Forms.Tests.Model;
 public sealed class RunTimeAccessTests
 {
     private static readonly string[] WritableOnAnRDFormsForm =
-        ["ComboBox.Style", "ListBox.IntegralHeight", "TextBox.MultiLine", "TextBox.ScrollBars", "ListBox.MultiSelect"];
+        ["ComboBox.Style", "ListBox.IntegralHeight", "TextBox.MultiLine", "TextBox.ScrollBars", "ListBox.MultiSelect", "ListBox.CheckBoxes"];
 
     private static readonly string[] ReadOnly =
     [

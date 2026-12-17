@@ -37,7 +37,7 @@ public sealed class ToggleAndSpinClassTests
     {
         var button = new ComponentInstance(ComponentClasses.ToggleButton, "ToggleButton1");
 
-        Assert.IsFalse(button.Get(P.ToggleButtonValue));
+        Assert.IsFalse(button.Get(P.TriStateValue));
         Assert.IsFalse(button.Get(P.TripleState));
         Assert.IsFalse(button.Get(P.Locked));
         Assert.IsTrue(button.Get(P.WordWrap));
@@ -56,10 +56,10 @@ public sealed class ToggleAndSpinClassTests
     {
         var button = new ComponentInstance(ComponentClasses.ToggleButton, "ToggleButton1");
 
-        button.Set(P.ToggleButtonValue, null);
+        button.Set(P.TriStateValue, null);
 
-        Assert.IsNull(button.Get(P.ToggleButtonValue));
-        Assert.IsTrue(P.ToggleButtonValue.Accepts(null));
+        Assert.IsNull(button.Get(P.TriStateValue));
+        Assert.IsTrue(P.TriStateValue.Accepts(null));
     }
 
     [TestMethod]
@@ -93,11 +93,11 @@ public sealed class ToggleAndSpinClassTests
     public void AToggleButton_IsWrittenAndReadBack(bool? value)
     {
         var button = new ComponentInstance(ComponentClasses.ToggleButton, "ToggleButton1")
-            .Set(P.Caption, "&Bold").Set(P.TripleState, true).Set(P.ToggleButtonValue, value);
+            .Set(P.Caption, "&Bold").Set(P.TripleState, true).Set(P.TriStateValue, value);
 
         var read = ReadBack(button);
 
-        Assert.AreEqual(value, read.Get(P.ToggleButtonValue));
+        Assert.AreEqual(value, read.Get(P.TriStateValue));
         Assert.IsTrue(read.Get(P.TripleState));
         Assert.AreEqual("&Bold", read.Get(P.Caption));
     }
@@ -123,7 +123,7 @@ public sealed class ToggleAndSpinClassTests
 
         Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
         var button = read.Form!.Components.Single(c => c.Name == "ToggleButton1");
-        Assert.IsTrue(button.IsSet(P.ToggleButtonValue));
-        Assert.IsNull(button.Get(P.ToggleButtonValue));
+        Assert.IsTrue(button.IsSet(P.TriStateValue));
+        Assert.IsNull(button.Get(P.TriStateValue));
     }
 }
