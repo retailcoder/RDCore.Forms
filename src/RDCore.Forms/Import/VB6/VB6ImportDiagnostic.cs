@@ -86,12 +86,6 @@ public enum VB6ImportDiagnosticKind
     /// </summary>
     MissingRecord,
 
-    /// <summary>
-    /// The form's code has a <c>Name_Change</c> sub for a CheckBox, an OptionButton or a ListBox. VB6 raised no Change for these, so
-    /// the sub never ran; RDForms raises it, so the sub runs. <see cref="VB6ImportDiagnostic.Port"/> is its
-    /// <see cref="Porting.PortDiagnosticKind.ChangeHandlerNowLive"/>.
-    /// </summary>
-    ChangeHandlerNowLive,
 }
 
 /// <summary>
