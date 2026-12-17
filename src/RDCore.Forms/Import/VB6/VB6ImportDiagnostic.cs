@@ -85,6 +85,7 @@ public enum VB6ImportDiagnosticKind
     /// property is kept as text.
     /// </summary>
     MissingRecord,
+
 }
 
 /// <summary>
@@ -118,6 +119,11 @@ public enum VB6ImportSeverity
 public sealed record VB6ImportDiagnostic(VB6ImportDiagnosticKind Kind, VB6ImportSeverity Severity, int Line, string Message)
 {
     /// <summary>
+    /// The port diagnostic of the same fact, with its code, or <see langword="null"/> when there is none.
+    /// </summary>
+    public Porting.PortDiagnostic? Port { get; init; }
+
+    /// <summary>
     /// The line, the severity and the message.
     /// </summary>
     /// <returns>The diagnostic as text.</returns>
@@ -143,6 +149,10 @@ internal sealed class DiagnosticBag
         var format = Messages.GetString(kind.ToString(), CultureInfo.CurrentUICulture) ?? kind.ToString();
         diagnostics.Add(new VB6ImportDiagnostic(kind, severity, line, string.Format(CultureInfo.CurrentCulture, format, arguments)));
     }
+
+    // A fact the port also reports: the message is the port diagnostic's.
+    public void Add(VB6ImportDiagnosticKind kind, int line, Porting.PortDiagnostic port) =>
+        diagnostics.Add(new VB6ImportDiagnostic(kind, VB6ImportSeverity.Warning, line, port.Message) { Port = port });
 
     private static VB6ImportSeverity SeverityOf(VB6ImportDiagnosticKind kind) => kind switch
     {

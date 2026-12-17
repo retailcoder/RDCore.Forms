@@ -30,15 +30,10 @@ internal static class VB6PortData
     private static MemberPort[] Members() =>
     [
         // A control's place is in its container's scale; a form's, on the screen, is in twips whatever its ScaleMode.
+        // A Line's ends are in its container's scale in RDForms too, so they port unchanged.
         .. Place.Select(m => Member(Extender, m, m, ContainerLength)),
         .. Place.Select(m => Member("Form", m, m, Length)),
         .. Place.Select(m => Member("MDIForm", m, m, Length)),
-        .. new[] { "X1", "Y1", "X2", "Y2" }.Select(m => Member("Line", m, m, ContainerLength)),
-
-        // Appearance's 3-D edge is SpecialEffect's sunken one. VB6's VB and VBRUN libraries name no constant of its values.
-        Member(Extender, "Appearance", "SpecialEffect", None, new ValuePort(
-            new Dictionary<object, object> { [0] = 0, [1] = 2 },
-            new Dictionary<string, string>())),
 
         // An Image's Stretch is PictureSizeMode's clip or stretch.
         Member("Image", "Stretch", "PictureSizeMode", None, new ValuePort(
@@ -50,6 +45,11 @@ internal static class VB6PortData
             new Dictionary<object, object> { [0] = false, [1] = true, [2] = DBNull.Value },
             new Dictionary<string, string> { ["vbUnchecked"] = "False", ["vbChecked"] = "True", ["vbGrayed"] = "Null" },
             grayedComparesWithIsNull: true)),
+
+        // A ListBox shows check boxes where its Style is 1: RDForms' CheckBoxes, a Boolean.
+        Member("ListBox", "Style", "CheckBoxes", None, new ValuePort(
+            new Dictionary<object, object> { [0] = false, [1] = true },
+            new Dictionary<string, string> { ["vbListBoxStandard"] = "False", ["vbListBoxCheckbox"] = "True" })),
     ];
 
     // The events whose X and Y are in the container's scale, and DblClick, whose RDForms handler takes Cancel, as an MSForms one does.

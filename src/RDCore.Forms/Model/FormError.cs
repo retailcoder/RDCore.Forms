@@ -268,6 +268,12 @@ public readonly record struct FormError(int Number, string Description)
     public static FormError NoSuchInterface => Standard(unchecked((int)0x80004002));
 
     /// <summary>
+    /// Error -2147467259 (&amp;H80004005, E_FAIL), "Unspecified error": the error Excel's MSForms raises for a <c>SetFocus</c> that a
+    /// BeforeUpdate or an Exit handler refused, by setting its <c>Cancel</c> to True.
+    /// </summary>
+    public static FormError UnspecifiedError => Standard(unchecked((int)0x80004005));
+
+    /// <summary>
     /// The error's number and description, such as <c>380: Invalid property value</c>.
     /// </summary>
     /// <returns>The error's number and description.</returns>

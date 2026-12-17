@@ -244,11 +244,11 @@ public static partial class VB6FormReader
                 {
                     SetFromText(rootInstance, axis, property, root.Name);
                 }
-                else if (rootClass.Property(property.Name) is { } definition
+                else if (Modelled(rootClass, root.TypeName, property.Name) is var (definition, values)
                     && definition != Properties.Left && definition != Properties.Top
                     && definition != Properties.Width && definition != Properties.Height)
                 {
-                    SetFromText(rootInstance, definition, property, root.Name);
+                    SetFromText(rootInstance, definition, property, root.Name, values);
                 }
                 else if (!property.Name.Equals("Index", StringComparison.OrdinalIgnoreCase) || property == invalidIndex)
                 {
@@ -304,9 +304,11 @@ public static partial class VB6FormReader
                 foreach (var property in child.Properties)
                 {
                     // a property only a running program sets is not the form's: one in the file is kept as it is.
-                    if (componentClass.Property(property.Name) is { RunTimeOnly: false } definition)
+                    // a VB6 member RDForms names or values differently reads through the port map: a ListBox's Style as CheckBoxes, a
+                    // CheckBox's 2 as Null.
+                    if (Modelled(componentClass, child.TypeName, property.Name) is var (definition, values) && definition is { RunTimeOnly: false })
                     {
-                        SetFromText(instance, definition, property, instance.ToString());
+                        SetFromText(instance, definition, property, instance.ToString(), values);
                     }
                     else if (!property.Name.Equals("Index", StringComparison.OrdinalIgnoreCase) || property == invalidIndex)
                     {
@@ -324,6 +326,19 @@ public static partial class VB6FormReader
                 OffsetByTimers(instance, container);
                 Push(pending, instance, child, depth);
             }
+        }
+
+        // The model's property a VB6 property is, for a root and for a child: one of its own name, or the one the port map renames it to, with the
+        // values the port converts; null where the model has none.
+        private static (PropertyDefinition Definition, ValuePort? Values)? Modelled(ComponentClass componentClass, string typeName, string propertyName)
+        {
+            var port = FormsPortMap.VB6.MemberOf(typeName, propertyName);
+            var definition = componentClass.Property(propertyName) ?? (port is null ? null : componentClass.Property(port.RDFormsName));
+            if (definition is null)
+                return null;
+
+            var values = port?.Value is { } ported && definition.Name.Equals(port.RDFormsName, StringComparison.OrdinalIgnoreCase) ? ported : null;
+            return (definition, values);
         }
 
         // A block's children, one level deeper than the block, pushed last first so the first is read first.
@@ -586,12 +601,27 @@ public static partial class VB6FormReader
             return false;
         }
 
-        private void SetFromText(ComponentInstance instance, PropertyDefinition definition, DesignerProperty property, string component)
+        private void SetFromText(ComponentInstance instance, PropertyDefinition definition, DesignerProperty property, string component,
+            ValuePort? values = null)
         {
             var literal = ValueLiteral.Parse(property.Value);
             if (literal is ValueLiteral.Citation citation)
             {
                 SetFromCompanion(instance, definition, property, component, citation);
+                return;
+            }
+
+            if (values is not null && literal is ValueLiteral.Number legacy)
+            {
+                // a value the port maps, such as a CheckBox's 2: Null, or a ListBox's Style 1: CheckBoxes True.
+                if (values.Convert(legacy.Value) is { IsConvertible: true } converted
+                    && instance.TryRead(definition, converted.Value is DBNull ? null
+                        : converted.Value is int number && definition.ValueType.IsEnum ? Enum.ToObject(definition.ValueType, number) : converted.Value))
+                {
+                    return;
+                }
+
+                KeepInvalid(instance, property, component);
                 return;
             }
 

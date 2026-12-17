@@ -22,7 +22,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// It takes no focus. It raises Click, DblClick, MouseDown, MouseMove and MouseUp, MouseUp before Click; Click only where the release
-/// is over the Frame again. A press on a control it holds is that control's.
+/// is over the Frame again. A press on a control it holds is that control's. As the focus enters it, it raises GotFocus before the
+/// control's own, and as the focus leaves it for a control outside, its Validate in place of the control's.
 /// </para>
 /// <para>
 /// The controls it holds scroll in its <see cref="Scroller"/>, by its <c>ScrollLeft</c> and <c>ScrollTop</c>, over at least its
@@ -98,9 +99,6 @@ public sealed class RDFormsFrame : Control, IRDFormsContainer
                 background = ComponentBinding.Brush(this, e.After);
                 caption.Background = background;
                 InvalidateVisual();
-                break;
-            case nameof(P.ForeColor):
-                SetValue(TextElement.ForegroundProperty, ComponentBinding.Brush(this, e.After));
                 break;
             default:
                 ComponentBinding.ApplyCommon(this, e.Property, e.After);

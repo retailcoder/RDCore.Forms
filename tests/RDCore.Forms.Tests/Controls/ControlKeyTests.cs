@@ -192,14 +192,14 @@ public sealed class ControlKeyTests
             var window = Open(root, button1, sink);
             Type(window, Key.Down, PhysicalKey.ArrowDown, null);
             var result = (sink.Raised.Where(e => e.Contains(".Key", StringComparison.Ordinal)).ToList(),
-                window.View.ControlOf(command2)!.IsFocused, type == "CheckBox" ? button1.Get(P.CheckBoxValue) : default);
+                window.View.ControlOf(command2)!.IsFocused, type == "CheckBox" ? button1.Get(P.TriStateValue) : false);
             window.Close();
             return result;
         });
 
         Assert.IsEmpty(raised);
         Assert.IsTrue(focused);
-        Assert.AreEqual(default, value);
+        Assert.AreEqual<bool?>(false, value);
     }
 
     [TestMethod]

@@ -142,7 +142,7 @@ public sealed class FormValidationTests
     }
 
     [TestMethod]
-    public void ATextBoxTheProgramChanged_RaisesNoBeforeUpdate()
+    public void ATextBoxTheProgramChanged_RaisesBeforeUpdateAndAfterUpdate_AsTheFocusLeaves_AsExcelDoes()
     {
         var raised = UI.Run(() =>
         {
@@ -155,7 +155,8 @@ public sealed class FormValidationTests
             return result;
         });
 
-        Expect.Lines(["TextBox1.Validate(Boolean False)", "TextBox1.LostFocus", "TextBox2.GotFocus"], raised);
+        Expect.Lines(["TextBox1.BeforeUpdate(Boolean False)", "TextBox1.AfterUpdate", "TextBox1.Validate(Boolean False)", "TextBox1.LostFocus",
+            "TextBox2.GotFocus"], raised);
     }
 
     [TestMethod]
@@ -184,21 +185,23 @@ public sealed class FormValidationTests
     }
 
     [TestMethod]
-    public void SetFocus_RaisesNoValidate()
+    public void SetFocus_RaisesValidateInTheCall_AsExcelDoesItsExit_ThenTheFocusMoves()
     {
-        var raised = UI.Run(() =>
+        var (during, after) = UI.Run(() =>
         {
             var sink = new RecordingSink();
             var window = Open(Form(ComponentClasses.TextBox, ComponentClasses.TextBox), sink);
             sink.Raised.Clear();
             window.Invoke(window.Root.Contents[1], M.SetFocus, []);
+            var inTheCall = sink.Raised.Where(e => !e.EndsWith(".Paint", StringComparison.Ordinal)).ToList();
             Dispatcher.UIThread.RunJobs();
-            var result = sink.Raised.Where(e => !e.EndsWith(".Paint", StringComparison.Ordinal)).ToList();
+            var result = sink.Raised.Where(e => !e.EndsWith(".Paint", StringComparison.Ordinal)).Skip(inTheCall.Count).ToList();
             window.Close();
-            return result;
+            return (inTheCall, result);
         });
 
-        Expect.Lines(["TextBox1.LostFocus", "TextBox2.GotFocus"], raised);
+        Expect.Lines(["TextBox1.Validate(Boolean False)"], during);
+        Expect.Lines(["TextBox1.LostFocus", "TextBox2.GotFocus"], after);
     }
 
     // A click on a CommandButton moves the focus to it: a Validate that cancels keeps the focus where it was, and the button raises no Click.

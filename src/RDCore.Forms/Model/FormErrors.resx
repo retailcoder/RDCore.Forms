@@ -136,4 +136,7 @@ Looking for object with ProgID: {0}</value>
   <data name="Error-2147467262" xml:space="preserve">
     <value>System Error &amp;H80004002 (-2147467262). No such interface supported</value>
   </data>
+  <data name="Error-2147467259" xml:space="preserve">
+    <value>Unspecified error</value>
+  </data>
 </root>

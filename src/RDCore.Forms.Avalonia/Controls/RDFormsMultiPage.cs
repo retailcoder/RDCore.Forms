@@ -127,9 +127,6 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
                 Refresh();
                 InvalidateVisual();
                 break;
-            case nameof(P.ForeColor):
-                SetValue(TextElement.ForegroundProperty, ComponentBinding.Brush(this, e.After));
-                break;
             default:
                 ComponentBinding.ApplyCommon(this, e.Property, e.After);
                 break;

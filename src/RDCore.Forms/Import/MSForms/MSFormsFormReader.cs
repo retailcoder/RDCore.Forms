@@ -483,15 +483,14 @@ public static class MSFormsFormReader
             }
         }
 
-        // An Image clips or stretches its picture; RDForms' Image has no zoom.
+        // An Image's PictureSizeMode is RDForms' PictureSizeMode, whose values are MSForms'.
         private void PortPictureSizeMode(ComponentInstance instance, object value, bool stored)
         {
-            const int Clip = 0, Stretch = 1;
-            if (instance.Class.Has(P.Stretch) && value is Clip or Stretch)
+            if (instance.Class.Has(P.PictureSizeMode) && value is int mode && Enum.IsDefined((PictureSizeMode)mode))
             {
-                SetIfChanged(instance, P.Stretch, value is Stretch);
+                SetIfChanged(instance, P.PictureSizeMode, (PictureSizeMode)mode);
             }
-            else if (instance.Class.Has(P.Stretch))
+            else if (instance.Class.Has(P.PictureSizeMode))
             {
                 diagnostics.Add(MSFormsImportDiagnosticKind.ValueNotPorted, instance.Name, "PictureSizeMode", instance.Name, "PictureSizeMode", Text(value));
                 Keep(instance, "PictureSizeMode", value);
@@ -643,12 +642,6 @@ public static class MSFormsFormReader
                 _ when type == typeof(string) && value is char character => character == '\0' ? "" : character.ToString(),
                 _ when type == typeof(short) && value is int number and >= short.MinValue and <= short.MaxValue => (short)number,
                 _ when type == typeof(int) && value is int number => number,
-                _ when type == typeof(CheckBoxValue) && value is string text => text switch
-                {
-                    "1" => CheckBoxValue.Checked,
-                    "0" or "" => CheckBoxValue.Unchecked,
-                    _ => null,
-                },
                 _ when type.IsEnum && value is int number && Enum.IsDefined(type, Enum.ToObject(type, number)) => Enum.ToObject(type, number),
                 _ when type == typeof(FormColor) && value is uint ole && FormColor.TryFromOle(unchecked((int)ole), out var color) => color,
                 _ when type == typeof(FormFont) && value is MSFormsFont font => FontOf(font),

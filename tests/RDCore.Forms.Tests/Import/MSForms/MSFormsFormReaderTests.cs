@@ -218,7 +218,7 @@ public sealed class MSFormsFormReaderTests
         Assert.AreSame(ComponentClasses.ToggleButton, toggle.Class);
         Assert.AreEqual(36 / 0.75, toggle.Get(P.Width), Delta);
         Assert.AreEqual("Flip", toggle.Get(P.ToolTipText));
-        Assert.AreEqual<bool?>(false, toggle.Get(P.ToggleButtonValue));
+        Assert.AreEqual<bool?>(false, toggle.Get(P.TriStateValue));
         Assert.IsEmpty(import.Diagnostics.Where(d => d.Component == "Switch"), string.Join("\n", import.Diagnostics));
     }
 
@@ -251,6 +251,32 @@ public sealed class MSFormsFormReaderTests
         Assert.AreEqual(Appearance.Flat, Find(import, "AmountBox").Get(P.Appearance));
         Assert.AreEqual(6, Find(import, "OptionsFrame").Get(P.Font).Size, Delta);
         CollectionAssert.AreEqual(new[] { "OptionButton1", "OptionButton2" }, Find(import, "OptionsFrame").Contents.Select(c => c.Name).ToArray());
+    }
+
+    // The same properties with one value set, as the file would store it: the SDK's property bag has no public constructor, so it is made
+    // with the two dictionaries its own constructor takes.
+    private static MSFormsProperties WithValue(MSFormsProperties properties, string name, object value)
+    {
+        var constructor = typeof(MSFormsProperties).GetConstructors(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
+            | System.Reflection.BindingFlags.Public).Single();
+        var all = properties.Names.ToDictionary(known => known, known => properties.TryGet(known, out object? held) ? held! : 0);
+        var stored = properties.Stored.ToDictionary(known => known.Key, known => known.Value);
+        all[name] = stored[name] = value;
+        var arguments = constructor.GetParameters().Select(parameter => parameter.ParameterType == typeof(MSFormsControlKind) ? properties.Kind
+            : (object)(parameter.Name!.Contains("stored", StringComparison.OrdinalIgnoreCase) ? stored : all)).ToArray();
+        return (MSFormsProperties)constructor.Invoke(arguments);
+    }
+
+    // a stored PictureSizeMode is read as the model's enum of the same value, with no diagnostic, whichever of its values it is.
+    [TestMethod]
+    [DataRow("Picture1", "PictureSizeMode", 3, PictureSizeMode.Zoom)]
+    public void AStoredPictureSizeMode_IsReadAsTheModelsEnum_WithNoDiagnostic(string name, string property, int stored, object expected)
+    {
+        var import = AllControls(control => control.Name == name ? control with { Properties = WithValue(control.Properties, property, stored) } : control);
+
+        var instance = Find(import, name);
+        Assert.AreEqual(expected, instance.GetBoxed(instance.Class.Property(property)!));
+        Assert.IsFalse(import.Diagnostics.Any(d => d.Kind == MSFormsImportDiagnosticKind.ValueNotPorted));
     }
 
     [TestMethod]

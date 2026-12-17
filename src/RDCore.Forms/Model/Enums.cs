@@ -19,6 +19,25 @@ public enum Appearance
 }
 
 /// <summary>
+/// How an Image shows its picture: its <c>PictureSizeMode</c>. The values are those of MSForms' <c>fmPictureSizeMode</c>.
+/// </summary>
+public enum PictureSizeMode
+{
+    /// <summary>
+    /// The picture at its own size, clipped to the Image, the default.
+    /// </summary>
+    Clip = 0,
+    /// <summary>
+    /// The picture scaled over the whole Image.
+    /// </summary>
+    Stretch = 1,
+    /// <summary>
+    /// The picture scaled to fit the Image with its proportions kept, centred.
+    /// </summary>
+    Zoom = 3,
+}
+
+/// <summary>
 /// The border of a VB control: its <c>BorderStyle</c>. A Shape's and a Line's are <see cref="ShapeBorderStyle"/>.
 /// </summary>
 public enum BorderStyle
@@ -46,25 +65,6 @@ public enum BackStyle
     /// The background is drawn in the control's <c>BackColor</c>.
     /// </summary>
     Opaque = 1,
-}
-
-/// <summary>
-/// The state of a VB CheckBox: its <c>Value</c>, an Integer to a program.
-/// </summary>
-public enum CheckBoxValue
-{
-    /// <summary>
-    /// Not checked.
-    /// </summary>
-    Unchecked = 0,
-    /// <summary>
-    /// Checked.
-    /// </summary>
-    Checked = 1,
-    /// <summary>
-    /// Grayed: neither checked nor unchecked.
-    /// </summary>
-    Grayed = 2,
 }
 
 /// <summary>
@@ -915,4 +915,27 @@ public enum DropAction
     /// 3: a drop.
     /// </summary>
     DragDrop = 3,
+}
+
+/// <summary>
+/// How a ListView shows its items: its <c>View</c>, MSComctlLib's <c>ListViewConstants</c>.
+/// </summary>
+public enum ListViewMode
+{
+    /// <summary>
+    /// Large icons, the default (<c>lvwIcon</c>).
+    /// </summary>
+    Icon = 0,
+    /// <summary>
+    /// Small icons (<c>lvwSmallIcon</c>).
+    /// </summary>
+    SmallIcon = 1,
+    /// <summary>
+    /// A list of small icons in columns (<c>lvwList</c>).
+    /// </summary>
+    List = 2,
+    /// <summary>
+    /// A report: a row for each item, and a column for each column header (<c>lvwReport</c>).
+    /// </summary>
+    Report = 3,
 }

@@ -21,19 +21,20 @@ public sealed class RDFormsLibrariesTests
         "Label.BeforeDragOver", "Label.BeforeDropOrPaste", "Label.Error",
         "TextBox.ControlSource", "TextBox.Opacity", "TextBox.ContextMenu",
         "TextBox.BeforeUpdate", "TextBox.AfterUpdate", "TextBox.BeforeDragOver", "TextBox.BeforeDropOrPaste", "TextBox.Error",
-        "Frame.ScrollBars", "Frame.KeepScrollBarsVisible", "Frame.ScrollHeight", "Frame.ScrollWidth", "Frame.ScrollLeft", "Frame.ScrollTop",
-        "Frame.Opacity", "Frame.ContextMenu", "Frame.Scroll",
+        "Frame.CausesValidation", "Frame.ScrollBars", "Frame.KeepScrollBarsVisible", "Frame.ScrollHeight", "Frame.ScrollWidth", "Frame.ScrollLeft",
+        "Frame.ScrollTop", "Frame.Opacity", "Frame.ContextMenu", "Frame.GotFocus", "Frame.Validate", "Frame.Scroll",
         "Frame.BeforeDragOver", "Frame.BeforeDropOrPaste", "Frame.Error",
         "CommandButton.PicturePosition", "CommandButton.Opacity", "CommandButton.ContextMenu",
         "CommandButton.Validate", "CommandButton.BeforeDragOver", "CommandButton.BeforeDropOrPaste", "CommandButton.Error",
-        "CheckBox.ControlSource", "CheckBox.Opacity", "CheckBox.ContextMenu",
-        "CheckBox.BeforeUpdate", "CheckBox.AfterUpdate", "CheckBox.BeforeDragOver", "CheckBox.BeforeDropOrPaste", "CheckBox.Error",
+        "CheckBox.TripleState", "CheckBox.ControlSource", "CheckBox.Opacity", "CheckBox.ContextMenu",
+        "CheckBox.Change", "CheckBox.BeforeUpdate", "CheckBox.AfterUpdate", "CheckBox.BeforeDragOver", "CheckBox.BeforeDropOrPaste", "CheckBox.Error",
         "OptionButton.ControlSource", "OptionButton.Opacity", "OptionButton.ContextMenu",
-        "OptionButton.BeforeUpdate", "OptionButton.AfterUpdate", "OptionButton.BeforeDragOver", "OptionButton.BeforeDropOrPaste", "OptionButton.Error",
+        "OptionButton.Change", "OptionButton.BeforeUpdate", "OptionButton.AfterUpdate", "OptionButton.BeforeDragOver",
+        "OptionButton.BeforeDropOrPaste", "OptionButton.Error",
         "ComboBox.ItemIcon", "ComboBox.ControlSource", "ComboBox.RowSource", "ComboBox.Opacity",
         "ComboBox.BeforeUpdate", "ComboBox.AfterUpdate", "ComboBox.BeforeDragOver", "ComboBox.BeforeDropOrPaste", "ComboBox.Error",
-        "ListBox.ItemIcon", "ListBox.ControlSource", "ListBox.RowSource", "ListBox.Opacity", "ListBox.ContextMenu",
-        "ListBox.BeforeUpdate", "ListBox.AfterUpdate", "ListBox.BeforeDragOver", "ListBox.BeforeDropOrPaste", "ListBox.Error",
+        "ListBox.ItemIcon", "ListBox.CheckBoxes", "ListBox.ControlSource", "ListBox.RowSource", "ListBox.Opacity", "ListBox.ContextMenu",
+        "ListBox.Change", "ListBox.BeforeUpdate", "ListBox.AfterUpdate", "ListBox.BeforeDragOver", "ListBox.BeforeDropOrPaste", "ListBox.Error",
         "HScrollBar.ControlSource", "HScrollBar.Opacity",
         "HScrollBar.BeforeUpdate", "HScrollBar.AfterUpdate", "HScrollBar.BeforeDragOver", "HScrollBar.BeforeDropOrPaste", "HScrollBar.Error",
         "VScrollBar.ControlSource", "VScrollBar.Opacity",
@@ -48,7 +49,7 @@ public sealed class RDFormsLibrariesTests
         "App.PlatformVersion", "App.ComponentVersion", "App.KeepSystemTheme",
         "Shape.Opacity",
         "Line.Opacity",
-        "Image.Opacity", "Image.ContextMenu",
+        "Image.PictureSizeMode", "Image.Opacity", "Image.ContextMenu",
         "Image.BeforeDragOver", "Image.BeforeDropOrPaste", "Image.Error",
         "Data.Opacity", "Data.ContextMenu",
         "VBControlExtender.Opacity",
@@ -356,6 +357,40 @@ public sealed class RDFormsLibrariesTests
 
     private static bool Has(ClassDescription declared, string member) => declared.Members.Any(candidate => candidate.Name == member);
 
+    // The checked state is one shape in RDForms: a CheckBox's Value is a Variant, True, False or Null, as a ToggleButton's, not VB's Integer; and a
+    // ListBox shows check boxes through CheckBoxes, a Boolean, in place of VB's Style and MSForms' ListStyle. VB's own class keeps its Integers.
+    [TestMethod]
+    [DataRow("CheckBox")]
+    [DataRow("ToggleButton")]
+    public void ACheckBoxsAndAToggleButtonsValue_IsAVariant_WithTripleState(string className)
+    {
+        var own = Own(className);
+
+        Assert.AreEqual("Variant", own.Members.Single(candidate => candidate.Name == "Value" && candidate.Kind == MemberKind.PropertyGet).Type);
+        var let = own.Members.Single(candidate => candidate.Name == "Value" && candidate.Kind == MemberKind.PropertyLet);
+        Assert.AreEqual("Variant", let.Parameters.Single().Type);
+        Assert.AreEqual("Boolean", own.Members.Single(candidate => candidate.Name == "TripleState" && candidate.Kind == MemberKind.PropertyGet).Type);
+    }
+
+    [TestMethod]
+    public void AVBCheckBoxsValue_StaysAnInteger()
+    {
+        Assert.AreEqual("Integer", VB().Classes.Single(declared => declared.Name == "CheckBox").Members
+            .Single(candidate => candidate.Name == "Value" && candidate.Kind == MemberKind.PropertyGet).Type);
+    }
+
+    [TestMethod]
+    public void AListBoxs_CheckBoxes_ReplacesVBsStyleAndMSFormsListStyle()
+    {
+        var own = Own("ListBox");
+
+        Assert.AreEqual("Boolean", own.Members.Single(candidate => candidate.Name == "CheckBoxes" && candidate.Kind == MemberKind.PropertyGet).Type);
+        Assert.IsTrue(Has(own, "CheckBoxes"));
+        Assert.IsFalse(Has(own, "Style"));
+        Assert.IsFalse(Has(own, "ListStyle"));
+        Assert.IsTrue(Has(VB().Classes.Single(declared => declared.Name == "ListBox"), "Style"));
+    }
+
     [TestMethod]
     public void AProjectsReferenceToFM20_FindsMSForms_TheExportAsWritten()
     {
@@ -406,7 +441,9 @@ public sealed class RDFormsLibrariesTests
     {
         var described = VB().Classes.Single(declared => declared.Name == name);
         var own = Own(name);
-        var members = described.Members.Select(member => member.Name).Distinct().ToArray();
+        // A member the port renames (VB's Appearance) is declared once, under its RDForms name, and so is not among VB's own.
+        var members = described.Members.Where(member => FormsPortMap.VB6.MemberOf(name, member.Name) is not { IsRenamed: true })
+            .Select(member => member.Name).Distinct().ToArray();
 
         CollectionAssert.AreEqual(members, own.Members.Select(member => member.Name).Distinct().Take(members.Length).ToArray());
         CollectionAssert.AreEqual(described.Events.Select(raised => raised.Name).ToArray(), own.Events.Take(described.Events.Length).Select(raised => raised.Name).ToArray());
@@ -473,6 +510,46 @@ public sealed class RDFormsLibrariesTests
             Assert.AreEqual("Variant", own.Type);
     }
 
+    // A length in pixels is the Double the model holds; VB's and MSForms' is a Single, for a Visual Basic 6.0 form's code and a UserForm's.
+    [TestMethod]
+    [DataRow("Form", "Left Top Width Height")]
+    [DataRow("TextBox", "Left Top Width Height")]
+    [DataRow("PictureBox", "Left Top Width Height")]
+    [DataRow("ToggleButton", "Left Top Width Height")]
+    [DataRow("Control", "Left Top Width Height")]
+    [DataRow("Frame", "ScrollLeft ScrollTop ScrollWidth ScrollHeight")]
+    [DataRow("TabStrip", "TabFixedWidth TabFixedHeight")]
+    public void ALengthInPixels_IsADouble_ReadAndAssigned(string className, string members)
+    {
+        foreach (var name in members.Split(' '))
+        {
+            var accessors = Own(className).Members.Where(member => member.Name == name).ToList();
+            Assert.AreEqual("Double", accessors.Single(member => member.Kind == MemberKind.PropertyGet).Type, name);
+            Assert.AreEqual("Double", accessors.Single(member => member.Kind == MemberKind.PropertyLet).Parameters[^1].Type, name);
+        }
+    }
+
+    // a class with no counterpart in MSForms has VB's Move, whose first argument is typed.
+    [TestMethod]
+    [DataRow("PictureBox")]
+    [DataRow("Shape")]
+    public void MovesFirstArgument_IsADouble(string className)
+        => Assert.AreEqual("Double", Own(className).Members.Single(member => member.Name == "Move").Parameters[0].Type);
+
+    // the port writes a length in a scale as it is, and the model computes it in a Single's precision, as VB6 does.
+    [TestMethod]
+    [DataRow("Form", "ScaleWidth")]
+    [DataRow("PictureBox", "CurrentX")]
+    [DataRow("Line", "X1")]
+    [DataRow("CommandButton", "FontSize")]
+    public void ALengthInAScale_AndAFontsSize_AreTheSinglesVBDeclares(string className, string member)
+        => Assert.AreEqual("Single", Own(className).Members.Single(candidate => candidate.Name == member && candidate.Kind == MemberKind.PropertyGet).Type);
+
+    [TestMethod]
+    public void AVisualBasic6FormsLengths_AreTheSinglesVBDeclares()
+        => Assert.IsTrue(VB().Classes.Single(declared => declared.Name == "TextBox").Members
+            .Where(member => member.Name == "Left").All(member => (member.Type ?? member.Parameters[^1].Type) == "Single"));
+
     // Where neither parameter list is wider, VB's stands: Selected and RemoveItem take an Integer index as VB's do.
     [TestMethod]
     [DataRow("ListBox", "Selected", "Integer")]
@@ -492,6 +569,17 @@ public sealed class RDFormsLibrariesTests
 
         Assert.AreEqual(("Cancel", "Boolean", false), (cancel.Name, cancel.Type, cancel.IsByVal));
         Assert.IsEmpty(VB().Classes.Single(declared => declared.Name == className).Events.Single(raised => raised.Name == "DblClick").Parameters);
+    }
+
+    // A CheckBox, an OptionButton and a ListBox raise Change in RDForms, whatever VB6 gave them, and with none of MSForms' arguments.
+    [TestMethod]
+    [DataRow("CheckBox")]
+    [DataRow("OptionButton")]
+    [DataRow("ListBox")]
+    public void AValueControlVB6GaveNoChange_DeclaresItInRDForms(string className)
+    {
+        Assert.IsTrue(VB().Classes.Single(declared => declared.Name == className).Events.Single(raised => raised.Name == "Change").IsAddition);
+        Assert.IsEmpty(Own(className).Events.Single(raised => raised.Name == "Change").Parameters);
     }
 
     // A class both legacy libraries port to: what a ported UserForm's code reaches on it under MSForms' port.
@@ -559,6 +647,29 @@ public sealed class RDFormsLibrariesTests
     [DataRow("SpinButton", "Orientation", "fmOrientation")]
     public void AMembersType_IsRDFormsOwn_OrQualifiedWithItsLibrary(string className, string member, string type)
         => Assert.AreEqual(type, Own(className).Members.First(candidate => candidate.Name == member).Type);
+
+    // one concept, one type: every class that has PictureSizeMode types it as the MSForms enum whose values the model's has.
+    [TestMethod]
+    [DataRow("PictureSizeMode", "fmPictureSizeMode")]
+    public void EveryClassesMemberOfAnFmConcept_HasTheOneType(string member, string type)
+    {
+        var typed = RDForms().Classes.SelectMany(declared => declared.Members.Where(candidate => candidate.Name == member
+            && candidate.Kind == MemberKind.PropertyGet).Select(candidate => (declared.Name, candidate.Type))).ToList();
+
+        Assert.IsNotEmpty(typed);
+        Assert.IsEmpty(typed.Where(found => found.Type != type), string.Join(", ", typed.Where(found => found.Type != type)));
+    }
+
+    // the model's enum holds every value of the fm enum it is typed as, so that assigning a constant of the library's never raises error 380.
+    [TestMethod]
+    [DataRow(typeof(PictureSizeMode), "fmPictureSizeMode")]
+    public void AModelEnum_HoldsEveryValueOfItsFmEnum(Type model, string fmEnum)
+    {
+        var declared = RDForms().Enums.Single(candidate => candidate.Name == fmEnum).Members.Select(member => Convert.ToInt64(member.Value)).Order();
+        var held = Enum.GetValues(model).Cast<object>().Select(Convert.ToInt64).Order();
+
+        CollectionAssert.AreEqual(declared.ToArray(), held.ToArray());
+    }
 
     [TestMethod]
     public void NothingInRDForms_IsAnAddition()

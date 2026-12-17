@@ -129,9 +129,6 @@ public sealed class RDFormsTabStrip : Control, IRaisesKeyEvents
                 client.Background = ComponentBinding.Brush(this, e.After);
                 Refresh();
                 break;
-            case nameof(P.ForeColor):
-                SetValue(TextElement.ForegroundProperty, ComponentBinding.Brush(this, e.After));
-                break;
             default:
                 ComponentBinding.ApplyCommon(this, e.Property, e.After);
                 break;

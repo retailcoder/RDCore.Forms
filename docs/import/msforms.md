@@ -41,7 +41,7 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 |A TabStrip|An `RDForms.TabStrip`, with its `Tabs` in their order: each tab's name, its `Caption` with its `Accelerator`, its `ControlTipText` as `ToolTipText`, its `Tag`, `Enabled` and `Visible`.|
 |`Caption` and `Accelerator`|`Caption`, with each literal `&` doubled and a `&` before the first letter that matches the `Accelerator`. A form's caption is kept as it is.|
 |`SpecialEffect`|Flat and sunken are `Appearance` Flat and 3D. A Frame is drawn etched.|
-|An Image's `PictureSizeMode`|Clip and stretch are `Stretch` False and True.|
+|An Image's `PictureSizeMode`|Kept: Clip, Stretch and Zoom.|
 |`Picture`, `MouseIcon`|The picture's bytes. A CommandButton with a picture is graphical (`Style` 1), as MSForms always shows its picture.|
 |`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` and the members of the same name|Copied.|
 |`ControlSource`, `RowSource`|Kept as text, on the same members. Nothing resolves them, and each one is reported.|
@@ -62,7 +62,7 @@ A read does not throw on what a file holds. A property the model does not have i
 |`MissingCompanion`, `UnreadableDesignerData`|Warning|The form is read from its designer block alone, with no controls.|
 |`UnmodelledClass`|Information|The control is kept as an `UnmodelledComponent`, with no text: its designer data is binary. The controls it holds are left out.|
 |`InvalidValue`|Warning|A value the RDForms property cannot hold, such as a colour outside the OLE colours, is kept as text.|
-|`ValueNotPorted`|Warning|A value with no RDForms equivalent, such as a raised `SpecialEffect`, a zoomed `PictureSizeMode`, a `GroupName`, or a CheckBox's or an OptionButton's picture, is kept as text.|
+|`ValueNotPorted`|Warning|A value with no RDForms equivalent, such as a raised `SpecialEffect`, a `GroupName`, or a CheckBox's or an OptionButton's picture, is kept as text.|
 |`NotImplemented`|Warning|A `Zoom` or an `IMEMode` other than its default is kept as text.|
 |`MetafilePicture`|Warning|The picture is kept and not drawn.|
 |`AcceleratorNotInCaption`|Warning|The caption has no access key.|

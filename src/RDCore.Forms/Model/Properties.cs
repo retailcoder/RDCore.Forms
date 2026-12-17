@@ -14,12 +14,13 @@ namespace RDCore.Forms.Model;
 /// <para>
 /// A component's name and its control-array index are not properties here: they are <see cref="ComponentInstance.Name"/> and
 /// <see cref="ComponentInstance.Index"/>. Where two classes have a property of the same name with different types, there is one
-/// definition per type, such as <see cref="CheckBoxValue"/> and <see cref="OptionButtonValue"/>. A picture is held as the bytes of
+/// definition per type, such as <see cref="TriStateValue"/> and <see cref="OptionButtonValue"/>. A picture is held as the bytes of
 /// its image file.
 /// </para>
 /// <para>
 /// A number has the range of its VB type: a <see cref="short"/> is an Integer and an <see cref="int"/> a Long. A
-/// <see cref="double"/> property, such as <see cref="Left"/>, is a Single: the VB6 import refuses a value outside a Single's range.
+/// <see cref="double"/> property, such as <see cref="Left"/>, is a Single in VB6: the VB6 import refuses a value outside a Single's
+/// range. The <c>RDForms</c> library declares one that is a length in pixels as a Double.
 /// </para>
 /// </remarks>
 public static class Properties
@@ -413,9 +414,10 @@ public static class Properties
     public static readonly PropertyDefinition<OLEDropMode> OLEDropMode = new("OLEDropMode", PropertyCategory.Behavior);
 
     /// <summary>
-    /// Whether an Image scales its picture to its size; when not set, the Image takes its picture's size.
+    /// How an Image shows its picture: clipped, stretched or zoomed. Where it is clipped, the Image takes its picture's size.
     /// </summary>
-    public static readonly PropertyDefinition<bool> Stretch = new("Stretch", PropertyCategory.Appearance);
+    public static readonly PropertyDefinition<PictureSizeMode> PictureSizeMode =
+        new("PictureSizeMode", PropertyCategory.Appearance, Model.PictureSizeMode.Clip);
 
     /// <summary>
     /// The names a FileListBox lists: one pattern, or several separated by semicolons, such as <c>*.txt;*.bas</c>.
@@ -711,11 +713,6 @@ public static class Properties
     public static readonly PropertyDefinition<short> ScrollBarValue = new("Value", PropertyCategory.Misc);
 
     /// <summary>
-    /// A CheckBox's state, an Integer to a program.
-    /// </summary>
-    public static readonly PropertyDefinition<CheckBoxValue> CheckBoxValue = new("Value", PropertyCategory.Misc, Model.CheckBoxValue.Unchecked);
-
-    /// <summary>
     /// Whether an OptionButton is the selected one of its group, a Boolean to a program.
     /// </summary>
     public static readonly PropertyDefinition<bool> OptionButtonValue = new("Value", PropertyCategory.Misc);
@@ -736,6 +733,11 @@ public static class Properties
     /// </summary>
     public static readonly PropertyDefinition<ListBoxMultiSelect> MultiSelect =
         new("MultiSelect", PropertyCategory.Behavior, ListBoxMultiSelect.None) { ReadOnlyAtRunTime = true };
+
+    /// <summary>
+    /// Whether a ListBox shows a check box before each item, which is checked where the item is selected.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> CheckBoxes = new("CheckBoxes", PropertyCategory.Appearance) { ReadOnlyAtRunTime = true };
 
     /// <summary>
     /// How a ComboBox is drawn and behaves.
@@ -845,17 +847,17 @@ public static class Properties
     public static readonly PropertyDefinition<string> ContextMenu = new("ContextMenu", PropertyCategory.Behavior, "");
 
     /// <summary>
-    /// Whether a click can give a ToggleButton the value Null. True makes a click go from False to True, from True to Null, and from
+    /// Whether a click can give a CheckBox or a ToggleButton the value Null. True makes a click go from False to True, from True to Null, and from
     /// Null to False. False, the default, makes a click switch between False and True, and a ToggleButton is Null only where code or
     /// the form's file makes it so.
     /// </summary>
     public static readonly PropertyDefinition<bool> TripleState = new("TripleState", PropertyCategory.Behavior);
 
     /// <summary>
-    /// Whether a ToggleButton is down: True, False, the default, or <see langword="null"/> where it is Null, neither down nor up. A
-    /// Boolean or a Null to a program.
+    /// Whether a CheckBox is checked or a ToggleButton is down: True, False, the default, or <see langword="null"/> where it is Null,
+    /// neither. A Boolean or a Null to a program.
     /// </summary>
-    public static readonly PropertyDefinition<bool?> ToggleButtonValue = new("Value", PropertyCategory.Misc, false);
+    public static readonly PropertyDefinition<bool?> TriStateValue = new("Value", PropertyCategory.Misc, false);
 
     /// <summary>
     /// A SpinButton's value, a Long to a program. Its arrows move it by <see cref="SpinButtonSmallChange"/>, from
@@ -998,6 +1000,64 @@ public static class Properties
     {
         Valid = images => images.All(i => i is not null),
     };
+
+    /// <summary>
+    /// A ListView's column headers, in their order: none by default.
+    /// </summary>
+    public static readonly PropertyDefinition<IReadOnlyList<ColumnHeader>> ColumnHeaders = new("ColumnHeaders", PropertyCategory.List, [])
+    {
+        Valid = headers => headers.All(h => h is not null),
+    };
+
+    /// <summary>
+    /// How a ListView shows its items; large icons by default.
+    /// </summary>
+    public static readonly PropertyDefinition<ListViewMode> View = new("View", PropertyCategory.Appearance, ListViewMode.Icon) { Valid = Enum.IsDefined };
+
+    /// <summary>
+    /// Whether a ListView shows a check box by each item.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> Checkboxes = new("Checkboxes", PropertyCategory.Appearance);
+
+    /// <summary>
+    /// Whether selecting an item of a ListView in the report view highlights its whole row.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> FullRowSelect = new("FullRowSelect", PropertyCategory.Appearance);
+
+    /// <summary>
+    /// Whether a ListView in the report view draws lines between its rows and columns.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> GridLines = new("GridLines", PropertyCategory.Appearance);
+
+    /// <summary>
+    /// Whether a ListView in the report view hides its column headers.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> HideColumnHeaders = new("HideColumnHeaders", PropertyCategory.Appearance);
+
+    /// <summary>
+    /// Whether a ListView lets the user select more than one item; a ListBox's is <see cref="MultiSelect"/>.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> ListViewMultiSelect = new("MultiSelect", PropertyCategory.Behavior);
+
+    /// <summary>
+    /// Whether a ListView shows its selection only while it has the focus. True by default.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> HideSelection = new("HideSelection", PropertyCategory.Behavior, true);
+
+    /// <summary>
+    /// The name of the ImageList of the form that holds a ListView's large icons; none where it is empty.
+    /// </summary>
+    public static readonly PropertyDefinition<string> Icons = new("Icons", PropertyCategory.Misc, "");
+
+    /// <summary>
+    /// The name of the ImageList of the form that holds a ListView's small icons; none where it is empty.
+    /// </summary>
+    public static readonly PropertyDefinition<string> SmallIcons = new("SmallIcons", PropertyCategory.Misc, "");
+
+    /// <summary>
+    /// The name of the ImageList of the form that holds a ListView's column header icons; none where it is empty.
+    /// </summary>
+    public static readonly PropertyDefinition<string> ColumnHeaderIcons = new("ColumnHeaderIcons", PropertyCategory.Misc, "");
 
     /// <summary>
     /// The width of an ImageList's pictures, in pixels; 0 by default, which takes the first picture's.

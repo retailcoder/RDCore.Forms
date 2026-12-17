@@ -8,7 +8,6 @@ public sealed class ValuePortTests
     private static ValuePort TextAlign => FormsPortMap.MSForms.MemberOf("TextBox", "TextAlign")!.Value!;
     private static ValuePort CaptionSide => FormsPortMap.MSForms.MemberOf("CheckBox", "Alignment")!.Value!;
     private static ValuePort CheckBoxValue => FormsPortMap.VB6.MemberOf("CheckBox", "Value")!.Value!;
-    private static ValuePort Appearance => FormsPortMap.VB6.MemberOf("TextBox", "Appearance")!.Value!;
     private static ValuePort Stretch => FormsPortMap.VB6.MemberOf("Image", "Stretch")!.Value!;
 
     private static IEnumerable<ValuePort> EveryValuePort =>
@@ -71,15 +70,6 @@ public sealed class ValuePortTests
     }
 
     [TestMethod]
-    public void VBsAppearance_IsFlatOrSunken()
-    {
-        AssertConverts(Appearance, 0, 0);
-        AssertConverts(Appearance, 1, 2);
-        // VB6's VB and VBRUN libraries name no constant of Appearance's values, so a program writes 0 and 1.
-        Assert.IsEmpty(Appearance.Constants);
-    }
-
-    [TestMethod]
     public void Stretch_IsClipOrStretch_AndABooleanIsVBAsNumberForIt()
     {
         AssertConverts(Stretch, false, 0);
@@ -123,7 +113,7 @@ public sealed class ValuePortTests
     public void EveryValuePort_ConvertsEachDocumentedValue_AndNothingElse()
     {
         var ports = EveryValuePort.ToList();
-        Assert.HasCount(10, ports);
+        Assert.HasCount(11, ports);
         foreach (var port in ports)
         {
             foreach (var (legacy, expected) in port.Values)

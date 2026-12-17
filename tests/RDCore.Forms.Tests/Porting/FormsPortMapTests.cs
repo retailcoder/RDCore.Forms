@@ -37,7 +37,7 @@ public sealed class FormsPortMapTests
         [ComponentClasses.ToggleButton, ComponentClasses.SpinButton, ComponentClasses.MultiPage, ComponentClasses.Page, ComponentClasses.TabStrip];
 
     // The classes of MSComctlLib (MSCOMCTL.OCX): VB's library has none of them.
-    private static readonly ComponentClass[] CommonControls = [ComponentClasses.ImageList];
+    private static readonly ComponentClass[] CommonControls = [ComponentClasses.ImageList, ComponentClasses.ListView];
 
     [TestMethod]
     public void EveryClassOfTheModel_IsTheRDFormsClassItsVBClassPortsTo_ButThoseOnlyMSFormsOrMSComctlLibHas()
@@ -218,19 +218,8 @@ public sealed class FormsPortMapTests
     [DataRow("Y1")]
     [DataRow("X2")]
     [DataRow("Y2")]
-    public void AVBLinesEnds_AreInItsContainersScale(string member) =>
-        Assert.AreEqual(PortUnit.ContainerLength, VB6.MemberOf("Line", member)?.Unit);
-
-    [TestMethod]
-    public void VBsAppearance_IsSpecialEffect()
-    {
-        var port = VB6.MemberOf("CommandButton", "Appearance");
-        Assert.IsNotNull(port);
-        Assert.AreEqual("SpecialEffect", port.RDFormsName);
-        Assert.IsTrue(port.IsRenamed);
-        Assert.IsNotNull(port.Value);
-        Assert.AreEqual(PortUnit.None, port.Unit);
-    }
+    public void AVBLinesEnds_PortUnchanged_AsRDFormsHasThemInItsContainersScaleToo(string member) =>
+        Assert.IsNull(VB6.MemberOf("Line", member));
 
     [TestMethod]
     public void AVBImagesStretch_IsPictureSizeMode()
@@ -238,6 +227,28 @@ public sealed class FormsPortMapTests
         var port = VB6.MemberOf("Image", "Stretch");
         Assert.AreEqual("PictureSizeMode", port?.RDFormsName);
         Assert.IsNotNull(port?.Value);
+    }
+
+    [TestMethod]
+    public void AVBListBoxsStyle_IsCheckBoxes_AndAComboBoxsStyleIsKept()
+    {
+        var port = VB6.MemberOf("ListBox", "Style");
+        Assert.AreEqual("CheckBoxes", port?.RDFormsName);
+        Assert.AreEqual(false, port?.Value?.Convert(0).Value);
+        Assert.AreEqual(true, port?.Value?.Convert(1).Value);
+        Assert.IsFalse(port!.Value!.Convert(2).IsConvertible);
+        Assert.AreEqual("True", port.Value.Constants["vbListBoxCheckbox"]);
+        Assert.IsNull(VB6.MemberOf("ComboBox", "Style"));
+    }
+
+    [TestMethod]
+    public void AnMSFormsListBoxsListStyle_IsCheckBoxes()
+    {
+        var port = MSForms.MemberOf("MSForms.ListBox", "ListStyle");
+        Assert.AreEqual("CheckBoxes", port?.RDFormsName);
+        Assert.AreEqual(false, port?.Value?.Convert(0).Value);
+        Assert.AreEqual(true, port?.Value?.Convert(1).Value);
+        Assert.AreEqual("True", port!.Value!.Constants["fmListStyleOption"]);
     }
 
     [TestMethod]

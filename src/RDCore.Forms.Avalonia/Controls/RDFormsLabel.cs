@@ -130,9 +130,6 @@ public sealed class RDFormsLabel : Control
                 background = instance.Get(P.BackStyle) == BackStyle.Opaque ? ComponentBinding.Brush(this, instance.Get(P.BackColor)) : Brushes.Transparent;
                 InvalidateVisual();
                 break;
-            case nameof(P.ForeColor):
-                SetValue(TextElement.ForegroundProperty, ComponentBinding.Brush(this, instance.Get(P.ForeColor)));
-                break;
             case nameof(P.Picture):
                 picture.Take((byte[]?)e.After);
                 ShowPicture();
