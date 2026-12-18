@@ -16,7 +16,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// A click on the up or right arrow raises SpinUp, then moves the component's <c>Value</c> by <c>SmallChange</c> toward <c>Max</c>; a
 /// click on the down or left arrow raises SpinDown, then moves it toward <c>Min</c>. A move stops at the end, and a <c>Min</c> greater
-/// than <c>Max</c> moves it the other way. Change is raised each time the <c>Value</c> changes, by an arrow or by code, and only when
+/// than <c>Max</c> moves it the other way. Changed is raised each time the <c>Value</c> changes, by an arrow or by code, and only when
 /// it changes.
 /// </para>
 /// <para>
@@ -183,8 +183,7 @@ public sealed class RDFormsSpinButton : Grid, IRaisesKeyEvents
     {
         if (ReferenceEquals(e.Property, P.SpinButtonValue))
         {
-            if (!Equals(e.Before, e.After))
-                RDFormsControl.Raise(this, Events.Change);
+            ValueEvents.Changed(this, e);
             return;
         }
         if (ReferenceEquals(e.Property, P.Delay))

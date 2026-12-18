@@ -1,3 +1,6 @@
+using RDCore.Forms.Libraries;
+using RDCore.Forms.Model;
+
 namespace RDCore.Forms.Porting;
 
 /// <summary>
@@ -135,6 +138,44 @@ public sealed class FormsPortMap
     /// </returns>
     public EventPort? EventOf(string legacyClass, string legacyEvent) =>
         events.GetValueOrDefault(Key(Unqualified(legacyClass), legacyEvent)) ?? events.GetValueOrDefault(Key(ExtenderClass, legacyEvent));
+
+    /// <summary>
+    /// The name a handler of an event a component raised has in the legacy library's code, or none where the legacy class raises no
+    /// such event. A host that runs a form of legacy code, such as a VB6 form that is not ported, raises the event under this name, so
+    /// that its <c>Text1_Change</c> and <c>Check1_Click</c> still run, and raises nothing where this is <see langword="null"/>: such a
+    /// form hears the events its legacy library raises, and no other.
+    /// </summary>
+    /// <param name="source">The component that raised the event, such as a <c>RDForms.ComboBox</c>.</param>
+    /// <param name="definition">The event the component raised.</param>
+    /// <returns>
+    /// <para>
+    /// Where a class of the legacy library ports to the component's class, the event's legacy name where the legacy library declares it
+    /// on that class (VB6.OLB for VB6), and <see langword="null"/> otherwise: VB6 declares Validated on no class, SelectionChanged on its
+    /// PropertyPage only, and no Change on a CheckBox, an OptionButton or a ListBox. The legacy name of
+    /// <see cref="RDCore.Forms.Model.Events.Changed"/> is <c>Change</c>; any other event's is its own.
+    /// A Changed that a selection raised (an item of a list or a combo, a page, a tab) is <see langword="null"/> on every class:
+    /// VB6 raises a Click alone for an item chosen, and the control raises that Click.
+    /// </para>
+    /// <para>
+    /// Where no class of the legacy library ports to it, such as a UserControl the project defines, the event's own name, and
+    /// <see langword="null"/> for Changed.
+    /// </para>
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="source"/> or <paramref name="definition"/> is <see langword="null"/>.</exception>
+    public string? LegacyNameOf(ComponentInstance source, EventDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(definition);
+        var changed = ReferenceEquals(definition, RDCore.Forms.Model.Events.Changed);
+        if (changed && source.ChangedBySelection)
+            return null;
+        var name = changed ? "Change" : definition.Name;
+        var ported = Types.Where(type => type.Kind == TypePortKind.Class
+            && string.Equals(type.RDFormsName, source.Class.TypeName, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (ported.Count == 0)
+            return changed ? null : name;
+        return ported.Any(type => RDFormsLibraries.DeclaresEvent(Library, type.LegacyName, name)) ? name : null;
+    }
 
     /// <summary>
     /// The RDForms class a legacy ProgID names, as a literal given to <c>Controls.Add</c>.

@@ -49,7 +49,7 @@ public sealed class SelectionPropertyTests
         Assert.IsTrue(combo.TrySet(P.SelStart, 0));
     }
 
-    // Each step's text, selection and caret are stored before any of their PropertyChanged: a view's Change, raised from the text,
+    // Each step's text, selection and caret are stored before any of their PropertyChanged: a view's Changed, raised from the text,
     // reads the caret after what the step inserted.
     [TestMethod]
     public void ASelTextStep_IsStoredWhole_BeforeItsChangesAreRaised()

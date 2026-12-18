@@ -44,7 +44,7 @@ public sealed class ScrollBarControlTests
         });
 
         Assert.AreEqual((short)42, value);
-        Expect.Lines(new[] { "HScroll1.Change" }, raised);
+        Expect.Lines(new[] { "HScroll1.Changed" }, raised);
     }
 
     [TestMethod]
@@ -63,7 +63,7 @@ public sealed class ScrollBarControlTests
         });
 
         Assert.AreEqual(30d, position);
-        Expect.Lines(new[] { "VScroll1.Change" }, raised);
+        Expect.Lines(new[] { "VScroll1.Changed" }, raised);
     }
 
     [TestMethod]
@@ -103,7 +103,7 @@ public sealed class ScrollBarControlTests
 
         Assert.AreEqual((short)3, afterArrow);
         Assert.AreEqual((short)23, afterTrack);
-        Expect.Lines(new[] { "HScroll1.GotFocus", "HScroll1.Change", "HScroll1.Change" }, raised);
+        Expect.Lines(new[] { "HScroll1.GotFocus", "HScroll1.Changed", "HScroll1.Changed" }, raised);
     }
 
     [TestMethod]
@@ -132,8 +132,8 @@ public sealed class ScrollBarControlTests
 
         Assert.IsTrue(value > 0);
         Assert.AreEqual(4, raised.Count(e => e == "HScroll1.Scroll"), string.Join(", ", raised));
-        Assert.AreEqual("HScroll1.Change", raised[^1]);
-        Assert.AreEqual(1, raised.Count(e => e == "HScroll1.Change"));
+        Assert.AreEqual("HScroll1.Changed", raised[^1]);
+        Assert.AreEqual(1, raised.Count(e => e == "HScroll1.Changed"));
     }
 
     [TestMethod]
@@ -177,7 +177,7 @@ public sealed class ScrollBarControlTests
                 Dispatcher.UIThread.RunJobs();
                 result.Add(instance.Get(P.ScrollBarValue));
             }
-            var after = (result, sink.Raised.Count(e => e == "HScroll1.Change"));
+            var after = (result, sink.Raised.Count(e => e == "HScroll1.Changed"));
             window.Close();
             return after;
         });

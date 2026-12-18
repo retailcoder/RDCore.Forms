@@ -27,7 +27,7 @@ public sealed class TextBoxPropertyViewTests
     }
 
     private static List<string> Typed(RecordingSink sink) =>
-        [.. sink.Raised.Where(line => line.Contains(".KeyPress(") || line.EndsWith(".Change"))];
+        [.. sink.Raised.Where(line => line.Contains(".KeyPress(") || line.EndsWith(".Changed"))];
 
     private static (TextWrapping, bool, ScrollBarVisibility, ScrollBarVisibility) Lines(TextBox box) =>
         (box.TextWrapping, box.AcceptsReturn, ScrollViewer.GetHorizontalScrollBarVisibility(box), ScrollViewer.GetVerticalScrollBarVisibility(box));
@@ -84,7 +84,7 @@ public sealed class TextBoxPropertyViewTests
         Assert.AreEqual("ab", single);
         Expect.Lines(new[] { "Text1.KeyPress(Integer 13)" }, singleRaised);
         Assert.AreEqual("a\r\n\r\nb", multi);
-        Expect.Lines(new[] { "Text2.KeyPress(Integer 13)", "Text2.Change", "Text2.KeyPress(Integer 10)", "Text2.Change" }, multiRaised);
+        Expect.Lines(new[] { "Text2.KeyPress(Integer 13)", "Text2.Changed", "Text2.KeyPress(Integer 10)", "Text2.Changed" }, multiRaised);
     }
 
     [TestMethod]

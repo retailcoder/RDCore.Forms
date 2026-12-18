@@ -49,7 +49,7 @@ public sealed class MethodDefinitionTests
         var methods = (ComponentClass type) => string.Join(", ", type.Methods.Select(m => m.Name));
 
         Assert.AreEqual("Move, Refresh, ZOrder", methods(ComponentClasses.Image));
-        Assert.AreEqual("Move, Refresh, SetFocus, ZOrder", methods(ComponentClasses.TextBox));
+        Assert.AreEqual("Move, Refresh, SetFocus, ZOrder, Modified", methods(ComponentClasses.TextBox));
         Assert.AreEqual("Refresh, ZOrder", methods(ComponentClasses.Line));
         Assert.AreEqual("Move, Refresh, SetFocus", methods(ComponentClasses.Form));
         Assert.AreEqual("Move, SetFocus", methods(ComponentClasses.MDIForm));

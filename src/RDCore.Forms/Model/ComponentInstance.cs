@@ -59,6 +59,11 @@ public sealed class ComponentInstance
     // A program's rename of a control it added, which takes any name, an empty one too (FormDefinition.RenameControl).
     internal void Rename(string newName) => name = newName;
 
+    // Whether the Changed being raised is a selection's: the selected item of a list or a tab control moved. VB6 raises a choice's Click
+    // alone, so a VB6 form that is not ported hears such a Changed as no Change (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's
+    // controls set it for the Changed they raise.
+    internal bool ChangedBySelection { get; set; }
+
     /// <summary>
     /// The instance's index in its control array, or <see langword="null"/> when it is not in one.
     /// </summary>

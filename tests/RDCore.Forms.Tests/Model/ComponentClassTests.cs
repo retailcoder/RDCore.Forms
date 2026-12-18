@@ -16,7 +16,7 @@ public sealed class ComponentClassTests
             new ComponentClass("Test.Widget", "Widget", ComponentKind.Control, [Caption, other], []));
     }
 
-    // One concept, one name and one shape: every control that has a value declares Change, with no arguments.
+    // One concept, one name and one shape: every control that has a value declares Changed, with no arguments.
     [TestMethod]
     [DataRow("RDForms.CheckBox")]
     [DataRow("RDForms.OptionButton")]
@@ -33,9 +33,9 @@ public sealed class ComponentClassTests
     [DataRow("RDForms.DirListBox")]
     public void AControlWithAValue_DeclaresChange_WithNoArguments(string typeName)
     {
-        var change = ComponentClasses.ByTypeName(typeName)!.Events.Single(e => e.Name == "Change");
+        var change = ComponentClasses.ByTypeName(typeName)!.Events.Single(e => e.Name == "Changed");
 
-        Assert.AreSame(Events.Change, change);
+        Assert.AreSame(Events.Changed, change);
         Assert.IsEmpty(change.Parameters);
     }
 
@@ -194,8 +194,8 @@ public sealed class ComponentClassTests
     {
         var bar = ComponentClasses.ByTypeName(typeName)!;
 
-        CollectionAssert.AreEquivalent(new[] { "Change", "GotFocus", "KeyDown", "KeyPress", "KeyUp", "LostFocus", "Scroll", "Validate", "BeforeUpdate",
-            "AfterUpdate", "BeforeDragOver", "BeforeDropOrPaste", "Error" },
+        CollectionAssert.AreEquivalent(new[] { "Changed", "GotFocus", "KeyDown", "KeyPress", "KeyUp", "LostFocus", "Scroll", "Validate", "Validated",
+            "BeforeDragOver", "BeforeDropOrPaste", "Error" },
             bar.Events.Select(e => e.Name).ToArray());
         Assert.AreSame(Events.KeyPress, bar.Event("keypress"));
     }

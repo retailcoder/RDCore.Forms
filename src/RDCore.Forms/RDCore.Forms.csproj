@@ -17,6 +17,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- the controls tell a component whether the Changed they raise is a selection's (ComponentInstance.ChangedBySelection): both ship in
+         the RDCore.Forms package, and nothing public says it. -->
+    <InternalsVisibleTo Include="RDCore.Forms.Avalonia" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- rdc export-library's description of VB6.OLB, as RDCore's Symbols folder has it; RDFormsLibraries adds RDForms' members to it. -->
     <EmbeddedResource Include="Libraries/VB.json" LogicalName="RDCore.Forms.Libraries.VB.json" />
     <!-- rdc export-library's description of MSCOMCTL.OCX (the Windows Common Controls 6.0), as exported. -->

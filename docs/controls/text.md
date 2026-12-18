@@ -14,7 +14,7 @@ Label and TextBox. The behaviour below was measured with VB6.
 |`BorderStyle`, `Appearance`|A single border is a sunken edge when 3-D, and one pixel when flat.|
 |`Picture`, `PicturePosition`|RD-VBA addition: a picture laid out against the caption, as MSForms' Label lays it out. See [Picture](#picture).|
 
-It raises MouseUp before Click, and Click only where the release is over the label again.
+It raises MouseUp before Click, and Click only where the release is over the label again. It raises Changed as its `Caption` changes, and none where the caption is set to the one it has.
 
 ### AutoSize
 
@@ -62,7 +62,7 @@ A Label's `Picture` and `PicturePosition` are an RD-VBA addition: VB6's Label ha
 |Case|Behaviour|
 |---|---|
 |`Text`|Typing sets it, and a change from code shows in the box.|
-|Change|Raised from the component's `Text`, whichever way it changed, and only when it changed.|
+|Changed|Raised from the component's `Text`, whichever way it changed, and only when it changed.|
 |A character typed|A KeyPress first, with its `KeyAscii`. A handler that sets it to 0 cancels the character; one that sets another code types that character instead. Backspace is 8, and Ctrl+A is 1.|
 |The form's `KeyPreview`|True raises the form's KeyDown, KeyPress and KeyUp before the box's: see [Form events](form-events.md#keyboard).|
 |`Locked`|The text cannot be edited.|
@@ -73,7 +73,7 @@ A Label's `Picture` and `PicturePosition` are an RD-VBA addition: VB6's Label ha
 |`ScrollBars`|A multi-line box wraps its lines unless it has a horizontal scroll bar. A single-line box has no scroll bar, whatever its `ScrollBars`.|
 |`MultiLine` and `ScrollBars` from code|On a Visual Basic 6.0 form, only a designer and a form's file set them: VB refuses a program's late-bound assignment with 382, and early-bound code that assigns them does not compile. On an RDForms form, a program sets them, as Microsoft Forms 2.0 lets it, and the box shows them as a box made with them does.|
 |`PasswordChar`|One character, or "" for none; a longer value is 380. The box shows that character in place of each character of its text, in a multi-line box too, and `Text` is the text typed.|
-|`MaxLength`|0 to 65535, with 0 for no limit; another value is 380. A character typed into a full box is a KeyPress, and changes nothing. A `Text` set from code is cut to the limit, with one Change.|
+|`MaxLength`|0 to 65535, with 0 for no limit; another value is 380. A character typed into a full box is a KeyPress, and changes nothing. A `Text` set from code is cut to the limit, with one Changed.|
 |A text longer than `MaxLength`|A lower `MaxLength` keeps it, and so does a form's file that holds it, until the `Text` is set again.|
 |A default button|In a multi-line box, the form's default button takes Enter, as in a single-line one, and Ctrl+Enter types a new line (RDForms' own).|
 
@@ -86,8 +86,8 @@ A Label's `Picture` and `PicturePosition` are an RD-VBA addition: VB6's Label ha
 |`SelStart`|Where the selection starts, or the caret's place: 0 is before the first character. It takes 0 to 65535, a value past the end of the text being its end; another value is 380. Setting it selects nothing.|
 |`SelLength`|The number of characters selected from `SelStart`. It takes 0 to 65535, a value past the end of the text selecting up to it; another value is 380.|
 |`SelText`|The selected text, "" where nothing is selected. Setting it puts the text in place of the selection, or at the caret, and leaves the caret after it with nothing selected. Where the box has a `MaxLength`, what does not fit is left out. A `Locked` box takes it too.|
-|Change from `SelText`|A single-line box raises one Change, even where the text does not change, and none where nothing is selected and a text other than "" does not fit at all. A multi-line box raises one Change as it deletes the selection, where there is one, and one as it inserts the text, where some of it fits.|
-|`Text` from code|A different text selects nothing, the caret before the first character. The same text keeps the selection, with no Change.|
+|Changed from `SelText`|A single-line box raises one Changed, even where the text does not change, and none where nothing is selected and a text other than "" does not fit at all. A multi-line box raises one Changed as it deletes the selection, where there is one, and one as it inserts the text, where some of it fits.|
+|`Text` from code|A different text selects nothing, the caret before the first character. The same text keeps the selection, with no Changed.|
 |A new line|`SelStart` and `SelLength` count its CR and its LF, and a selection can start or end between them. The box shows the caret at the nearest place it can.|
 
 ## Converting from MSForms

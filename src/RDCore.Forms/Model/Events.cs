@@ -21,8 +21,9 @@ public static class Events
     private static readonly EventParameter Y = new("Y", "Single");
 
     /// <summary>
-    /// The user clicked the component or chose it with the keyboard, or a program set a CheckBox's or an OptionButton's
-    /// <c>Value</c> or a list's <c>ListIndex</c>.
+    /// The user activated the component, by the mouse, a key, an access key, Enter or Esc: a CommandButton, a menu item, a Label, an
+    /// Image, a Frame, a PictureBox or the form. Code never raises it. A control that has a value raises <see cref="Changed"/> in its
+    /// place, for the user and for code alike.
     /// </summary>
     public static readonly EventDefinition Click = new("Click");
 
@@ -73,12 +74,14 @@ public static class Events
     public static readonly EventDefinition MouseUp = new("MouseUp", Button, Shift, X, Y);
 
     /// <summary>
-    /// A control's value changed: a TextBox's or ComboBox's text, a scroll bar's, a CheckBox's, an OptionButton's, a ToggleButton's or a
-    /// SpinButton's value, a ListBox's selection, a DirListBox's <c>Path</c> or a DriveListBox's <c>Drive</c>. A CheckBox's or an
-    /// OptionButton's is raised for a value set from code, before its Click; a ListBox's is raised for a <c>ListIndex</c> set from code, in an
-    /// order not measured in Excel.
+    /// A control's value has changed, and the control's properties show it, whoever changed it: the user, code, a handler or an option
+    /// group. A TextBox's or ComboBox's value is its text; a CheckBox's, an OptionButton's, a ToggleButton's, a SpinButton's or a scroll
+    /// bar's, its <c>Value</c>; a list's or a tab control's, its selection; a DirListBox's, its <c>Path</c>; a DriveListBox's, its
+    /// <c>Drive</c>. Raised once per change, and not where the value is set to the one it has. A scroll bar raises it as the thumb is
+    /// released, and <see cref="Scroll"/> as it is dragged. It takes no <c>Cancel</c>: <see cref="Validate"/> asks whether the focus may
+    /// leave.
     /// </summary>
-    public static readonly EventDefinition Change = new("Change");
+    public static readonly EventDefinition Changed = new("Changed");
 
     /// <summary>
     /// A FileListBox's <c>Path</c> changed.
@@ -91,7 +94,7 @@ public static class Events
     public static readonly EventDefinition PatternChange = new("PatternChange");
 
     /// <summary>
-    /// A scroll bar's thumb was dragged to a new value. The Change comes once the thumb is released, where the value is not the one
+    /// A scroll bar's thumb was dragged to a new value. The Changed comes once the thumb is released, where the value is not the one
     /// the drag started at. A ListBox's and a ComboBox's Scroll is raised where its list scrolls, as its <c>TopIndex</c> says.
     /// </summary>
     public static readonly EventDefinition Scroll = new("Scroll");
@@ -270,7 +273,10 @@ public static class Events
     public static readonly EventDefinition EditProperty = new("EditProperty", new EventParameter("PropertyName", "String"));
 
     /// <summary>
-    /// The controls a PropertyPage edits changed.
+    /// The selection changed: the selected item of a ListBox or a ComboBox, by the user, from code or as the items change, or the
+    /// selected page or tab of a MultiPage or a TabStrip, raised after the <see cref="Changed"/> it causes; or the controls a
+    /// PropertyPage edits. Clicking the item already selected raises neither. A VB6 form that is not ported hears it from a PropertyPage
+    /// only, and hears the Click VB6 raises for an item of a list or a combo chosen.
     /// </summary>
     public static readonly EventDefinition SelectionChanged = new("SelectionChanged");
 
@@ -296,7 +302,9 @@ public static class Events
     private static readonly EventParameter Index = new("Index", "Long");
 
     /// <summary>
-    /// The user clicked a MultiPage's or a TabStrip's tab, or chose it with the keyboard. <c>Index</c> is the tab's.
+    /// The user clicked a MultiPage's or a TabStrip's tab, or chose it with the keyboard. <c>Index</c> is the tab's. No class declares it:
+    /// the control raises it, after <see cref="Changed"/>, for a program that hears the legacy events of a Visual Basic 6.0 form that is not
+    /// ported, and an RDForms form's program has <see cref="Changed"/> alone.
     /// </summary>
     public static readonly EventDefinition TabClick = new("Click", Index);
 
@@ -338,13 +346,13 @@ public static class Events
 
     /// <summary>
     /// The user clicked a SpinButton's up or right arrow, or holds it down. The value moves toward its <c>Max</c> after the event,
-    /// and its Change follows where the value changed.
+    /// and its Changed follows where the value changed.
     /// </summary>
     public static readonly EventDefinition SpinUp = new("SpinUp");
 
     /// <summary>
     /// The user clicked a SpinButton's down or left arrow, or holds it down. The value moves toward its <c>Min</c> after the event,
-    /// and its Change follows where the value changed.
+    /// and its Changed follows where the value changed.
     /// </summary>
     public static readonly EventDefinition SpinDown = new("SpinDown");
 
@@ -358,24 +366,19 @@ public static class Events
         new EventParameter("RequestDx", "Single"), new EventParameter("RequestDy", "Single"), new EventParameter("ActualDx", "Single"), new EventParameter("ActualDy", "Single"));
 
     /// <summary>
-    /// The focus is about to leave a control for another control of its form whose <c>CausesValidation</c> is True, after the control's
-    /// BeforeUpdate and AfterUpdate: Excel's MSForms <c>Exit</c>. A Frame the focus leaves raises it in place of the control it holds.
-    /// A handler that sets <c>Cancel</c> to True keeps the focus on the control, and the control raises no LostFocus.
+    /// The user is leaving a control for another control of its form whose <c>CausesValidation</c> is True: is its value acceptable? A
+    /// handler that sets <c>Cancel</c> to True keeps the focus on the control, and the control raises no LostFocus. It is asked whether or
+    /// not the value changed, so that a required field can refuse an empty one. A Frame the focus leaves is asked too, after the controls
+    /// it holds, the innermost Frame first.
     /// </summary>
     public static readonly EventDefinition Validate = new("Validate", Cancel);
 
     /// <summary>
-    /// A control's value changed, and the change is about to be kept: for a TextBox or a ComboBox, as the focus leaves it after its text
-    /// changed, by the user or from code; for a CheckBox or an OptionButton, as its value is set, after its Click. A handler that sets
-    /// <c>Cancel</c> to True keeps the focus on the control with its value as it was left, and raises the event again as the focus next
-    /// leaves it.
+    /// A value that changed while its control had the focus has been accepted: the control's <see cref="Validate"/> allowed the focus to
+    /// leave, or was not asked. Raised once for the move, before the control's LostFocus, and not for a value set while the control had
+    /// no focus. The control's <c>Modified</c> is False again by then.
     /// </summary>
-    public static readonly EventDefinition BeforeUpdate = new("BeforeUpdate", Cancel);
-
-    /// <summary>
-    /// A change to a control's value was kept, after its BeforeUpdate.
-    /// </summary>
-    public static readonly EventDefinition AfterUpdate = new("AfterUpdate");
+    public static readonly EventDefinition Validated = new("Validated");
 
     /// <summary>
     /// Something is dragged over a control. Declared and not raised: RDForms does not implement drag and drop.

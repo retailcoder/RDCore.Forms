@@ -435,7 +435,7 @@ public sealed class FormEventTests
             {
                 var form = ReferenceEquals(source, root);
                 var code = arguments.Length > 0 ? arguments[0].AsInteger() : (short)0;
-                var tag = definition.Name switch { "KeyDown" => "D", "KeyPress" => "P", "KeyUp" => "U", "Change" => "C", _ => null };
+                var tag = definition.Name switch { "KeyDown" => "D", "KeyPress" => "P", "KeyUp" => "U", "Changed" => "C", _ => null };
                 if (tag is null)
                     return;
                 log.Add((form ? "F" : "") + tag + (tag == "C" ? "" : code.ToString()));

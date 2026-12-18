@@ -223,7 +223,7 @@ public sealed class FormRenderingTests
         Assert.IsTrue(visible);
         Assert.IsFalse(shown);
         Assert.IsFalse(focusable);
-        Expect.Lines(new[] { "Text1.Change" }, raised);
+        Expect.Lines(new[] { "Text1.Changed" }, raised);
     }
 
     [TestMethod]

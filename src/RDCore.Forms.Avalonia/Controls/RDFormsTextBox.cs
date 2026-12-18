@@ -21,7 +21,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The component's <c>Text</c> is the box's: typing sets it, and a change to it from code shows in the box. <c>Change</c> is raised
+/// The component's <c>Text</c> is the box's: typing sets it, and a change to it from code shows in the box. <c>Changed</c> is raised
 /// from the component's <c>Text</c>, whichever way it changed, and only when it changed, except that each step of a <c>SelText</c>
 /// raises one, whether or not it changed the text.
 /// </para>
@@ -37,13 +37,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// It raises Click, DblClick, GotFocus, LostFocus, MouseDown, MouseMove and MouseUp, MouseUp before Click.
 /// </para>
 /// </remarks>
-public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents, IKeepsEdits
+public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
 {
     private readonly ComponentInstance instance;
-
-    // Set as the text changes, by the user or from code, and cleared as the change is kept: the focus leaving the box raises
-    // BeforeUpdate and AfterUpdate for it.
-    private bool edited;
 
     // Set while the box's text goes to the component, or the component's comes to the box.
     private bool syncing;
@@ -110,9 +106,9 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents, IKeepsEdits
     /// <exception cref="ArgumentNullException">Set to <see langword="null"/>.</exception>
     /// <remarks>
     /// Setting it puts the text in place of the selection, or at the caret, and the caret after it, with nothing selected. Where the
-    /// box has a <c>MaxLength</c>, what does not fit is left out. A <c>Locked</c> box takes it too. A single-line box raises Change
+    /// box has a <c>MaxLength</c>, what does not fit is left out. A <c>Locked</c> box takes it too. A single-line box raises Changed
     /// once, even where its text does not change, and none where nothing is selected and a text other than "" does not fit at all. A
-    /// multi-line box takes it in two steps, each with its Change: the selection is deleted, where there is one, then the text is
+    /// multi-line box takes it in two steps, each with its Changed: the selection is deleted, where there is one, then the text is
     /// inserted, where some of it fits.
     /// </remarks>
     public string SelText
@@ -192,7 +188,6 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents, IKeepsEdits
             return;
         if (change.Property == TextProperty && !syncing)
         {
-            edited = true;
             // The text the user changes selects nothing in the component: the box's caret, which a deletion leaves in place, is put back.
             Sync(() => instance.Set(P.Text, Text ?? ""));
             TakeSelection();
@@ -256,8 +251,6 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents, IKeepsEdits
         base.OnKeyDown(e);
     }
 
-    bool IKeepsEdits.KeepEdit() => ControlEvents.KeepEdit(this, ref edited);
-
     // The KeyAscii the handlers left, the form's first, the code typed where there are none. One outside a character's range types
     // nothing.
     private int KeyPress(int ascii) => ControlKeys.KeyPress(this, (short)ascii) ?? 0;
@@ -273,13 +266,9 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents, IKeepsEdits
         if (ReferenceEquals(e.Property, P.Text))
         {
             var text = (string)e.After!;
-            // Excel measures a change from code as the user's: the focus leaving the box raises its BeforeUpdate and AfterUpdate.
-            if (!syncing && !Equals(e.Before, e.After))
-                edited = true;
             if (!syncing && Text != text)
                 Sync(() => Text = text);
-            if (!Equals(e.Before, e.After) || ReferenceEquals(e.AssignedProperty, P.SelText))
-                RDFormsControl.Raise(this, Events.Change);
+            ValueEvents.Changed(this, e);
         }
         else if (ReferenceEquals(e.Property, P.SelStart) || ReferenceEquals(e.Property, P.SelLength))
         {

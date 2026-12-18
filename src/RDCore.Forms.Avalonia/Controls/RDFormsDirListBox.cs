@@ -18,7 +18,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <see cref="Path"/> itself is item -1, and the folders above it are items -2, -3 and so on up to the root.
 /// </para>
 /// <para>
-/// It raises Change, Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove and MouseUp, and no DblClick. A press,
+/// It raises Changed, Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove and MouseUp, and no DblClick. A press,
 /// a key or a typed character raises Click as a ListBox's does, and a double click on a folder makes it the <see cref="Path"/>, with no Click for its second release.
 /// </para>
 /// </remarks>
@@ -84,7 +84,7 @@ public sealed class RDFormsDirListBox : ListBox, IRaisesKeyEvents
     /// <exception cref="FormErrorException">Set to a folder that does not exist: 76, Path not found.</exception>
     /// <remarks>
     /// A relative path is taken from the list's own <see cref="Path"/>. Setting a new folder lists it, makes <see cref="ListIndex"/>
-    /// -1, and raises Change; setting the same one again raises nothing.
+    /// -1, and raises Changed; setting the same one again raises nothing.
     /// </remarks>
     public string Path
     {
@@ -99,7 +99,7 @@ public sealed class RDFormsDirListBox : ListBox, IRaisesKeyEvents
                 return;
             path = folder;
             Relist();
-            RDFormsControl.Raise(this, Events.Change);
+            ValueEvents.Changed(this);
         }
     }
 

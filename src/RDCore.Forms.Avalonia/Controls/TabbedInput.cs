@@ -7,7 +7,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 
 // The mouse and the keys of a MultiPage or a TabStrip, whose events name the tab they are about first (-1 for none).
 //  - A press raises MouseDown with the tab under the pointer; a press of the left button on a tab that can be selected selects it, which
-//    raises Change where the selection changed, and its release over the same tab raises Click. A release raises MouseUp, before Click.
+//    raises Changed where the selection changed, and its release over the same tab raises Click. A release raises MouseUp, before Click.
 //  - A double click's second press raises DblClick, with Cancel, in place of MouseDown, and its release raises no Click.
 //  - On the control itself, the arrow keys along its tabs select the previous or next tab that can be selected, and raise Click; from
 //    anywhere inside it, Ctrl+Tab and Ctrl+Shift+Tab do the same, wrapping round.

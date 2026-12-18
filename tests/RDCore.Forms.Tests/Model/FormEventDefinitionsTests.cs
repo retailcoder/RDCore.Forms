@@ -3,7 +3,7 @@ using RDCore.Forms.Porting;
 
 namespace RDCore.Forms.Tests.Model;
 
-// The RDForms events of the classes: Validate where a control takes the focus, BeforeUpdate and AfterUpdate where it has a value, and
+// The RDForms events of the classes: Validate where a control takes the focus, Changed and Validated where it has a value, and
 // the drag and drop events and Error where MSForms gives them, with the parameters an MSForms handler ports to.
 [TestClass]
 public sealed class FormEventDefinitionsTests
@@ -47,16 +47,22 @@ public sealed class FormEventDefinitionsTests
     }
 
     [TestMethod]
-    public void EveryControlWithAValue_HasBeforeUpdateAndAfterUpdate()
+    public void EveryControlWithAValue_HasChangedAndValidated_AndModified_AndNoneOfTheOldUpdateEvents()
     {
         foreach (var type in WithAValue)
         {
-            Assert.IsTrue(type.Events.Contains(Events.BeforeUpdate), type.TypeName);
-            Assert.IsTrue(type.Events.Contains(Events.AfterUpdate), type.TypeName);
+            Assert.IsTrue(type.Events.Contains(Events.Changed), type.TypeName);
+            Assert.IsTrue(type.Events.Contains(Events.Validated), type.TypeName);
+            Assert.IsNotNull(type.Method("Modified"), type.TypeName);
+            Assert.IsTrue(type.Method("Modified")!.IsReadOnly, type.TypeName);
+            CollectionAssert.DoesNotContain(type.Events.Select(e => e.Name).ToArray(), "Change", type.TypeName);
+            CollectionAssert.DoesNotContain(type.Events.Select(e => e.Name).ToArray(), "BeforeUpdate", type.TypeName);
+            CollectionAssert.DoesNotContain(type.Events.Select(e => e.Name).ToArray(), "AfterUpdate", type.TypeName);
         }
-        Assert.IsFalse(ComponentClasses.CommandButton.Events.Contains(Events.BeforeUpdate));
-        Assert.AreEqual("Cancel As Boolean", Signature(Events.BeforeUpdate));
-        Assert.AreEqual("", Signature(Events.AfterUpdate));
+        Assert.IsFalse(ComponentClasses.CommandButton.Events.Contains(Events.Validated));
+        Assert.IsNull(ComponentClasses.CommandButton.Method("Modified"));
+        Assert.AreEqual("", Signature(Events.Changed));
+        Assert.AreEqual("", Signature(Events.Validated));
     }
 
     [TestMethod]
@@ -70,10 +76,10 @@ public sealed class FormEventDefinitionsTests
     }
 
     [TestMethod]
-    public void AMultiPageAndATabStrip_HaveTheUpdateEvents_AndAPage_WhoseEventsAreItsMultiPages_HasNone()
+    public void AMultiPageAndATabStrip_HaveChangedAndValidated_AndAPage_WhoseEventsAreItsMultiPages_HasNone()
     {
         foreach (var type in new[] { ComponentClasses.MultiPage, ComponentClasses.TabStrip })
-            CollectionAssert.IsSubsetOf(new[] { Events.Validate, Events.BeforeUpdate, Events.AfterUpdate }, type.Events.ToArray(), type.TypeName);
+            CollectionAssert.IsSubsetOf(new[] { Events.Validate, Events.Changed, Events.Validated }, type.Events.ToArray(), type.TypeName);
         Assert.IsEmpty(ComponentClasses.Page.Events);
         Assert.IsFalse(ComponentClasses.Page.Has(Properties.CausesValidation));
         Assert.AreSame(Events.Error, ComponentClasses.TabStrip.Event("Error"));
@@ -90,8 +96,6 @@ public sealed class FormEventDefinitionsTests
     // An MSForms handler ports to the RDForms event of the same parameters: the port map and the model agree.
     [TestMethod]
     [DataRow("TextBox", "Exit", "RDForms.TextBox", "Validate")]
-    [DataRow("TextBox", "BeforeUpdate", "RDForms.TextBox", "BeforeUpdate")]
-    [DataRow("CheckBox", "BeforeUpdate", "RDForms.CheckBox", "BeforeUpdate")]
     [DataRow("TextBox", "BeforeDragOver", "RDForms.TextBox", "BeforeDragOver")]
     [DataRow("CommandButton", "BeforeDropOrPaste", "RDForms.CommandButton", "BeforeDropOrPaste")]
     [DataRow("Label", "Error", "RDForms.Label", "Error")]
@@ -100,7 +104,6 @@ public sealed class FormEventDefinitionsTests
     [DataRow("Frame", "BeforeDragOver", "RDForms.Frame", "BeforeDragOver")]
     [DataRow("Frame", "Error", "RDForms.Frame", "Error")]
     [DataRow("MultiPage", "Exit", "RDForms.MultiPage", "Validate")]
-    [DataRow("MultiPage", "BeforeUpdate", "RDForms.MultiPage", "BeforeUpdate")]
     [DataRow("MultiPage", "BeforeDragOver", "RDForms.MultiPage", "BeforeDragOver")]
     [DataRow("MultiPage", "BeforeDropOrPaste", "RDForms.MultiPage", "BeforeDropOrPaste")]
     [DataRow("MultiPage", "Error", "RDForms.MultiPage", "Error")]
@@ -109,7 +112,6 @@ public sealed class FormEventDefinitionsTests
     [DataRow("MultiPage", "DblClick", "RDForms.MultiPage", "DblClick")]
     [DataRow("MultiPage", "MouseDown", "RDForms.MultiPage", "MouseDown")]
     [DataRow("TabStrip", "Exit", "RDForms.TabStrip", "Validate")]
-    [DataRow("TabStrip", "BeforeUpdate", "RDForms.TabStrip", "BeforeUpdate")]
     [DataRow("TabStrip", "BeforeDragOver", "RDForms.TabStrip", "BeforeDragOver")]
     [DataRow("TabStrip", "BeforeDropOrPaste", "RDForms.TabStrip", "BeforeDropOrPaste")]
     [DataRow("TabStrip", "Error", "RDForms.TabStrip", "Error")]

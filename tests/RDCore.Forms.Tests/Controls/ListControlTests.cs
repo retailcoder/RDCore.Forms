@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Model;
+using RDCore.Forms.Porting;
 using P = RDCore.Forms.Model.Properties;
 using UI = RDCore.Forms.Tests.Headless.Headless;
 
@@ -30,25 +31,42 @@ public sealed class ListControlTests
 
         Assert.AreEqual(1, index);
         Assert.AreEqual("two", text);
-        Expect.Lines(new[] { "List1.Change", "List1.Click" }, raised);
+        Expect.Lines(new[] { "List1.Changed", "List1.SelectionChanged", "List1.Click" }, raised);
     }
 
+    // A press on an item, held over the next two, and released: VB6 selects at the press and as the pointer reaches each item, and raises
+    // one Click, at the release (lists.md). An RDForms form hears each selection, and no Click; a VB6 form that is not ported, the Click alone.
     [TestMethod]
-    [Ignore("Excel's order of Change and Click for a click or an arrow key in a ListBox is not measured")]
-    public void AnArrowInAListBox_RaisesChange_BeforeTheClickOfTheSelection_ExpectedNotMeasured()
+    public void APressDraggedOverThreeItems_IsThreeSelections_AndOneClick_ForAVisualBasicForm()
     {
-        var raised = UI.Run(() =>
+        var (raised, own, legacy) = UI.Run(() =>
         {
-            var list = new RDFormsListBox(List("List1", "one", "two"));
-            var (window, sink) = ControlHost.Show(list);
-            list.Focus();
-            sink.Raised.Clear();
-            window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+            var list = new RDFormsListBox(List("List1", "one", "two", "three", "four"));
+            var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 160, 140)));
+            var own = new List<string>();
+            var legacy = new List<string>();
+            sink.Handler = (source, definition, _) =>
+            {
+                if (source.Class.Events.Any(declared => declared.Name == definition.Name))
+                    own.Add(definition.Name);
+                if (FormsPortMap.VB6.LegacyNameOf(source, definition) is { } name)
+                    legacy.Add(name);
+            };
+            Point At(int index) => list.ContainerFromIndex(index)!.TranslatePoint(new Point(4, 4), window)!.Value;
+            window.MouseDown(At(0), MouseButton.Left);
+            window.MouseMove(At(1), RawInputModifiers.LeftMouseButton);
+            window.MouseMove(At(2), RawInputModifiers.LeftMouseButton);
+            window.MouseUp(At(2), MouseButton.Left);
             window.Close();
-            return sink.Raised.Where(e => !e.Contains(".Key", StringComparison.Ordinal)).ToList();
+            string[] values = ["Changed", "SelectionChanged", "Click", "Change"];
+            return (sink.Raised.Where(e => values.Any(value => e == $"List1.{value}")).ToList(), own.Where(values.Contains).ToList(),
+                legacy.Where(values.Contains).ToList());
         });
 
-        Expect.Lines(new[] { "List1.Change", "List1.Click" }, raised);
+        Expect.Lines(["List1.Changed", "List1.SelectionChanged", "List1.Changed", "List1.SelectionChanged", "List1.Changed",
+            "List1.SelectionChanged", "List1.Click"], raised);
+        Expect.Lines(["Changed", "SelectionChanged", "Changed", "SelectionChanged", "Changed", "SelectionChanged"], own);
+        Expect.Lines(["Click"], legacy);
     }
 
     [TestMethod]
@@ -144,12 +162,12 @@ public sealed class ListControlTests
             list.SetSelected(0, true);
             list.SetSelected(0, true);
             window.Close();
-            return (list.SelCount, list.ListIndex, sink.Raised.Count);
+            return (list.SelCount, list.ListIndex, sink.Raised.Count(e => e is "List1.Changed" or "List1.Click"));
         });
 
         Assert.AreEqual(2, count);
         Assert.AreEqual(0, index);
-        Assert.AreEqual(2, raised);
+        Assert.AreEqual(4, raised);
     }
 
     [TestMethod]
@@ -168,7 +186,7 @@ public sealed class ListControlTests
         });
 
         Assert.AreEqual(1, index);
-        Expect.Lines(new[] { "Combo1.Click", "Combo1.Click" }, raised);
+        Expect.Lines(new[] { "Combo1.Changed", "Combo1.SelectionChanged", "Combo1.Click", "Combo1.Click" }, raised);
         Assert.AreEqual(FormError.PropertyIsReadOnly("Text"), error);
     }
 
@@ -188,7 +206,7 @@ public sealed class ListControlTests
 
         Assert.AreEqual("Red", text);
         Assert.AreEqual(-1, index);
-        Expect.Lines(new[] { "Combo1.Change" }, raised);
+        Expect.Lines(new[] { "Combo1.Changed" }, raised);
     }
 
     [TestMethod]

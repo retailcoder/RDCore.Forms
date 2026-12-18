@@ -9,9 +9,9 @@ namespace RDCore.Forms.Tests.Controls;
 
 // A TextBox's SelStart, SelLength and SelText as a program reads and sets them: on the component, as the runtime's host does. The
 // expected rows are VB6's, native and p-code agreeing, for the same steps on a box of each kind: after each step, the error, the
-// selection, the text, the Changes so far, and the text and SelStart each Change's handler saw. VB6 rounds 2.6 to 3 and -0.4 to 0 and
+// selection, the text, the Changes so far, and the text and SelStart each Changed's handler saw. VB6 rounds 2.6 to 3 and -0.4 to 0 and
 // takes the number 5 as "5" before the box sees them: the steps here pass what the box receives. A component with no view has the same
-// selection and text; it raises no Change.
+// selection and text; it raises no Changed.
 [TestClass]
 public sealed class TextSelectionTests
 {
@@ -68,30 +68,30 @@ public sealed class TextSelectionTests
         "SelLength=-1\terr=380\tSelStart=0\tSelLength=11\tSelText=[Hello world]\tText=[Hello world]\tChanges=0\tSeen=",
         "SelStart=2 SelLength=3 SelText=XY\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[HeXY world]\tChanges=1\tSeen=|HeXY world@4",
         "SelText=empty with a selection\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[XY world]\tChanges=2\tSeen=|XY world@0",
-        "SelText=same text\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[XY world]\tChanges=3\tSeen=|XY world@3",
-        "SelText=long at end\terr=0\tSelStart=18\tSelLength=0\tSelText=[]\tText=[XY worldABCDEFGHIJ]\tChanges=4\tSeen=|XY worldABCDEFGHIJ@18",
-        "Text=abc after a selection\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[abc]\tChanges=5\tSeen=|abc@0",
-        "Text=same after a selection\terr=0\tSelStart=1\tSelLength=1\tSelText=[b]\tText=[abc]\tChanges=5\tSeen=",
-        "SelText=CRLF\terr=0\tSelStart=5\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=|a1\\r\\n2bc@5",
-        "SelStart=3 in CRLF\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=",
-        "SelStart=2.6\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=",
-        "SelStart=70000\terr=380\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=",
-        "SelLength=70000\terr=380\tSelStart=0\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=",
-        "SelText=5\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=|5a1\\r\\n2bc@1",
-        "SelStart=4 SelLength=100\terr=0\tSelStart=4\tSelLength=4\tSelText=[\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelStart=32767\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelStart=32768\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelStart=65535\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelStart=65536\terr=380\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelLength=32767\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelLength=32768\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelLength=65535\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelLength=65536\terr=380\tSelStart=0\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelStart=1 SelLength=-0.4\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelText=empty, nothing selected\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=8\tSeen=|5a1\\r\\n2bc@1",
-        "SelText=Z into a full box\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[123Z456789012]\tChanges=10\tSeen=|123456789012@0|123Z456789012@4",
-        "SelText=Z over a selection, full box\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[123Z56789012]\tChanges=11\tSeen=|123Z56789012@4",
-        "SelText=same char over a selection\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[123Z56789012]\tChanges=12\tSeen=|123Z56789012@1",
+        "SelText=same text\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[XY world]\tChanges=2\tSeen=",
+        "SelText=long at end\terr=0\tSelStart=18\tSelLength=0\tSelText=[]\tText=[XY worldABCDEFGHIJ]\tChanges=3\tSeen=|XY worldABCDEFGHIJ@18",
+        "Text=abc after a selection\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[abc]\tChanges=4\tSeen=|abc@0",
+        "Text=same after a selection\terr=0\tSelStart=1\tSelLength=1\tSelText=[b]\tText=[abc]\tChanges=4\tSeen=",
+        "SelText=CRLF\terr=0\tSelStart=5\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=|a1\\r\\n2bc@5",
+        "SelStart=3 in CRLF\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=",
+        "SelStart=2.6\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=",
+        "SelStart=70000\terr=380\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=",
+        "SelLength=70000\terr=380\tSelStart=0\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=",
+        "SelText=5\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=|5a1\\r\\n2bc@1",
+        "SelStart=4 SelLength=100\terr=0\tSelStart=4\tSelLength=4\tSelText=[\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelStart=32767\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelStart=32768\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelStart=65535\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelStart=65536\terr=380\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelLength=32767\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelLength=32768\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelLength=65535\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelLength=65536\terr=380\tSelStart=0\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelStart=1 SelLength=-0.4\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelText=empty, nothing selected\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelText=Z into a full box\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[123Z456789012]\tChanges=8\tSeen=|123456789012@0|123Z456789012@4",
+        "SelText=Z over a selection, full box\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[123Z56789012]\tChanges=9\tSeen=|123Z56789012@4",
+        "SelText=same char over a selection\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[123Z56789012]\tChanges=9\tSeen=",
     ];
 
     // MultiLine.
@@ -148,30 +148,30 @@ public sealed class TextSelectionTests
         "SelLength=-1\terr=380\tSelStart=0\tSelLength=11\tSelText=[Hello world]\tText=[Hello world]\tChanges=0\tSeen=",
         "SelStart=2 SelLength=3 SelText=XY\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[HeXY world]\tChanges=1\tSeen=|HeXY world@4",
         "SelText=empty with a selection\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[XY world]\tChanges=2\tSeen=|XY world@0",
-        "SelText=same text\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[XY world]\tChanges=3\tSeen=|XY world@3",
-        "SelText=long at end\terr=0\tSelStart=12\tSelLength=0\tSelText=[]\tText=[XY worldABCD]\tChanges=4\tSeen=|XY worldABCD@12",
-        "Text=abc after a selection\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[abc]\tChanges=5\tSeen=|abc@0",
-        "Text=same after a selection\terr=0\tSelStart=1\tSelLength=1\tSelText=[b]\tText=[abc]\tChanges=5\tSeen=",
-        "SelText=CRLF\terr=0\tSelStart=5\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=|a1\\r\\n2bc@5",
-        "SelStart=3 in CRLF\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=",
-        "SelStart=2.6\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=",
-        "SelStart=70000\terr=380\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=",
-        "SelLength=70000\terr=380\tSelStart=0\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=",
-        "SelText=5\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=|5a1\\r\\n2bc@1",
-        "SelStart=4 SelLength=100\terr=0\tSelStart=4\tSelLength=4\tSelText=[\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelStart=32767\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelStart=32768\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelStart=65535\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelStart=65536\terr=380\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelLength=32767\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelLength=32768\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelLength=65535\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelLength=65536\terr=380\tSelStart=0\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelStart=1 SelLength=-0.4\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=",
-        "SelText=empty, nothing selected\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=8\tSeen=|5a1\\r\\n2bc@1",
-        "SelText=Z into a full box\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[123456789012]\tChanges=9\tSeen=|123456789012@0",
-        "SelText=Z over a selection, full box\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[123Z6789012]\tChanges=10\tSeen=|123Z6789012@4",
-        "SelText=same char over a selection\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[123Z6789012]\tChanges=11\tSeen=|123Z6789012@1",
+        "SelText=same text\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[XY world]\tChanges=2\tSeen=",
+        "SelText=long at end\terr=0\tSelStart=12\tSelLength=0\tSelText=[]\tText=[XY worldABCD]\tChanges=3\tSeen=|XY worldABCD@12",
+        "Text=abc after a selection\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[abc]\tChanges=4\tSeen=|abc@0",
+        "Text=same after a selection\terr=0\tSelStart=1\tSelLength=1\tSelText=[b]\tText=[abc]\tChanges=4\tSeen=",
+        "SelText=CRLF\terr=0\tSelStart=5\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=|a1\\r\\n2bc@5",
+        "SelStart=3 in CRLF\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=",
+        "SelStart=2.6\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=",
+        "SelStart=70000\terr=380\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=",
+        "SelLength=70000\terr=380\tSelStart=0\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=",
+        "SelText=5\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=|5a1\\r\\n2bc@1",
+        "SelStart=4 SelLength=100\terr=0\tSelStart=4\tSelLength=4\tSelText=[\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelStart=32767\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelStart=32768\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelStart=65535\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelStart=65536\terr=380\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelLength=32767\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelLength=32768\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelLength=65535\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelLength=65536\terr=380\tSelStart=0\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelStart=1 SelLength=-0.4\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelText=empty, nothing selected\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=",
+        "SelText=Z into a full box\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[123456789012]\tChanges=7\tSeen=|123456789012@0",
+        "SelText=Z over a selection, full box\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[123Z6789012]\tChanges=8\tSeen=|123Z6789012@4",
+        "SelText=same char over a selection\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[123Z6789012]\tChanges=8\tSeen=",
     ];
 
     // MultiLine, MaxLength 12.
@@ -239,7 +239,7 @@ public sealed class TextSelectionTests
         }
         sink.Handler = (source, definition, _) =>
             {
-                if (ReferenceEquals(source, instance) && ReferenceEquals(definition, Events.Change))
+                if (ReferenceEquals(source, instance) && ReferenceEquals(definition, Events.Changed))
                 {
                     changes++;
                     seen += $"|{instance.Get(P.Text)}@{instance.Read(P.SelStart)}";

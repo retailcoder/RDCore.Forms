@@ -56,9 +56,9 @@ public sealed class PagesAndTabsTests
     {
         foreach (var type in new[] { ComponentClasses.MultiPage, ComponentClasses.TabStrip })
         {
-            foreach (var name in new[] { "Click", "DblClick", "MouseDown", "MouseMove", "MouseUp" })
+            foreach (var name in new[] { "DblClick", "MouseDown", "MouseMove", "MouseUp" })
                 Assert.AreEqual(new EventParameter("Index", "Long"), type.Event(name)!.Parameters[0], $"{type.TypeName}.{name}");
-            Assert.AreEqual(0, type.Event("Change")!.Parameters.Count);
+            Assert.AreEqual(0, type.Event("Changed")!.Parameters.Count);
         }
 
         Assert.AreEqual(new EventParameter("Cancel", "Boolean"), ComponentClasses.MultiPage.Event("DblClick")!.Parameters[1]);

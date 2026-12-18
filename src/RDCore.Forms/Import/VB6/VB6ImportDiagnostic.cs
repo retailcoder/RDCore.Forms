@@ -85,7 +85,6 @@ public enum VB6ImportDiagnosticKind
     /// property is kept as text.
     /// </summary>
     MissingRecord,
-
 }
 
 /// <summary>

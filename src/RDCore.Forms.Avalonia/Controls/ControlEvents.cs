@@ -37,14 +37,10 @@ internal interface IFormFocus
     // A control of the window took the focus, or lost it, in the window system: to no element, where toNone is true, as the window
     // system takes the focus from the window, or to the control `to`, where the element that took it is one.
     void FocusMoved(Control control, bool got, bool toNone, Control? to = null);
-}
 
-// A control whose user edit is kept as the focus leaves it, with a BeforeUpdate and an AfterUpdate.
-internal interface IKeepsEdits
-{
-    // Raises BeforeUpdate, then AfterUpdate, where the user changed the control's value since it was last kept, and answers false
-    // where the BeforeUpdate's handler cancelled: the focus stays on the control, and the edit stays to keep.
-    bool KeepEdit();
+    // The value of a control of the window changed. Where the control has the focus, the change is an edit that the control's Validated
+    // reports as the focus leaves it, and that its Modified shows meanwhile; elsewhere the change is no edit.
+    void Edited(Control control);
 }
 
 // The focus, click and mouse events VB raises for a control, as measured with VB6: native and p-code builds agree.
@@ -72,27 +68,6 @@ internal static class ControlEvents
                 && RDFormsControl.Owns(control, moved.OldFocusedElement) && !RDFormsControl.Owns(control, moved.NewFocusedElement))
                 FocusMoved(control, got: false, toNone: moved.NewFocusedElement is null, to: ControlKeys.Owner(moved.NewFocusedElement));
         }, handledEventsToo: true);
-    }
-
-    // BeforeUpdate, then AfterUpdate, for a control whose value changed (edited), which the control then clears: false where the
-    // BeforeUpdate's handler cancelled, and the change stays to keep.
-    public static bool KeepEdit(Control control, ref bool edited)
-    {
-        if (!edited)
-            return true;
-        if (Cancelled(RDFormsControl.Raise(control, Events.BeforeUpdate, FormValue.FromBoolean(false))))
-            return false;
-        edited = false;
-        RDFormsControl.Raise(control, Events.AfterUpdate);
-        return true;
-    }
-
-    // A CheckBox's or an OptionButton's new value is kept as it is set, after its Click: BeforeUpdate, then AfterUpdate, as Excel's
-    // MSForms raises them for a value set from code. A Cancel is not read: what a cancelled one does here was not measured.
-    public static void KeepValue(Control control)
-    {
-        RDFormsControl.Raise(control, Events.BeforeUpdate, FormValue.FromBoolean(false));
-        RDFormsControl.Raise(control, Events.AfterUpdate);
     }
 
     // Whether an event's handler set its Cancel, the argument of the given place, to True.

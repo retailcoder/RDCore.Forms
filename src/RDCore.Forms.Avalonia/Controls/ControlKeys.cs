@@ -9,7 +9,7 @@ using RDCore.Forms.Model;
 namespace RDCore.Forms.Avalonia.Controls;
 
 // A control's own KeyDown, KeyPress and KeyUp, as measured with VB6, native and p-code agreeing: KeyDown, then KeyPress, then what the
-// key does (a list's Click, a combo's Change), then KeyUp. Where the form's KeyPreview is True, the form raises each one first
+// key does (a list's Click, a combo's Changed), then KeyUp. Where the form's KeyPreview is True, the form raises each one first
 // (FormKeys). A key with no KeyCode raises none (KeyCodes), and a character outside ASCII raises no KeyPress.
 //  - KeyPress has the TextBox's rules: a KeyAscii of 0 types nothing, another code is taken in place of the character, and one outside
 //    a character's range types nothing. Backspace is KeyAscii 8 and Ctrl+A is 1, and only 0 changes what they do.

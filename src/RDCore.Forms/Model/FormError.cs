@@ -269,7 +269,7 @@ public readonly record struct FormError(int Number, string Description)
 
     /// <summary>
     /// Error -2147467259 (&amp;H80004005, E_FAIL), "Unspecified error": the error Excel's MSForms raises for a <c>SetFocus</c> that a
-    /// BeforeUpdate or an Exit handler refused, by setting its <c>Cancel</c> to True.
+    /// Validate handler refused, by setting its <c>Cancel</c> to True.
     /// </summary>
     public static FormError UnspecifiedError => Standard(unchecked((int)0x80004005));
 

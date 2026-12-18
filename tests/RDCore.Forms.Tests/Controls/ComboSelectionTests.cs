@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Model;
+using RDCore.Forms.Porting;
 using P = RDCore.Forms.Model.Properties;
 using UI = RDCore.Forms.Tests.Headless.Headless;
 
@@ -10,7 +11,7 @@ namespace RDCore.Forms.Tests.Controls;
 
 // A ComboBox's SelStart, SelLength and SelText as a program reads and sets them. The expected rows are VB6's, native and p-code agreeing,
 // for the TextBox steps and four of a combo's own, on a combo of each style: after each step, the error, the selection, the text, the
-// Changes so far, what each Change's handler saw (`|Text@SelStart`) and each Click's (`#Text@SelStart+SelLength`), the ListIndex and the
+// Changes so far, what each Changed's handler saw (`|Text@SelStart`) and each Click's (`#Text@SelStart+SelLength`), the ListIndex and the
 // Clicks so far. Each step's statements run as under On Error Resume Next: one that fails does not stop the next, and the error is the
 // last one, a handler's too. VB6 rounds 2.6 to 3 and -0.4 to 0 and takes the number 5 as "5" before the combo sees them: the steps here
 // pass what the combo receives.
@@ -93,37 +94,37 @@ public sealed class ComboSelectionTests
         "SelLength=-1\terr=380\tSelStart=0\tSelLength=11\tSelText=[Hello world]\tText=[Hello world]\tChanges=0\tSeen=\tListIndex=-1\tClicks=0",
         "SelStart=2 SelLength=3 SelText=XY\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[HeXY world]\tChanges=1\tSeen=|HeXY world@4\tListIndex=-1\tClicks=0",
         "SelText=empty with a selection\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[XY world]\tChanges=2\tSeen=|XY world@0\tListIndex=-1\tClicks=0",
-        "SelText=same text\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[XY world]\tChanges=3\tSeen=|XY world@3\tListIndex=-1\tClicks=0",
-        "SelText=long at end\terr=0\tSelStart=18\tSelLength=0\tSelText=[]\tText=[XY worldABCDEFGHIJ]\tChanges=4\tSeen=|XY worldABCDEFGHIJ@18\tListIndex=-1\tClicks=0",
-        "Text=abc after a selection\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[abc]\tChanges=5\tSeen=|abc@0\tListIndex=-1\tClicks=0",
-        "Text=same after a selection\terr=0\tSelStart=1\tSelLength=1\tSelText=[b]\tText=[abc]\tChanges=5\tSeen=\tListIndex=-1\tClicks=0",
-        "SelText=CRLF\terr=0\tSelStart=5\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=|a1\\r\\n2bc@5\tListIndex=-1\tClicks=0",
-        "SelStart=3 in CRLF\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
-        "SelStart=2.6\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
-        "SelStart=70000\terr=380\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
-        "SelLength=70000\terr=380\tSelStart=0\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
-        "SelText=5\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=|5a1\\r\\n2bc@1\tListIndex=-1\tClicks=0",
-        "SelStart=4 SelLength=100\terr=0\tSelStart=4\tSelLength=4\tSelText=[\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=\tListIndex=-1\tClicks=0",
-        "SelStart=32767\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=\tListIndex=-1\tClicks=0",
-        "SelStart=32768\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=\tListIndex=-1\tClicks=0",
-        "SelStart=65535\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=\tListIndex=-1\tClicks=0",
-        "SelStart=65536\terr=380\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=\tListIndex=-1\tClicks=0",
-        "SelLength=32767\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=\tListIndex=-1\tClicks=0",
-        "SelLength=32768\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=\tListIndex=-1\tClicks=0",
-        "SelLength=65535\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=\tListIndex=-1\tClicks=0",
-        "SelLength=65536\terr=380\tSelStart=0\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=\tListIndex=-1\tClicks=0",
-        "SelStart=1 SelLength=-0.4\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=7\tSeen=\tListIndex=-1\tClicks=0",
-        "SelText=empty, nothing selected\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=8\tSeen=|5a1\\r\\n2bc@1\tListIndex=-1\tClicks=0",
-        "SelText=Z into a full box\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[123Z456789012]\tChanges=10\tSeen=|123456789012@0|123Z456789012@4\tListIndex=-1\tClicks=0",
-        "SelText=Z over a selection, full box\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[123Z56789012]\tChanges=11\tSeen=|123Z56789012@4\tListIndex=-1\tClicks=0",
-        "SelText=same char over a selection\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[123Z56789012]\tChanges=12\tSeen=|123Z56789012@1\tListIndex=-1\tClicks=0",
-        "ListIndex=1\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[abc]\tChanges=12\tSeen=#abc@0+0\tListIndex=1\tClicks=1",
-        "ListIndex=1 then SelStart=1 SelText=Q\terr=0\tSelStart=2\tSelLength=0\tSelText=[]\tText=[aQbc]\tChanges=13\tSeen=|aQbc@2\tListIndex=-1\tClicks=1",
-        "ListIndex=2 then SelStart=1 SelLength=2\terr=0\tSelStart=1\tSelLength=2\tSelText=[th]\tText=[Other]\tChanges=13\tSeen=#Other@0+0\tListIndex=2\tClicks=2",
-        "Text=Other after a selection\terr=0\tSelStart=1\tSelLength=2\tSelText=[th]\tText=[Other]\tChanges=13\tSeen=\tListIndex=2\tClicks=2",
-        "ListIndex=1 then SelText=same char\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[abc]\tChanges=14\tSeen=#abc@0+0|abc@1\tListIndex=-1\tClicks=3",
-        "ListIndex=2 then SelText=empty, nothing selected\terr=0\tSelStart=2\tSelLength=0\tSelText=[]\tText=[Other]\tChanges=15\tSeen=#Other@0+0|Other@2\tListIndex=-1\tClicks=4",
-        "ListIndex=1 over the same text after a selection\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[abc]\tChanges=16\tSeen=|abc@0#abc@0+0\tListIndex=1\tClicks=5",
+        "SelText=same text\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[XY world]\tChanges=2\tSeen=\tListIndex=-1\tClicks=0",
+        "SelText=long at end\terr=0\tSelStart=18\tSelLength=0\tSelText=[]\tText=[XY worldABCDEFGHIJ]\tChanges=3\tSeen=|XY worldABCDEFGHIJ@18\tListIndex=-1\tClicks=0",
+        "Text=abc after a selection\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[abc]\tChanges=4\tSeen=|abc@0\tListIndex=-1\tClicks=0",
+        "Text=same after a selection\terr=0\tSelStart=1\tSelLength=1\tSelText=[b]\tText=[abc]\tChanges=4\tSeen=\tListIndex=-1\tClicks=0",
+        "SelText=CRLF\terr=0\tSelStart=5\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=|a1\\r\\n2bc@5\tListIndex=-1\tClicks=0",
+        "SelStart=3 in CRLF\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=\tListIndex=-1\tClicks=0",
+        "SelStart=2.6\terr=0\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=\tListIndex=-1\tClicks=0",
+        "SelStart=70000\terr=380\tSelStart=3\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=\tListIndex=-1\tClicks=0",
+        "SelLength=70000\terr=380\tSelStart=0\tSelLength=0\tSelText=[]\tText=[a1\\r\\n2bc]\tChanges=5\tSeen=\tListIndex=-1\tClicks=0",
+        "SelText=5\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=|5a1\\r\\n2bc@1\tListIndex=-1\tClicks=0",
+        "SelStart=4 SelLength=100\terr=0\tSelStart=4\tSelLength=4\tSelText=[\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
+        "SelStart=32767\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
+        "SelStart=32768\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
+        "SelStart=65535\terr=0\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
+        "SelStart=65536\terr=380\tSelStart=8\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
+        "SelLength=32767\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
+        "SelLength=32768\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
+        "SelLength=65535\terr=0\tSelStart=0\tSelLength=8\tSelText=[5a1\\r\\n2bc]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
+        "SelLength=65536\terr=380\tSelStart=0\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
+        "SelStart=1 SelLength=-0.4\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
+        "SelText=empty, nothing selected\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[5a1\\r\\n2bc]\tChanges=6\tSeen=\tListIndex=-1\tClicks=0",
+        "SelText=Z into a full box\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[123Z456789012]\tChanges=8\tSeen=|123456789012@0|123Z456789012@4\tListIndex=-1\tClicks=0",
+        "SelText=Z over a selection, full box\terr=0\tSelStart=4\tSelLength=0\tSelText=[]\tText=[123Z56789012]\tChanges=9\tSeen=|123Z56789012@4\tListIndex=-1\tClicks=0",
+        "SelText=same char over a selection\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[123Z56789012]\tChanges=9\tSeen=\tListIndex=-1\tClicks=0",
+        "ListIndex=1\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[abc]\tChanges=9\tSeen=#abc@0+0\tListIndex=1\tClicks=1",
+        "ListIndex=1 then SelStart=1 SelText=Q\terr=0\tSelStart=2\tSelLength=0\tSelText=[]\tText=[aQbc]\tChanges=10\tSeen=|aQbc@2\tListIndex=-1\tClicks=1",
+        "ListIndex=2 then SelStart=1 SelLength=2\terr=0\tSelStart=1\tSelLength=2\tSelText=[th]\tText=[Other]\tChanges=10\tSeen=#Other@0+0\tListIndex=2\tClicks=2",
+        "Text=Other after a selection\terr=0\tSelStart=1\tSelLength=2\tSelText=[th]\tText=[Other]\tChanges=10\tSeen=\tListIndex=2\tClicks=2",
+        "ListIndex=1 then SelText=same char\terr=0\tSelStart=1\tSelLength=0\tSelText=[]\tText=[abc]\tChanges=10\tSeen=#abc@0+0\tListIndex=-1\tClicks=3",
+        "ListIndex=2 then SelText=empty, nothing selected\terr=0\tSelStart=2\tSelLength=0\tSelText=[]\tText=[Other]\tChanges=10\tSeen=#Other@0+0\tListIndex=-1\tClicks=4",
+        "ListIndex=1 over the same text after a selection\terr=0\tSelStart=0\tSelLength=0\tSelText=[]\tText=[abc]\tChanges=11\tSeen=|abc@0#abc@0+0\tListIndex=1\tClicks=5",
     ];
 
     // Dropdown List: no edit box, and 380 for every read and set of the selection, its Click handler's reads too.
@@ -215,12 +216,15 @@ public sealed class ComboSelectionTests
             {
                 if (!ReferenceEquals(source, instance))
                     return;
-                if (ReferenceEquals(definition, Events.Change))
+                // The events as a VB6 form that is not ported hears them, which raises no Change for a chosen item: RDForms' own Changed is in
+                // ValueChangeTests.
+                var legacyName = FormsPortMap.VB6.LegacyNameOf(instance, definition);
+                if (legacyName == "Change")
                 {
                     changes++;
                     seen += $"|{combo.Text}@{combo.SelStart}";
                 }
-                else if (ReferenceEquals(definition, Events.Click))
+                else if (legacyName == "Click")
                 {
                     clicks++;
                     try

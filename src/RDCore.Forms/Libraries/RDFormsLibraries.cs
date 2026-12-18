@@ -14,7 +14,7 @@ namespace RDCore.Forms.Libraries;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>VB</c> is what <c>rdc export-library</c> reads from VB6.OLB, with each property, method and event of a modelled class that VB6.OLB
+/// <c>VB</c> is what <c>rdc export-library</c> reads from VB6.OLB, with each property and method of a modelled class that VB6.OLB
 /// does not declare: Opacity, a Label's Picture, a control's ContextMenu, and the others <see cref="Additions"/> lists, and App's
 /// PlatformVersion and ComponentVersion, which read the platform's versions. Each of these is
 /// marked <see cref="MemberDescription.IsAddition"/>. The description keeps VB6.OLB's GUID and version, so a project's reference to VB6.OLB
@@ -119,14 +119,24 @@ public sealed class RDFormsLibraries : ILibrarySource
     }
 
     /// <summary>
-    /// What RDForms adds to VB6.OLB's <c>VB</c>: each member and event of a modelled class that VB6.OLB does not declare, as
-    /// <c>Class.Member</c>, in the order of VB6.OLB's classes and then of the model's members.
+    /// What RDForms adds to VB6.OLB's <c>VB</c>: each member of a modelled class that VB6.OLB does not declare, as <c>Class.Member</c>,
+    /// in the order of VB6.OLB's classes and then of the model's members. It adds no event: a VB6 form that is not ported hears only
+    /// those VB6.OLB declares (<see cref="FormsPortMap.LegacyNameOf"/>).
     /// </summary>
     public IEnumerable<string> Additions =>
         vb.Value.Classes.SelectMany(declared => declared.Members.Where(member => member.IsAddition).Select(member => member.Name)
-            .Concat(declared.Events.Where(raised => raised.IsAddition).Select(raised => raised.Name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(name => $"{declared.Name}.{name}"));
+
+    // Whether a class of a legacy library (VB or MSForms) declares an event, as its type library does, before RDForms' additions.
+    internal static bool DeclaresEvent(string library, string className, string eventName)
+    {
+        var exported = string.Equals(library, VB, StringComparison.OrdinalIgnoreCase) ? Instance.exportedVB.Value
+            : string.Equals(library, MSForms, StringComparison.OrdinalIgnoreCase) ? Instance.msforms.Value
+            : null;
+        return exported is not null && ClassOf(exported, className) is { } declared
+            && declared.Events.Any(raised => string.Equals(raised.Name, eventName, StringComparison.OrdinalIgnoreCase));
+    }
 
     // A library's description as rdc export-library wrote it, from the embedded <name>.json.
     private static LibraryDescription Exported(string name)
@@ -229,13 +239,18 @@ public sealed class RDFormsLibraries : ILibrarySource
                     && modelled.Property(members[at].Name) is { } property)
                     members[at] = Typed(members[at], TypeOf(property.ValueType));
         }
-        var events = fromVB?.Events.ToList() ?? [];
+        // The legacy events RDForms replaced: Change by Changed, BeforeUpdate and AfterUpdate by Validated, and a Click or a TabClick the model's
+        // class has none of, where its value is the one concept (RDForms.Changed).
+        bool Replaced(EventDescription legacy) => legacy.Name is "BeforeUpdate" or "AfterUpdate"
+            || legacy.Name == "Change" && modelled is not null && modelled.Events.Any(raised => raised.Name == "Changed")
+            || modelled is not null && legacy.Name == "Click" && !modelled.Events.Any(raised => raised.Name == "Click");
+        var events = fromVB?.Events.Where(legacy => !Replaced(legacy)).ToList() ?? [];
         var vbNames = new VBNames(members.Select(member => member.Name).ToHashSet(StringComparer.OrdinalIgnoreCase),
             events.Select(raised => raised.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
         // A control Controls.Add creates has its extender's members, which MSForms declares on Control.
         var legacy = fromMSForms.SelectMany(declared => extender is not null && IsCreated(declared.Name) ? new[] { declared, extender } : [declared]).Distinct();
         foreach (var declared in legacy)
-            AddFromMSForms(declared, keepsDispIds: ReferenceEquals(declared, head), vbNames, modelled, members, events);
+            AddFromMSForms(declared, keepsDispIds: ReferenceEquals(declared, head), vbNames, modelled, members, events, Replaced);
 
         if (modelled is not null)
             AddFromModel(modelled, members, events, exported, defaultMember: head is null);
@@ -288,7 +303,7 @@ public sealed class RDFormsLibraries : ILibrarySource
     // A class of MSForms' members and events, under the names MSForms' port map gives them, each where its class has no member of that name; a member's
     // dispatch identifier where the class takes its default member from this one. A member or an event VB's class has too is reconciled with VB's.
     private static void AddFromMSForms(ClassDescription declared, bool keepsDispIds, VBNames vb, ComponentClass? modelled, List<MemberDescription> members,
-        List<EventDescription> events)
+        List<EventDescription> events, Func<EventDescription, bool> replaced)
     {
         var known = members.Select(member => member.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var accessors in declared.Members.GroupBy(member => member.Name, StringComparer.OrdinalIgnoreCase))
@@ -313,7 +328,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         }
 
         var raised = events.Select(known => known.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var legacyEvent in declared.Events)
+        foreach (var legacyEvent in declared.Events.Where(legacy => !replaced(legacy)))
         {
             var ported = FormsPortMap.MSForms.EventOf(declared.Name, legacyEvent.Name);
             var portedEvent = ported is null
@@ -439,7 +454,6 @@ public sealed class RDFormsLibraries : ILibrarySource
             return declared;
 
         var members = declared.Members.ToList();
-        var events = declared.Events.ToList();
         bool Declared(string name) => members.Any(member => string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase));
         // A method the window answers for comes first: a running program reaches it where a model property has its name.
         foreach (var modelledClass in modelled)
@@ -450,12 +464,11 @@ public sealed class RDFormsLibraries : ILibrarySource
             foreach (var property in modelledClass.Properties.Where(property => !modelledClass.IsNotAvailableAtRunTime(property) && !Declared(property.Name)
                 && !settings.Contains(property.Name, StringComparer.OrdinalIgnoreCase)))
                 members.AddRange(Added(PropertyAccessors(property, modelledClass.IsReadOnlyAtRunTimeOnAVisualBasic6Form(property), exported)));
-            foreach (var raised in modelledClass.Events.Where(raised => !events.Any(known => string.Equals(known.Name, raised.Name, StringComparison.OrdinalIgnoreCase))))
-                events.Add(new EventDescription { Name = raised.Name, IsAddition = true, Parameters = [.. raised.Parameters.Select(parameter => Parameter(parameter.Name, parameter.TypeName))] });
         }
         // Asked of the members before any is added, so that a property's Let follows its Get.
         members.AddRange(Added(platform.Where(member => !Declared(member.Name)).ToList()));
-        return declared with { Members = [.. members], Events = [.. events] };
+        // No event: a VB6 form that is not ported hears only the events VB6.OLB declares (FormsPortMap.LegacyNameOf).
+        return declared with { Members = [.. members] };
     }
 
     // What RD-VBA adds to a class of VB6.OLB that no model class implements: App's PlatformVersion and ComponentVersion(Name), read-only, which give the

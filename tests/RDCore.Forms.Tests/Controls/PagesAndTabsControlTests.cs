@@ -96,7 +96,7 @@ public sealed class PagesAndTabsControlTests
         });
 
         Assert.AreEqual(1, value);
-        Expect.Lines(["MultiPage1.Change", "MultiPage1.Click(Long 1)"], raised);
+        Expect.Lines(["MultiPage1.Changed", "MultiPage1.SelectionChanged", "MultiPage1.Click(Long 1)"], raised);
         Assert.AreEqual("Page2", shown);
     }
 
@@ -154,7 +154,7 @@ public sealed class PagesAndTabsControlTests
             return result;
         });
 
-        Expect.Lines(["MultiPage1.Change"], raised);
+        Expect.Lines(["MultiPage1.Changed", "MultiPage1.SelectionChanged"], raised);
     }
 
     [TestMethod]
@@ -214,7 +214,7 @@ public sealed class PagesAndTabsControlTests
         });
 
         Assert.AreEqual(1, value);
-        Expect.Lines(["TabStrip1.Change", "TabStrip1.Click(Long 1)"], raised);
+        Expect.Lines(["TabStrip1.Changed", "TabStrip1.SelectionChanged", "TabStrip1.Click(Long 1)"], raised);
     }
 
     [TestMethod]
@@ -259,7 +259,7 @@ public sealed class PagesAndTabsControlTests
 
         // The last tab is the last: a second arrow goes no further.
         Assert.AreEqual(1, value);
-        Expect.Lines(["TabStrip1.Change", "TabStrip1.Click(Long 1)"], raised);
+        Expect.Lines(["TabStrip1.Changed", "TabStrip1.SelectionChanged", "TabStrip1.Click(Long 1)"], raised);
     }
 
     [TestMethod]

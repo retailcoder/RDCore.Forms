@@ -17,7 +17,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <c>Locked</c> button keeps its <c>Value</c> through a click.
 /// </para>
 /// <para>
-/// Change, then Click, is raised from the component's <c>Value</c>, whichever way it changed, and only when it changed. It raises
+/// Changed, then Click, is raised from the component's <c>Value</c>, whichever way it changed, and only when it changed. It raises
 /// GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove and MouseUp, and a double click's second press raises
 /// MouseDown, then DblClick. Space raises KeyDown, KeyPress and KeyUp, then the click. An arrow key moves the focus to the previous or
 /// next control in its container, and raises no key event. The whole rectangle takes the pointer, whatever part of it the theme
@@ -100,11 +100,7 @@ public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesK
         {
             // A Null button is drawn up.
             IsChecked = (bool?)e.After == true;
-            if (!Equals(e.Before, e.After))
-            {
-                RDFormsControl.Raise(this, Events.Change);
-                RDFormsControl.Raise(this, Events.Click);
-            }
+            ValueEvents.Changed(this, e, click: true);
         }
         else if (ReferenceEquals(e.Property, P.Caption) || ReferenceEquals(e.Property, P.Picture))
         {

@@ -20,8 +20,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// shown, and none where <c>Value</c> selects none.
 /// </para>
 /// <para>
-/// It takes the focus, and raises Change as its <c>Value</c> changes, by a click on a tab, a key or a program; its other events name
-/// the tab they are about first, as <see cref="ComponentClasses.MultiPage"/> lists them.
+/// It takes the focus, and raises Changed, then SelectionChanged, as its <c>Value</c> changes, by a click on a tab, a key or a program;
+/// its other events name the tab they are about first, as <see cref="ComponentClasses.MultiPage"/> lists them.
 /// </para>
 /// </remarks>
 public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEvents
@@ -116,8 +116,7 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
         {
             case "Value":
                 Refresh();
-                if (!Equals(e.Before, e.After))
-                    RDFormsControl.Raise(this, Events.Change);
+                ValueEvents.Selected(this, e);
                 break;
             case nameof(P.MultiRow) or "Style" or nameof(P.TabOrientation) or nameof(P.TabFixedWidth) or nameof(P.TabFixedHeight):
                 Refresh();

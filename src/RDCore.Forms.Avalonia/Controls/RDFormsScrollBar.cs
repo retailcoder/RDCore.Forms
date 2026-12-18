@@ -17,13 +17,13 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <remarks>
 /// <para>
 /// The component's <c>Value</c> is the bar's: moving the thumb sets it, to a whole number, and a change to it from code moves the
-/// thumb. Its arrows move it by <c>SmallChange</c>, and a click on its track by <c>LargeChange</c>. <c>Change</c> is raised each time
+/// thumb. Its arrows move it by <c>SmallChange</c>, and a click on its track by <c>LargeChange</c>. <c>Changed</c> is raised each time
 /// it changes, except while the thumb is dragged: a drag raises <c>Scroll</c> at each whole number the thumb reaches, and one
-/// <c>Change</c> as it is released where the value differs from the one it started at.
+/// <c>Changed</c> as it is released where the value differs from the one it started at.
 /// </para>
 /// <para>
 /// With the focus, the arrow keys move it by <c>SmallChange</c> and Page Up and Page Down by <c>LargeChange</c>: Left, Up and Page Up
-/// toward <c>Min</c>, and the others toward <c>Max</c>. Home takes it to the lower of <c>Min</c> and <c>Max</c>, and End to the higher. Each raises <c>Change</c> where
+/// toward <c>Min</c>, and the others toward <c>Max</c>. Home takes it to the lower of <c>Min</c> and <c>Max</c>, and End to the higher. Each raises <c>Changed</c> where
 /// the value changes.
 /// </para>
 /// <para>
@@ -115,14 +115,14 @@ public sealed class RDFormsScrollBar : ScrollBar, IRaisesKeyEvents
         Value = Math.Clamp(to, Minimum, Maximum);
     }
 
-    // The thumb released: one Change, where the drag moved the value.
+    // The thumb released: one Changed, where the drag moved the value.
     private void EndDrag()
     {
         if (dragFrom is not { } from)
             return;
         dragFrom = null;
         if (instance.Get(P.ScrollBarValue) != from)
-            RDFormsControl.Raise(this, Events.Change);
+            ValueEvents.Changed(this);
     }
 
     private bool Reversed => instance.Get(P.Min) > instance.Get(P.Max);
@@ -144,8 +144,11 @@ public sealed class RDFormsScrollBar : ScrollBar, IRaisesKeyEvents
         if (ReferenceEquals(e.Property, P.ScrollBarValue))
         {
             Sync(() => Value = ToAvalonia((short)e.After!));
-            if (!Equals(e.Before, e.After))
-                RDFormsControl.Raise(this, tracking ? Events.Scroll : Events.Change);
+            // A drag's Changed comes at the thumb's release.
+            if (!tracking)
+                ValueEvents.Changed(this, e);
+            else if (!Equals(e.Before, e.After))
+                RDFormsControl.Raise(this, Events.Scroll);
             return;
         }
         switch (e.Property.Name)

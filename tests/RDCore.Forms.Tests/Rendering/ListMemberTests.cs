@@ -225,7 +225,7 @@ public sealed class ListMemberTests
     [TestMethod]
     [DataRow(ListBox)]
     [DataRow(ComboBox)]
-    public void AssigningList_ChangesTheItemsText_AndKeepsItsDataAndSelection_RaisingNothing(string type)
+    public void AssigningList_ChangesTheItemsText_AndKeepsItsDataAndSelection_RaisingChangeForACombosOwnText(string type)
     {
         var (lines, raised) = UI.Run(() =>
         {
@@ -242,7 +242,7 @@ public sealed class ListMemberTests
         });
 
         Assert.AreEqual("one, TWO | 42 | 1 | one, TWO | 381", lines);
-        Expect.Lines([], raised);
+        Expect.Lines(type == ComboBox ? ["List1.Changed"] : [], raised);
     }
 
     [TestMethod]

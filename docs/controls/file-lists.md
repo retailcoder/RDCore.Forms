@@ -12,28 +12,28 @@ The behaviour below was measured with VB6, except where a row says it is RDForms
 
 ## DriveListBox
 
-[`RDFormsDriveListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDriveListBox.yml), a drop-down list. It raises Change, GotFocus, LostFocus, KeyDown, KeyPress and KeyUp.
+[`RDFormsDriveListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDriveListBox.yml), a drop-down list. It raises Changed, GotFocus, LostFocus, KeyDown, KeyPress and KeyUp.
 
 |Member|Behaviour|Error|
 |---|---|---|
 |Items|One per drive: its letter in lower case and a colon, then its volume label in brackets, such as `c: [Windows]`. A drive without a label shows its letter alone, and a drive without a letter, as on Linux and macOS, shows its root's path, such as `/` (RDForms' own).||
-|`Drive`|The chosen drive, as it shows, or "" where none is chosen; at first, the drive of the current directory. It is set to a letter, alone or followed by a colon and anything, such as `c`, `c:` or `C:\Windows`; a drive without a letter is set to a path on it (RDForms' own). The same drive again raises nothing. Another drive raises Change (RDForms' own, except from none).|380 for "", 68 for no drive of the list.|
-|`ListIndex`, `ListCount`, `GetList(index)`|The chosen drive's index, the number of drives, and a drive as it shows (RDForms' own). A `ListIndex` of -1 chooses no drive and raises Change; -1 again raises nothing.|381 for a `ListIndex` below -1 or past the drives.|
-|`Refresh()`|Reads the drives again, keeping the chosen one. With none chosen, it chooses the first and raises Change.||
+|`Drive`|The chosen drive, as it shows, or "" where none is chosen; at first, the drive of the current directory. It is set to a letter, alone or followed by a colon and anything, such as `c`, `c:` or `C:\Windows`; a drive without a letter is set to a path on it (RDForms' own). The same drive again raises nothing. Another drive raises Changed (RDForms' own, except from none).|380 for "", 68 for no drive of the list.|
+|`ListIndex`, `ListCount`, `GetList(index)`|The chosen drive's index, the number of drives, and a drive as it shows (RDForms' own). A `ListIndex` of -1 chooses no drive and raises Changed; -1 again raises nothing.|381 for a `ListIndex` below -1 or past the drives.|
+|`Refresh()`|Reads the drives again, keeping the chosen one. With none chosen, it chooses the first and raises Changed.||
 
 ## DirListBox
 
-[`RDFormsDirListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDirListBox.yml). It raises Change, Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove and MouseUp, and no DblClick.
+[`RDFormsDirListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDirListBox.yml). It raises Changed, Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove and MouseUp, and no DblClick.
 
 |Member|Behaviour|Error|
 |---|---|---|
 |Items|The folders from the root down to `Path`, then the folders `Path` holds, as their names are on disk, sorted without regard to case. A hidden folder is left out.||
 |`GetList(index)`|A folder's full path: 0 to `ListCount` - 1 for the folders `Path` holds, -1 for `Path` itself, -2 for the folder above it, and so on up to the root. "" for an index of no folder (RDForms' own).||
-|`Path`|The folder shown, without a separator at its end, in the case it was given; the folders above it keep that case. A relative path is taken from the list's own `Path`, so `..` goes up one folder. Setting another folder makes `ListIndex` -1 and raises Change; the same folder again raises nothing.|76 for a folder that does not exist.|
+|`Path`|The folder shown, without a separator at its end, in the case it was given; the folders above it keep that case. A relative path is taken from the list's own `Path`, so `..` goes up one folder. Setting another folder makes `ListIndex` -1 and raises Changed; the same folder again raises nothing.|76 for a folder that does not exist.|
 |`ListIndex`|The selected folder, -1 for `Path`. Setting it raises Click and leaves `Path` as it is.|381 for no folder of the list.|
 |`Refresh()`|Reads the folders `Path` holds again.||
 
-A press, a key or a typed character selects a folder and raises Click as on a [ListBox](lists.md#listbox), and a double click on a folder makes it the `Path`, which raises Change, with no Click for the second release (RDForms' own).
+A press, a key or a typed character selects a folder and raises Click as on a [ListBox](lists.md#listbox), and a double click on a folder makes it the `Path`, which raises Changed, with no Click for the second release (RDForms' own).
 
 `Dir1.Path = Drive1.Drive` and `File1.Path = Drive1.Drive` go to the file system's current directory where it is on that drive, and to the drive's root where it is not (RDForms' own).
 

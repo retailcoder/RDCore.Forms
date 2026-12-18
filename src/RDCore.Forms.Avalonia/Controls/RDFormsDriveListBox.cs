@@ -18,7 +18,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <c>c: [Windows]</c>. A drive without a letter, as on Linux and macOS, shows as its root's path, such as <c>/</c>.
 /// </para>
 /// <para>
-/// It raises Change, GotFocus, LostFocus, KeyDown, KeyPress and KeyUp, and no Click and no mouse events. Change comes whenever
+/// It raises Changed, GotFocus, LostFocus, KeyDown, KeyPress and KeyUp, and no Click and no mouse events. Changed comes whenever
 /// another drive, or none, is chosen, by the user or by code.
 /// </para>
 /// </remarks>
@@ -63,7 +63,7 @@ public sealed class RDFormsDriveListBox : ComboBox, IRaisesKeyEvents
     /// <exception cref="FormErrorException">Set to "": 380, Invalid property value. Set to no drive of the list: 68, Device unavailable.</exception>
     /// <remarks>
     /// It is set to a drive's letter, alone or followed by a colon and anything, such as <c>c</c>, <c>c:</c>, <c>c: [Windows]</c> or
-    /// <c>C:\Windows</c>, or, for a drive without a letter, to a path on it. Setting another drive raises Change; setting the chosen one again raises nothing.
+    /// <c>C:\Windows</c>, or, for a drive without a letter, to a path on it. Setting another drive raises Changed; setting the chosen one again raises nothing.
     /// </remarks>
     public string Drive
     {
@@ -88,7 +88,7 @@ public sealed class RDFormsDriveListBox : ComboBox, IRaisesKeyEvents
     /// </summary>
     /// <exception cref="FormErrorException">Set outside -1 to <see cref="ListCount"/> - 1: 381, Invalid property array index.</exception>
     /// <remarks>
-    /// Setting it chooses that drive, or none for -1, and raises Change where that is another.
+    /// Setting it chooses that drive, or none for -1, and raises Changed where that is another.
     /// </remarks>
     public int ListIndex
     {
@@ -109,14 +109,14 @@ public sealed class RDFormsDriveListBox : ComboBox, IRaisesKeyEvents
     public string GetList(int index) => index >= 0 && index < ItemCount ? (string)Items[index]! : "";
 
     /// <summary>
-    /// Reads the drives again, and keeps the chosen one where it is still there; otherwise chooses the first, and raises Change.
+    /// Reads the drives again, and keeps the chosen one where it is still there; otherwise chooses the first, and raises Changed.
     /// </summary>
     public void Refresh()
     {
         var chosen = SelectedIndex >= 0 ? drives[SelectedIndex].Name : null;
         Relist(chosen);
         if (SelectedIndex >= 0 && drives[SelectedIndex].Name != chosen)
-            RDFormsControl.Raise(this, Events.Change);
+            ValueEvents.Changed(this);
     }
 
     /// <inheritdoc/>
@@ -141,7 +141,7 @@ public sealed class RDFormsDriveListBox : ComboBox, IRaisesKeyEvents
     {
         base.OnPropertyChanged(change);
         if (change.Property == SelectedIndexProperty && !listing)
-            RDFormsControl.Raise(this, Events.Change);
+            ValueEvents.Changed(this);
     }
 
     private void Relist(string? chosen)

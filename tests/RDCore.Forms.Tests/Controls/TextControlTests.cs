@@ -32,8 +32,8 @@ public sealed class TextControlTests
         Expect.Lines(new[]
         {
             "Text1.GotFocus",
-            "Text1.KeyPress(Integer 97)", "Text1.Change",
-            "Text1.KeyPress(Integer 98)", "Text1.Change",
+            "Text1.KeyPress(Integer 97)", "Text1.Changed",
+            "Text1.KeyPress(Integer 98)", "Text1.Changed",
         }, raised);
     }
 
@@ -74,7 +74,7 @@ public sealed class TextControlTests
         });
 
         Assert.AreEqual("set by code", shown);
-        Expect.Lines(new[] { "Text1.Change" }, raised);
+        Expect.Lines(new[] { "Text1.Changed" }, raised);
     }
 
     [TestMethod]

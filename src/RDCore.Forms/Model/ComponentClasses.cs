@@ -131,8 +131,8 @@ public static class ComponentClasses
          P.Alignment,
          P.Appearance, P.BorderStyle, P.MultiLine, P.ScrollBars, P.PasswordChar, P.MaxLength, P.SelStart, P.SelLength, P.SelText,
          P.CausesValidation, P.ControlSource],
-        [KeyDown, KeyPress, KeyUp, Change, Click, DblClick, GotFocus, LostFocus, MouseDown, MouseMove, MouseUp, Validate, BeforeUpdate,
-         AfterUpdate, BeforeDragOver, BeforeDropOrPaste, Error],
+        [KeyDown, KeyPress, KeyUp, Changed, DblClick, GotFocus, LostFocus, MouseDown, MouseMove, MouseUp, Validate, Validated,
+         BeforeDragOver, BeforeDropOrPaste, Error],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.BorderStyle, BorderStyle.FixedSingle)),
         writableOnAnRDFormsForm: [P.MultiLine, P.ScrollBars]);
 
@@ -144,7 +144,7 @@ public static class ComponentClasses
         [P.Caption, P.Enabled, P.Font, P.BackColor, P.BackStyle, P.Alignment, P.Appearance, P.AutoSize, P.BorderStyle, P.ForeColor,
          P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.UseMnemonic, P.WhatsThisHelpID, P.WordWrap, P.TabIndex, P.Picture,
          P.PicturePosition],
-        [Click, DblClick, MouseDown, MouseMove, MouseUp, BeforeDragOver, BeforeDropOrPaste, Error],
+        [Changed, Click, DblClick, MouseDown, MouseMove, MouseUp, BeforeDragOver, BeforeDropOrPaste, Error],
         Defaults((P.BackStyle, BackStyle.Opaque)), isWindowless: true);
 
     /// <summary>
@@ -155,7 +155,7 @@ public static class ComponentClasses
          P.TripleState, P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor,
          P.UseMaskColor,
          P.CausesValidation, P.ControlSource],
-        [Change, Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, BeforeUpdate, AfterUpdate,
+        [Changed, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated,
          BeforeDragOver, BeforeDropOrPaste, Error]);
 
     /// <summary>
@@ -165,8 +165,8 @@ public static class ComponentClasses
         [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.OptionButtonValue,
          P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor, P.UseMaskColor,
          P.CausesValidation, P.ControlSource],
-        [Change, Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, BeforeUpdate,
-         AfterUpdate, BeforeDragOver, BeforeDropOrPaste, Error]);
+        [Changed, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated,
+         BeforeDragOver, BeforeDropOrPaste, Error]);
 
     /// <summary>
     /// <c>RDForms.Frame</c>, a container. It takes no focus, and raises GotFocus as the focus enters it and Validate as the focus leaves it,
@@ -187,8 +187,8 @@ public static class ComponentClasses
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.List, P.ItemData, P.ItemIcon, P.MultiSelect, P.CheckBoxes, P.IntegralHeight, P.Sorted,
          P.DragIcon, P.MousePointer, P.MouseIcon, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation,
          P.ControlSource, P.RowSource],
-        [Change, Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Scroll, Validate,
-         BeforeUpdate, AfterUpdate, BeforeDragOver, BeforeDropOrPaste, Error],
+        [Changed, SelectionChanged, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Scroll,
+         Validate, Validated, BeforeDragOver, BeforeDropOrPaste, Error],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
         methods: [M.AddItem, M.RemoveItem, M.Clear, M.List, M.ItemData, M.ItemIcon, M.Selected, M.ListIndex, M.ListCount, M.NewIndex, M.SelCount,
             M.ListText, M.TopIndex],
@@ -202,7 +202,7 @@ public static class ComponentClasses
         [P.Text, P.Enabled, P.Font, P.ForeColor, P.BackColor, P.List, P.ItemData, P.ItemIcon, P.Locked, P.ComboBoxStyle, P.IntegralHeight,
          P.Sorted, P.MousePointer, P.MouseIcon, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.SelStart, P.SelLength, P.SelText,
          P.CausesValidation, P.ControlSource, P.RowSource],
-        [Change, Click, DblClick, DropDown, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Scroll, Validate, BeforeUpdate, AfterUpdate,
+        [Changed, SelectionChanged, DblClick, DropDown, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Scroll, Validate, Validated,
          BeforeDragOver, BeforeDropOrPaste, Error],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
         methods: [M.AddItem, M.RemoveItem, M.Clear, M.List, M.ItemData, M.ItemIcon, M.ListIndex, M.ListCount, M.NewIndex, M.ListText,
@@ -216,7 +216,7 @@ public static class ComponentClasses
     public static readonly ComponentClass DriveListBox = Control("RDForms.DriveListBox", "Drive",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.DragIcon, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText,
          P.CausesValidation],
-        [Change, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Validate],
+        [Changed, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Validate, Validated],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)));
 
     /// <summary>
@@ -226,7 +226,7 @@ public static class ComponentClasses
     public static readonly ComponentClass DirListBox = Control("RDForms.DirListBox", "Dir",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.DragIcon, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText,
          P.CausesValidation],
-        [Change, Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate],
+        [Changed, Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)));
 
     /// <summary>
@@ -248,7 +248,7 @@ public static class ComponentClasses
          P.Font, P.FontTransparent, P.ForeColor, P.MousePointer, P.MouseIcon, P.TabIndex, P.TabStop, P.ToolTipText, P.Picture, P.DrawMode,
          P.DrawStyle, P.DrawWidth,
          .. ScaleProperties],
-        [Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Paint, Resize, Validate],
+        [Changed, Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Paint, Resize, Validate],
         Defaults((P.BorderStyle, BorderStyle.FixedSingle)), isContainer: true);
 
     /// <summary>
@@ -346,8 +346,8 @@ public static class ComponentClasses
         [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.Picture, P.PicturePosition, P.TriStateValue,
          P.TripleState, P.Locked, P.AutoSize, P.BackStyle, P.WordWrap, P.ToolTipText, P.TabStop, P.TabIndex, P.CausesValidation,
          P.ControlSource],
-        [Click, DblClick, Change, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, BeforeUpdate,
-         AfterUpdate, BeforeDragOver, BeforeDropOrPaste, Error],
+        [DblClick, Changed, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated,
+         BeforeDragOver, BeforeDropOrPaste, Error],
         Defaults((P.BackStyle, BackStyle.Opaque), (P.WordWrap, true)));
 
     /// <summary>
@@ -357,7 +357,7 @@ public static class ComponentClasses
     public static readonly ComponentClass SpinButton = Control("RDForms.SpinButton", "SpinButton",
         [P.BackColor, P.ForeColor, P.Enabled, P.MousePointer, P.MouseIcon, P.SpinButtonValue, P.SpinButtonMin, P.SpinButtonMax,
          P.SpinButtonSmallChange, P.Orientation, P.Delay, P.ToolTipText, P.TabStop, P.TabIndex, P.CausesValidation, P.ControlSource],
-        [Change, SpinUp, SpinDown, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Validate, BeforeUpdate, AfterUpdate, BeforeDragOver,
+        [Changed, SpinUp, SpinDown, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Validate, Validated, BeforeDragOver,
          BeforeDropOrPaste, Error]);
 
     /// <summary>
@@ -368,8 +368,8 @@ public static class ComponentClasses
     public static readonly ComponentClass MultiPage = Control("RDForms.MultiPage", "MultiPage",
         [P.BackColor, P.ForeColor, P.Font, P.MultiRow, P.TabStyle, P.TabOrientation, P.Enabled, P.SelectedIndex, P.TabFixedWidth, P.TabFixedHeight,
          P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
-        [Change, TabClick, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp, PageLayout, PageAddControl,
-         PageRemoveControl, Validate, BeforeUpdate, AfterUpdate, PageBeforeDragOver, PageBeforeDropOrPaste, PageError],
+        [Changed, SelectionChanged, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp,
+         PageLayout, PageAddControl, PageRemoveControl, Validate, Validated, PageBeforeDragOver, PageBeforeDropOrPaste, PageError],
         isContainer: true);
 
     /// <summary>
@@ -387,8 +387,8 @@ public static class ComponentClasses
     public static readonly ComponentClass TabStrip = Control("RDForms.TabStrip", "TabStrip",
         [P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MouseIcon, P.MousePointer, P.MultiRow, P.TabStyle, P.TabOrientation, P.Tabs, P.SelectedIndex,
          P.TabFixedWidth, P.TabFixedHeight, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
-        [Change, TabClick, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp, Validate, BeforeUpdate,
-         AfterUpdate, TabBeforeDragOver, TabBeforeDropOrPaste, Error]);
+        [Changed, SelectionChanged, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp,
+         Validate, Validated, TabBeforeDragOver, TabBeforeDropOrPaste, Error]);
 
     /// <summary>
     /// Every class of the catalog.
@@ -423,8 +423,8 @@ public static class ComponentClasses
         [P.CausesValidation, P.Enabled, P.SmallChange, P.MousePointer, P.MouseIcon, P.LargeChange, P.Min, P.ScrollBarValue, P.Max, P.TabStop,
          P.TabIndex, P.ControlSource];
 
-    private static EventDefinition[] ScrollBarEvents => [Change, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Scroll, Validate,
-    BeforeUpdate, AfterUpdate, BeforeDragOver, BeforeDropOrPaste, Error];
+    private static EventDefinition[] ScrollBarEvents => [Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Scroll, Validate,
+    Validated, BeforeDragOver, BeforeDropOrPaste, Error];
 
     // A form's and a Frame's scroll bars and the area they scroll.
     private static PropertyDefinition[] ScrollingProperties =>
@@ -447,7 +447,8 @@ public static class ComponentClasses
             [.. properties, P.Left, P.Top, P.Width, P.Height, P.Visible, P.Opacity, P.Tag,
              .. events.Contains(MouseUp) ? [P.ContextMenu] : Array.Empty<PropertyDefinition>()],
             events, defaults, isContainer, isWindowless,
-            methods: [M.Move, M.Refresh, .. events.Contains(LostFocus) ? [M.SetFocus] : Array.Empty<MethodDefinition>(), M.ZOrder, .. methods ?? []],
+            methods: [M.Move, M.Refresh, .. events.Contains(LostFocus) ? [M.SetFocus] : Array.Empty<MethodDefinition>(),
+                      M.ZOrder, .. events.Contains(Validated) ? [M.Modified] : Array.Empty<MethodDefinition>(), .. methods ?? []],
             defaultMember: DefaultMembers.GetValueOrDefault(typeName), writableAtRunTimeOnAnRDFormsForm: writableOnAnRDFormsForm);
 
     private static Dictionary<PropertyDefinition, object?> Defaults(params (PropertyDefinition Property, object? Value)[] defaults) =>

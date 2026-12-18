@@ -17,32 +17,20 @@ public sealed class RDFormsLibrariesTests
     private static readonly string[] Additions =
     [
         "PictureBox.Opacity", "PictureBox.ContextMenu",
-        "Label.Picture", "Label.PicturePosition", "Label.Opacity", "Label.ContextMenu",
-        "Label.BeforeDragOver", "Label.BeforeDropOrPaste", "Label.Error",
+        "Label.Picture", "Label.PicturePosition", "Label.Opacity", "Label.ContextMenu", "TextBox.Modified",
         "TextBox.ControlSource", "TextBox.Opacity", "TextBox.ContextMenu",
-        "TextBox.BeforeUpdate", "TextBox.AfterUpdate", "TextBox.BeforeDragOver", "TextBox.BeforeDropOrPaste", "TextBox.Error",
         "Frame.CausesValidation", "Frame.ScrollBars", "Frame.KeepScrollBarsVisible", "Frame.ScrollHeight", "Frame.ScrollWidth", "Frame.ScrollLeft",
-        "Frame.ScrollTop", "Frame.Opacity", "Frame.ContextMenu", "Frame.GotFocus", "Frame.Validate", "Frame.Scroll",
-        "Frame.BeforeDragOver", "Frame.BeforeDropOrPaste", "Frame.Error",
-        "CommandButton.PicturePosition", "CommandButton.Opacity", "CommandButton.ContextMenu",
-        "CommandButton.Validate", "CommandButton.BeforeDragOver", "CommandButton.BeforeDropOrPaste", "CommandButton.Error",
-        "CheckBox.TripleState", "CheckBox.ControlSource", "CheckBox.Opacity", "CheckBox.ContextMenu",
-        "CheckBox.Change", "CheckBox.BeforeUpdate", "CheckBox.AfterUpdate", "CheckBox.BeforeDragOver", "CheckBox.BeforeDropOrPaste", "CheckBox.Error",
-        "OptionButton.ControlSource", "OptionButton.Opacity", "OptionButton.ContextMenu",
-        "OptionButton.Change", "OptionButton.BeforeUpdate", "OptionButton.AfterUpdate", "OptionButton.BeforeDragOver",
-        "OptionButton.BeforeDropOrPaste", "OptionButton.Error",
-        "ComboBox.ItemIcon", "ComboBox.ControlSource", "ComboBox.RowSource", "ComboBox.Opacity",
-        "ComboBox.BeforeUpdate", "ComboBox.AfterUpdate", "ComboBox.BeforeDragOver", "ComboBox.BeforeDropOrPaste", "ComboBox.Error",
+        "Frame.ScrollTop", "Frame.Opacity", "Frame.ContextMenu",
+        "CommandButton.PicturePosition", "CommandButton.Opacity", "CommandButton.ContextMenu", "CheckBox.Modified",
+        "CheckBox.TripleState", "CheckBox.ControlSource", "CheckBox.Opacity", "CheckBox.ContextMenu", "OptionButton.Modified",
+        "OptionButton.ControlSource", "OptionButton.Opacity", "OptionButton.ContextMenu", "ComboBox.Modified",
+        "ComboBox.ItemIcon", "ComboBox.ControlSource", "ComboBox.RowSource", "ComboBox.Opacity", "ListBox.Modified",
         "ListBox.ItemIcon", "ListBox.CheckBoxes", "ListBox.ControlSource", "ListBox.RowSource", "ListBox.Opacity", "ListBox.ContextMenu",
-        "ListBox.Change", "ListBox.BeforeUpdate", "ListBox.AfterUpdate", "ListBox.BeforeDragOver", "ListBox.BeforeDropOrPaste", "ListBox.Error",
-        "HScrollBar.ControlSource", "HScrollBar.Opacity",
-        "HScrollBar.BeforeUpdate", "HScrollBar.AfterUpdate", "HScrollBar.BeforeDragOver", "HScrollBar.BeforeDropOrPaste", "HScrollBar.Error",
+        "HScrollBar.Modified", "HScrollBar.ControlSource", "HScrollBar.Opacity", "VScrollBar.Modified",
         "VScrollBar.ControlSource", "VScrollBar.Opacity",
-        "VScrollBar.BeforeUpdate", "VScrollBar.AfterUpdate", "VScrollBar.BeforeDragOver", "VScrollBar.BeforeDropOrPaste", "VScrollBar.Error",
         "Form.ContextMenu", "Form.ScrollBars", "Form.KeepScrollBarsVisible", "Form.ScrollHeight", "Form.ScrollWidth", "Form.ScrollLeft",
-        "Form.ScrollTop", "Form.Scroll",
-        "Form.BeforeDragOver", "Form.BeforeDropOrPaste", "Form.Error",
-        "DriveListBox.Opacity",
+        "Form.ScrollTop", "DriveListBox.Modified",
+        "DriveListBox.Opacity", "DirListBox.Modified",
         "DirListBox.Opacity", "DirListBox.ContextMenu",
         "FileListBox.Opacity", "FileListBox.ContextMenu",
         "Menu.CheckOnClick", "Menu.Picture",
@@ -50,7 +38,6 @@ public sealed class RDFormsLibrariesTests
         "Shape.Opacity",
         "Line.Opacity",
         "Image.PictureSizeMode", "Image.Opacity", "Image.ContextMenu",
-        "Image.BeforeDragOver", "Image.BeforeDropOrPaste", "Image.Error",
         "Data.Opacity", "Data.ContextMenu",
         "VBControlExtender.Opacity",
     ];
@@ -221,8 +208,8 @@ public sealed class RDFormsLibrariesTests
                 var inVB6 = declaredByVB6.Members.Any(candidate => string.Equals(candidate.Name, member, StringComparison.OrdinalIgnoreCase));
                 Assert.IsTrue(found.All(candidate => candidate.IsAddition != inVB6), $"{name}.{member}");
             }
-            foreach (var raised in modelled.Events)
-                Assert.IsTrue(described.Events.Any(candidate => string.Equals(candidate.Name, raised.Name, StringComparison.OrdinalIgnoreCase)), $"{name}.{raised.Name}");
+            // A VB6 form that is not ported hears VB6.OLB's events only: the description declares those, and adds none.
+            CollectionAssert.AreEqual(declaredByVB6.Events.Select(raised => raised.Name).ToList(), described.Events.Select(raised => raised.Name).ToList(), name);
             // An added method or window property takes the arguments the window takes, and only a window property has accessors.
             foreach (var method in modelled.Methods)
             {
@@ -446,7 +433,11 @@ public sealed class RDFormsLibrariesTests
             .Select(member => member.Name).Distinct().ToArray();
 
         CollectionAssert.AreEqual(members, own.Members.Select(member => member.Name).Distinct().Take(members.Length).ToArray());
-        CollectionAssert.AreEqual(described.Events.Select(raised => raised.Name).ToArray(), own.Events.Take(described.Events.Length).Select(raised => raised.Name).ToArray());
+        // The events RDForms replaced are not among the first: Change by Changed, BeforeUpdate and AfterUpdate by Validated, and a Click the class has none of.
+        var kept = described.Events.Where(raised => !(raised.Name is "BeforeUpdate" or "AfterUpdate")
+            && !(raised.Name == "Change" && own.Events.Any(x => x.Name == "Changed"))
+            && !(raised.Name == "Click" && !own.Events.Any(x => x.Name == "Click"))).Select(raised => raised.Name).ToArray();
+        CollectionAssert.AreEqual(kept, own.Events.Take(kept.Length).Select(raised => raised.Name).ToArray());
         Assert.AreEqual((described.Description, described.IsCreatable), (own.Description, own.IsCreatable));
     }
 
@@ -571,15 +562,17 @@ public sealed class RDFormsLibrariesTests
         Assert.IsEmpty(VB().Classes.Single(declared => declared.Name == className).Events.Single(raised => raised.Name == "DblClick").Parameters);
     }
 
-    // A CheckBox, an OptionButton and a ListBox raise Change in RDForms, whatever VB6 gave them, and with none of MSForms' arguments.
+    // A CheckBox, an OptionButton and a ListBox raise Changed in RDForms, with none of MSForms' arguments, and no Change. VB6 gave them no
+    // Change, and VB's library adds none: a VB6 form's Check1_Change is not a handler, as in VB6.
     [TestMethod]
     [DataRow("CheckBox")]
     [DataRow("OptionButton")]
     [DataRow("ListBox")]
-    public void AValueControlVB6GaveNoChange_DeclaresItInRDForms(string className)
+    public void AValueControlVB6GaveNoChange_DeclaresChangedInRDForms_AndNoChangeInVB(string className)
     {
-        Assert.IsTrue(VB().Classes.Single(declared => declared.Name == className).Events.Single(raised => raised.Name == "Change").IsAddition);
-        Assert.IsEmpty(Own(className).Events.Single(raised => raised.Name == "Change").Parameters);
+        Assert.IsFalse(VB().Classes.Single(declared => declared.Name == className).Events.Any(raised => raised.Name == "Change"));
+        Assert.IsEmpty(Own(className).Events.Single(raised => raised.Name == "Changed").Parameters);
+        Assert.IsFalse(Own(className).Events.Any(raised => raised.Name == "Change"));
     }
 
     // A class both legacy libraries port to: what a ported UserForm's code reaches on it under MSForms' port.

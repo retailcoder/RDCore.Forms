@@ -137,7 +137,6 @@ internal static class MSFormsPortData
             Event(Extender, "Error", Error),
             Event(Extender, "Enter", "", rdformsName: "GotFocus"),
             Event(Extender, "Exit", "Cancel As MSForms.ReturnBoolean", rdformsName: "Validate", note: PortDiagnostic.ExitPortedToValidate()),
-            Event(Extender, "BeforeUpdate", "Cancel As MSForms.ReturnBoolean"),
 
             // A form's and a Frame's, which name the control they are about.
             .. new[] { "UserForm", "Frame" }.SelectMany(c => new[]

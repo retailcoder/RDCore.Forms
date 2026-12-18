@@ -35,7 +35,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// It takes no focus. It raises Click, DblClick, MouseDown, MouseMove and MouseUp, MouseUp before Click; Click only where the release
-/// is over the label again.
+/// is over the label again. It raises Changed as its <c>Caption</c> changes, from code, and none where it is set to the caption it has.
 /// </para>
 /// </remarks>
 public sealed class RDFormsLabel : Control
@@ -102,6 +102,9 @@ public sealed class RDFormsLabel : Control
                 if (changed)
                     Fit(widthSet: false);
                 ShowCaption();
+                // Changed as the Caption changes, where VB6's Label raises Change.
+                if (e.Property.Name == nameof(P.Caption))
+                    ValueEvents.Changed(this, e);
                 break;
             case nameof(P.AutoSize):
                 if (set)

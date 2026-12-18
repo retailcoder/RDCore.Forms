@@ -173,7 +173,7 @@ public sealed class ControlKeyTests
         });
 
         Expect.Lines(["Check1.KeyDown(Integer 32, Integer 0)", "Check1.KeyPress(Integer 32)", "Check1.KeyUp(Integer 32, Integer 0)",
-            "Check1.Click"], check);
+            "Check1.Changed", "Check1.Click"], check);
         Expect.Lines(["Option1.KeyDown(Integer 32, Integer 0)", "Option1.KeyPress(Integer 32)", "Option1.KeyUp(Integer 32, Integer 0)"], option);
     }
 
@@ -239,7 +239,7 @@ public sealed class ControlKeyTests
             return result;
         });
 
-        Expect.Lines(["KeyDown 32", "KeyPress 32", "Change", "KeyUp 32"], raised);
+        Expect.Lines(["KeyDown 32", "KeyPress 32", "Changed", "KeyUp 32"], raised);
         Assert.AreEqual(" ", text);
     }
 
@@ -259,7 +259,7 @@ public sealed class ControlKeyTests
             return result;
         });
 
-        Expect.Lines(["KeyDown 32", "KeyPress 32", "Change", "KeyUp 32"], raised);
+        Expect.Lines(["KeyDown 32", "KeyPress 32", "Changed", "KeyUp 32"], raised);
         Assert.AreEqual(" ", text);
     }
 
@@ -274,6 +274,7 @@ public sealed class ControlKeyTests
             var window = Open(root, list1, sink);
             var list = (RDFormsListBox)window.View.ControlOf(list1)!;
             list.ListIndex = 0;
+            Dispatcher.UIThread.RunJobs();
             sink.Raised.Clear();
             int? atClick = null;
             sink.Handler = (_, definition, _) =>
@@ -287,7 +288,8 @@ public sealed class ControlKeyTests
             return result;
         });
 
-        Expect.Lines(["List1.KeyDown(Integer 40, Integer 0)", "List1.Click", "List1.KeyUp(Integer 40, Integer 0)"], raised);
+        Expect.Lines(["List1.KeyDown(Integer 40, Integer 0)", "List1.Changed", "List1.SelectionChanged", "List1.Click",
+            "List1.KeyUp(Integer 40, Integer 0)"], raised);
         Assert.AreEqual(1, index);
     }
 
@@ -313,14 +315,14 @@ public sealed class ControlKeyTests
             return (first, seen);
         });
 
-        Expect.Lines(["List1.KeyDown(Integer 75, Integer 0)", "List1.KeyPress(Integer 107)", "List1.Click", "List1.KeyUp(Integer 75, Integer 0)"],
-            raised);
+        Expect.Lines(["List1.KeyDown(Integer 75, Integer 0)", "List1.KeyPress(Integer 107)", "List1.Changed", "List1.SelectionChanged", "List1.Click",
+            "List1.KeyUp(Integer 75, Integer 0)"], raised);
         CollectionAssert.AreEqual(new[] { 0, 2, 0 }, indexes);
     }
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo, "Combo1.Change|Combo1.DropDown")]
-    [DataRow(ComboBoxStyle.DropdownList, "Combo1.Click")]
+    [DataRow(ComboBoxStyle.DropdownCombo, "Combo1.Changed|Combo1.DropDown")]
+    [DataRow(ComboBoxStyle.DropdownList, "Combo1.Changed|Combo1.SelectionChanged|Combo1.Click")]
     public void ALetterInAComboBox_RaisesItsChangeOrClick_BetweenItsKeyPressAndKeyUp(ComboBoxStyle style, string between)
     {
         var raised = UI.Run(() =>
@@ -442,7 +444,7 @@ public sealed class ControlKeyTests
         });
 
         // Down highlights MultiPlayer, whose humps mp matches, after MPeg, which it starts; the text stays mp until Enter.
-        Expect.Lines(["Change", "DropDown", "Change", "Click"], log);
+        Expect.Lines(["Changed", "DropDown", "Changed", "Changed", "SelectionChanged", "Click"], log);
         CollectionAssert.AreEqual(new[] { 1, 3, 4 }, shown.afterM);
         CollectionAssert.AreEqual(new[] { 3, 1 }, shown.afterMP);
         Assert.AreEqual(("mp", -1), typed);
@@ -468,7 +470,7 @@ public sealed class ControlKeyTests
             return result;
         });
 
-        Expect.Lines(["Change", "DropDown", "Change", "Change"], log);
+        Expect.Lines(["Changed", "DropDown", "Changed", "Changed"], log);
         Assert.AreEqual("kxy", text);
         Assert.IsFalse(open);
     }
@@ -492,7 +494,7 @@ public sealed class ControlKeyTests
         });
 
         // The chosen item's text is selected in the box, and the letter replaces it.
-        Expect.Lines(["Click", "Change", "DropDown"], log);
+        Expect.Lines(["Changed", "SelectionChanged", "Click", "Changed", "SelectionChanged", "DropDown"], log);
         Assert.AreEqual("b", text);
         Assert.AreEqual(-1, index);
     }
@@ -524,7 +526,8 @@ public sealed class ControlKeyTests
             return result;
         });
 
-        Expect.Lines(["Combo1.KeyDown(Integer 40, Integer 0)", "Combo1.Click", "Combo1.KeyUp(Integer 40, Integer 0)"], raised);
+        Expect.Lines(["Combo1.KeyDown(Integer 40, Integer 0)", "Combo1.Changed", "Combo1.SelectionChanged", "Combo1.Click",
+            "Combo1.KeyUp(Integer 40, Integer 0)"], raised);
     }
 
     [TestMethod]
@@ -654,7 +657,8 @@ public sealed class ControlKeyTests
         });
 
         Expect.Lines(["Form1.KeyDown(Integer 75, Integer 0)", "List1.KeyDown(Integer 75, Integer 0)", "Form1.KeyPress(Integer 107)",
-            "List1.KeyPress(Integer 107)", "List1.Click", "Form1.KeyUp(Integer 75, Integer 0)", "List1.KeyUp(Integer 75, Integer 0)"], raised);
+            "List1.KeyPress(Integer 107)", "List1.Changed", "List1.SelectionChanged", "List1.Click", "Form1.KeyUp(Integer 75, Integer 0)",
+            "List1.KeyUp(Integer 75, Integer 0)"], raised);
     }
 
     [TestMethod]
@@ -668,6 +672,7 @@ public sealed class ControlKeyTests
             var window = Open(root, list1, sink);
             var list = (RDFormsListBox)window.View.ControlOf(list1)!;
             list.ListIndex = 0;
+            Dispatcher.UIThread.RunJobs();
             sink.Raised.Clear();
             sink.Handler = (source, definition, arguments) =>
             {
@@ -680,8 +685,8 @@ public sealed class ControlKeyTests
             return result;
         });
 
-        Expect.Lines(["Form1.KeyDown(Integer 40, Integer 0)", "List1.Click", "Form1.KeyUp(Integer 40, Integer 0)", "List1.KeyUp(Integer 40, Integer 0)"],
-            raised);
+        Expect.Lines(["Form1.KeyDown(Integer 40, Integer 0)", "List1.Changed", "List1.SelectionChanged", "List1.Click",
+            "Form1.KeyUp(Integer 40, Integer 0)", "List1.KeyUp(Integer 40, Integer 0)"], raised);
         Assert.AreEqual(1, index);
     }
 
@@ -733,7 +738,7 @@ public sealed class ControlKeyTests
         return lines;
     }
 
-    // The grid measured with VB6 on a bar from 0 to 100 and on one from 100 to 0: KeyDown before the key moves the bar, a Change where
+    // The grid measured with VB6 on a bar from 0 to 100 and on one from 100 to 0: KeyDown before the key moves the bar, a Changed where
     // it moved, and KeyUp after; a KeyPress for a key that types a character, Enter and Esc. Home takes it to the lower of Min and Max.
     [TestMethod]
     [DataRow((short)0, (short)100, new short[] { 49, 51, 49, 51, 40, 60, 0, 100 }, DisplayName = "Min 0, Max 100")]
@@ -754,7 +759,7 @@ public sealed class ControlKeyTests
         var codes = new[] { 37, 39, 38, 40, 33, 34, 36, 35 };
         var expected = new List<string>();
         for (var i = 0; i < codes.Length; i++)
-            expected.AddRange([$"> {ScrollBarKeys[i].Name}", $"KeyDown {codes[i]} v=50", $"Change v={moved[i]}", $"KeyUp {codes[i]} v={moved[i]}"]);
+            expected.AddRange([$"> {ScrollBarKeys[i].Name}", $"KeyDown {codes[i]} v=50", $"Changed v={moved[i]}", $"KeyUp {codes[i]} v={moved[i]}"]);
         foreach (var (name, code, ascii) in new (string, int, int?)[] { ("A", 65, 97), ("Space", 32, 32), ("Enter", 13, 13), ("Escape", 27, 27), ("F2", 113, null), ("Delete", 46, null) })
             expected.AddRange(ascii is { } a ? [$"> {name}", $"KeyDown {code} v=50", $"KeyPress {a} v=50", $"KeyUp {code} v=50"] : [$"> {name}", $"KeyDown {code} v=50", $"KeyUp {code} v=50"]);
         Expect.Lines(expected, raised);
@@ -779,7 +784,7 @@ public sealed class ControlKeyTests
 
         Expect.Lines(["> Left", "KeyDown 37 v=0", "KeyUp 37 v=0", "> Home", "KeyDown 36 v=0", "KeyUp 36 v=0",
             "> Right", "KeyDown 39 v=100", "KeyUp 39 v=100", "> End", "KeyDown 35 v=100", "KeyUp 35 v=100",
-            "> PageDown", "KeyDown 34 v=95", "Change v=100", "KeyUp 34 v=100"], raised);
+            "> PageDown", "KeyDown 34 v=95", "Changed v=100", "KeyUp 34 v=100"], raised);
     }
 
     // A KeyCode of 0 that the bar's own KeyDown leaves, or the form's with KeyPreview, cancels the key: the bar does not move.
@@ -828,7 +833,7 @@ public sealed class ControlKeyTests
             return result;
         });
 
-        Expect.Lines(["> Right", "FKeyDown 39", "KeyDown 39 v=50", "Change v=51", "FKeyUp 39", "KeyUp 39 v=51",
+        Expect.Lines(["> Right", "FKeyDown 39", "KeyDown 39 v=50", "Changed v=51", "FKeyUp 39", "KeyUp 39 v=51",
             "> A", "FKeyDown 65", "KeyDown 65 v=50", "FKeyPress 97", "KeyPress 97 v=50", "FKeyUp 65", "KeyUp 65 v=50"], raised);
     }
 }

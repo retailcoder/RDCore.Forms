@@ -116,7 +116,7 @@ public sealed class ButtonControlTests
     }
 
     [TestMethod]
-    public void ACheckBoxClicked_TakesTheNewValue_AndRaisesClick_ClickBeforeMouseUp()
+    public void ACheckBoxClicked_TakesTheNewValue_AndRaisesChangeThenClick_BeforeMouseUp()
     {
         var (value, raised) = UI.Run(() =>
         {
@@ -133,6 +133,7 @@ public sealed class ButtonControlTests
         {
             "Check1.GotFocus",
             "Check1.MouseDown(Integer 1, Integer 0, Single 150, Single 75)",
+            "Check1.Changed",
             "Check1.Click",
             "Check1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
         }, raised);
@@ -183,7 +184,7 @@ public sealed class ButtonControlTests
     }
 
     [TestMethod]
-    public void AnOptionButtonSelectedFromCode_ClearsTheOtherInItsContainer_AndRaisesItsOwnClickOnly()
+    public void AnOptionButtonSelectedFromCode_ClearsTheOtherInItsContainer_WithAChange_AndRaisesItsOwnEvents()
     {
         var (first, second, raised) = UI.Run(() =>
         {
@@ -198,12 +199,12 @@ public sealed class ButtonControlTests
 
         Assert.IsFalse(first);
         Assert.IsTrue(second);
-        // A Value set from code raises its Change, then its Click, then BeforeUpdate and AfterUpdate (measured in Excel).
-        Expect.Lines(new[] { "Option2.Change", "Option2.Click", "Option2.BeforeUpdate(Boolean False)", "Option2.AfterUpdate" }, raised);
+        // As measured in Excel (row option-group): the one it clears raises its Changed first, with no Click.
+        Expect.Lines(new[] { "Option1.Changed", "Option2.Changed", "Option2.Click" }, raised);
     }
 
     [TestMethod]
-    public void TheSelectedOptionButtonClearedFromCode_LeavesNoneSelected_AndRaisesNoClick()
+    public void TheSelectedOptionButtonClearedFromCode_LeavesNoneSelected_AndRaisesChangeOnly()
     {
         var (first, second, raised) = UI.Run(() =>
         {
@@ -217,7 +218,7 @@ public sealed class ButtonControlTests
 
         Assert.IsFalse(first);
         Assert.IsFalse(second);
-        Assert.IsEmpty(raised);
+        Expect.Lines(["Option1.Changed"], raised);
     }
 
     [TestMethod]
@@ -233,6 +234,6 @@ public sealed class ButtonControlTests
             return sink.Raised;
         });
 
-        Expect.Lines(new[] { "Option1.GotFocus", "Option1.Click" }, raised);
+        Expect.Lines(new[] { "Option1.GotFocus", "Option1.Changed", "Option1.Click" }, raised);
     }
 }

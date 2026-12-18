@@ -17,12 +17,13 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <remarks>
 /// <para>
 /// The option buttons in one container are a group, and selecting one clears the others. The component's <c>Value</c> is the
-/// button's. Setting it to False from code on the selected button leaves the group with none selected. <c>Click</c> is raised as a
-/// button becomes selected, whichever way: by a click, by the focus, or by code. Clearing a button, and selecting the selected one
-/// again, raises none.
+/// button's. Setting it to False from code on the selected button leaves the group with none selected. <c>Changed</c>, then <c>Click</c>
+/// are raised as a button becomes selected, whichever way: by a click, by the focus, or by code. A button that is
+/// cleared, by its group or by code, raises Changed and no Click. Selecting the selected one again raises nothing. The Click is the one a
+/// Visual Basic 6.0 form that is not ported hears.
 /// </para>
 /// <para>
-/// A button that takes the focus by the keyboard or from code is selected before its GotFocus, and its Click comes after the GotFocus.
+/// A button that takes the focus by the keyboard or from code is selected before its GotFocus, and its Changed and Click come after the GotFocus.
 /// A group is one tab stop: its selected button, or each of them where none is selected. An arrow key moves the focus to the previous
 /// or next control in the container, which selects a button it lands on, and raises no key event. It raises GotFocus, LostFocus,
 /// KeyDown, KeyPress, KeyUp, MouseDown, MouseMove and MouseUp. Space on the selected button raises its key events and no Click. A double
@@ -40,8 +41,6 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
     private readonly ComponentInstance instance;
     private readonly GraphicalFace? face;
     private bool showing;
-    // Set while the user's click, or the focus, selects it: only a Value set from code raises BeforeUpdate and AfterUpdate (Excel).
-    private bool fromUser;
     // Set while the focus selects it, until its GotFocus has been raised.
     private bool clickAfterFocus;
     // The TabStop of the component, apart from the stop the group allows.
@@ -69,7 +68,7 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
             if (!option.clickAfterFocus)
                 return;
             option.clickAfterFocus = false;
-            RDFormsControl.Raise(option, Events.Click);
+            ValueEvents.Changed(option, click: true);
         }, handledEventsToo: true);
         KeyboardNavigation.IsTabStopProperty.Changed.AddClassHandler<RDFormsOptionButton>((option, e) =>
         {
@@ -112,19 +111,9 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
             face.IsDown = IsPressed || IsChecked == true;
         if (change.Property != IsCheckedProperty)
             return;
-        // A selection by a click, by the focus or by the group clearing it goes to the component, which raises Click from it.
+        // A selection by a click, by the focus or by the group clearing it goes to the component, which raises its events from it.
         if (!showing)
-        {
-            fromUser = true;
-            try
-            {
-                instance.Set(P.OptionButtonValue, IsChecked == true);
-            }
-            finally
-            {
-                fromUser = false;
-            }
-        }
+            instance.Set(P.OptionButtonValue, IsChecked == true);
         // Selecting it makes it its group's stop again, whatever TabStop it had.
         if (IsChecked == true)
             tabStop = true;
@@ -169,14 +158,9 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
                     foreach (var other in Group.Where(o => !ReferenceEquals(o, this) && o.instance.Get(P.OptionButtonValue)))
                         other.instance.Set(P.OptionButtonValue, false);
             }
-            if (selected && !Equals(e.Before, e.After) && !clickAfterFocus)
-            {
-                if (!fromUser)
-                    RDFormsControl.Raise(this, Events.Change);
-                RDFormsControl.Raise(this, Events.Click);
-                if (!fromUser)
-                    ControlEvents.KeepValue(this);
-            }
+            // A button the focus selects raises them after its GotFocus. One that is cleared raises no Click.
+            if (!selected || !clickAfterFocus)
+                ValueEvents.Changed(this, e, click: selected);
         }
         else if (ReferenceEquals(e.Property, P.Caption))
             GraphicalFace.ShowCaption(this, face, (string)e.After!);

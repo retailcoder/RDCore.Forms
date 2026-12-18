@@ -441,7 +441,7 @@ public sealed class FileListControlTests
         Assert.AreEqual(In("SubOne"), above);
         Assert.AreEqual(0, count);
         Assert.AreEqual(-1, index);
-        Expect.Lines(new[] { "Dir1.Click", "Dir1.Change" }, raised);
+        Expect.Lines(new[] { "Dir1.Click", "Dir1.Changed" }, raised);
     }
 
     // A file system that ignores case, as Windows does, finds a folder named in another case; the list keeps the case given.
@@ -530,11 +530,11 @@ public sealed class FileListControlTests
                     new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left));
             }
             window.Close();
-            return (list.Path, sink.WithoutMoves.Where(e => e is "Dir1.Change" or "Dir1.Click").ToArray());
+            return (list.Path, sink.WithoutMoves.Where(e => e is "Dir1.Changed" or "Dir1.Click").ToArray());
         });
 
         Assert.AreEqual(In("SubOne"), path);
-        Expect.Lines(new[] { "Dir1.Click", "Dir1.Change" }, raised);
+        Expect.Lines(new[] { "Dir1.Click", "Dir1.Changed" }, raised);
     }
 
     [TestMethod]
@@ -633,8 +633,8 @@ public sealed class FileListControlTests
 
         Expect.Lines(new[]
         {
-            "ListIndex = -1: 0 Drive1.Change -1 none", "ListIndex = -1: 0  -1 none", "ListIndex = -2: 381  -1 none", "Drive = \"\": 380  -1 none",
-            "Refresh: 0 Drive1.Change 0 first", "Refresh: 0  0 first", "Drive = \"\": 380  0 first",
+            "ListIndex = -1: 0 Drive1.Changed -1 none", "ListIndex = -1: 0  -1 none", "ListIndex = -2: 381  -1 none", "Drive = \"\": 380  -1 none",
+            "Refresh: 0 Drive1.Changed 0 first", "Refresh: 0  0 first", "Drive = \"\": 380  0 first",
         }, log);
     }
 
@@ -658,7 +658,7 @@ public sealed class FileListControlTests
         });
 
         Assert.AreEqual("d: [Data]", drive);
-        Expect.Lines(new[] { "Drive1.Change" }, raised);
+        Expect.Lines(new[] { "Drive1.Changed" }, raised);
         Assert.AreEqual(68, error);
     }
 

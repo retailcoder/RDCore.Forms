@@ -480,13 +480,90 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
-    public void BeforeUpdate_TakesItsCancelByRef_AndAfterUpdatePortsUnchanged()
+    public void BeforeUpdateAndAfterUpdate_HaveNoRDFormsEvent_ToPortTo()
     {
-        var port = MSForms.EventOf("CheckBox", "BeforeUpdate");
-        Assert.AreEqual("BeforeUpdate", port?.RDFormsName);
-        Assert.AreEqual("Boolean", port?.Parameters.Single().RDFormsType);
+        Assert.IsNull(MSForms.EventOf("CheckBox", "BeforeUpdate"));
         Assert.IsNull(MSForms.EventOf("CheckBox", "AfterUpdate"));
     }
+
+    // VB6.OLB declares a Change on these classes, and on no other control the model has.
+    [TestMethod]
+    [DataRow("RDForms.TextBox")]
+    [DataRow("RDForms.ComboBox")]
+    [DataRow("RDForms.HScrollBar")]
+    [DataRow("RDForms.VScrollBar")]
+    [DataRow("RDForms.DriveListBox")]
+    [DataRow("RDForms.DirListBox")]
+    [DataRow("RDForms.Label")]
+    [DataRow("RDForms.PictureBox")]
+    public void LegacyNameOf_Changed_IsChange_WhereVB6DeclaresOne(string typeName) =>
+        Assert.AreEqual("Change", VB6.LegacyNameOf(Instance(typeName), Events.Changed));
+
+    [TestMethod]
+    [DataRow("RDForms.CheckBox")]
+    [DataRow("RDForms.OptionButton")]
+    [DataRow("RDForms.ListBox")]
+    [DataRow("RDForms.FileListBox")]
+    [DataRow("RDForms.ToggleButton")]
+    public void LegacyNameOf_Changed_IsNone_WhereVB6DeclaresNoChange(string typeName) =>
+        Assert.IsNull(VB6.LegacyNameOf(Instance(typeName), Events.Changed));
+
+    // VB6.OLB declares Validated on no class: a VB6 form that is not ported never hears it.
+    [TestMethod]
+    [DataRow("RDForms.TextBox")]
+    [DataRow("RDForms.CheckBox")]
+    [DataRow("RDForms.OptionButton")]
+    [DataRow("RDForms.ComboBox")]
+    [DataRow("RDForms.ListBox")]
+    [DataRow("RDForms.HScrollBar")]
+    [DataRow("RDForms.VScrollBar")]
+    [DataRow("RDForms.DriveListBox")]
+    [DataRow("RDForms.DirListBox")]
+    public void LegacyNameOf_Validated_IsNone(string typeName)
+    {
+        Assert.IsTrue(ComponentClasses.ByTypeName(typeName)!.Events.Contains(Events.Validated), "the class raises Validated");
+        Assert.IsNull(VB6.LegacyNameOf(Instance(typeName), Events.Validated));
+    }
+
+    // A list's SelectionChanged is RDForms' own: VB6 declares it on its PropertyPage only.
+    [TestMethod]
+    [DataRow("RDForms.ListBox", null)]
+    [DataRow("RDForms.ComboBox", null)]
+    [DataRow("RDForms.PropertyPage", "SelectionChanged")]
+    public void LegacyNameOf_SelectionChanged_IsVB6s_OnItsPropertyPageOnly(string typeName, string? expected) =>
+        Assert.AreEqual(expected, VB6.LegacyNameOf(Instance(typeName), Events.SelectionChanged));
+
+    // The events RDForms raises on these classes that VB6.OLB does not declare on them.
+    [TestMethod]
+    [DataRow("RDForms.Frame", "GotFocus")]
+    [DataRow("RDForms.Frame", "Validate")]
+    [DataRow("RDForms.CommandButton", "Validate")]
+    [DataRow("RDForms.Form", "Scroll")]
+    public void LegacyNameOf_AnEventVB6DoesNotDeclareOnTheClass_IsNone(string typeName, string eventName)
+    {
+        var definition = ComponentClasses.ByTypeName(typeName)!.Events.Single(raised => raised.Name == eventName);
+        Assert.IsNull(VB6.LegacyNameOf(Instance(typeName), definition));
+    }
+
+    [TestMethod]
+    public void LegacyNameOf_AnEventVB6DeclaresOnTheClass_IsItsOwnName()
+    {
+        Assert.AreEqual("Click", VB6.LegacyNameOf(Instance("RDForms.CheckBox"), Events.Click));
+        Assert.AreEqual("Load", VB6.LegacyNameOf(Instance("RDForms.Form"), Events.Load));
+        Assert.AreEqual("QueryUnload", VB6.LegacyNameOf(Instance("RDForms.Form"), Events.QueryUnload));
+    }
+
+    // A UserControl the project defines has no VB6 class: its events keep their names, and it raises no Changed of its own.
+    [TestMethod]
+    public void LegacyNameOf_OnAClassNoVB6ClassPortsTo_IsItsOwnName_AndNoneForChanged()
+    {
+        var placed = new ComponentInstance(UserControlClasses.Of(new FormDefinition(new ComponentInstance(ComponentClasses.UserControl, "Gauge")),
+            "Project1"), "Gauge1");
+        Assert.AreEqual("GotFocus", VB6.LegacyNameOf(placed, Events.GotFocus));
+        Assert.IsNull(VB6.LegacyNameOf(placed, Events.Changed));
+    }
+
+    private static ComponentInstance Instance(string typeName) => new(ComponentClasses.ByTypeName(typeName)!, "Control1");
 
     [TestMethod]
     public void AnMSFormsDblClickHandler_TakesItsCancelByRef() =>

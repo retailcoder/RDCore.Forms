@@ -591,7 +591,7 @@ public static class Properties
     /// Where a TextBox has a <see cref="MaxLength"/>, what does not fit is left out. A box that is not multi-line takes the text in
     /// one step, even where its text does not change, and in none where nothing is selected and a text other than "" does not fit at
     /// all. A multi-line box takes it in two steps: the selection is deleted, where there is one, then the text is inserted, where
-    /// some of it fits. A view raises a Change for each step.
+    /// some of it fits. A view raises a Changed for each step.
     /// </para>
     /// <para>
     /// Only a running program sets it, as <see cref="SelStart"/>. A <see langword="null"/> text is refused with an

@@ -14,9 +14,9 @@ using UI = RDCore.Forms.Tests.Headless.Headless;
 
 namespace RDCore.Forms.Tests.Rendering;
 
-// The events the focus raises as it leaves a control of the active form for another: a TextBox's BeforeUpdate and AfterUpdate where
-// the user edited it, then its Validate where the other control's CausesValidation is True, then its LostFocus and the other's
-// GotFocus. A handler that cancels the BeforeUpdate or the Validate keeps the focus on the control, and nothing else is raised.
+// The events the focus raises as it leaves a control of the active form for another: a TextBox's Validate where the
+// other control's CausesValidation is True, then its Validated where its value changed, then its LostFocus and the other's GotFocus. A
+// handler that cancels the Validate keeps the focus on the control, and nothing else is raised.
 [TestClass]
 public sealed class FormValidationTests
 {
@@ -122,7 +122,7 @@ public sealed class FormValidationTests
     }
 
     [TestMethod]
-    public void ATextBoxTheUserEdited_RaisesBeforeUpdateAndAfterUpdate_BeforeItsValidate_OnceForTheEdit()
+    public void ATextBoxTheUserEdited_RaisesValidatedAfterItsValidate_OnceForTheEdit()
     {
         var (edited, again) = UI.Run(() =>
         {
@@ -136,13 +136,13 @@ public sealed class FormValidationTests
             return (first, second);
         });
 
-        Expect.Lines(["TextBox1.BeforeUpdate(Boolean False)", "TextBox1.AfterUpdate", "TextBox1.Validate(Boolean False)", "TextBox1.LostFocus",
+        Expect.Lines(["TextBox1.Validate(Boolean False)", "TextBox1.Validated", "TextBox1.LostFocus",
             "TextBox2.GotFocus"], edited);
         Expect.Lines(["TextBox1.Validate(Boolean False)", "TextBox1.LostFocus", "TextBox2.GotFocus"], again);
     }
 
     [TestMethod]
-    public void ATextBoxTheProgramChanged_RaisesBeforeUpdateAndAfterUpdate_AsTheFocusLeaves_AsExcelDoes()
+    public void ATextBoxTheProgramChanged_RaisesValidated_AsTheFocusLeaves()
     {
         var raised = UI.Run(() =>
         {
@@ -155,19 +155,19 @@ public sealed class FormValidationTests
             return result;
         });
 
-        Expect.Lines(["TextBox1.BeforeUpdate(Boolean False)", "TextBox1.AfterUpdate", "TextBox1.Validate(Boolean False)", "TextBox1.LostFocus",
+        Expect.Lines(["TextBox1.Validate(Boolean False)", "TextBox1.Validated", "TextBox1.LostFocus",
             "TextBox2.GotFocus"], raised);
     }
 
     [TestMethod]
-    public void ABeforeUpdateThatCancels_KeepsTheFocusAndTheEdit_AndTheNextMoveRaisesItAgain()
+    public void AValidateThatCancels_KeepsTheFocusAndTheEdit_AndTheNextMoveAsksAgain()
     {
         var (cancelled, focused, text, next) = UI.Run(() =>
         {
             var sink = new RecordingSink();
             var window = Open(Form(ComponentClasses.TextBox, ComponentClasses.TextBox), sink);
             ((TextBox)ControlOf(window, 0)).Text = "typed";
-            Cancel(sink, "BeforeUpdate");
+            Cancel(sink, "Validate");
             var first = MoveTo(window, sink, 1);
             var stays = Focused(window);
             var kept = window.Root.Contents[0].Get(P.Text);
@@ -177,10 +177,10 @@ public sealed class FormValidationTests
             return (first, stays, kept, second);
         });
 
-        Expect.Lines(["TextBox1.BeforeUpdate(Boolean False)"], cancelled);
+        Expect.Lines(["TextBox1.Validate(Boolean False)"], cancelled);
         Assert.AreEqual("TextBox1", focused);
         Assert.AreEqual("typed", text);
-        Expect.Lines(["TextBox1.BeforeUpdate(Boolean False)", "TextBox1.AfterUpdate", "TextBox1.Validate(Boolean False)", "TextBox1.LostFocus",
+        Expect.Lines(["TextBox1.Validate(Boolean False)", "TextBox1.Validated", "TextBox1.LostFocus",
             "TextBox2.GotFocus"], next);
     }
 

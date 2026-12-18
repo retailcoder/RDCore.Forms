@@ -37,7 +37,7 @@ public sealed class ToggleButtonControlTests
         {
             "ToggleButton1.GotFocus",
             "ToggleButton1.MouseDown(Integer 1, Integer 0, Single 150, Single 75)",
-            "ToggleButton1.Change",
+            "ToggleButton1.Changed",
             "ToggleButton1.Click",
             "ToggleButton1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
         }, raised);
@@ -84,7 +84,7 @@ public sealed class ToggleButtonControlTests
 
         Assert.IsTrue(down);
         Assert.IsFalse(nullShown);
-        Expect.Lines(new[] { "ToggleButton1.Change", "ToggleButton1.Click", "ToggleButton1.Change", "ToggleButton1.Click" }, raised);
+        Expect.Lines(new[] { "ToggleButton1.Changed", "ToggleButton1.Click", "ToggleButton1.Changed", "ToggleButton1.Click" }, raised);
     }
 
     [TestMethod]
@@ -100,7 +100,7 @@ public sealed class ToggleButtonControlTests
         });
 
         Assert.IsFalse(value);
-        Assert.IsFalse(raised.Any(e => e.EndsWith(".Change") || e.EndsWith(".Click")), string.Join(", ", raised));
+        Assert.IsFalse(raised.Any(e => e.EndsWith(".Changed") || e.EndsWith(".Click")), string.Join(", ", raised));
     }
 
     [TestMethod]

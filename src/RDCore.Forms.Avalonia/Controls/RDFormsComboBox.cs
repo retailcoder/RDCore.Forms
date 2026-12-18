@@ -32,12 +32,15 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// Its events, as measured with VB6: Click is a choice, raised for every pick of an item by the mouse (the one already selected too),
 /// every arrow key that moves the selection with the list open or closed, a Dropdown List's character that selects another item,
-/// and code's <see cref="ListIndex"/> when it moves. Change is the edit box's, raised from the component's <c>Text</c>, from typing and from
-/// code, never from choosing an item. DropDown is raised as the list opens, and Scroll where it scrolls (see <see cref="TopIndex"/>).
+/// and code's <see cref="ListIndex"/> when it moves; it is the one a Visual Basic 6.0 form that is not ported hears, and an RDForms
+/// form hears none. Changed, which is RDForms' own, is raised as the combo's text or its selected item changes, whatever changed it,
+/// once for each change and before the Click of a choice; SelectionChanged follows it where the selected item changed, and where a
+/// text typed or from code leaves none selected. DropDown is raised as the list opens, and Scroll where it scrolls (see
+/// <see cref="TopIndex"/>).
 /// It raises GotFocus and LostFocus once as the combo is
 /// entered and left, whether the combo or its edit box has the focus. KeyDown, KeyPress and KeyUp are raised for the keys of the combo,
 /// of its edit box and of its open list, and the form raises none of its own for them where its <c>KeyPreview</c> is False. A key's
-/// Click, Change or DropDown comes after its KeyDown, and its KeyPress where it types a character, and before its KeyUp.
+/// Click, Changed or DropDown comes after its KeyDown, and its KeyPress where it types a character, and before its KeyUp.
 /// </para>
 /// <para>
 /// <see cref="AddItem"/>, <see cref="RemoveItem"/> and <see cref="Clear"/> keep the component's <c>ItemData</c> and <c>ItemIcon</c>
@@ -67,8 +70,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// scrolls where its items do not fit. Its rows are a line of its font high, and its edit box a row and 8 pixels: 13 and 21 at the
 /// default font. Where <c>IntegralHeight</c> is True, its height is snapped to whole rows of its list, or to the edit box alone where
 /// no row fits; a height from code of the edit box's or less is ignored. A press on the list picks the item under it, or the last
-/// item when the press is below the items, even the item already selected; a pick raises Click and no Change, and leaves the focus in
-/// the edit box. A press that moves the focus selects the item before the focus moves, and the text follows before the Click. A double
+/// item when the press is below the items, even the item already selected; a pick raises Click, after a Changed where it is another item, and leaves
+/// the focus in the edit box. A press that moves the focus selects the item before the focus moves, and the text follows before the Click. A double
 /// click is one Click, then DblClick. Its list never drops, and it raises no DropDown. Typing does not complete or filter.
 /// </para>
 /// <para>
@@ -76,12 +79,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// the pointer pick an item. Its key events are raised. Code's <c>Text</c> and <see cref="ListIndex"/> still set it.
 /// </para>
 /// </remarks>
-public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, IKeepsEdits
+public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
 {
-    // Set as the text changes, by the user or from code, and cleared as the change is kept: the focus leaving the combo raises
-    // BeforeUpdate and AfterUpdate for it.
-    private bool edited;
-
     // Avalonia's editable combo selects the first item its Text matches, without regard to case, whether code or typing put the Text
     // there; VB's selects none. So every item reads as this, which no Text can be, and none matches; but not while Avalonia puts the
     // selected item's own text in the box.
@@ -99,6 +98,8 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
     private bool textFromSelection;
     private bool textFromComponent;
     private bool textFromTyping;
+    // Whether the last selection the combo reported left an item selected (Chose, SelectionLeft).
+    private bool itemSelected;
     // A Dropdown List's typing: the word its characters add up, and set while it selects an item.
     private string word = "";
     private bool searching;
@@ -279,8 +280,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
                 pressed = null;
             }
         }
-        SelectedIndex = index;
-        Picked();
+        Pick(index);
     }
 
     // The item a press on a Simple Combo's list selects, while the press moves the focus to it.
@@ -382,7 +382,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
     /// </summary>
     /// <exception cref="FormErrorException">Set outside -1 to <see cref="ListCount"/> - 1: 380, Invalid property value.</exception>
     /// <remarks>
-    /// Setting it raises Click when it moves the selection, and none when it does not.
+    /// Setting it raises Changed, SelectionChanged, then Click when it moves the selection, and none when it does not.
     /// </remarks>
     public int ListIndex
     {
@@ -396,7 +396,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
             SelectedIndex = value;
             if (value >= 0)
                 top.MoveTo(value, raise: false);
-            RDFormsControl.Raise(this, Events.Click);
+            Chose();
         }
     }
 
@@ -415,9 +415,10 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
     /// On a Dropdown List, no item's whole text is <paramref name="text"/>: 383, with VB's description "'Text' property is read-only".
     /// </exception>
     /// <remarks>
-    /// On a Dropdown List it selects the first item whose whole text it is, without regard to case, and raises Click every time, even
-    /// where that item is selected already. Otherwise the component's <c>Text</c> takes it, the selection clears even where it is an
-    /// item's text, and Change is raised, once; nothing happens where it is the text already, compared exactly.
+    /// On a Dropdown List it selects the first item whose whole text it is, without regard to case. It raises Changed and
+    /// SelectionChanged where that moves the selection, and Click every time, even where that item is selected already. Otherwise the
+    /// component's <c>Text</c> takes it, the selection clears even where it is an item's text, and Changed is raised, once, then
+    /// SelectionChanged where an item was selected; nothing happens where it is the text already, compared exactly.
     /// </remarks>
     public void SetText(string text)
     {
@@ -430,9 +431,13 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
                     index = i;
             if (index < 0)
                 throw new FormErrorException(FormError.PropertyIsReadOnly("Text"));
+            var moved = index != SelectedIndex;
             SelectedIndex = index;
             top.MoveTo(index, raise: false);
-            RDFormsControl.Raise(this, Events.Click);
+            if (moved)
+                Chose();
+            else
+                RDFormsControl.Raise(this, Events.Click);
             return;
         }
         if (string.Equals(base.Text ?? "", text, StringComparison.Ordinal))
@@ -480,7 +485,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
     /// <exception cref="FormErrorException">Read or set on a Dropdown List: 380, Invalid property value.</exception>
     /// <remarks>
     /// As a single-line TextBox's <c>SelText</c>: setting it puts the text in place of the selection, the caret after it, and raises
-    /// Change once, even where the text does not change. Where an item is selected, it selects none, <see cref="ListIndex"/> -1.
+    /// Changed once, even where the text does not change. Where an item is selected, it selects none, <see cref="ListIndex"/> -1.
     /// </remarks>
     public string SelText
     {
@@ -581,10 +586,13 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
     {
         if (index < 0 || index >= ItemCount)
             throw new FormErrorException(FormError.InvalidProcedureCall);
-        Items.RemoveAt(index);
-        WriteList();
-        ListItems.Removed(instance, ItemCount + 1, index);
-        newIndex = -1;
+        Report(() =>
+        {
+            Items.RemoveAt(index);
+            WriteList();
+            ListItems.Removed(instance, ItemCount + 1, index);
+            newIndex = -1;
+        });
     }
 
     /// <summary>
@@ -592,10 +600,13 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
     /// </summary>
     public new void Clear()
     {
-        Items.Clear();
-        WriteList();
-        ListItems.Cleared(instance);
-        newIndex = -1;
+        Report(() =>
+        {
+            Items.Clear();
+            WriteList();
+            ListItems.Cleared(instance);
+            newIndex = -1;
+        });
     }
 
     /// <summary>
@@ -614,9 +625,9 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
     public string GetList(int index) => ListMembers.ItemAt(Items, index);
 
     /// <summary>
-    /// Sets an item's text, as code's <c>List(Index) = text</c> does. The item keeps its data, its icon and its selection, and the combo
-    /// raises nothing. Where the item is the selected one, the combo's <c>Text</c> is the new text: a Dropdown List's, and the edit box's,
-    /// as choosing the item puts its text there. Another item's leaves the edit box as it is.
+    /// Sets an item's text, as code's <c>List(Index) = text</c> does. The item keeps its data, its icon and its selection. Where the
+    /// item is the selected one, the combo's <c>Text</c> is the new text, a Dropdown List's and the edit box's, and the combo raises Changed.
+    /// Another item's leaves the edit box as it is, and raises nothing.
     /// </summary>
     /// <param name="index">The item's index, from 0.</param>
     /// <param name="text">The text.</param>
@@ -625,21 +636,24 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
     {
         ArgumentNullException.ThrowIfNull(text);
         ListMembers.Require(ItemCount, index);
-        var selected = SelectedIndex;
-        // Selecting the item again is a choice of it: the edit box and the component take its new text quietly (see OnPropertyChanged).
-        textFromComponent = true;
-        try
+        Report(() =>
         {
-            Items[index] = text;
-            if (SelectedIndex != selected)
-                SelectedIndex = selected;
-        }
-        finally
-        {
-            textFromComponent = false;
-        }
-        WriteList();
-        top.MoveTo(Math.Max(SelectedIndex, 0), raise: false);
+            var selected = SelectedIndex;
+            // Selecting the item again is a choice of it: the edit box and the component take its new text quietly (see OnPropertyChanged).
+            textFromComponent = true;
+            try
+            {
+                Items[index] = text;
+                if (SelectedIndex != selected)
+                    SelectedIndex = selected;
+            }
+            finally
+            {
+                textFromComponent = false;
+            }
+            WriteList();
+            top.MoveTo(Math.Max(SelectedIndex, 0), raise: false);
+        });
     }
 
     /// <summary>
@@ -707,7 +721,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
     /// <inheritdoc/>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
-        // Typing clears the selection, and the box keeps what was typed: the Change is the text's.
+        // Typing clears the selection, and the box keeps what was typed: the Changed is the text's.
         if (change.Property == SelectedItemProperty && IsEditable && !textFromSelection && !textFromTyping)
         {
             // The selected item's own text goes in the box, so the guard is off while Avalonia reads it.
@@ -721,7 +735,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
                 // whose text another shares, the wrong one.
                 if (SelectedIndex != chosen)
                     SelectedIndex = chosen;
-                // A choice is no Change: the component takes the item's text quietly. It selects nothing, the caret before the first
+                // A choice is no Changed: the component takes the item's text quietly. It selects nothing, the caret before the first
                 // character, even where the text is the same; a user's pick then selects the whole text.
                 instance.Set(P.Text, base.Text ?? "");
                 instance.Set(P.SelStart, 0);
@@ -834,11 +848,12 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
     /// <inheritdoc/>
     public override bool UpdateSelectionFromEvent(Control container, RoutedEventArgs eventArgs)
     {
+        var before = SelectedIndex;
         if (!base.UpdateSelectionFromEvent(container, eventArgs))
             return false;
         // An item picked with the mouse is Click, even the one already selected.
         if (eventArgs is PointerEventArgs)
-            Picked();
+            Picked(moved: SelectedIndex != before);
         return true;
     }
 
@@ -896,7 +911,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
         }
         if (IsDropDownOpen)
             ContainerFromIndex(index)?.Focus(NavigationMethod.Directional);
-        Picked();
+        Picked(moved: true);
     }
 
     // A Dropdown Combo's typed text narrows its list to the items it matches, opening it. Where none matches, the list closes once the
@@ -990,8 +1005,14 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
     private void Choose(int index)
     {
         SetCurrentValue(IsDropDownOpenProperty, false);
+        Pick(index);
+    }
+
+    private void Pick(int index)
+    {
+        var moved = index != SelectedIndex;
         SelectedIndex = index;
-        Picked();
+        Picked(moved);
     }
 
     // Up and Down move the selection at once, list open or closed, and raise Click when they move it; Enter in the open list only
@@ -1033,21 +1054,51 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
         SelectedIndex = index;
         if (IsDropDownOpen)
             ContainerFromIndex(index)?.Focus(NavigationMethod.Directional);
-        Picked();
+        Picked(moved: true);
     }
 
     // A choice puts the item's text in the edit box selected, so that a key typed next replaces it. A Simple Combo's pick leaves the
-    // focus in its edit box: what is typed next goes there.
-    private void Picked()
+    // focus in its edit box: what is typed next goes there. It raises Changed, SelectionChanged, then Click, where it moved the
+    // selection, and Click alone where it did not.
+    private void Picked(bool moved)
     {
         if (style == ComboBoxStyle.SimpleCombo && editBox is { IsFocused: false } box)
             box.Focus(NavigationMethod.Pointer);
         if (IsEditable)
             editBox?.SelectAll();
-        RDFormsControl.Raise(this, Events.Click);
+        if (moved)
+            Chose();
+        else
+            RDFormsControl.Raise(this, Events.Click);
     }
 
-    bool IKeepsEdits.KeepEdit() => ControlEvents.KeepEdit(this, ref edited);
+    // An item chosen, or none, by the user or from code: Changed and SelectionChanged, then the Click VB6 raises for it, which an RDForms
+    // form does not hear. Its Changed is the selection's: VB6 raises no Change for it.
+    private void Chose()
+    {
+        itemSelected = SelectedIndex >= 0;
+        ValueEvents.Selected(this, click: true);
+    }
+
+    // A text typed, from code or by SelText, or a change of the items, that left no item selected where one was: the selection changed
+    // too, after the text's Changed where the text changed.
+    private void SelectionLeft()
+    {
+        if (!itemSelected || SelectedIndex >= 0)
+            return;
+        itemSelected = false;
+        RDFormsControl.Raise(this, Events.SelectionChanged);
+    }
+
+    // A change of the combo's items that can change its text or leave no item selected, which it reports once it is done.
+    private void Report(Action change)
+    {
+        var before = Text;
+        change();
+        if (Text != before)
+            ValueEvents.Changed(this);
+        SelectionLeft();
+    }
 
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
@@ -1070,11 +1121,11 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
                     textFromComponent = textFromTyping = false;
                 }
             }
-            // SelText raises a Change for each step, whether or not the text changed.
-            if (IsEditable && !textFromSelection && (replaced || !Equals(e.Before, e.After)))
+            // A choice's Changed is raised for the choice, not for the text it brings.
+            if (IsEditable && !textFromSelection)
             {
-                edited = true;
-                RDFormsControl.Raise(this, Events.Change);
+                ValueEvents.Changed(this, e);
+                SelectionLeft();
             }
         }
         else if (ReferenceEquals(e.Property, P.SelStart) || ReferenceEquals(e.Property, P.SelLength))
@@ -1088,13 +1139,18 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList, 
         }
         else if (ReferenceEquals(e.Property, P.List))
         {
-            if (writingList)
+            var items = (IReadOnlyList<string>)e.After!;
+            // Applied again, as the combo joins a tree or takes a new theme, it keeps the items it shows, and its selection.
+            if (writingList || ComponentBinding.IsReapplying(instance) && items.SequenceEqual(Items.Cast<string>()))
                 return;
-            Items.Clear();
-            foreach (var item in (IReadOnlyList<string>)e.After!)
-                Items.Add(item);
-            newIndex = -1;
-            top.Keep();
+            Report(() =>
+            {
+                Items.Clear();
+                foreach (var item in items)
+                    Items.Add(item);
+                newIndex = -1;
+                top.Keep();
+            });
         }
         else if (ReferenceEquals(e.Property, P.Locked))
         {

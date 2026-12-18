@@ -95,13 +95,16 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     // no control to take it.
     private Control? focused;
 
-    // The control a Validate or a BeforeUpdate kept the focus on, while the focus goes back to it: the moves to the other control and
-    // back raise nothing.
-    private Control? keeping;
-
-    // The control a SetFocus gives the focus to, while it takes it: the call raised the events of the move's start, up to the Validate.
-    private Control? setFocusTo;
     private Control? activeControl;
+
+    // The one move of the focus in progress.
+    private FocusMove? move;
+
+    // The controls whose value changed since they took the focus, and which raised no Validated for it since: their Modified.
+    private readonly HashSet<Control> edits = [];
+
+    // Set as the window closes, for good: a handler that closes it is the last one called.
+    private bool closed;
 
     // The Frames the focus is in, the outermost first: the focus entering one raises its GotFocus, and leaving it its Validate.
     private IReadOnlyList<ComponentInstance> enteredFrames = [];
@@ -319,11 +322,13 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// none of the form's controls has had the focus.
     /// </summary>
     /// <remarks>
-    /// A <c>SetFocus</c> call names its control here at once, before the focus moves. For a control inside a Frame it is the outermost
-    /// Frame that holds it, as Excel's MSForms names it.
+    /// A <c>SetFocus</c> call names its control here at once, before the focus moves. For a control inside a Frame it is the control, not
+    /// the Frame that holds it: a Frame's <c>Validate</c> handler reads the field the focus is leaving.
     /// </remarks>
-    public ComponentInstance? ActiveControl =>
-        activeControl is { } control && RDFormsControl.GetInstance(control) is { } instance ? FramesOf(instance).FirstOrDefault() ?? instance : null;
+    public ComponentInstance? ActiveControl => Holder is { } control ? RDFormsControl.GetInstance(control) : null;
+
+    // The control that has the focus on the form, or that a move its handlers allowed is giving it to.
+    private Control? Holder => move is { Stage: not MoveStage.Asking } moving ? moving.To : activeControl;
 
     /// <summary>
     /// Runs one of the methods of the root or of a control of the form, or reads one of the properties the window answers, as a
@@ -364,13 +369,15 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// </para>
     /// <para>
     /// <c>SetFocus</c> is error 5 while the window is not shown, and on a control that is hidden or disabled. Otherwise the control that
-    /// has the focus raises its BeforeUpdate and AfterUpdate, where its value changed, and its Validate in the call, as Excel's MSForms
-    /// raises BeforeUpdate, AfterUpdate and Exit (see the Form events page): a handler that sets its <c>Cancel</c> to True refuses the
-    /// move with error -2147467259, "Unspecified error", and the focus stays. Then <see cref="ActiveControl"/> names the control at once,
-    /// and the focus moves after the call returns, with the LostFocus of the control that had it, then the GotFocus of this one. Where
-    /// another of the program's forms is the active one, this window is activated. A control that has the focus already raises nothing,
-    /// and so does the root's <c>SetFocus</c> on the active form. A disabled or hidden container makes its controls refuse the focus, and
-    /// the root's <c>SetFocus</c> activates a shown form that is not the active one: these two rules were not measured, and RDForms sets them.
+    /// has the focus raises its Validate in the call, then each Frame it is in that the focus leaves, and its Validated where its value
+    /// changed (see the Form events page): a handler that sets its <c>Cancel</c> to True refuses
+    /// the move with error -2147467259, "Unspecified error", and the focus stays, and one that calls <c>SetFocus</c> sends the move to that
+    /// control. Then <see cref="ActiveControl"/> names the control at once, and the focus moves after the call
+    /// returns, with the LostFocus of the control that had it, then the GotFocus of this one. A second <c>SetFocus</c> before the
+    /// focus has moved finishes the first move, then starts its own. Where another of the program's forms is the active one, this window is
+    /// activated. A control that has the focus already raises nothing, and so does the root's <c>SetFocus</c>
+    /// on the active form. A disabled or hidden container makes its controls refuse the focus, and the root's <c>SetFocus</c> activates a
+    /// shown form that is not the active one: these two rules were not measured, and RDForms sets them.
     /// </para>
     /// <para>
     /// <c>ZOrder</c> brings a control to the front of its plane in its container, for a <c>Position</c> of 0 or none, and sends it to the
@@ -422,6 +429,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             updated.UpdateRecord();
         else if (ReferenceEquals(method, Methods.UpdateControls) && control is RDFormsData updating)
             updating.UpdateControls();
+        else if (ReferenceEquals(method, Methods.Modified))
+            return FormValue.FromBoolean(edits.Contains(control));
         else if (control is IRDFormsList list && ListMember(list, method, given) is { } result)
             return result;
         else
@@ -593,29 +602,56 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
                 Dispatcher.UIThread.Post(Activate);
             return;
         }
-        if (control is not { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true })
+        if (!CanTakeTheFocus(control))
             throw new FormErrorException(FormError.InvalidProcedureCall);
-        // The control that has the focus raises its BeforeUpdate and AfterUpdate, where its value changed, and its Validate in the call;
-        // a Cancel refuses the move.
-        if (ReferenceEquals(Program.Active, this) && focused is { } leaving && !ReferenceEquals(leaving, control) && !Leaves(leaving, control))
-            throw new FormErrorException(FormError.UnspecifiedError);
-        activeControl = control;
         if (!ReferenceEquals(Program.Active, this))
+        {
+            activeControl = control;
             Dispatcher.UIThread.Post(Activate);
-        else if (!ReferenceEquals(control, focused))
-            Dispatcher.UIThread.Post(() =>
-            {
-                setFocusTo = control;
-                try
-                {
-                    control.Focus();
-                }
-                finally
-                {
-                    setFocusTo = null;
-                }
-            });
+        }
+        else if (move is { Stage: MoveStage.Asking } asking)
+        {
+            // From a handler the move is asking: the move goes to that control, and the first one is never entered. The control the
+            // move leaves has the focus already, and its own SetFocus does nothing.
+            if (!ReferenceEquals(control, asking.From))
+                asking.To = control;
+        }
+        else
+        {
+            // A second SetFocus before the focus has moved finishes the first move, then starts its own: the control in between is
+            // entered, then left.
+            if (move is { Stage: MoveStage.Asked } asked)
+                Arrive(asked);
+            Start(control);
+        }
     }
+
+    // The control that has the focus keeps its edit and raises its Validate in the call, where a Cancel refuses the move.
+    private void Start(Control to)
+    {
+        if (ReferenceEquals(to, focused))
+            return;
+        var started = new FocusMove(focused, to);
+        switch (Ask(started))
+        {
+            // A handler that cancels and sends the focus elsewhere only cancels, with no error.
+            case MoveAnswer.Refused:
+                move = null;
+                if (ReferenceEquals(started.To, to))
+                    throw new FormErrorException(FormError.UnspecifiedError);
+                break;
+            // A handler hid or disabled the control meanwhile.
+            case MoveAnswer.Allowed when !CanTakeTheFocus(started.To):
+                move = null;
+                throw new FormErrorException(FormError.InvalidProcedureCall);
+            case MoveAnswer.Allowed:
+                Dispatcher.UIThread.Post(() => Arrive(started));
+                break;
+        }
+    }
+
+    private static bool CanTakeTheFocus(Control control) =>
+        control is { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true };
 
     private static bool ToFront(FormValue position) =>
         MethodArguments.Integer(position, ofNull: FormError.TypeMismatch) switch
@@ -704,6 +740,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         focused = null;
         rootFocused = false;
         enteredFrames = [];
+        closed = true;
+        move = null;
         base.OnClosed(e);
     }
 
@@ -840,10 +878,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         ShowTheDefault();
         if (got)
         {
-            if (keeping is not null)
+            // The window system's focus, on its way to where the move goes: the control keeps VB's until then. A move made while a handler
+            // pumps messages, as DoEvents does, is the user's, and the move its handlers are asked about goes there.
+            if (move is { Stage: not MoveStage.Arriving, From: not null } moving)
             {
-                if (ReferenceEquals(control, keeping))
-                    keeping = null;
+                if (moving.Stage == MoveStage.Asking && !ReferenceEquals(control, moving.From))
+                    moving.To = control;
                 return;
             }
             activeControl = control;
@@ -853,46 +893,145 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             LoseFocus();
             focused = control;
             EnterFrames(control);
+            edits.Remove(control);
             RDFormsControl.Raise(control, Events.GotFocus);
         }
         else if (ReferenceEquals(control, focused) && !toNone && IsActive
                  && !(to is not null && TopLevel.GetTopLevel(to) is RDFormsFormWindow other && !ReferenceEquals(other, this)))
         {
-            if (to is not null && !ReferenceEquals(to, setFocusTo) && !Leaves(control, to))
-            {
-                keeping = control;
-                Dispatcher.UIThread.Post(() =>
-                {
-                    if (!control.Focus())
-                        keeping = null;
-                });
+            if (to is not null && !(move is { Stage: MoveStage.Arriving } arriving && ReferenceEquals(to, arriving.To)) && !Leaves(control, to))
                 return;
-            }
             focused = null;
             RDFormsControl.Raise(control, Events.LostFocus);
         }
     }
 
-    // Whether the focus leaves a control for another of the form: its edit is kept, with BeforeUpdate and AfterUpdate, then it raises
-    // Validate where the other control's CausesValidation is True. A control inside a Frame that the focus leaves raises none: the
-    // Frames it leaves do, the innermost first, as Excel's MSForms raises the Frame's Exit and not the control's. A handler that
-    // cancels any of them keeps the focus on the control.
+    void IFormFocus.Edited(Control control)
+    {
+        if (ReferenceEquals(control, Holder))
+            edits.Add(control);
+    }
+
+    // Validated, for a control whose value changed since it took the focus and that raised none for it yet. A Validate handler's own
+    // change of the value is part of the edit.
+    private MoveAnswer Accepts(Control control)
+    {
+        if (closed || !edits.Remove(control))
+            return closed ? MoveAnswer.Closed : MoveAnswer.Allowed;
+        RDFormsControl.Raise(control, Events.Validated);
+        return closed ? MoveAnswer.Closed : MoveAnswer.Allowed;
+    }
+
+    private MoveAnswer Asks(Control control, EventDefinition definition)
+    {
+        var cancelled = ControlEvents.Cancelled(RDFormsControl.Raise(control, definition, FormValue.FromBoolean(false)));
+        return closed ? MoveAnswer.Closed : cancelled ? MoveAnswer.Refused : MoveAnswer.Allowed;
+    }
+
+    // The user's move from a control to another of the form: whether the focus goes there. Otherwise the window system's focus, which is
+    // there already, is put where the handlers left it: on the control, or on another they sent it to.
     private bool Leaves(Control control, Control to)
     {
-        if (control is IKeepsEdits edits && !edits.KeepEdit())
+        // Its handlers are being asked already: the other control's GotFocus says where the move goes.
+        if (move is { Stage: MoveStage.Asking })
             return false;
-        if (RDFormsControl.GetInstance(control) is not { } instance || RDFormsControl.GetInstance(to) is not { } next
-            || !next.Class.Has(P.CausesValidation) || !next.Get(P.CausesValidation))
+        var moving = move is { Stage: MoveStage.Asked } asked && ReferenceEquals(asked.From, control) ? asked : new FocusMove(control, to);
+        moving.To = to;
+        switch (Ask(moving))
+        {
+            case MoveAnswer.Closed:
+                return false;
+            case MoveAnswer.Refused:
+                moving.To = control;
+                break;
+        }
+        if (ReferenceEquals(moving.To, to))
+        {
+            move = null;
             return true;
+        }
+        Dispatcher.UIThread.Post(() => Arrive(moving));
+        return false;
+    }
+
+    // Asks the control a move leaves: it raises Validate where the other control's CausesValidation is True, then each Frame the focus
+    // leaves does, and a value that changed is then accepted, with Validated. Each is raised once for the move, wherever its handlers
+    // send it. A handler that cancels refuses the move, one that closes the form ends it, and one that raises an error ends it with the
+    // error.
+    private MoveAnswer Ask(FocusMove moving)
+    {
+        move = moving;
+        moving.Stage = MoveStage.Asking;
+        try
+        {
+            if (moving.From is not { } from)
+                return MoveAnswer.Allowed;
+            while (NextToValidate(moving, from) is { } exiting)
+            {
+                moving.Validated.Add(exiting);
+                if (Asks(exiting, Events.Validate) is not MoveAnswer.Allowed and var answer)
+                    return answer;
+            }
+            return Accepts(from);
+        }
+        catch
+        {
+            move = null;
+            throw;
+        }
+        finally
+        {
+            moving.Stage = MoveStage.Asked;
+        }
+    }
+
+    // The next control to raise Validate as the focus leaves one for where its move goes now: the control, then, where it is inside
+    // Frames the focus leaves, those Frames, the innermost first.
+    private Control? NextToValidate(FocusMove moving, Control from)
+    {
+        if (RDFormsControl.GetInstance(from) is not { } instance
+            || RDFormsControl.GetInstance(moving.To) is not { } next || !next.Class.Has(P.CausesValidation) || !next.Get(P.CausesValidation))
+            return null;
         var entering = FramesOf(next);
         var left = FramesOf(instance).Where(frame => !entering.Contains(frame)).Reverse().ToList();
-        foreach (var exiting in left.Count > 0 ? left.Select(frame => View.ControlOf(frame)!) : [control])
+        return new[] { from }.Concat(left.Select(frame => View.ControlOf(frame)!))
+            .FirstOrDefault(exiting => !moving.Validated.Contains(exiting)
+                && RDFormsControl.GetInstance(exiting)!.Class.Events.Contains(Events.Validate));
+    }
+
+    // The focus goes where its move ends: to the control it names last, or back where that one can't take it any more.
+    private void Arrive(FocusMove moving)
+    {
+        if (!ReferenceEquals(move, moving) || moving.Stage != MoveStage.Asked)
+            return;
+        // A LostFocus handler's SetFocus: the control that took the focus meanwhile is the one it leaves.
+        if (moving.From is null && focused is { } entered && !ReferenceEquals(entered, moving.To))
         {
-            if (RDFormsControl.GetInstance(exiting) is { } exited && exited.Class.Events.Contains(Events.Validate)
-                && ControlEvents.Cancelled(RDFormsControl.Raise(exiting, Events.Validate, FormValue.FromBoolean(false))))
-                return false;
+            moving.From = entered;
+            switch (Ask(moving))
+            {
+                case MoveAnswer.Closed:
+                    return;
+                case MoveAnswer.Refused:
+                    move = null;
+                    return;
+            }
         }
-        return true;
+        moving.Stage = MoveStage.Arriving;
+        try
+        {
+            if ((CanTakeTheFocus(moving.To) ? moving.To : moving.From) is not { } to)
+                return;
+            to.Focus();
+            // The window system's focus was there already, where the user moved it as a handler pumped messages.
+            if (!ReferenceEquals(to, focused) && to.IsKeyboardFocusWithin)
+                ((IFormFocus)this).FocusMoved(to, got: true, toNone: false);
+        }
+        finally
+        {
+            if (ReferenceEquals(move, moving))
+                move = null;
+        }
     }
 
     // The Frames that hold a component, the outermost first.
@@ -1109,5 +1248,36 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         {
             return null;
         }
+    }
+
+    private enum MoveStage
+    {
+        // The handlers of the control it leaves are being asked.
+        Asking,
+        // They allowed it, and the focus is still where it was.
+        Asked,
+        // The focus is moving.
+        Arriving,
+    }
+
+    private enum MoveAnswer
+    {
+        Allowed,
+        Refused,
+        // A handler closed the form: nothing more is raised.
+        Closed,
+    }
+
+    // A move of the focus, from the control that has it, or from none, to another of the form.
+    private sealed class FocusMove(Control? from, Control to)
+    {
+        public Control? From { get; set; } = from;
+
+        public Control To { get; set; } = to;
+
+        public MoveStage Stage { get; set; }
+
+        // The control or the Frames that raised Validate for it.
+        public HashSet<Control> Validated { get; } = [];
     }
 }

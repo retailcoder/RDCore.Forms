@@ -40,7 +40,7 @@ public sealed class SpinButtonControlTests
         });
 
         Assert.AreEqual(15, value);
-        Expect.Lines(new[] { "SpinButton1.SpinUp", "SpinButton1.Change" }, raised);
+        Expect.Lines(new[] { "SpinButton1.SpinUp", "SpinButton1.Changed" }, raised);
     }
 
     [TestMethod]
@@ -56,7 +56,7 @@ public sealed class SpinButtonControlTests
         });
 
         Assert.AreEqual(7, value);
-        Expect.Lines(new[] { "SpinButton1.SpinDown", "SpinButton1.Change" }, raised);
+        Expect.Lines(new[] { "SpinButton1.SpinDown", "SpinButton1.Changed" }, raised);
     }
 
     [TestMethod]
@@ -74,7 +74,7 @@ public sealed class SpinButtonControlTests
         });
 
         Assert.AreEqual((10, 10), values);
-        Expect.Lines(new[] { "SpinButton1.SpinUp", "SpinButton1.Change", "SpinButton1.SpinUp" }, raised);
+        Expect.Lines(new[] { "SpinButton1.SpinUp", "SpinButton1.Changed", "SpinButton1.SpinUp" }, raised);
     }
 
     [TestMethod]
@@ -105,7 +105,7 @@ public sealed class SpinButtonControlTests
             return sink.Raised;
         });
 
-        Expect.Lines(new[] { "SpinButton1.Change" }, raised);
+        Expect.Lines(new[] { "SpinButton1.Changed" }, raised);
     }
 
     [TestMethod]
@@ -157,7 +157,7 @@ public sealed class SpinButtonControlTests
         });
 
         Assert.AreEqual(2, value);
-        Expect.Lines(new[] { "SpinButton1.KeyDown(Integer 38, Integer 0)", "SpinButton1.SpinUp", "SpinButton1.Change", "SpinButton1.KeyUp(Integer 38, Integer 0)" }, raised);
+        Expect.Lines(new[] { "SpinButton1.KeyDown(Integer 38, Integer 0)", "SpinButton1.SpinUp", "SpinButton1.Changed", "SpinButton1.KeyUp(Integer 38, Integer 0)" }, raised);
     }
 
     [TestMethod]

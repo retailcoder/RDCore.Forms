@@ -15,14 +15,13 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The component's <c>Value</c> is the box's, True, False or Null: a click sets it, and a change to it from code shows in the box. A
-/// click on a checked box clears it, or makes it Null where its <c>TripleState</c> is True, and a click on a Null box clears it. A
-/// click on a cleared box checks it. <c>Click</c> is raised from the component's <c>Value</c>, whichever
-/// way it changed, and only when it changed.
+/// The component's <c>Value</c> is the box's: a click sets it, and a change to it from code shows in the box. A click on a checked
+/// or a grayed box clears it, and on a cleared one checks it. <c>Changed</c> is raised from the component's <c>Value</c>,
+/// whichever way it changed, and only when it changed, and so is the <c>Click</c> a Visual Basic 6.0 form that is not ported hears after it.
 /// </para>
 /// <para>
 /// It raises GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove and MouseUp, Click before MouseUp. Space raises
-/// KeyDown, KeyPress and KeyUp, then Click. An arrow key moves the focus to the previous or next control in its container, changes no
+/// KeyDown, KeyPress and KeyUp, then Changed and Click. An arrow key moves the focus to the previous or next control in its container, changes no
 /// Value, and raises no key event. The whole rectangle takes the pointer, as a VB CheckBox's window does, whatever part of it the theme
 /// draws.
 /// </para>
@@ -38,8 +37,6 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
     private readonly ComponentInstance instance;
     private readonly GraphicalFace? face;
     private bool showing;
-    // Set while the user's click goes to the component: only a Value set from code raises BeforeUpdate and AfterUpdate (Excel).
-    private bool fromUser;
 
     static RDFormsCheckBox()
     {
@@ -81,19 +78,11 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
     /// <inheritdoc/>
     protected override void OnClick()
     {
-        // The press toggles the box; the component takes the new state, and raises Click from it.
+        // The press toggles the box; the component takes the new state, and raises Changed from it.
         base.OnClick();
         if (showing)
             return;
-        fromUser = true;
-        try
-        {
-            instance.Set(P.TriStateValue, IsChecked);
-        }
-        finally
-        {
-            fromUser = false;
-        }
+        instance.Set(P.TriStateValue, IsChecked);
     }
 
     private void Apply(ComponentPropertyChangedEventArgs e)
@@ -114,14 +103,7 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
             {
                 showing = false;
             }
-            if (!Equals(e.Before, e.After))
-            {
-                if (!fromUser)
-                    RDFormsControl.Raise(this, Events.Change);
-                RDFormsControl.Raise(this, Events.Click);
-                if (!fromUser)
-                    ControlEvents.KeepValue(this);
-            }
+            ValueEvents.Changed(this, e, click: true);
         }
         else if (ReferenceEquals(e.Property, P.Caption))
             GraphicalFace.ShowCaption(this, face, (string)e.After!);

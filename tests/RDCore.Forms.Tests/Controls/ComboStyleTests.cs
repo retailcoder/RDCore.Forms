@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
+using RDCore.Forms.Porting;
 using P = RDCore.Forms.Model.Properties;
 using UI = RDCore.Forms.Tests.Headless.Headless;
 
@@ -110,7 +111,7 @@ public sealed class ComboStyleTests
     }
 
     [TestMethod]
-    public void APressOnASimpleCombosList_PicksTheItemUnderIt_WithClickAndNoChange_TheOneSelectedToo_AndBelowTheItemsTheLast()
+    public void APressOnASimpleCombosList_PicksTheItemUnderIt_WithClick_AfterAChangeWhereItIsAnother_AndBelowTheItemsTheLast()
     {
         var (log, index, text, focusInEditBox) = UI.Run(() =>
         {
@@ -128,8 +129,87 @@ public sealed class ComboStyleTests
             return result;
         });
 
-        Expect.Lines(["Combo1.Click 1 Banana", "Combo1.Click 1 Banana", "Combo1.Click 2 cherry"], log);
+        Expect.Lines(["Combo1.Changed 1 Banana", "Combo1.SelectionChanged 1 Banana", "Combo1.Click 1 Banana", "Combo1.Click 1 Banana",
+            "Combo1.Changed 2 cherry", "Combo1.SelectionChanged 2 cherry", "Combo1.Click 2 cherry"], log);
         Assert.AreEqual((2, "cherry", true), (index, text, focusInEditBox));
+    }
+
+    // The user's choice of an item, then a key typed over its text: a VB6 form that is not ported hears the choice as Click alone and the text as Change
+    // (lists.md, measured with VB6). An RDForms form hears Changed for each, each with SelectionChanged: the typing leaves no item selected.
+    [TestMethod]
+    public void AChoiceThenTyping_IsClickThenChange_ForAVisualBasicForm_AndChangedWithSelectionChangedTwice_ForAnRDFormsForm()
+    {
+        var (legacy, own) = UI.Run(() =>
+        {
+            var (root, instance) = Form(ComboBoxStyle.SimpleCombo);
+            var sink = new RecordingSink();
+            var (window, combo) = Open(root, instance, sink);
+            var legacy = new List<string?>();
+            var own = new List<string>();
+            sink.Handler = (source, definition, _) =>
+            {
+                if (!ReferenceEquals(source, instance) || definition.Name.StartsWith("Key", StringComparison.Ordinal))
+                    return;
+                legacy.Add(FormsPortMap.VB6.LegacyNameOf(source, definition));
+                if (source.Class.Events.Any(declared => declared.Name == definition.Name))
+                    own.Add(definition.Name);
+            };
+            Press(Item(combo, 1));
+            Type(window, "x");
+            window.Close();
+            return (legacy.OfType<string>().Where(name => !name.EndsWith("Focus", StringComparison.Ordinal) && !name.StartsWith("Mouse", StringComparison.Ordinal)).ToList(),
+                own.Where(name => !name.EndsWith("Focus", StringComparison.Ordinal) && !name.StartsWith("Mouse", StringComparison.Ordinal)).ToList());
+        });
+
+        Expect.Lines(["Click", "Change"], legacy);
+        Expect.Lines(["Changed", "SelectionChanged", "Changed", "SelectionChanged"], own);
+    }
+
+    // An item chosen from code is Click alone on a VB6 form that is not ported; a text from code or SelText is Change, whether or not an item
+    // was selected (lists.md). An RDForms form hears Changed for each, and SelectionChanged where the selected item changed.
+    [TestMethod]
+    public void ChoicesAndTextsFromCode_AreClickAndChange_ForAVisualBasicForm_AndChangedWithSelectionChanged_ForAnRDFormsForm()
+    {
+        var log = UI.Run(() =>
+        {
+            var (root, instance) = Form(ComboBoxStyle.DropdownCombo);
+            var sink = new RecordingSink();
+            var (window, combo) = Open(root, instance, sink);
+            var legacy = new List<string>();
+            var own = new List<string>();
+            sink.Handler = (source, definition, _) =>
+            {
+                if (!ReferenceEquals(source, instance))
+                    return;
+                if (FormsPortMap.VB6.LegacyNameOf(source, definition) is { } name)
+                    legacy.Add(name);
+                if (source.Class.Events.Any(declared => declared.Name == definition.Name))
+                    own.Add(definition.Name);
+            };
+            var log = new List<string>();
+            void Step(string name, Action act)
+            {
+                legacy.Clear();
+                own.Clear();
+                act();
+                log.Add($"{name}: {string.Join(" ", legacy)} | {string.Join(" ", own)}");
+            }
+            Step("ListIndex 1", () => combo.ListIndex = 1);
+            Step("Text", () => combo.SetText("x"));
+            Step("ListIndex 2", () => combo.ListIndex = 2);
+            Step("SelText", () => combo.SelText = "y");
+            Step("Text again", () => combo.SetText("z"));
+            window.Close();
+            return log;
+        });
+
+        Expect.Lines([
+            "ListIndex 1: Click | Changed SelectionChanged",
+            "Text: Change | Changed SelectionChanged",
+            "ListIndex 2: Click | Changed SelectionChanged",
+            "SelText: Change | Changed SelectionChanged",
+            "Text again: Change | Changed",
+        ], log);
     }
 
     [TestMethod]
@@ -147,7 +227,7 @@ public sealed class ComboStyleTests
             return result;
         });
 
-        Expect.Lines(["Combo1.Click", "Combo1.DblClick(Boolean False)"], raised);
+        Expect.Lines(["Combo1.Changed", "Combo1.SelectionChanged", "Combo1.Click", "Combo1.DblClick(Boolean False)"], raised);
     }
 
     [TestMethod]
@@ -164,7 +244,7 @@ public sealed class ComboStyleTests
             return result;
         });
 
-        Expect.Lines(["Text1.Validate(Boolean False)", "Text1.LostFocus", "Combo1.GotFocus", "Combo1.Click"], raised);
+        Expect.Lines(["Text1.Validate(Boolean False)", "Text1.LostFocus", "Combo1.GotFocus", "Combo1.Changed", "Combo1.SelectionChanged", "Combo1.Click"], raised);
     }
 
     [TestMethod]
@@ -209,7 +289,7 @@ public sealed class ComboStyleTests
             return result;
         });
 
-        Expect.Lines(["Combo1.Change -1 b", "Combo1.Click 0 apple"], log);
+        Expect.Lines(["Combo1.Changed -1 b", "Combo1.Changed 0 apple", "Combo1.SelectionChanged 0 apple", "Combo1.Click 0 apple"], log);
         Assert.AreEqual(0, narrowed);
     }
 
@@ -237,7 +317,7 @@ public sealed class ComboStyleTests
         Assert.AreEqual((-1, "", false), (index, text, open));
         CollectionAssert.Contains(raised, "Combo1.KeyPress(Integer 98)");
         CollectionAssert.Contains(raised, "Combo1.KeyDown(Integer 40, Integer 0)");
-        Assert.IsFalse(raised.Any(line => line is "Combo1.Click" or "Combo1.Change" or "Combo1.DropDown"), string.Join(", ", raised));
+        Assert.IsFalse(raised.Any(line => line is "Combo1.Click" or "Combo1.Changed" or "Combo1.DropDown"), string.Join(", ", raised));
     }
 
     [TestMethod]
@@ -557,6 +637,6 @@ public sealed class ComboStyleTests
 
         var before = typed ? "typed" : "apple";
         Expect.Lines([$"Text1.Validate 2 {before} {before}", $"Text1.LostFocus 2 {before} {before}", $"Combo1.GotFocus 2 {before} {before}",
-            "Combo1.Click 2 cherry cherry"], log);
+            "Combo1.Changed 2 cherry cherry", "Combo1.SelectionChanged 2 cherry cherry", "Combo1.Click 2 cherry cherry"], log);
     }
 }

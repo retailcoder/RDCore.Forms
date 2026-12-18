@@ -34,6 +34,11 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// again, a key that can go no further, and a change to the items raise none.
 /// </para>
 /// <para>
+/// It raises Changed, then SelectionChanged, which are RDForms' own, as its selection changes, whatever changed it: at the press, at
+/// each item a drag reaches, and before the Click of a key or of code. Removing the selected item raises them too, then Click. The
+/// Click is the one a Visual Basic 6.0 form that is not ported hears; an RDForms form hears none.
+/// </para>
+/// <para>
 /// With a <c>MultiSelect</c> of Simple or Extended, <see cref="ListIndex"/> is the item with the focus, 0 from the start, and the
 /// selection is a set of items apart from it. Simple toggles the item pressed, whatever the modifiers; its arrow keys move only the
 /// focus, and Space toggles. Extended selects the item pressed alone, toggles it with Ctrl, and with Shift selects from the anchor,
@@ -58,6 +63,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     private MultiSelection? multi;
     // Set while the list writes its own items to the component.
     private bool writingList;
+    // Set while the list changes its own selection or items: what it did reports the change, once the list is done.
+    private bool selecting;
     private int newIndex = -1;
     private readonly ItemIcons icons = new();
     private readonly ListTop top;
@@ -100,7 +107,29 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         top = new ListTop(this, () => ItemCount, () => (int)Math.Floor(((double.IsNaN(Height) ? Bounds.Height : Height) - ListBorder) / Row),
             () => Row);
         top.FollowKeys(() => ListIndex, typed: true);
+        // The user's press, drag, key or character.
+        SelectionChanged += (_, _) =>
+        {
+            if (!selecting)
+                Selected();
+        };
         ComponentBinding.Bind(this, instance!, ComponentClasses.ListBox, Apply);
+    }
+
+    // Every change of a list's value moves its selection: Changed, then SelectionChanged, then VB6's Click where click is set.
+    private void Selected(bool click = false) => ValueEvents.Selected(this, click);
+
+    private void Quietly(Action change)
+    {
+        selecting = true;
+        try
+        {
+            change();
+        }
+        finally
+        {
+            selecting = false;
+        }
     }
 
     /// <inheritdoc/>
@@ -154,9 +183,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// </summary>
     /// <exception cref="FormErrorException">Set outside -1 to <see cref="ListCount"/> - 1: 380, Invalid property value.</exception>
     /// <remarks>
-    /// Setting it raises Change, then Click (the order of a CheckBox's Value; Excel's order for a ListBox is not measured) when it moves
-    /// the selection, and none when it is set again. On a multi-select list it moves the focus,
-    /// and selects and clears nothing.
+    /// Setting it raises Changed, SelectionChanged, then Click when it moves the selection, and none when it is set again. The order is a CheckBox's: Excel's
+    /// for a ListBox is the same. On a multi-select list it moves the focus, selects and clears nothing, and raises Click only.
     /// </remarks>
     public int ListIndex
     {
@@ -170,10 +198,12 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
             if (multi is not null)
                 multi.Focus = value;
             else
-                SelectedIndex = value;
+                Quietly(() => SelectedIndex = value);
             top.Show(value, raise: false);
-            RDFormsControl.Raise(this, Events.Change);
-            RDFormsControl.Raise(this, Events.Click);
+            if (multi is null)
+                Selected(click: true);
+            else
+                RDFormsControl.Raise(this, Events.Click);
         }
     }
 
@@ -208,15 +238,16 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         RequireItem(index);
         var selected = multi?.IsSelected(index) ?? index == SelectedIndex;
         var focus = multi?.Focus;
-        Items[index] = text;
-        if (multi is not null)
+        Quietly(() =>
         {
-            if (selected)
+            Items[index] = text;
+            if (multi is null && selected)
+                SelectedIndex = index;
+            else if (selected)
                 Selection.Select(index);
+        });
+        if (multi is not null)
             multi.Focus = focus!.Value;
-        }
-        else if (selected)
-            SelectedIndex = index;
         WriteList();
     }
 
@@ -238,7 +269,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     }
 
     /// <summary>
-    /// Selects or clears an item, and raises Click when that changes something.
+    /// Selects or clears an item, and raises Changed, SelectionChanged, then Click when that changes something.
     /// </summary>
     /// <param name="index">The item's index, from 0.</param>
     /// <param name="selected">Whether to select it.</param>
@@ -258,13 +289,15 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
                 ListIndex = -1;
             return;
         }
-        if (multi.Set(index, selected))
-            RDFormsControl.Raise(this, Events.Click);
+        var changed = false;
+        Quietly(() => changed = multi.Set(index, selected));
+        if (changed)
+            Selected(click: true);
     }
 
     /// <summary>
-    /// Selects the first item whose whole text is <paramref name="text"/>, without regard to case, or none, and raises Click even
-    /// when the selection does not move. On a multi-select list it raises Click and changes nothing.
+    /// Selects the first item whose whole text is <paramref name="text"/>, without regard to case, or none. It raises Changed and
+    /// SelectionChanged when the selection moves, and Click even when it does not. On a multi-select list it raises Click and changes nothing.
     /// </summary>
     /// <param name="text">The text.</param>
     public void SetText(string text)
@@ -276,8 +309,11 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
             for (var i = 0; i < ItemCount && index < 0; i++)
                 if (string.Equals(Items[i] as string, text, StringComparison.OrdinalIgnoreCase))
                     index = i;
-            SelectedIndex = index;
+            var moved = index != SelectedIndex;
+            Quietly(() => SelectedIndex = index);
             top.Show(index, raise: false);
+            if (moved)
+                Selected();
         }
         RDFormsControl.Raise(this, Events.Click);
     }
@@ -306,7 +342,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     }
 
     /// <summary>
-    /// Removes an item.
+    /// Removes an item, and raises Changed, SelectionChanged, then Click where it was selected.
     /// </summary>
     /// <param name="index">The item's index, from 0.</param>
     /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 5, Invalid procedure call or argument.</exception>
@@ -314,23 +350,29 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     {
         if (index < 0 || index >= ItemCount)
             throw new FormErrorException(FormError.InvalidProcedureCall);
-        Items.RemoveAt(index);
+        var selected = GetSelected(index);
+        Quietly(() => Items.RemoveAt(index));
         multi?.Removed();
         WriteList();
         ListItems.Removed(instance, ItemCount + 1, index);
         newIndex = -1;
+        if (selected)
+            Selected(click: true);
     }
 
     /// <summary>
-    /// Removes every item.
+    /// Removes every item, and raises Changed, then SelectionChanged, where one was selected.
     /// </summary>
     public void Clear()
     {
-        Items.Clear();
+        var selected = SelCount > 0;
+        Quietly(Items.Clear);
         multi?.Reset();
         WriteList();
         ListItems.Cleared(instance);
         newIndex = -1;
+        if (selected)
+            Selected();
     }
 
     /// <summary>
@@ -405,14 +447,22 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     {
         if (ReferenceEquals(e.Property, P.List))
         {
-            if (writingList)
+            var items = (IReadOnlyList<string>)e.After!;
+            // Applied again, as the list joins a tree or takes a new theme, it keeps the items it shows, and its selection.
+            if (writingList || ComponentBinding.IsReapplying(instance) && items.SequenceEqual(Items.Cast<string>()))
                 return;
-            Items.Clear();
-            foreach (var item in (IReadOnlyList<string>)e.After!)
-                Items.Add(item);
+            var selected = SelCount > 0;
+            Quietly(() =>
+            {
+                Items.Clear();
+                foreach (var item in items)
+                    Items.Add(item);
+            });
             multi?.Reset();
             newIndex = -1;
             top.Keep();
+            if (selected)
+                Selected();
         }
         else if (ReferenceEquals(e.Property, P.ItemIcon))
         {
@@ -434,7 +484,13 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         else if (ReferenceEquals(e.Property, P.IntegralHeight))
             Snap(instance.Get(P.Height));
         else if (ReferenceEquals(e.Property, P.MultiSelect))
-            multi = MultiSelection.Follow(this, multi, (ListBoxMultiSelect)e.After!);
+        {
+            // To None, the items that don't stay selected are a change; a list that gains a mode keeps its selection.
+            var selected = SelCount;
+            Quietly(() => multi = MultiSelection.Follow(this, multi, (ListBoxMultiSelect)e.After!));
+            if (SelCount != selected)
+                Selected();
+        }
         else
             ComponentBinding.ApplyCommon(this, e.Property, e.After);
     }

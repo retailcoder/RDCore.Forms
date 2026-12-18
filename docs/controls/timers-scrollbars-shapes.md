@@ -18,14 +18,14 @@ The interval is counted on the system's clock. [`RDFormsControl.SetTimeProvider`
 [`RDFormsScrollBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsScrollBar.yml) shows both classes, horizontal and vertical.
 
 - The component's `Value` is the bar's. Moving the thumb sets it, to a whole number, and a change from code moves the thumb.
-- Its arrows move it by `SmallChange`, and a click on its track by `LargeChange`. Each raises Change, and so does a change from code.
-- Dragging the thumb raises Scroll at each whole number it reaches, and no Change. Released, it raises one Change.
+- Its arrows move it by `SmallChange`, and a click on its track by `LargeChange`. Each raises Changed, and so does a change from code.
+- Dragging the thumb raises Scroll at each whole number it reaches, and no Changed. Released, it raises one Changed.
 - `Min` is at its left or top end and `Max` at its right or bottom end, so a `Min` greater than `Max` runs it the other way.
 - It takes the focus, and raises GotFocus and LostFocus.
-- With the focus, the arrow keys move it by `SmallChange` and Page Up and Page Down by `LargeChange`: Left, Up and Page Up toward `Min`, and the others toward `Max`. Home takes it to the lower of `Min` and `Max`, and End to the higher. Each raises Change where the value changes; a move stops at the end.
+- With the focus, the arrow keys move it by `SmallChange` and Page Up and Page Down by `LargeChange`: Left, Up and Page Up toward `Min`, and the others toward `Max`. Home takes it to the lower of `Min` and `Max`, and End to the higher. Each raises Changed where the value changes; a move stops at the end.
 - It raises KeyDown, KeyPress and KeyUp, the form's first where its `KeyPreview` is True. KeyDown comes before the key moves it, and KeyUp after. A `KeyCode` of 0 left by the form's KeyDown or its own cancels the key: the bar does not move, and KeyUp is still raised.
 
-RDForms' own, not measured with VB6: a thumb released where it started raises no Change.
+RDForms' own, not measured with VB6: a thumb released where it started raises no Changed.
 
 ## SpinButton
 
@@ -37,7 +37,7 @@ RDForms' own, not measured with VB6: a thumb released where it started raises no
 |The down or left arrow|Raises SpinDown, then moves `Value` by `SmallChange` toward `Min`.|
 |A move past `Min` or `Max`|Stops at the end. An arrow at the end still raises its SpinUp or SpinDown.|
 |`Min` greater than `Max`|The arrows move `Value` the other way.|
-|Change|Raised when `Value` changes, by an arrow or by code, and only then.|
+|Changed|Raised when `Value` changes, by an arrow or by code, and only then.|
 |An arrow held down|Repeats. The second move comes five times `Delay` milliseconds after the press, and the others every `Delay` milliseconds (50 by default).|
 |`Orientation`|Vertical puts the arrows one above the other, and Horizontal side by side, the down arrow on the left. Auto, the default, puts them side by side where the control is wider than it is tall.|
 |The focus|It takes it, and raises GotFocus and LostFocus, KeyDown, KeyPress and KeyUp. The Up and Right keys spin it up, and the Down and Left keys down.|

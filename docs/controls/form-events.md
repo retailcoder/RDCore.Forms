@@ -28,26 +28,55 @@ Each form keeps the control that last had the focus on it: that control takes th
 
 ## Leaving a control
 
-As the focus moves from a control of the active form to another of its controls, by the keyboard or the mouse, the control it leaves raises these events in order:
+As the focus moves from a control of the active form to another of its controls, by the keyboard, the mouse or `SetFocus`, the control it leaves raises these events in order:
 
-1. BeforeUpdate, then AfterUpdate, where the control is a TextBox or a ComboBox whose text changed since the focus last left it, whether the user changed it or code did.
-2. Validate, where the control that takes the focus has `CausesValidation` True, the default.
+1. Validate, where the control that takes the focus has `CausesValidation` True, the default. It is raised whether or not the value changed, so that a required field can refuse an empty value. Then each Frame the focus leaves raises its own Validate, the innermost first: see [Frames](#frames).
+2. Validated, where the control's value changed since it took the focus: see [Validated](#validated).
 3. LostFocus, then the other control's GotFocus.
 
-A handler that sets `Cancel` to True, in BeforeUpdate or in Validate, keeps the focus on the control: nothing else is raised after it. A BeforeUpdate that cancels keeps the edit, and the next move raises BeforeUpdate and AfterUpdate again. A Validate that cancels comes after AfterUpdate, so the next move raises Validate only.
+A handler that sets `Cancel` to True, in Validate, keeps the focus on the control: nothing else is raised after it, and the next move asks again. A Validate, Validated or LostFocus handler that calls `SetFocus` sends the move to that control, and the one it was going to is never entered. A handler that also cancels keeps the focus where it is. Each event is raised once for a move, and the `SetFocus` that began the move gets no error. A handler that closes the form ends the move, and nothing more is raised.
 
-This order is the one Excel's MSForms measures for a move made from code (Excel 16.0, 64-bit): BeforeUpdate and AfterUpdate, then Exit, which ports to Validate, then the other control's Enter, which ports to GotFocus. A change made from code raises its Change at once, and BeforeUpdate and AfterUpdate at the next move.
+The order is RDForms' own: Excel's MSForms raises BeforeUpdate, AfterUpdate and Exit, and RDForms has Validate and Validated in their place, as WinForms has Validating and Validated.
 
-A CheckBox or an OptionButton whose `Value` is set raises Change, then Click, then BeforeUpdate and AfterUpdate, at the assignment. The move that follows raises Validate and GotFocus only. A click or a key that toggles one raises Click, and no Change, BeforeUpdate or AfterUpdate. Excel's order for that case is not measured. A ListBox whose `ListIndex` is set from code moves its selection and raises Change, then Click. Excel's order for a ListBox is not measured, and a user's selection raises no Change.
+### Validated
 
-A move made by `SetFocus` raises the same events as the user's, with one difference: the control that has the focus raises its BeforeUpdate, AfterUpdate and Validate in the call, and the focus moves after the call returns. Where a handler cancels, `SetFocus` is error -2147467259, "Unspecified error", and the focus stays on the control. The keyboard and the mouse were not measured in Excel, and raise the same events by the same code.
+Validated says that a value that changed while its control had the focus has been accepted: the control's Validate allowed the move, or was not asked. A TextBox or a ComboBox raises it as the focus leaves, a CheckBox or a list as the focus leaves it too: there is one moment for every control, and the value is read as the user left it. A value set while the control has no focus raises none, such as a TextBox a form fills in its Load.
+
+`Modified` is True while the control's value has changed since it took the focus, and it is False again once Validated has been raised. It is read-only.
+
+### Changed
+
+Every control with a value raises Changed when its value has changed, and the control's properties show it, whatever changed it: the user, the program, a handler, or the group of an OptionButton. A list's value is its selection. A scroll bar's Changed comes at the thumb's release, after a drag's Scroll events. It is raised once per change, and not where a value is set to the one it has. It has no `Cancel`: Validate is where a form refuses a value. A CheckBox, an OptionButton, a ToggleButton, a list, a MultiPage and a TabStrip raise no Click: Changed is their one event, for the user's click and for code alike.
+
+A ListBox, a ComboBox, a MultiPage and a TabStrip also raise SelectionChanged, after the Changed, when their selected item, page or tab changes. A ComboBox raises it too where a text typed or set from code leaves no item selected. A CheckBox, an OptionButton and a ToggleButton raise Changed only. A Label raises Changed as its `Caption` changes, and a PictureBox as its `Picture` changes.
+
+A VB6 form that is not ported hears the events VB6 raises, under VB6's names, from the same controls, and no other:
+
+- A choice is a Click alone: an item of a ListBox or a ComboBox, by the user or by `ListIndex`, a CheckBox's `Value`, an OptionButton selected. A press dragged over a list's items is one Click, at the release.
+- Change is raised for a TextBox's text, for a ComboBox's text typed or set by `Text` or `SelText`, which leave `ListIndex` at -1, where its style has an edit box, and for a scroll bar's `Value`, a DriveListBox's `Drive`, a DirListBox's `Path`, a Label's `Caption` and a PictureBox's `Picture`.
+- A CheckBox, an OptionButton and a ListBox raise no Change, as in VB6: a `Check1_Change` sub never runs.
+- Validated and SelectionChanged, which VB6's controls do not have, are not raised, nor a Frame's GotFocus and Validate, a CommandButton's Validate or a form's Scroll.
+
+### SetFocus
+
+The control that has the focus raises its Validate in the call, and the focus moves after the call returns. Where a handler cancels, `SetFocus` is error -2147467259, "Unspecified error", and the focus stays on the control. A second `SetFocus` before the focus has moved finishes the first move, then starts its own, as Excel's does: the control in between takes the focus, raises its Validate and loses the focus.
 
 ### Frames
 
-A Frame raises GotFocus as the focus enters it, then the inner control raises its own. As the focus leaves it for a control outside, the Frame raises Validate, and the inner control raises none. `ActiveControl` is the Frame while the focus is in a control it holds. A move between two controls of the same Frame raises the controls' events only. Nested Frames raise theirs in turn, the outermost first on entering and the innermost first on leaving: that case was not measured.
+A Frame raises GotFocus as the focus enters it, then the inner control raises its own. As the focus leaves it for a control outside, the field is asked Validate first, then each Frame it is in, the innermost first. `ActiveControl` is the field the focus is in, not the Frame. A move between two controls of the same Frame raises the controls' events only. Where the Frame checks its fields together, its Validate is the place for it:
+
+```vb
+Private Sub txtZip_Validate(Cancel As Boolean)
+    If Len(txtZip.Value) = 0 Then Cancel = True
+End Sub
+
+Private Sub fraDates_Validate(Cancel As Boolean)
+    If CDate(txtEnd.Value) < CDate(txtStart.Value) Then Cancel = True
+End Sub
+```
 
 > [!NOTE]
-> **Not implemented.** The other controls with a value (ListBox, the scroll bars, MultiPage and TabStrip) declare BeforeUpdate and AfterUpdate and raise neither. BeforeDragOver, BeforeDropOrPaste and Error are declared on the controls and containers MSForms gives them, with `RDForms.DataObject` and `RDForms.ReturnEffect` arguments, and never raised. A MultiPage's and a TabStrip's take the page's or the tab's `Index` first, and a MultiPage's Error does too.
+> **Not implemented.** BeforeDragOver, BeforeDropOrPaste and Error are declared on the controls and containers MSForms gives them, with `RDForms.DataObject` and `RDForms.ReturnEffect` arguments, and never raised. A MultiPage's and a TabStrip's take the page's or the tab's `Index` first, and a MultiPage's Error does too.
 
 ## Unloading
 
@@ -93,12 +122,13 @@ The TextBox, CommandButton, CheckBox, OptionButton, ListBox, ComboBox, HScrollBa
 
 |Key|Raised|
 |---|---|
-|Space on a CommandButton or a CheckBox|KeyDown, KeyPress 32 and KeyUp, then Click.|
+|Space on a CommandButton|KeyDown, KeyPress 32 and KeyUp, then Click.|
+|Space on a CheckBox|KeyDown, KeyPress 32 and KeyUp, with the Changed in the key.|
 |Space on the selected OptionButton|KeyDown, KeyPress 32 and KeyUp, and no Click.|
 |An arrow on a CommandButton, a CheckBox or an OptionButton|No key event, not even the root's: the focus moves. The control that takes the focus raises its KeyUp alone, except a CommandButton, a CheckBox or an OptionButton, which raises none.|
-|An arrow in a ListBox or a ComboBox|KeyDown, the Click of the selection, then KeyUp.|
-|A character in a ListBox or a ComboBox|KeyDown, KeyPress, the Click of the selection or the Change of the text, then KeyUp.|
-|An arrow, Page Up, Page Down, Home or End on a scroll bar|KeyDown, the Change where the value moves, then KeyUp. A `KeyCode` of 0 left by its KeyDown moves nothing.|
+|An arrow in a ListBox or a ComboBox|KeyDown, the Changed of the selection, then KeyUp.|
+|A character in a ListBox or a ComboBox|KeyDown, KeyPress, the Changed of the selection or of the text, then KeyUp.|
+|An arrow, Page Up, Page Down, Home or End on a scroll bar|KeyDown, the Changed where the value moves, then KeyUp. A `KeyCode` of 0 left by its KeyDown moves nothing.|
 |Enter or Esc that no button takes|KeyDown, KeyPress 13 or 27, then KeyUp. Enter on a CheckBox or an OptionButton changes no `Value`.|
 |Ctrl+Enter|KeyDown, KeyPress 10, then KeyUp. No button takes it.|
 
@@ -132,7 +162,7 @@ The handlers of an MSForms form and its controls take these names and parameters
 |`UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)`|`Form_QueryUnload`, its parameters as declared.|
 |`Enter()`|`GotFocus()`.|
 |`Exit(ByVal Cancel As MSForms.ReturnBoolean)`|`Validate(Cancel As Boolean)`. Validate is raised only where the control that takes the focus has `CausesValidation` True: RDC40008 marks each Exit handler ported.|
-|`BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)`, `AfterUpdate()`|`BeforeUpdate(Cancel As Boolean)`, `AfterUpdate()`.|
+|`BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)`, `AfterUpdate()`|Not ported: use `Validate` and `Validated`.|
 |`DblClick(ByVal Cancel As MSForms.ReturnBoolean)`|`DblClick(Cancel As Boolean)`.|
 |`KeyPress(ByVal KeyAscii As MSForms.ReturnInteger)`, and KeyDown's and KeyUp's `KeyCode`|`KeyAscii As Integer`, `KeyCode As Integer`.|
 |MouseDown, MouseMove and MouseUp, `X` and `Y` in points|The same, `X` and `Y` in twips (20 to a point), and a form's own in its scale.|

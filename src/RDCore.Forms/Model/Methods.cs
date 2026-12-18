@@ -108,6 +108,12 @@ public static class Methods
     public static readonly MethodDefinition NewIndex = new("NewIndex") { Value = new MethodParameter("NewIndex", "Integer"), IsReadOnly = true };
 
     /// <summary>
+    /// <c>Modified</c>, a read-only property: whether the control's value has changed since the control took the focus, and its
+    /// <see cref="Events.Validated"/> has not been raised for it since. It is False for a control that has no focus.
+    /// </summary>
+    public static readonly MethodDefinition Modified = new("Modified") { Value = new MethodParameter("Modified", "Boolean"), IsReadOnly = true };
+
+    /// <summary>
     /// <c>SelCount</c>, a read-only property: the number of items of a ListBox that are selected.
     /// </summary>
     public static readonly MethodDefinition SelCount = new("SelCount") { Value = new MethodParameter("SelCount", "Integer"), IsReadOnly = true };

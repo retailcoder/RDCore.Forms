@@ -2,6 +2,8 @@
 
 ListBox and ComboBox. Their items are the component's `List`, with an `ItemData` value and an `ItemIcon` picture for each item. The behaviour below was measured with VB6, except for item icons and a combo's completion, which VB6 does not have.
 
+A ListBox and a ComboBox of an RDForms form have no Click: a choice raises Changed, then SelectionChanged, once. Each Click below is the one a VB6 form that is not ported hears, from the same control, in the order given. Such a form hears a choice as that Click alone, with no Change.
+
 ## Items
 
 Both controls have the same members for their items:
@@ -16,7 +18,7 @@ Both controls have the same members for their items:
 |`ListCount`|The number of items.||
 |`ListIndex`|The selected item, or -1 for none. Setting it raises Click when it moves the selection.|380 for a value outside -1 to `ListCount` - 1.|
 |`NewIndex`|The index of the item the last `AddItem` added, and -1 where none was added. After a `RemoveItem`, a `Clear` or a new `List` of the component, it is -1 again.||
-|`GetList`, `SetList`|An item's text. `GetList` gives "" for an index outside the items. `SetList` keeps the item's data, its icon and its selection, and raises nothing. Where the item is the selected one, a combo's edit box takes its new text, as a choice of the item puts it there.|381 for an index outside the items, on `SetList`.|
+|`GetList`, `SetList`|An item's text. `GetList` gives "" for an index outside the items. `SetList` keeps the item's data, its icon and its selection. Where the item is the selected one, a combo's edit box takes its new text, as a choice of the item puts it there, and the combo raises Changed. Otherwise it raises nothing.|381 for an index outside the items, on `SetList`.|
 
 `NewIndex` after a `RemoveItem`, a `Clear` or a new `List`, `GetList` and `SetList` follow RDForms' own rules.
 
@@ -106,11 +108,13 @@ list.SetItemIcon(0, File.ReadAllBytes("open.png"));
 |A left press on an item|Selects it at once; the selection follows the pointer over the items while the button is held. Click is raised at the release, before MouseUp, whether or not the selection changed and wherever the release lands.|
 |A press below the items, a right or middle press|Selects nothing and raises no Click.|
 |Navigation keys|Up and Left move one item back, Down and Right one item on, Home and End to the first and the last item. PageUp and PageDown move as many items as the list shows whole, less one, so that PageDown from the top reaches the last item shown whole. The same for every `MultiSelect`.|
-|A key or code that moves the selection|Raises Click, with `ListIndex` already the new value. Setting it again, a key that can go no further, and a change to the items raise none. A key's Click comes before its KeyUp: see [A control's key events](form-events.md#a-controls-key-events).|
+|Changed|Raised as the selection changes, whatever changes it: at the press, at each item a drag reaches, before the Click of a key or of code, and where the selected item goes. `RemoveItem` of it raises Click too, as Excel's does, and `Clear` doesn't. VB6's ListBox has none.|
+|SelectionChanged|After each Changed: a list's value is its selection.|
+|A key or code that moves the selection|Raises Changed, with `ListIndex` already the new value. Setting it again, a key that can go no further, and another change to the items raise none. A key's Click comes before its KeyUp: see [A control's key events](form-events.md#a-controls-key-events).|
 |A character typed|Where `MultiSelect` is None, selects the next item that starts with it, after the selected one and from the top again past the last, without regard to case.|
-|`GetSelected`, `SetSelected`|Read and set an item's selection; 381 for an index outside the items. `SetSelected` raises Click when it changes something.|
+|`GetSelected`, `SetSelected`|Read and set an item's selection; 381 for an index outside the items. `SetSelected` raises Changed when it changes something.|
 |`SelCount`|The number of items selected.|
-|`Text`|The text of the item at `ListIndex`, or "". `SetText` selects the first item whose whole text it is, without regard to case, and raises Click; on a multi-select list it raises Click and changes nothing.|
+|`Text`|The text of the item at `ListIndex`, or "". `SetText` selects the first item whose whole text it is, without regard to case. It raises Changed where the selection moves, and Click always; on a multi-select list it raises Click and changes nothing.|
 |Scroll|Raised where the list scrolls: see [TopIndex](#topindex).|
 
 ### MultiSelect
@@ -150,11 +154,12 @@ On an RDForms form, a program can set `Style` (see [Properties set only at desig
 |Event|Raised|
 |---|---|
 |Click|For every pick of an item by the mouse, the one already selected too; for every arrow key that moves the selection, the list open or closed; for a Dropdown List's character that selects another item; for Enter on a Dropdown Combo's highlighted item; and for `ListIndex` from code when it moves.|
-|Change|From the edit box's text, by typing or by code, and never from choosing an item.|
+|Changed|As the combo's text or its selected item changes, by typing, by a choice or by code, once for each change. A choice's comes before its Click. VB6's comes from the edit box's text only, never from choosing an item.|
+|SelectionChanged|After the Changed, as the selected item changes: by a choice, by code, or as a text typed or set from code leaves none selected. VB6's ComboBox has none.|
 |DropDown|As the list opens.|
 |Scroll|Where the list scrolls: see [TopIndex](#topindex).|
 |GotFocus, LostFocus|Once as the combo is entered and left, whether the combo or its edit box has the focus.|
-|KeyDown, KeyPress, KeyUp|For the keys of the combo, its edit box and its open list. The form raises its own for them only where its `KeyPreview` is True. A key's Click, Change or DropDown comes before its KeyUp. Alt+Down raises KeyDown 18, KeyDown 40, DropDown, KeyUp 40, then KeyUp 18.|
+|KeyDown, KeyPress, KeyUp|For the keys of the combo, its edit box and its open list. The form raises its own for them only where its `KeyPreview` is True. A key's Click, Changed or DropDown comes before its KeyUp. Alt+Down raises KeyDown 18, KeyDown 40, DropDown, KeyUp 40, then KeyUp 18.|
 
 ### Selection
 
@@ -162,8 +167,8 @@ On an RDForms form, a program can set `Style` (see [Properties set only at desig
 
 |Case|Behaviour|
 |---|---|
-|`ListIndex` from code|The edit box takes the item's text with nothing selected, even where the item's text is the text already in the box, the caret before the first character, then Click is raised: its handler reads a `SelStart` and a `SelLength` of 0.|
-|`SelText` set over a chosen item|The combo selects no item, `ListIndex` -1, and raises its Change, even where the text does not change.|
+|`ListIndex` from code|The edit box takes the item's text with nothing selected, even where the item's text is the text already in the box, the caret before the first character is raised: its handler reads a `SelStart` and a `SelLength` of 0.|
+|`SelText` set over a chosen item|The combo selects no item, `ListIndex` -1, and raises its Changed, even where the text does not change.|
 |`Text` from code, the same text|The selection and `ListIndex` stay as they are.|
 
 ### Dropped list
@@ -189,12 +194,12 @@ MS Sans Serif's rows are VB6's at each size it is drawn at, its line height in [
 
 |Input|Raised|
 |---|---|
-|A press on an item|Click, and the edit box takes the item's text, selected. The item already selected is picked again, with another Click. There is no Change.|
+|A press on an item|Click, and the edit box takes the item's text, selected. The item already selected is picked again, with another Click. A Changed comes before the Click where the item is another.|
 |A press below the items|The last item is picked, with Click.|
 |A double click on an item|One Click, then DblClick.|
 |A press on the list of a combo without the focus|The item is selected first: the LostFocus of the control that loses the focus, then the combo's GotFocus, read the combo's new `ListIndex` and its `Text` from before the pick. Then Click, with the item's text. The focus is left in the edit box.|
-|Typing|Change. No item is selected.|
-|Up and Down|Click, as in the other styles.|
+|Typing|Changed. No item is selected.|
+|Up and Down|Changed, as in the other styles.|
 |F4 and Alt+Down|Nothing: the list never drops, and there is no DropDown.|
 
 ### Locked

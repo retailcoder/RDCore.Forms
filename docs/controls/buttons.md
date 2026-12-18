@@ -32,9 +32,9 @@ A CommandButton has no `ForeColor`, as in VB6, where a program's read or assignm
 
 |Case|Behaviour|
 |---|---|
-|A click|Checks a cleared box, and clears a checked one. With `TripleState` True, a click on a checked box makes it Null. A click on a Null box clears it.|
-|`Value` from code|Shows in the box. It is True, False or Null, as a ToggleButton's is; Null shows as a grayed box.|
-|Click|Raised when `Value` changes, by a click or by code, and only then. It comes before MouseUp.|
+|A click|Clears a checked or grayed box, and checks a cleared one.|
+|`Value` from code|Shows in the box.|
+|Changed|Raised when `Value` changes, by a click or by code, and only then. It comes before MouseUp. There is no Click: a VB6 form that is not ported hears a Click, and no Change.|
 |An arrow key|Moves the focus to the previous or next control in its container, and changes no `Value`.|
 |The pointer|The whole rectangle takes it, whatever part of it the theme draws.|
 
@@ -47,8 +47,8 @@ The option buttons in one container are a group: selecting one clears the others
 |Case|Behaviour|
 |---|---|
 |`Value` set to False from code on the selected button|The group is left with none selected.|
-|Click|Raised as a button becomes selected: by a click, by the focus, or by code. Clearing a button, or selecting the selected one again, raises none.|
-|The focus, by the keyboard or from code|Selects the button before its GotFocus. Its Click comes after the GotFocus.|
+|Changed|Raised as a button becomes selected or cleared: by a click, by the focus, or by code. Selecting the selected one again raises nothing. There is no Click: a VB6 form that is not ported hears a Click as a button becomes selected, and nothing as one is cleared.|
+|The focus, by the keyboard or from code|Selects the button before its GotFocus. Its Changed comes after the GotFocus.|
 |Tab|A group is one tab stop: its selected button, or each button where none is selected.|
 |An arrow key|Moves the focus to the previous or next control in its container, and selects a button it lands on.|
 |A double click|The second press raises MouseDown, then DblClick.|
@@ -64,8 +64,8 @@ A push button that stays down once clicked. Its `Value` is True while it is down
 |---|---|
 |A click|Puts an up button down, and a down one up. With `TripleState` True, a click on a down button makes it Null, and a click on a Null one puts it up.|
 |`Value` from code|Shows in the button. Null comes only from code or the form's file where `TripleState` is False.|
-|Change, then Click|Raised when `Value` changes, by a click or by code, and only then. Both come before MouseUp.|
-|`Locked` True|A click leaves `Value` as it is, and raises no Change or Click.|
+|Changed|Raised when `Value` changes, by a click or by code, and only then. It comes before MouseUp. There is no Click: a VB6 form that is not ported hears a Click, and no Change.|
+|`Locked` True|A click leaves `Value` as it is, and raises no Changed.|
 |A double click|The second press raises MouseDown, then DblClick.|
 |An arrow key|Moves the focus to the previous or next control in its container.|
 |Space|Raises KeyDown, KeyPress and KeyUp, then clicks the button.|

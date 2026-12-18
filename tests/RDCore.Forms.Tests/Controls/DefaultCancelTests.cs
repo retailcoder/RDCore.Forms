@@ -123,7 +123,7 @@ public sealed class DefaultCancelTests
             return (result, control.Get(P.Text));
         });
 
-        Expect.Lines(["Command1.Click", "Control1.Change"], raised);
+        Expect.Lines(["Command1.Click", "Control1.Changed"], raised);
         Assert.AreEqual("\r\n", text);
     }
 
