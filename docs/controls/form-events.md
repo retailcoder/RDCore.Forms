@@ -170,7 +170,7 @@ The handlers of an MSForms form and its controls take these names and parameters
 |`AfterUpdate()` of a TextBox or a ComboBox|`Validated()`: it comes as the focus leaves, after a change that `Validate` allowed.|
 |`AfterUpdate()` of another control|`Changed()`, which comes right after the change.|
 |`Click(Index As Long)` of a MultiPage or a TabStrip|Not ported: `Changed` and `SelectionChanged` have no `Index`.|
-|Several of these handlers of one control that land on one RDForms event|Excel raises BeforeUpdate, Change, Click, AfterUpdate, then Exit: each row's `EventPort.LegacyOrder` is its place in that order, and VB6 raises Change, then Click.|
+|Several of these handlers of one control that land on one RDForms event|Excel raises Change, Click, BeforeUpdate, AfterUpdate, then Exit: the `EventPort.LegacyOrder` of each of these rows is its place in that order (1 to 5; any other event's is 0), and VB6 raises Change, then Click.|
 |`DblClick(ByVal Cancel As MSForms.ReturnBoolean)`|`DblClick(Cancel As Boolean)`.|
 |`KeyPress(ByVal KeyAscii As MSForms.ReturnInteger)`, and KeyDown's and KeyUp's `KeyCode`|`KeyAscii As Integer`, `KeyCode As Integer`.|
 |MouseDown, MouseMove and MouseUp, `X` and `Y` in points|The same, `X` and `Y` in twips (20 to a point), and a form's own in its scale.|

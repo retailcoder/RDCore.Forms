@@ -27,9 +27,11 @@ namespace RDCore.Forms.Porting;
 /// Where it is not, the code port calls the legacy handler from a handler of the RDForms event that tests the condition.
 /// </param>
 /// <param name="LegacyOrder">
-/// The position of the legacy event among the legacy events that land on one RDForms event, in the order the legacy library raises them:
-/// 1 for BeforeUpdate, 2 for Change, 3 for Click, 4 for AfterUpdate and 5 for Exit. A tool that calls the legacy handlers from the
-/// RDForms event's handler calls them in ascending order. It is 0 for an event that shares its RDForms event with no other.
+/// The position of the legacy event among the legacy events that can land on one RDForms event, in the order Excel raises them:
+/// 1 for Change, 2 for Click, 3 for BeforeUpdate, 4 for AfterUpdate and 5 for Exit; VB6 raises Change, then Click. A tool that calls the
+/// legacy handlers from the RDForms event's handler calls them in ascending order. It is 0 for any other legacy event, whether or not
+/// it shares its RDForms event with another. A row of one of the five carries its number even where no other row lands on the same
+/// RDForms event.
 /// </param>
 /// <param name="NeverRaisedWhen">
 /// Where the legacy control never raised the event, so that a handler written for it never ran and a port leaves it as it is,
