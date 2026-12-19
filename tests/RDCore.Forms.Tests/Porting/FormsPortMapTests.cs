@@ -674,7 +674,7 @@ public sealed class FormsPortMapTests
     [DataRow("RDForms.FileListBox", "Click", "Click")]
     public void LegacyNameOf_IsNotChangedByTheRows(string typeName, string eventName, string? expected)
     {
-        // A Click is no event of the RDForms class that passes it (the control raises it for a VB6 form that is not ported alone).
+        // A Click is not an event of the RDForms class that passes it: the control raises it for a VB6 form that is not ported alone.
         var definition = eventName == "Click" ? Events.Click : ComponentClasses.ByTypeName(typeName)!.Events.Single(raised => raised.Name == eventName);
         Assert.AreEqual(expected, VB6.LegacyNameOf(Instance(typeName), definition));
     }
