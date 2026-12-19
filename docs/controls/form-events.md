@@ -162,7 +162,14 @@ The handlers of an MSForms form and its controls take these names and parameters
 |`UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)`|`Form_QueryUnload`, its parameters as declared.|
 |`Enter()`|`GotFocus()`.|
 |`Exit(ByVal Cancel As MSForms.ReturnBoolean)`|`Validate(Cancel As Boolean)`. Validate is raised only where the control that takes the focus has `CausesValidation` True: RDC40008 marks each Exit handler ported.|
-|`BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)`, `AfterUpdate()`|Not ported: use `Validate` and `Validated`.|
+|`Change()` of a TextBox, a ListBox, a ComboBox, a CheckBox, an OptionButton, a ToggleButton, a scroll bar, a SpinButton, a MultiPage or a TabStrip|`Changed()`: one for each change of the value, from the user or from code. A ComboBox's and a ListBox's raise it for a pick too.|
+|`Click()` of a CheckBox or a ToggleButton|`Changed()`, which comes once for each change of the value, as Click does.|
+|`Click()` of an OptionButton|`Changed()`, where `Value` is True: the button that the selection clears raises Change and no Click.|
+|`Click()` of a ListBox or a ComboBox|`SelectionChanged()`, where `ListIndex` is not -1: a `ListIndex` of -1 raises Change and no Click.|
+|`BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)`|`Validate(Cancel As Boolean)`, where `Modified` is True.|
+|`AfterUpdate()` of a TextBox or a ComboBox|`Validated()`: it comes as the focus leaves, after a change that `Validate` allowed.|
+|`AfterUpdate()` of another control|`Changed()`, which comes right after the change.|
+|`Click(Index As Long)` of a MultiPage or a TabStrip|Not ported: `Changed` and `SelectionChanged` have no `Index`.|
 |`DblClick(ByVal Cancel As MSForms.ReturnBoolean)`|`DblClick(Cancel As Boolean)`.|
 |`KeyPress(ByVal KeyAscii As MSForms.ReturnInteger)`, and KeyDown's and KeyUp's `KeyCode`|`KeyAscii As Integer`, `KeyCode As Integer`.|
 |MouseDown, MouseMove and MouseUp, `X` and `Y` in points|The same, `X` and `Y` in twips (20 to a point), and a form's own in its scale.|
