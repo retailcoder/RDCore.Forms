@@ -1,7 +1,7 @@
 namespace RDCore.Forms.Porting;
 
 // The order Excel raises the events that can land on one RDForms event (EventPort.LegacyOrder): Change, Click, BeforeUpdate, AfterUpdate, then
-// Exit (rows C1, C4, C5 and C6 of the order probe: a CheckBox's Change, Click, BeforeUpdate, AfterUpdate, then its Exit). VB6 raises Change, then Click.
+// Exit (observed in Excel: a CheckBox's Change, Click, BeforeUpdate, AfterUpdate, then its Exit). VB6 raises Change, then Click.
 // Any other event is 0.
 internal static class LegacyEventOrder
 {

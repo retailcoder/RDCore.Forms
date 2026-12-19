@@ -29,13 +29,13 @@ namespace RDCore.Forms.Porting;
 /// <param name="LegacyOrder">
 /// The position of the legacy event among the legacy events that can land on one RDForms event, in the order Excel raises them:
 /// 1 for Change, 2 for Click, 3 for BeforeUpdate, 4 for AfterUpdate and 5 for Exit; VB6 raises Change, then Click. A tool that calls the
-/// legacy handlers from the RDForms event's handler calls them in ascending order. It is 0 for any other legacy event, whether or not
-/// it shares its RDForms event with another. A row of one of the five carries its number even where no other row lands on the same
-/// RDForms event.
+/// legacy handlers from the RDForms event's handler calls them in ascending order. The numbers compare only among the events of one
+/// control that land on one RDForms event. It is 0 for any other legacy event, whether or not it shares its RDForms event with
+/// another. A row of one of the five carries its number even where no other row lands on the same RDForms event.
 /// </param>
 /// <param name="NeverRaisedWhen">
-/// Where the legacy control never raised the event, so that a handler written for it never ran and a port leaves it as it is,
-/// <see cref="EventSuppression.None"/> where it always did.
+/// Where the legacy control never raised the event, so that a handler written for it never ran and a consumer must not run one for it,
+/// <see cref="EventSuppression.None"/> where it always did. Read it against a component with <see cref="EventSuppressionExtensions.Holds"/>.
 /// </param>
 public sealed record EventPort(string LegacyClass, string LegacyName, string RDFormsName, IReadOnlyList<ParameterPort> Parameters,
     bool CoordinatesInLegacyUnit, PortDiagnostic? Note, EventCondition When = EventCondition.Always, int LegacyOrder = 0,
