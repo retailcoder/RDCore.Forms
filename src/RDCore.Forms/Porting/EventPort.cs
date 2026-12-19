@@ -22,8 +22,12 @@ namespace RDCore.Forms.Porting;
 /// <param name="Note">
 /// What the code port reports at each handler it ports, where RDForms raises the event differently, or <see langword="null"/>.
 /// </param>
+/// <param name="When">
+/// The condition under which the RDForms event stands for the legacy event, <see cref="EventCondition.Always"/> where every raise does.
+/// Where it is not, the code port calls the legacy handler from a handler of the RDForms event that tests the condition.
+/// </param>
 public sealed record EventPort(string LegacyClass, string LegacyName, string RDFormsName, IReadOnlyList<ParameterPort> Parameters,
-    bool CoordinatesInLegacyUnit, PortDiagnostic? Note)
+    bool CoordinatesInLegacyUnit, PortDiagnostic? Note, EventCondition When = EventCondition.Always)
 {
     /// <summary>
     /// Whether the event's RDForms name differs from its legacy name, compared without regard to case.

@@ -1,4 +1,5 @@
 using System.Globalization;
+using RDCore.Forms.Libraries;
 using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
 
@@ -479,11 +480,219 @@ public sealed class FormsPortMapTests
         Assert.AreEqual(PortDiagnosticKind.ExitPortedToValidate, port?.Note?.Kind);
     }
 
+    // An event that ports with no condition runs on every raise of the RDForms event.
     [TestMethod]
-    public void BeforeUpdateAndAfterUpdate_HaveNoRDFormsEvent_ToPortTo()
+    public void AnEventPort_HasNoCondition_ByDefault()
     {
-        Assert.IsNull(MSForms.EventOf("CheckBox", "BeforeUpdate"));
-        Assert.IsNull(MSForms.EventOf("CheckBox", "AfterUpdate"));
+        Assert.AreEqual(EventCondition.Always, new EventPort("TextBox", "Enter", "GotFocus", [], false, null).When);
+        Assert.AreEqual(EventCondition.Always, MSForms.EventOf("TextBox", "Enter")?.When);
+        Assert.AreEqual(EventCondition.Always, MSForms.EventOf("TextBox", "Exit")?.When);
+        Assert.AreEqual(EventCondition.Always, MSForms.EventOf("TextBox", "KeyPress")?.When);
+        Assert.AreEqual(EventCondition.Always, VB6.EventOf("TextBox", "DblClick")?.When);
+        Assert.AreEqual(EventCondition.Always, VB6.EventOf("PictureBox", "MouseDown")?.When);
+    }
+
+    // Change, Click and the update events: the RDForms event each one's handler is heard on, and the condition under which it is.
+
+    // VB6 raises Change for these, once for each change of the value, whoever made it.
+    [TestMethod]
+    [DataRow("TextBox")]
+    [DataRow("Label")]
+    [DataRow("PictureBox")]
+    [DataRow("HScrollBar")]
+    [DataRow("VScrollBar")]
+    [DataRow("DriveListBox")]
+    [DataRow("DirListBox")]
+    public void AVBChangeHandler_IsChanged(string legacyClass) => AssertEventPort(VB6, legacyClass, "Change", "Changed", EventCondition.Always);
+
+    // VB6 raises Change for the text of a ComboBox only, which leaves ListIndex at -1: a pick is a Click.
+    [TestMethod]
+    public void AVBComboBoxChangeHandler_IsChanged_WhereNoItemIsSelected() =>
+        AssertEventPort(VB6, "ComboBox", "Change", "Changed", EventCondition.NoItemSelected);
+
+    [TestMethod]
+    public void AVBCheckBoxClickHandler_IsChanged() => AssertEventPort(VB6, "CheckBox", "Click", "Changed", EventCondition.Always);
+
+    // The OptionButton the selection clears raises Change in VB6 and no Click.
+    [TestMethod]
+    public void AVBOptionButtonClickHandler_IsChanged_WhereTheValueIsTrue() =>
+        AssertEventPort(VB6, "OptionButton", "Click", "Changed", EventCondition.ValueIsTrue);
+
+    [TestMethod]
+    public void AVBListBoxClickHandler_IsSelectionChanged() => AssertEventPort(VB6, "ListBox", "Click", "SelectionChanged", EventCondition.Always);
+
+    [TestMethod]
+    public void AVBComboBoxClickHandler_IsSelectionChanged_WhereAnItemIsSelected() =>
+        AssertEventPort(VB6, "ComboBox", "Click", "SelectionChanged", EventCondition.ItemSelected);
+
+    // Every other Click stays one: the control raises it as VB6 does. A FileListBox raises Click only, and no Changed or SelectionChanged.
+    [TestMethod]
+    [DataRow("FileListBox")]
+    [DataRow("DirListBox")]
+    [DataRow("CommandButton")]
+    [DataRow("TextBox")]
+    [DataRow("Label")]
+    [DataRow("PictureBox")]
+    [DataRow("Frame")]
+    [DataRow("Image")]
+    [DataRow("Form")]
+    public void AVBClickHandler_OfAnotherClass_PortsUnchanged(string legacyClass) => Assert.IsNull(VB6.EventOf(legacyClass, "Click"));
+
+    // VB6 has no Change on these: a Check1_Change sub never ran, and it stays as it is.
+    [TestMethod]
+    [DataRow("CheckBox")]
+    [DataRow("OptionButton")]
+    [DataRow("ListBox")]
+    [DataRow("FileListBox")]
+    public void AVBChangeHandler_OfAClassWithNoChange_PortsUnchanged(string legacyClass) => Assert.IsNull(VB6.EventOf(legacyClass, "Change"));
+
+    // The classes come from VB6.OLB: each that declares a Change has a row, and each row is of a class that declares it.
+    [TestMethod]
+    public void EveryVBClass_ThatDeclaresChange_HasAChangedRow()
+    {
+        var classes = ClassesDeclaring(VB6, "Change");
+
+        Assert.IsGreaterThan(5, classes.Count);
+        foreach (var legacyClass in classes)
+            Assert.AreEqual("Changed", VB6.EventOf(legacyClass, "Change")?.RDFormsName, legacyClass);
+        foreach (var port in VB6.Events.Where(port => port.LegacyName == "Change"))
+            CollectionAssert.Contains(classes, port.LegacyClass);
+    }
+
+    // Excel raises Change for each change of the value of these, a pick of a ComboBox or a ListBox included.
+    [TestMethod]
+    [DataRow("TextBox")]
+    [DataRow("ListBox")]
+    [DataRow("ComboBox")]
+    [DataRow("CheckBox")]
+    [DataRow("OptionButton")]
+    [DataRow("ToggleButton")]
+    [DataRow("ScrollBar")]
+    [DataRow("SpinButton")]
+    [DataRow("MultiPage")]
+    [DataRow("TabStrip")]
+    public void AnMSFormsChangeHandler_IsChanged(string legacyClass) => AssertEventPort(MSForms, legacyClass, "Change", "Changed", EventCondition.Always);
+
+    [TestMethod]
+    public void EveryMSFormsClass_ThatDeclaresChange_HasAChangedRow()
+    {
+        var classes = ClassesDeclaring(MSForms, "Change");
+
+        Assert.IsGreaterThan(5, classes.Count);
+        foreach (var legacyClass in classes)
+            Assert.AreEqual("Changed", MSForms.EventOf(legacyClass, "Change")?.RDFormsName, legacyClass);
+        foreach (var port in MSForms.Events.Where(port => port.LegacyName == "Change"))
+            CollectionAssert.Contains(classes, port.LegacyClass);
+    }
+
+    // The classes the map has a type for that the legacy library's description declares the event on.
+    private static List<string> ClassesDeclaring(FormsPortMap map, string eventName)
+    {
+        Assert.IsTrue(RDFormsLibraries.Instance.TryGet(map.Library, out var library));
+        return [.. map.Types.Where(type => type.Kind == TypePortKind.Class)
+            .Select(type => type.LegacyName)
+            .Where(name => library.Classes.Any(declared => declared.Name == name && declared.Events.Any(raised => raised.Name == eventName)))];
+    }
+
+    // Click comes once for each change of a CheckBox's or a ToggleButton's value, from the user or from code.
+    [TestMethod]
+    [DataRow("CheckBox")]
+    [DataRow("ToggleButton")]
+    public void AnMSFormsClickHandler_OfACheckBoxOrAToggleButton_IsChanged(string legacyClass) =>
+        AssertEventPort(MSForms, legacyClass, "Click", "Changed", EventCondition.Always);
+
+    // The OptionButton the selection clears raises Change only.
+    [TestMethod]
+    public void AnMSFormsOptionButtonClickHandler_IsChanged_WhereTheValueIsTrue() =>
+        AssertEventPort(MSForms, "OptionButton", "Click", "Changed", EventCondition.ValueIsTrue);
+
+    // Excel raises no Click where ListIndex is -1: Change only.
+    [TestMethod]
+    [DataRow("ListBox")]
+    [DataRow("ComboBox")]
+    public void AnMSFormsClickHandler_OfAListBoxOrAComboBox_IsSelectionChanged_WhereAnItemIsSelected(string legacyClass) =>
+        AssertEventPort(MSForms, legacyClass, "Click", "SelectionChanged", EventCondition.ItemSelected);
+
+    // A MultiPage's and a TabStrip's Click names the page or tab, and an RDForms event has no such argument.
+    [TestMethod]
+    [DataRow("CommandButton")]
+    [DataRow("Label")]
+    [DataRow("Frame")]
+    [DataRow("Image")]
+    [DataRow("UserForm")]
+    [DataRow("MultiPage")]
+    [DataRow("TabStrip")]
+    public void AnMSFormsClickHandler_OfAnotherClass_PortsUnchanged(string legacyClass) => Assert.IsNull(MSForms.EventOf(legacyClass, "Click"));
+
+    // BeforeUpdate asks whether the value that changed may be kept: Validate, where the control's value changed since it took the focus.
+    [TestMethod]
+    [DataRow("TextBox")]
+    [DataRow("ComboBox")]
+    [DataRow("ListBox")]
+    [DataRow("CheckBox")]
+    [DataRow("OptionButton")]
+    [DataRow("ToggleButton")]
+    [DataRow("ScrollBar")]
+    [DataRow("SpinButton")]
+    public void AnMSFormsBeforeUpdateHandler_IsValidate_WhereTheValueIsModified(string legacyClass)
+    {
+        AssertEventPort(MSForms, legacyClass, "BeforeUpdate", "Validate", EventCondition.Modified, "Cancel As MSForms.ReturnBoolean");
+        Assert.AreEqual(new ParameterPort("Cancel", "MSForms.ReturnBoolean", "Boolean", true, true), MSForms.EventOf(legacyClass, "BeforeUpdate")?.Parameters.Single());
+    }
+
+    // AfterUpdate of a text field comes at the leave, after an accepted change: Validated.
+    [TestMethod]
+    [DataRow("TextBox")]
+    [DataRow("ComboBox")]
+    public void AnMSFormsAfterUpdateHandler_OfATextOrAComboBox_IsValidated(string legacyClass) =>
+        AssertEventPort(MSForms, legacyClass, "AfterUpdate", "Validated", EventCondition.Always);
+
+    // Excel raises it of the other controls right after the change.
+    [TestMethod]
+    [DataRow("ListBox")]
+    [DataRow("CheckBox")]
+    [DataRow("OptionButton")]
+    [DataRow("ToggleButton")]
+    [DataRow("ScrollBar")]
+    [DataRow("SpinButton")]
+    public void AnMSFormsAfterUpdateHandler_OfAnotherControl_IsChanged(string legacyClass) =>
+        AssertEventPort(MSForms, legacyClass, "AfterUpdate", "Changed", EventCondition.Always);
+
+    // The rows are the port's: what a VB6 form that is not ported hears is VB6.OLB's, as it was.
+    [TestMethod]
+    [DataRow("RDForms.TextBox", "Changed", "Change")]
+    [DataRow("RDForms.ComboBox", "Changed", "Change")]
+    [DataRow("RDForms.CheckBox", "Changed", null)]
+    [DataRow("RDForms.OptionButton", "Changed", null)]
+    [DataRow("RDForms.ListBox", "Changed", null)]
+    [DataRow("RDForms.ComboBox", "SelectionChanged", null)]
+    [DataRow("RDForms.ListBox", "SelectionChanged", null)]
+    [DataRow("RDForms.CheckBox", "Click", "Click")]
+    [DataRow("RDForms.OptionButton", "Click", "Click")]
+    [DataRow("RDForms.ListBox", "Click", "Click")]
+    [DataRow("RDForms.ComboBox", "Click", "Click")]
+    [DataRow("RDForms.FileListBox", "Click", "Click")]
+    public void LegacyNameOf_IsNotChangedByTheRows(string typeName, string eventName, string? expected)
+    {
+        // A Click is no event of the RDForms class that passes it (the control raises it for a VB6 form that is not ported alone).
+        var definition = eventName == "Click" ? Events.Click : ComponentClasses.ByTypeName(typeName)!.Events.Single(raised => raised.Name == eventName);
+        Assert.AreEqual(expected, VB6.LegacyNameOf(Instance(typeName), definition));
+    }
+
+    private static void AssertEventPort(FormsPortMap map, string legacyClass, string legacyEvent, string expected, EventCondition when,
+        string parameters = "")
+    {
+        var port = map.EventOf(legacyClass, legacyEvent);
+        var row = $"{map.Library}.{legacyClass}.{legacyEvent}";
+
+        Assert.IsNotNull(port, row);
+        Assert.AreEqual(legacyEvent, port.LegacyName, row);
+        Assert.AreEqual(expected, port.RDFormsName, row);
+        Assert.IsTrue(port.IsRenamed, row);
+        Assert.AreEqual(when, port.When, row);
+        Assert.AreEqual(parameters, string.Join(", ", port.Parameters.Select(p => $"{p.Name} As {p.LegacyType}")), row);
+        Assert.IsFalse(port.CoordinatesInLegacyUnit, row);
+        Assert.IsNull(port.Note, row);
     }
 
     // VB6.OLB declares a Change on these classes, and on no other control the model has.
@@ -651,7 +860,6 @@ public sealed class FormsPortMapTests
     public void AnEventOnlyOneLibraryHas_PortsUnchanged()
     {
         Assert.IsNull(MSForms.EventOf("UserForm", "Layout"));
-        Assert.IsNull(MSForms.EventOf("CheckBox", "Change"));
         Assert.IsNull(MSForms.EventOf("UserForm", "Initialize"));
         Assert.IsNull(MSForms.EventOf("ScrollBar", "Scroll"));
         Assert.IsNull(MSForms.EventOf("SpinButton", "SpinUp"));
