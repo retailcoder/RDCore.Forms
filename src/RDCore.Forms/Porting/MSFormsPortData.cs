@@ -159,7 +159,8 @@ internal static class MSFormsPortData
             // MultiPage's and a TabStrip's, which names the page or tab, is not ported.
             .. new[] { "CheckBox", "ToggleButton" }.SelectMany(c => Raised(c, "Click", "Changed", EventCondition.Always)),
             .. Raised("OptionButton", "Click", "Changed", EventCondition.ValueIsTrue),
-            .. new[] { "ListBox", "ComboBox" }.SelectMany(c => Raised(c, "Click", "SelectionChanged", EventCondition.ItemSelected)),
+            .. Raised("ListBox", "Click", "SelectionChanged", EventCondition.ItemSelected, EventSuppression.MultiSelect),
+            .. Raised("ComboBox", "Click", "SelectionChanged", EventCondition.ItemSelected),
 
             // A form's and a Frame's, which name the control they are about.
             .. new[] { "UserForm", "Frame" }.SelectMany(c => new[]
@@ -197,12 +198,16 @@ internal static class MSFormsPortData
         new(legacyClass, legacyName, rdformsName, unit, value, null);
 
     private static EventPort Event(string legacyClass, string name, string parameters, bool coordinates = false, string? rdformsName = null,
-        PortDiagnostic? note = null, EventCondition when = EventCondition.Always) =>
-        new(legacyClass, name, rdformsName ?? name, PortSignatures.Parse(parameters, RDFormsType), coordinates, note, when);
+        PortDiagnostic? note = null, EventCondition when = EventCondition.Always, EventSuppression neverRaisedWhen = EventSuppression.None) =>
+        new(legacyClass, name, rdformsName ?? name, PortSignatures.Parse(parameters, RDFormsType), coordinates, note, when, LegacyEventOrder.Of(name),
+            neverRaisedWhen);
 
     // The handler of a legacy event of a class, where FM20's description declares the class to raise it. A Change and a Click take no parameter.
-    private static IEnumerable<EventPort> Raised(string legacyClass, string legacyName, string rdformsName, EventCondition when) =>
-        RDFormsLibraries.DeclaresEvent(Library, legacyClass, legacyName) ? [Event(legacyClass, legacyName, "", rdformsName: rdformsName, when: when)] : [];
+    private static IEnumerable<EventPort> Raised(string legacyClass, string legacyName, string rdformsName, EventCondition when,
+        EventSuppression neverRaisedWhen = EventSuppression.None) =>
+        RDFormsLibraries.DeclaresEvent(Library, legacyClass, legacyName)
+            ? [Event(legacyClass, legacyName, "", rdformsName: rdformsName, when: when, neverRaisedWhen: neverRaisedWhen)]
+            : [];
 
     // A Return* wrapper is its value's type, unwrapped; MSForms' other classes and its enums are RDForms' of their names.
     private static (string Type, bool UnwrapsValue) RDFormsType(string legacyType)

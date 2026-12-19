@@ -665,6 +665,61 @@ public sealed class FormsPortMapTests
     public void AnMSFormsAfterUpdateHandler_OfAnotherControl_IsChanged(string legacyClass) =>
         AssertEventPort(MSForms, legacyClass, "AfterUpdate", "Changed", EventCondition.Always);
 
+    // The legacy libraries raise BeforeUpdate, Change, Click, AfterUpdate, then Exit: a tool that calls the legacy handlers from one
+    // RDForms event's handler calls them in the order of each row's LegacyOrder, and the rows of no such group have none.
+    [TestMethod]
+    [DataRow("MSForms", "TextBox", "BeforeUpdate", 1)]
+    [DataRow("MSForms", "ComboBox", "BeforeUpdate", 1)]
+    [DataRow("MSForms", "TextBox", "Change", 2)]
+    [DataRow("MSForms", "ComboBox", "Change", 2)]
+    [DataRow("MSForms", "CheckBox", "Change", 2)]
+    [DataRow("MSForms", "CheckBox", "Click", 3)]
+    [DataRow("MSForms", "OptionButton", "Click", 3)]
+    [DataRow("MSForms", "ListBox", "Click", 3)]
+    [DataRow("MSForms", "ComboBox", "Click", 3)]
+    [DataRow("MSForms", "TextBox", "AfterUpdate", 4)]
+    [DataRow("MSForms", "ComboBox", "AfterUpdate", 4)]
+    [DataRow("MSForms", "CheckBox", "AfterUpdate", 4)]
+    [DataRow("MSForms", "TextBox", "Exit", 5)]
+    [DataRow("MSForms", "TextBox", "Enter", 0)]
+    [DataRow("MSForms", "TextBox", "KeyPress", 0)]
+    [DataRow("VB", "TextBox", "Change", 2)]
+    [DataRow("VB", "ComboBox", "Change", 2)]
+    [DataRow("VB", "CheckBox", "Click", 3)]
+    [DataRow("VB", "ComboBox", "Click", 3)]
+    [DataRow("VB", "ListBox", "Click", 3)]
+    [DataRow("VB", "FileListBox", "Click", 3)]
+    [DataRow("VB", "TextBox", "DblClick", 0)]
+    public void AnEventPort_HasItsPlaceInTheLegacyOrder(string library, string legacyClass, string legacyEvent, int expected)
+    {
+        var map = library == "VB" ? VB6 : MSForms;
+
+        Assert.AreEqual(expected, map.EventOf(legacyClass, legacyEvent)?.LegacyOrder, $"{library}.{legacyClass}.{legacyEvent}");
+    }
+
+    [TestMethod]
+    public void EveryEventPort_TakesItsLegacyOrder_FromItsLegacyName()
+    {
+        foreach (var port in VB6.Events.Concat(MSForms.Events))
+        {
+            var expected = port.LegacyName switch { "BeforeUpdate" => 1, "Change" => 2, "Click" => 3, "AfterUpdate" => 4, "Exit" => 5, _ => 0 };
+            Assert.AreEqual(expected, port.LegacyOrder, $"{port.LegacyClass}.{port.LegacyName}");
+        }
+    }
+
+    // Excel raises no Click of a ListBox that selects more than one item, so that its handler never ran; no other row is of an event
+    // the legacy control never raised.
+    [TestMethod]
+    public void OnlyAnMSFormsListBoxsClick_IsNeverRaised_WhereItSelectsMoreThanOneItem()
+    {
+        Assert.AreEqual(EventSuppression.MultiSelect, MSForms.EventOf("ListBox", "Click")?.NeverRaisedWhen);
+        Assert.AreEqual(EventSuppression.None, new EventPort("TextBox", "Enter", "GotFocus", [], false, null).NeverRaisedWhen);
+
+        var others = VB6.Events.Select(port => ("VB", port)).Concat(MSForms.Events.Select(port => ("MSForms", port)))
+            .Where(each => each.port.NeverRaisedWhen != EventSuppression.None).Select(each => $"{each.Item1}.{each.port.LegacyClass}.{each.port.LegacyName}");
+        CollectionAssert.AreEqual(new[] { "MSForms.ListBox.Click" }, others.ToArray());
+    }
+
     // The rows are the port's: what a VB6 form that is not ported hears is VB6.OLB's, as it was.
     [TestMethod]
     [DataRow("RDForms.TextBox", "Changed", "Change")]

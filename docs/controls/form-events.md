@@ -165,11 +165,12 @@ The handlers of an MSForms form and its controls take these names and parameters
 |`Change()` of a TextBox, a ListBox, a ComboBox, a CheckBox, an OptionButton, a ToggleButton, a scroll bar, a SpinButton, a MultiPage or a TabStrip|`Changed()`: one for each change of the value, from the user or from code. A ComboBox's and a ListBox's raise it for a pick too.|
 |`Click()` of a CheckBox or a ToggleButton|`Changed()`, which comes once for each change of the value, as Click does.|
 |`Click()` of an OptionButton|`Changed()`, where `Value` is True: the button that the selection clears raises Change and no Click.|
-|`Click()` of a ListBox or a ComboBox|`SelectionChanged()`, where `ListIndex` is not -1: a `ListIndex` of -1 raises Change and no Click.|
+|`Click()` of a ListBox or a ComboBox|`SelectionChanged()`, where `ListIndex` is not -1: a `ListIndex` of -1 raises Change and no Click. A ListBox whose `MultiSelect` is not None raises no Click in Excel: its handler never ran, and the map marks it (`EventPort.NeverRaisedWhen`) so that a port leaves it as it is.|
 |`BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)`|`Validate(Cancel As Boolean)`, where `Modified` is True.|
 |`AfterUpdate()` of a TextBox or a ComboBox|`Validated()`: it comes as the focus leaves, after a change that `Validate` allowed.|
 |`AfterUpdate()` of another control|`Changed()`, which comes right after the change.|
 |`Click(Index As Long)` of a MultiPage or a TabStrip|Not ported: `Changed` and `SelectionChanged` have no `Index`.|
+|Several of these handlers of one control that land on one RDForms event|Excel raises BeforeUpdate, Change, Click, AfterUpdate, then Exit: each row's `EventPort.LegacyOrder` is its place in that order, and VB6 raises Change, then Click.|
 |`DblClick(ByVal Cancel As MSForms.ReturnBoolean)`|`DblClick(Cancel As Boolean)`.|
 |`KeyPress(ByVal KeyAscii As MSForms.ReturnInteger)`, and KeyDown's and KeyUp's `KeyCode`|`KeyAscii As Integer`, `KeyCode As Integer`.|
 |MouseDown, MouseMove and MouseUp, `X` and `Y` in points|The same, `X` and `Y` in twips (20 to a point), and a form's own in its scale.|

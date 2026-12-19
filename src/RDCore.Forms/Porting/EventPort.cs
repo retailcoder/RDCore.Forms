@@ -26,8 +26,18 @@ namespace RDCore.Forms.Porting;
 /// The condition under which the RDForms event stands for the legacy event, <see cref="EventCondition.Always"/> where every raise does.
 /// Where it is not, the code port calls the legacy handler from a handler of the RDForms event that tests the condition.
 /// </param>
+/// <param name="LegacyOrder">
+/// The position of the legacy event among the legacy events that land on one RDForms event, in the order the legacy library raises them:
+/// 1 for BeforeUpdate, 2 for Change, 3 for Click, 4 for AfterUpdate and 5 for Exit. A tool that calls the legacy handlers from the
+/// RDForms event's handler calls them in ascending order. It is 0 for an event that shares its RDForms event with no other.
+/// </param>
+/// <param name="NeverRaisedWhen">
+/// Where the legacy control never raised the event, so that a handler written for it never ran and a port leaves it as it is,
+/// <see cref="EventSuppression.None"/> where it always did.
+/// </param>
 public sealed record EventPort(string LegacyClass, string LegacyName, string RDFormsName, IReadOnlyList<ParameterPort> Parameters,
-    bool CoordinatesInLegacyUnit, PortDiagnostic? Note, EventCondition When = EventCondition.Always)
+    bool CoordinatesInLegacyUnit, PortDiagnostic? Note, EventCondition When = EventCondition.Always, int LegacyOrder = 0,
+    EventSuppression NeverRaisedWhen = EventSuppression.None)
 {
     /// <summary>
     /// Whether the event's RDForms name differs from its legacy name, compared without regard to case.

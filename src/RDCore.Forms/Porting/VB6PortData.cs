@@ -86,7 +86,7 @@ internal static class VB6PortData
     // The handler of a legacy event of a class, where the library's description declares the class to raise it.
     private static IEnumerable<EventPort> Raised(string legacyClass, string legacyName, string rdformsName, EventCondition when) =>
         RDFormsLibraries.DeclaresEvent(Library, legacyClass, legacyName)
-            ? [new EventPort(legacyClass, legacyName, rdformsName, [], CoordinatesInLegacyUnit: false, Note: null, when)]
+            ? [new EventPort(legacyClass, legacyName, rdformsName, [], CoordinatesInLegacyUnit: false, Note: null, when, LegacyEventOrder.Of(legacyName))]
             : [];
 
     private static MemberPort Member(string legacyClass, string legacyName, string rdformsName, PortUnit unit, ValuePort? value = null) =>
