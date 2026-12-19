@@ -75,11 +75,12 @@ internal static class VB6PortData
         .. Raised("ComboBox", "Click", "SelectionChanged", EventCondition.ItemSelected),
 
         // A choice is a Click in VB6 where a control's value changes: a CheckBox's state, an OptionButton selected (the button the selection
-        // clears raises Change, which VB6 declares on no OptionButton), an item of a ListBox. The other classes keep their Click, and so does
-        // a FileListBox, which raises Click and neither Changed nor SelectionChanged.
+        // clears raises Change, which VB6 declares on no OptionButton). A ListBox and a FileListBox, one list control in VB6, raise Click on
+        // every click on an item and keep it in RDForms, after the selection's Changed: the handler keeps its name. The other classes keep their Click.
         .. Raised("CheckBox", "Click", "Changed", EventCondition.Always),
         .. Raised("OptionButton", "Click", "Changed", EventCondition.ValueIsTrue),
-        .. Raised("ListBox", "Click", "SelectionChanged", EventCondition.Always),
+        .. Raised("ListBox", "Click", "Click", EventCondition.Always),
+        .. Raised("FileListBox", "Click", "Click", EventCondition.Always),
     ];
 
     // The handler of a legacy event of a class, where the library's description declares the class to raise it.

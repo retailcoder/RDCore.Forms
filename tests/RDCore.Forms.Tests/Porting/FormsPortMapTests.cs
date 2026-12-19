@@ -518,16 +518,23 @@ public sealed class FormsPortMapTests
     public void AVBOptionButtonClickHandler_IsChanged_WhereTheValueIsTrue() =>
         AssertEventPort(VB6, "OptionButton", "Click", "Changed", EventCondition.ValueIsTrue);
 
+    // A ListBox and a FileListBox, one list control in VB6, raise Click on every click on an item, the selected one included: the
+    // handler keeps its name, and runs on every Click, as it did.
     [TestMethod]
-    public void AVBListBoxClickHandler_IsSelectionChanged() => AssertEventPort(VB6, "ListBox", "Click", "SelectionChanged", EventCondition.Always);
+    [DataRow("ListBox")]
+    [DataRow("FileListBox")]
+    public void AVBListClickHandler_KeepsItsName_AndRunsOnEveryClick(string legacyClass)
+    {
+        AssertEventPort(VB6, legacyClass, "Click", "Click", EventCondition.Always, renamed: false);
+        Assert.IsTrue(ComponentClasses.ByTypeName("RDForms." + legacyClass)!.Events.Contains(Events.Click), "the RDForms class raises Click");
+    }
 
     [TestMethod]
     public void AVBComboBoxClickHandler_IsSelectionChanged_WhereAnItemIsSelected() =>
         AssertEventPort(VB6, "ComboBox", "Click", "SelectionChanged", EventCondition.ItemSelected);
 
-    // Every other Click stays one: the control raises it as VB6 does. A FileListBox raises Click only, and no Changed or SelectionChanged.
+    // Every other Click stays one: the control raises it as VB6 does.
     [TestMethod]
-    [DataRow("FileListBox")]
     [DataRow("DirListBox")]
     [DataRow("CommandButton")]
     [DataRow("TextBox")]
@@ -674,13 +681,14 @@ public sealed class FormsPortMapTests
     [DataRow("RDForms.FileListBox", "Click", "Click")]
     public void LegacyNameOf_IsNotChangedByTheRows(string typeName, string eventName, string? expected)
     {
-        // A Click is not an event of the RDForms class that passes it: the control raises it for a VB6 form that is not ported alone.
+        // A Click is an event of a ListBox and a FileListBox, and of no other class that passes it: those controls raise it for a VB6 form
+        // that is not ported alone.
         var definition = eventName == "Click" ? Events.Click : ComponentClasses.ByTypeName(typeName)!.Events.Single(raised => raised.Name == eventName);
         Assert.AreEqual(expected, VB6.LegacyNameOf(Instance(typeName), definition));
     }
 
     private static void AssertEventPort(FormsPortMap map, string legacyClass, string legacyEvent, string expected, EventCondition when,
-        string parameters = "")
+        string parameters = "", bool renamed = true)
     {
         var port = map.EventOf(legacyClass, legacyEvent);
         var row = $"{map.Library}.{legacyClass}.{legacyEvent}";
@@ -688,7 +696,7 @@ public sealed class FormsPortMapTests
         Assert.IsNotNull(port, row);
         Assert.AreEqual(legacyEvent, port.LegacyName, row);
         Assert.AreEqual(expected, port.RDFormsName, row);
-        Assert.IsTrue(port.IsRenamed, row);
+        Assert.AreEqual(renamed, port.IsRenamed, row);
         Assert.AreEqual(when, port.When, row);
         Assert.AreEqual(parameters, string.Join(", ", port.Parameters.Select(p => $"{p.Name} As {p.LegacyType}")), row);
         Assert.IsFalse(port.CoordinatesInLegacyUnit, row);

@@ -35,8 +35,10 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// It raises Changed, then SelectionChanged, which are RDForms' own, as its selection changes, whatever changed it: at the press, at
-/// each item a drag reaches, and before the Click of a key or of code. Removing the selected item raises them too, then Click. The
-/// Click is the one a Visual Basic 6.0 form that is not ported hears; an RDForms form hears none.
+/// each item a drag reaches, and before the Click of a key or of code. Removing the selected item raises them too, then Click. Click
+/// comes after the Changed and the SelectionChanged that its press, key or code caused, so that its handler reads the new
+/// <see cref="ListIndex"/>; a click on the item already selected raises Click alone. A Visual Basic 6.0 form that is not ported hears
+/// that Click as VB6 raises it, and no Changed or SelectionChanged.
 /// </para>
 /// <para>
 /// With a <c>MultiSelect</c> of Simple or Extended, <see cref="ListIndex"/> is the item with the focus, 0 from the start, and the
