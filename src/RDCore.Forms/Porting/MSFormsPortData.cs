@@ -21,6 +21,10 @@ internal static class MSFormsPortData
         ["CommandButton", "Label", "TextBox", "ListBox", "ComboBox", "CheckBox", "OptionButton", "ToggleButton", "Frame", "Image",
          "SpinButton", "MultiPage", "TabStrip"];
 
+    // The classes of the map that FM20 declares a Change on, where a control that has a value raises Changed. ScrollBar is the one class that is
+    // two RDForms scroll bars.
+    private static readonly string[] ChangedClasses = [.. SameNamedClasses.Where(c => c != Extender), "ScrollBar"];
+
     private static readonly (string Wrapper, string Type)[] ReturnWrappers =
         [("ReturnInteger", "Integer"), ("ReturnBoolean", "Boolean"), ("ReturnString", "String"), ("ReturnSingle", "Single")];
 
@@ -138,6 +142,26 @@ internal static class MSFormsPortData
             Event(Extender, "Enter", "", rdformsName: "GotFocus"),
             Event(Extender, "Exit", "Cancel As MSForms.ReturnBoolean", rdformsName: "Validate", note: PortDiagnostic.ExitPortedToValidate()),
 
+            // The update events: BeforeUpdate asks whether a changed value may be kept, which Validate does; AfterUpdate of a text field
+            // comes at the leave, after an accepted change, which Validated says. Excel raises the other controls' AfterUpdate right after the change.
+            Event(Extender, "BeforeUpdate", "Cancel As MSForms.ReturnBoolean", rdformsName: "Validate", when: EventCondition.Modified),
+            Event(Extender, "AfterUpdate", "", rdformsName: "Changed"),
+            Event("TextBox", "AfterUpdate", "", rdformsName: "Validated"),
+            Event("ComboBox", "AfterUpdate", "", rdformsName: "Validated"),
+
+            // Where Excel raises a Change, a control raises Changed, once for each change of its value from the user or from code. A pick
+            // of a list or a combo is a Change and a Click both there.
+            .. ChangedClasses.SelectMany(c => Raised(c, "Change", "Changed", EventCondition.Always)),
+
+            // Click comes once for each change of a CheckBox's or a ToggleButton's value, and of an OptionButton's that the selection makes
+            // True: the one the selection clears raises Change only. A list's or a combo's comes where an item is selected: ListIndex of -1
+            // raises Change only. A ListBox of a MultiSelect other than 0 raises no Click. The other classes keep their Click, and a
+            // MultiPage's and a TabStrip's, which names the page or tab, is not ported.
+            .. new[] { "CheckBox", "ToggleButton" }.SelectMany(c => Raised(c, "Click", "Changed", EventCondition.Always)),
+            .. Raised("OptionButton", "Click", "Changed", EventCondition.ValueIsTrue),
+            .. Raised("ListBox", "Click", "SelectionChanged", EventCondition.ItemSelected, EventSuppression.MultiSelect),
+            .. Raised("ComboBox", "Click", "SelectionChanged", EventCondition.ItemSelected),
+
             // A form's and a Frame's, which name the control they are about.
             .. new[] { "UserForm", "Frame" }.SelectMany(c => new[]
             {
@@ -174,8 +198,16 @@ internal static class MSFormsPortData
         new(legacyClass, legacyName, rdformsName, unit, value, null);
 
     private static EventPort Event(string legacyClass, string name, string parameters, bool coordinates = false, string? rdformsName = null,
-        PortDiagnostic? note = null) =>
-        new(legacyClass, name, rdformsName ?? name, PortSignatures.Parse(parameters, RDFormsType), coordinates, note);
+        PortDiagnostic? note = null, EventCondition when = EventCondition.Always, EventSuppression neverRaisedWhen = EventSuppression.None) =>
+        new(legacyClass, name, rdformsName ?? name, PortSignatures.Parse(parameters, RDFormsType), coordinates, note, when, LegacyEventOrder.Of(name),
+            neverRaisedWhen);
+
+    // The handler of a legacy event of a class, where FM20's description declares the class to raise it. A Change and a Click take no parameter.
+    private static IEnumerable<EventPort> Raised(string legacyClass, string legacyName, string rdformsName, EventCondition when,
+        EventSuppression neverRaisedWhen = EventSuppression.None) =>
+        RDFormsLibraries.DeclaresEvent(Library, legacyClass, legacyName)
+            ? [Event(legacyClass, legacyName, "", rdformsName: rdformsName, when: when, neverRaisedWhen: neverRaisedWhen)]
+            : [];
 
     // A Return* wrapper is its value's type, unwrapped; MSForms' other classes and its enums are RDForms' of their names.
     private static (string Type, bool UnwrapsValue) RDFormsType(string legacyType)

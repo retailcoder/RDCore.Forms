@@ -59,6 +59,21 @@ Le fichier contient la position et la taille d'un contrôle en twips, quel que s
 
 Un contrôle qui n'écrit aucune `Font`, sur un formulaire qui en écrit une, reçoit une copie de la police du formulaire.
 
+## Gestionnaires de Change et de Click
+
+[`FormsPortMap.VB6`](../api/RDCore.Forms.Porting.FormsPortMap.yml) donne l'événement RDForms qu'un formulaire porté entend à la place de chaque gestionnaire de Change et de Click d'un contrôle VB6. Un formulaire VB6 qui n'est pas porté entend les événements propres à VB6, sous leurs noms VB6 ([Changed](../controls/form-events.md#changed)).
+
+|VB6|RDForms|
+|---|---|
+|`Change()` d'une TextBox, d'une Label, d'une PictureBox, d'une barre de défilement, d'une DriveListBox ou d'une DirListBox|`Changed()` : un pour chaque changement de la valeur, par l'utilisateur ou par le code.|
+|`Change()` d'une ComboBox|`Changed()`, lorsque `ListIndex` vaut -1 : VB6 le déclenche pour un texte saisi ou assigné, qui ne laisse aucun élément sélectionné, et un choix est un Click.|
+|`Click()` d'une CheckBox|`Changed()`, qui vient une fois pour chaque changement de la valeur, comme Click.|
+|`Click()` d'une OptionButton|`Changed()`, lorsque `Value` vaut True : le bouton que la sélection désactive ne déclenche aucun Click.|
+|`Click()` d'une ListBox ou d'une FileListBox|`Click()`, inchangé : le contrôle le déclenche à chaque clic sur un élément, y compris l'élément déjà sélectionné, après les `Changed` et `SelectionChanged` que le clic provoque.|
+|`Click()` d'une ComboBox|`SelectionChanged()`, lorsque `ListIndex` n'est pas -1 : un texte saisi déclenche `SelectionChanged` lorsqu'il ne laisse aucun élément sélectionné, et VB6 ne déclenche aucun Click dans ce cas.|
+|`Click()` de tout autre contrôle, y compris une DirListBox|`Click()`.|
+|`Check1_Change()`, `Option1_Change()` et `List1_Change()`|Aucun événement RDForms : VB6 ne donne aucun Change à une CheckBox, à une OptionButton ni à une ListBox, de sorte que le gestionnaire ne s'exécute jamais.|
+
 ## Différences avec VB6
 
 Les fichiers de test ont été compilés et exécutés sous VB6, et les tests vérifient ce que VB6 en a lu.

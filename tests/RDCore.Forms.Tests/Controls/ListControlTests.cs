@@ -35,7 +35,8 @@ public sealed class ListControlTests
     }
 
     // A press on an item, held over the next two, and released: VB6 selects at the press and as the pointer reaches each item, and raises
-    // one Click, at the release (lists.md). An RDForms form hears each selection, and no Click; a VB6 form that is not ported, the Click alone.
+    // one Click, at the release (lists.md). An RDForms form hears each selection, then the Click; a VB6 form that is not ported, the Click
+    // alone, once.
     [TestMethod]
     public void APressDraggedOverThreeItems_IsThreeSelections_AndOneClick_ForAVisualBasicForm()
     {
@@ -65,8 +66,51 @@ public sealed class ListControlTests
 
         Expect.Lines(["List1.Changed", "List1.SelectionChanged", "List1.Changed", "List1.SelectionChanged", "List1.Changed",
             "List1.SelectionChanged", "List1.Click"], raised);
-        Expect.Lines(["Changed", "SelectionChanged", "Changed", "SelectionChanged", "Changed", "SelectionChanged"], own);
+        Expect.Lines(["Changed", "SelectionChanged", "Changed", "SelectionChanged", "Changed", "SelectionChanged", "Click"], own);
         Expect.Lines(["Click"], legacy);
+    }
+
+    // A press on the item that is already selected changes nothing, and raises Click alone, at the release: the handler of a ported
+    // List1_Click runs for every click on an item. A press on another item selects it first, so that Click reads the new ListIndex.
+    [TestMethod]
+    public void APressOnAnItem_RaisesClick_AfterItsSelection_AndOnTheSelectedItemClickAlone()
+    {
+        var (onSelected, onAnother, legacy, index) = UI.Run(() =>
+        {
+            var list = new RDFormsListBox(List("List1", "one", "two", "three"));
+            var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 160, 140)));
+            var own = new List<string>();
+            var legacy = new List<string>();
+            var indexAtClick = -2;
+            sink.Handler = (source, definition, _) =>
+            {
+                if (source.Class.Events.Any(declared => declared.Name == definition.Name))
+                    own.Add(definition.Name);
+                if (FormsPortMap.VB6.LegacyNameOf(source, definition) is { } name)
+                    legacy.Add(name);
+                if (definition.Name == "Click")
+                    indexAtClick = list.ListIndex;
+            };
+            Point At(int item) => list.ContainerFromIndex(item)!.TranslatePoint(new Point(4, 4), window)!.Value;
+            string[] values = ["Changed", "SelectionChanged", "Click"];
+            list.ListIndex = 1;
+            own.Clear();
+            legacy.Clear();
+            window.MouseDown(At(1), MouseButton.Left);
+            window.MouseUp(At(1), MouseButton.Left);
+            var onSelected = own.Where(values.Contains).ToList();
+            own.Clear();
+            window.MouseDown(At(2), MouseButton.Left);
+            window.MouseUp(At(2), MouseButton.Left);
+            var onAnother = own.Where(values.Contains).ToList();
+            window.Close();
+            return (onSelected, onAnother, legacy.Where(name => name is "Click" or "Change").ToList(), indexAtClick);
+        });
+
+        Expect.Lines(["Click"], onSelected);
+        Expect.Lines(["Changed", "SelectionChanged", "Click"], onAnother);
+        Expect.Lines(["Click", "Click"], legacy);
+        Assert.AreEqual(2, index);
     }
 
     [TestMethod]

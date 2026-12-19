@@ -1,6 +1,7 @@
 ﻿using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using Avalonia;
+using Avalonia.Headless;
 using Avalonia.Input;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
@@ -146,6 +147,37 @@ public sealed class FileListControlTests
         Expect.Lines(new[] { "File1.Click" }, raised);
         Assert.AreEqual(381, past);
         Assert.AreEqual(381, below);
+    }
+
+    // As a ListBox's: a press on a file raises Click at the release, the file already selected included, and no Changed or
+    // SelectionChanged, which a FileListBox does not declare.
+    [TestMethod]
+    public void APressOnAFile_RaisesClick_AtTheRelease_TheSelectedFileToo()
+    {
+        var (afterFirst, afterSecond, fileName) = UI.Run(() =>
+        {
+            var list = new RDFormsFileListBox(File(), Tree());
+            var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 160, 140)));
+            Point At(int item) => list.ContainerFromIndex(item)!.TranslatePoint(new Point(4, 4), window)!.Value;
+            string[] values = ["File1.Click", "File1.Changed", "File1.SelectionChanged"];
+            // The file is selected from code first, so that the press is on the file already selected: a second press on one file
+            // at once would be a double click's.
+            list.ListIndex = 1;
+            sink.Raised.Clear();
+            window.MouseDown(At(1), MouseButton.Left);
+            window.MouseUp(At(1), MouseButton.Left);
+            var afterFirst = sink.Raised.Where(values.Contains).ToList();
+            sink.Raised.Clear();
+            window.MouseDown(At(2), MouseButton.Left);
+            window.MouseUp(At(2), MouseButton.Left);
+            var afterSecond = sink.Raised.Where(values.Contains).ToList();
+            window.Close();
+            return (afterFirst, afterSecond, list.FileName);
+        });
+
+        Assert.AreEqual("C.TXT", fileName);
+        Expect.Lines(["File1.Click"], afterFirst);
+        Expect.Lines(["File1.Click"], afterSecond);
     }
 
     [TestMethod]

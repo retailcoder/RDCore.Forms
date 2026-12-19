@@ -253,11 +253,11 @@ public sealed class ValueChangeTests
         Expect.Lines(["Option.Changed"], raised);
     }
 
-    // Each class with a value has Changed, and none of the old names or of the Click a user's choice raised.
+    // Each class with a value has Changed, and none of the old names or of the Click a user's choice raised. A ListBox is the exception: it
+    // keeps Click, which every click on an item raises (see AListBoxAndAFileListBox_DeclareClick_AndAComboBoxDoesNot).
     [TestMethod]
     [DataRow("RDForms.TextBox")]
     [DataRow("RDForms.ComboBox")]
-    [DataRow("RDForms.ListBox")]
     [DataRow("RDForms.CheckBox")]
     [DataRow("RDForms.OptionButton")]
     [DataRow("RDForms.ToggleButton")]
@@ -274,6 +274,14 @@ public sealed class ValueChangeTests
         CollectionAssert.Contains(names, "Validated");
         foreach (var old in new[] { "Change", "BeforeUpdate", "AfterUpdate", "Click" })
             CollectionAssert.DoesNotContain(names, old, typeName);
+    }
+
+    [TestMethod]
+    public void AListBoxAndAFileListBox_DeclareClick_AndAComboBoxDoesNot()
+    {
+        CollectionAssert.Contains(ComponentClasses.ListBox.Events.Select(e => e.Name).ToArray(), "Click");
+        CollectionAssert.Contains(ComponentClasses.FileListBox.Events.Select(e => e.Name).ToArray(), "Click");
+        CollectionAssert.DoesNotContain(ComponentClasses.ComboBox.Events.Select(e => e.Name).ToArray(), "Click");
     }
 
     [TestMethod]

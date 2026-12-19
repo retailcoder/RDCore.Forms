@@ -22,8 +22,10 @@ public static class Events
 
     /// <summary>
     /// The user activated the component, by the mouse, a key, an access key, Enter or Esc: a CommandButton, a menu item, a Label, an
-    /// Image, a Frame, a PictureBox or the form. Code never raises it. A control that has a value raises <see cref="Changed"/> in its
-    /// place, for the user and for code alike.
+    /// Image, a Frame, a PictureBox or the form. Code never raises it on them. A control that has a value raises <see cref="Changed"/> in its
+    /// place, for the user and for code alike, except a ListBox and a FileListBox: they raise Click as well, on every click on an item, the
+    /// selected one included, and where a key or code moves the selection, after the <see cref="Changed"/> and the
+    /// <see cref="SelectionChanged"/> that it causes.
     /// </summary>
     public static readonly EventDefinition Click = new("Click");
 

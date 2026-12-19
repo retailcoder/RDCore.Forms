@@ -1,3 +1,4 @@
+using RDCore.Forms.Libraries;
 using static RDCore.Forms.Porting.PortUnit;
 
 namespace RDCore.Forms.Porting;
@@ -52,8 +53,8 @@ internal static class VB6PortData
             new Dictionary<string, string> { ["vbListBoxStandard"] = "False", ["vbListBoxCheckbox"] = "True" })),
     ];
 
-    // The events whose X and Y are in the container's scale, and DblClick, whose RDForms handler takes Cancel, as an MSForms one does.
-    // Every other event ports unchanged.
+    // The events whose X and Y are in the container's scale, DblClick, whose RDForms handler takes Cancel, as an MSForms one does, and
+    // the Change and Click handlers that RDForms hears as Changed and SelectionChanged. Every other event ports unchanged.
     private static EventPort[] Events() =>
     [
         new(Extender, "DblClick", "DblClick", [new ParameterPort("Cancel", LegacyType: null, "Boolean", ByRef: true, UnwrapsValue: false)],
@@ -66,7 +67,27 @@ internal static class VB6PortData
         Event(Extender, "OLEDragDrop", "Data As DataObject, Effect As Long, Button As Integer, Shift As Integer, X As Single, Y As Single"),
         Event(Extender, "OLEDragOver", "Data As DataObject, Effect As Long, Button As Integer, Shift As Integer, X As Single, Y As Single, State As Integer"),
         Event("UserControl", "HitTest", "X As Single, Y As Single, HitResult As Integer"),
+
+        // Where VB6 raises a Change (a text, a scroll bar's value, a label's caption, a picture), a control raises Changed. A ComboBox's
+        // Change is its typed or set text, which leaves ListIndex at -1; a pick is its Click, and SelectionChanged follows its Changed.
+        .. Controls.Where(c => c != "ComboBox").SelectMany(c => Raised(c, "Change", "Changed", EventCondition.Always)),
+        .. Raised("ComboBox", "Change", "Changed", EventCondition.NoItemSelected),
+        .. Raised("ComboBox", "Click", "SelectionChanged", EventCondition.ItemSelected),
+
+        // A choice is a Click in VB6 where a control's value changes: a CheckBox's state, an OptionButton selected (the button the selection
+        // clears raises Change, which VB6 declares on no OptionButton). A ListBox and a FileListBox, one list control in VB6, raise Click on
+        // every click on an item and keep it in RDForms, after the selection's Changed: the handler keeps its name. The other classes keep their Click.
+        .. Raised("CheckBox", "Click", "Changed", EventCondition.Always),
+        .. Raised("OptionButton", "Click", "Changed", EventCondition.ValueIsTrue),
+        .. Raised("ListBox", "Click", "Click", EventCondition.Always),
+        .. Raised("FileListBox", "Click", "Click", EventCondition.Always),
     ];
+
+    // The handler of a legacy event of a class, where the library's description declares the class to raise it.
+    private static IEnumerable<EventPort> Raised(string legacyClass, string legacyName, string rdformsName, EventCondition when) =>
+        RDFormsLibraries.DeclaresEvent(Library, legacyClass, legacyName)
+            ? [new EventPort(legacyClass, legacyName, rdformsName, [], CoordinatesInLegacyUnit: false, Note: null, when, LegacyEventOrder.Of(legacyName))]
+            : [];
 
     private static MemberPort Member(string legacyClass, string legacyName, string rdformsName, PortUnit unit, ValuePort? value = null) =>
         new(legacyClass, legacyName, rdformsName, unit, value, null);

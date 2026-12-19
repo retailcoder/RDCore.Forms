@@ -59,6 +59,21 @@ A file holds a control's position and size in twips, whatever its container's `S
 
 A control that writes no `Font`, on a form that writes one, takes a copy of the form's font.
 
+## Change and Click handlers
+
+[`FormsPortMap.VB6`](../api/RDCore.Forms.Porting.FormsPortMap.yml) gives the RDForms event that a ported form hears in place of each Change and Click handler of a VB6 control. A VB6 form that is not ported hears VB6's own events under VB6's names ([Changed](../controls/form-events.md#changed)).
+
+|VB6|RDForms|
+|---|---|
+|`Change()` of a TextBox, a Label, a PictureBox, a scroll bar, a DriveListBox or a DirListBox|`Changed()`: one for each change of the value, from the user or from code.|
+|`Change()` of a ComboBox|`Changed()`, where `ListIndex` is -1: VB6 raises it for a text typed or set, which leaves no item selected, and a pick is a Click.|
+|`Click()` of a CheckBox|`Changed()`, which comes once for each change of the value, as Click does.|
+|`Click()` of an OptionButton|`Changed()`, where `Value` is True: the button that the selection clears raises no Click.|
+|`Click()` of a ListBox or a FileListBox|`Click()`, unchanged: the control raises it on every click on an item, the selected one included, after the `Changed` and `SelectionChanged` that the click causes.|
+|`Click()` of a ComboBox|`SelectionChanged()`, where `ListIndex` is not -1: a text typed raises `SelectionChanged` when it leaves no item selected, and VB6 raises no Click there.|
+|`Click()` of any other control, a DirListBox included|`Click()`.|
+|`Check1_Change()`, `Option1_Change()` and `List1_Change()`|No RDForms event: VB6 gives a CheckBox, an OptionButton and a ListBox no Change, so the handler never runs.|
+
 ## Differences from VB6
 
 The fixtures in the tests were built and run under VB6, and the tests assert what VB6 read from them.
