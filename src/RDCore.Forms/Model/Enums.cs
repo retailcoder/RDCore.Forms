@@ -87,6 +87,21 @@ public enum TextAlignment
 }
 
 /// <summary>
+/// The side a CheckBox's or an OptionButton's box is on: its <c>CheckAlign</c>, VB's <c>Alignment</c> of the two, with VB's values.
+/// </summary>
+public enum CheckAlign
+{
+    /// <summary>
+    /// The box is on the left of the caption, the default.
+    /// </summary>
+    Left = 0,
+    /// <summary>
+    /// The box is on the right of the caption.
+    /// </summary>
+    Right = 1,
+}
+
+/// <summary>
 /// Where a VB form opens on the screen: its <c>StartUpPosition</c>.
 /// </summary>
 /// <remarks>

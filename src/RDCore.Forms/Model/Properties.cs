@@ -753,6 +753,14 @@ public static class Properties
     public static readonly PropertyDefinition<bool> Sorted = new("Sorted", PropertyCategory.Behavior, false) { ReadOnlyAtRunTime = true };
 
     /// <summary>
+    /// The side a CheckBox's or an OptionButton's box is on: VB's <c>Alignment</c> of the two. A Graphical one has no box.
+    /// </summary>
+    public static readonly PropertyDefinition<CheckAlign> CheckAlign = new("CheckAlign", PropertyCategory.Appearance, Model.CheckAlign.Left)
+    {
+        Valid = Enum.IsDefined,
+    };
+
+    /// <summary>
     /// How a CommandButton, CheckBox or OptionButton is drawn.
     /// </summary>
     public static readonly PropertyDefinition<ButtonStyle> ButtonStyle =

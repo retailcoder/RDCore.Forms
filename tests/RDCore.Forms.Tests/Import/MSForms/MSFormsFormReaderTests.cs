@@ -281,6 +281,16 @@ public sealed class MSFormsFormReaderTests
         return (MSFormsProperties)constructor.Invoke(arguments);
     }
 
+    // fmAlignmentLeft, 0, has the caption on the left, so the box on the right.
+    [TestMethod]
+    public void AStoredCaptionsSide_IsTheBoxsOtherSide()
+    {
+        var import = AllControls(control => control.Name == "OptionButton1"
+            ? control with { Properties = WithValue(control.Properties, "Alignment", 0) } : control);
+
+        Assert.AreEqual(CheckAlign.Right, Find(import, "OptionButton1").Get(P.CheckAlign));
+    }
+
     // a stored PictureSizeMode is read as the model's enum of the same value, with no diagnostic, whichever of its values it is.
     [TestMethod]
     [DataRow("Picture1", "PictureSizeMode", 3, PictureSizeMode.Zoom)]

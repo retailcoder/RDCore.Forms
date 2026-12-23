@@ -36,6 +36,7 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 |`TextAlign`|`Alignment`, with VB's values: left 0, right 1, centre 2.|
 |A TextBox's `Value`, a ComboBox's `Value`|`Text`.|
 |A ComboBox's `Style`|`DropDownStyle`.|
+|A CheckBox's and an OptionButton's `Alignment`|`CheckAlign`: `fmAlignmentLeft` (0) is 1, and `fmAlignmentRight` (1) is 0.|
 |A MultiPage's and a TabStrip's `Style` and `Value`|`TabStyle` and `SelectedIndex`.|
 |A ListBox's `MultiSelect`|`SelectionMode`, with the same values.|
 |A ToggleButton|An `RDForms.ToggleButton`. Its `Value` is True where the form stores 1, and False where it stores 0 or nothing.|

@@ -37,6 +37,7 @@ A CommandButton has no `ForeColor`, as in VB6, where a program's read or assignm
 |Changed|Raised when `Value` changes, by a click or by code, and only then. It comes before MouseUp. There is no Click: a VB6 form that is not ported hears a Click, and no Change.|
 |An arrow key|Moves the focus to the previous or next control in its container, and changes no `Value`.|
 |The pointer|The whole rectangle takes it, whatever part of it the theme draws.|
+|`CheckAlign`|Places the box: see [CheckAlign](#checkalign).|
 
 ## OptionButton
 
@@ -53,6 +54,7 @@ The option buttons in one container are a group: selecting one clears the others
 |An arrow key|Moves the focus to the previous or next control in its container, and selects a button it lands on.|
 |A double click|The second press raises MouseDown, then DblClick.|
 |The pointer|The whole rectangle takes it, whatever part of it the theme draws.|
+|`CheckAlign`|Places the circle: see [CheckAlign](#checkalign).|
 
 ## ToggleButton
 
@@ -85,6 +87,17 @@ A ToggleButton with a `Picture` draws it with its caption as an MSForms ToggleBu
 
 > [!NOTE]
 > **Not implemented.** The button ignores `AutoSize`, `WordWrap` and `BackStyle`. The form's file keeps their values.
+
+## CheckAlign
+
+A CheckBox and an OptionButton have a `CheckAlign` (VB6's `Alignment`), which a program can set at any time.
+
+|CheckAlign|Look|
+|---|---|
+|0, the default|The box, or the circle, on the left of the caption.|
+|1|The box, or the circle, at the control's right edge, with the caption on its left.|
+
+A click anywhere on the control, the caption included, works on either side. A Graphical control has no box and ignores `CheckAlign`.
 
 ## ButtonStyle Graphical
 
@@ -136,7 +149,8 @@ The names an MSForms button takes in RDForms (see [Converting from MSForms](inde
 |MSForms|RDForms|
 |---|---|
 |`Accelerator` of a CommandButton, a CheckBox, an OptionButton or a ToggleButton|A `&` before the access key's letter in `Caption`. An assignment of `Accelerator` from code is RDC40001.|
-|`Alignment` of a CheckBox, an OptionButton or a ToggleButton|`Alignment`, with VB's values: `fmAlignmentLeft` (0) is 1, and `fmAlignmentRight` (1) is 0. MSForms names the caption's side, VB the box's.|
+|`Alignment` of a CheckBox or an OptionButton|`CheckAlign`, with VB's values: `fmAlignmentLeft` (0) is 1, and `fmAlignmentRight` (1) is 0. MSForms names the caption's side, `CheckAlign` the box's.|
+|`Alignment` of a ToggleButton|`Alignment`, converted the same way.|
 |`Value`, `TripleState`, `Locked`, `Picture`, `PicturePosition` and the other members of the same name|The same.|
 |A CommandButton's `PicturePosition`|Always set: the file's value, or 7 (`AboveCenter`) where the file stores none, so the button keeps MSForms' layout (see [PicturePosition](#pictureposition)).|
 

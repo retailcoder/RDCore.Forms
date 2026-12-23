@@ -36,6 +36,8 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         new(ComponentClasses.CommandButton, "Style", P.ButtonStyle),
         new(ComponentClasses.CheckBox, "Style", P.ButtonStyle),
         new(ComponentClasses.OptionButton, "Style", P.ButtonStyle),
+        new(ComponentClasses.CheckBox, "Alignment", P.CheckAlign),
+        new(ComponentClasses.OptionButton, "Alignment", P.CheckAlign),
         new(ComponentClasses.MultiPage, "Style", P.TabStyle),
         new(ComponentClasses.MultiPage, "Value", P.SelectedIndex),
         new(ComponentClasses.TabStrip, "Style", P.TabStyle),

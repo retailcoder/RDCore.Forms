@@ -152,7 +152,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass CheckBox = Control("RDForms.CheckBox", "Check",
         [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.TriStateValue,
-         P.TripleState, P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor,
+         P.TripleState, P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.CheckAlign, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor,
          P.UseMaskColor,
          P.CausesValidation, P.ControlSource],
         [Changed, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated,
@@ -163,8 +163,8 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass OptionButton = Control("RDForms.OptionButton", "Option",
         [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.OptionButtonValue,
-         P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor, P.UseMaskColor,
-         P.CausesValidation, P.ControlSource],
+         P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.CheckAlign, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor,
+         P.UseMaskColor, P.CausesValidation, P.ControlSource],
         [Changed, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated,
          BeforeDragOver, BeforeDropOrPaste, Error]);
 

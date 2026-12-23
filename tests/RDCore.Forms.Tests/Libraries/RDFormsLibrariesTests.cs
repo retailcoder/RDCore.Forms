@@ -224,8 +224,11 @@ public sealed class RDFormsLibrariesTests
         Assert.IsFalse(Has(vb, name));
     }
 
-    // A line's style and width and a list's selection mode, as AStylesNewName has a Style.
+    // A box's side, a line's style and width and a list's selection mode, as AStylesNewName has a Style.
+    // CheckAlign is VB's Integer: MSForms' fmAlignment, whose numbers are the opposite, is not its type.
     [TestMethod]
+    [DataRow("CheckBox", "Alignment", "CheckAlign")]
+    [DataRow("OptionButton", "Alignment", "CheckAlign")]
     [DataRow("Shape", "BorderStyle", "LineStyle")]
     [DataRow("Shape", "BorderWidth", "LineWidth")]
     [DataRow("Line", "BorderStyle", "LineStyle")]

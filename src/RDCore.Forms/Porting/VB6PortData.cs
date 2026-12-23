@@ -56,6 +56,9 @@ internal static class VB6PortData
         Member("ComboBox", "Style", "DropDownStyle", None),
         .. new[] { "CommandButton", "CheckBox", "OptionButton" }.Select(c => Member(c, "Style", "ButtonStyle", None)),
 
+        // The Alignment of a CheckBox and an OptionButton places the box. A Label's and a TextBox's, which align the text, keep their name.
+        .. new[] { "CheckBox", "OptionButton" }.Select(c => Member(c, "Alignment", "CheckAlign", None)),
+
         // A Shape's border and a Line have a line, whose width has the name of the width a surface draws its lines in. A PropertyPage keeps
         // DrawWidth: its RDForms class models no line width.
         .. new[] { "Shape", "Line" }.SelectMany(c => new[]

@@ -323,6 +323,18 @@ public sealed class VB6FormReaderTests
     }
 
     [TestMethod]
+    [DataRow("CheckBox")]
+    [DataRow("OptionButton")]
+    public void ADesignedAlignmentOfABox_IsItsCheckAlign(string type)
+    {
+        var import = VB6FormReader.Read(Form($"   Begin VB.{type} Box1 ", "      Alignment       =   1  'Right Justify", "   End"));
+
+        var box = import.Form!.Find("Box1")!;
+        Assert.AreEqual(CheckAlign.Right, box.Get(Properties.CheckAlign));
+        Assert.IsEmpty(box.UnmodelledProperties);
+    }
+
+    [TestMethod]
     public void ABlockWithNoEnd_IsReported_AndWhatWasReadIsKept()
     {
         var import = VB6FormReader.Read("VERSION 5.00\r\nBegin VB.Form Form1 \r\n   Caption = \"x\"\r\n   Begin VB.Label Label1 \r\n");

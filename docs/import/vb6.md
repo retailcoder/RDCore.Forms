@@ -82,6 +82,7 @@ A VB6 form that is not ported keeps VB6's names. RDForms' own names, which the r
 |---|---|
 |A ComboBox's `Style`|`DropDownStyle`.|
 |A CommandButton's, a CheckBox's and an OptionButton's `Style`|`ButtonStyle`.|
+|A CheckBox's and an OptionButton's `Alignment`|`CheckAlign`.|
 |A Shape's and a Line's `BorderStyle` and `BorderWidth`|`LineStyle` and `LineWidth`.|
 |A form's, a PictureBox's and a UserControl's `DrawWidth`|`LineWidth`.|
 |A ListBox's and a FileListBox's `MultiSelect`|`SelectionMode`: Single, Multiple and Extended are 0, 1 and 2.|
