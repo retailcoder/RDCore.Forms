@@ -55,7 +55,7 @@ A component that its parent cannot hold, such as a control written in a CommandB
 |Colour|A system colour by its name, or `#RRGGBB`.|`BackColor="ButtonFace"`, `ForeColor="#1234AB"`|
 |Picture|The bytes of its file, in base64.|`Picture="iVBORw0KGgo..."`|
 
-Positions and sizes are as in the model: a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch) whatever its container's `ScaleMode`, and a Line's ends in its container's scale.
+Positions and sizes are as in the model: a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch) whatever its container's `ScaleMode`, and a Line's ends in its container's scale. The root's are its inside's.
 
 ## Property elements
 
