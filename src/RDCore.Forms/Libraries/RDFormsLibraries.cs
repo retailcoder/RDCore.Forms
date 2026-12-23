@@ -48,8 +48,8 @@ namespace RDCore.Forms.Libraries;
 /// <para>
 /// A class that no legacy class ports to takes the model's default member as its own. <c>RDForms</c> declares MSForms' enumerations by
 /// their names and values (<c>fmScrollAction</c>, <c>fmScrollActionNoChange</c>), so their members are constants a program names as it names
-/// MSForms'. A type of MSForms takes the type that MSForms' port map ports it to: a class of RDForms, or the type of a wrapper's value, as
-/// <c>ReturnBoolean</c>'s <c>Boolean</c>. A type of <c>VB</c> or of <c>MSForms</c> whose name <c>RDForms</c> does not declare is qualified with
+/// MSForms'; it does not declare <c>fmPicPosition</c>, which no member takes. A type of MSForms takes the type that MSForms' port map ports it
+/// to: a class of RDForms, or the type of a wrapper's value, as <c>ReturnBoolean</c>'s <c>Boolean</c>. A type of <c>VB</c> or of <c>MSForms</c> whose name <c>RDForms</c> does not declare is qualified with
 /// its library (<c>MSForms.IFont</c>), and <c>RDForms</c> depends on <c>VB</c>, on <c>MSForms</c>, and on what they depend on. No type library
 /// describes <c>RDForms</c>, so it has no GUID, and nothing in it is marked an addition.
 /// </para>
@@ -159,7 +159,8 @@ public sealed class RDFormsLibraries : ILibrarySource
             .Concat(new[] { FormsPortMap.VB6, FormsPortMap.MSForms }.SelectMany(map => map.Types)
                 .Where(port => port.Kind == TypePortKind.Class).Select(port => Unqualified(port.RDFormsName)))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var own = classNames.Concat(msforms.Enums.Select(declared => declared.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var enums = msforms.Enums.Where(declared => declared.Name != MSFormsPortData.UndeclaredEnumeration).ToList();
+        var own = classNames.Concat(enums.Select(declared => declared.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         // A legacy type whose name RDForms does not declare, by its library: VB's where both have one.
         var legacyTypes = vb.Classes.Select(declared => (declared.Name, Library: VB)).Concat(vb.Enums.Select(declared => (declared.Name, Library: VB)))
             .Concat(msforms.Classes.Select(declared => (declared.Name, Library: MSForms)))
@@ -186,7 +187,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             Description = "RDForms forms and controls",
             DependsOn = [.. new[] { LibraryIdentity.Of(vb) }.Concat(vb.DependsOn).Append(LibraryIdentity.Of(msforms)).Concat(msforms.DependsOn)
                 .DistinctBy(dependency => dependency.Name, StringComparer.OrdinalIgnoreCase)],
-            Enums = [.. msforms.Enums.Select(declared => declared with { IsAddition = false })],
+            Enums = [.. enums.Select(declared => declared with { IsAddition = false })],
             Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms)))],
         };
     }
@@ -580,6 +581,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         var type when type == typeof(FormColor) => "OLE_COLOR",
         // The model's enums whose values an fm enum has are typed as it, so one concept has one type on every class.
         var type when type == typeof(PictureSizeMode) => "fmPictureSizeMode",
+        var type when type == typeof(PicturePosition) => "fmPicturePosition",
         var type when type.IsEnum => "Long",
         _ => "Variant",
     };

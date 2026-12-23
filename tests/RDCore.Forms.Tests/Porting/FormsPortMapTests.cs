@@ -156,7 +156,9 @@ public sealed class FormsPortMapTests
     public void EveryFmEnum_PortsToTheRDFormsEnumOfItsName()
     {
         var enums = MSForms.Types.Where(t => t.Kind == TypePortKind.Enum).ToList();
-        Assert.HasCount(42, enums);
+        Assert.IsTrue(RDFormsLibraries.Instance.TryGet("msforms", out var fm20));
+        CollectionAssert.AreEquivalent(fm20.Enums.Select(declared => declared.Name).Where(name => name != "fmPicPosition").ToArray(),
+            enums.Select(port => port.LegacyName).ToArray());
         foreach (var port in enums)
         {
             StringAssert.StartsWith(port.LegacyName, "fm");
@@ -165,6 +167,8 @@ public sealed class FormsPortMapTests
 
         Assert.AreEqual("RDForms.fmTextAlign", MSForms.TypeOf("MSForms.fmTextAlign")?.RDFormsName);
         Assert.AreEqual("RDForms.fmDragState", MSForms.TypeOf("fmDragState")?.RDFormsName);
+        // RDForms declares one list of picture positions, fmPicturePosition.
+        Assert.IsNull(MSForms.TypeOf("fmPicPosition"));
     }
 
     [TestMethod]
@@ -397,7 +401,6 @@ public sealed class FormsPortMapTests
     [DataRow("List")]
     [DataRow("MousePointer")]
     [DataRow("BorderStyle")]
-    [DataRow("SpecialEffect")]
     [DataRow("PictureSizeMode")]
     public void AMemberOfTheSameNameAndMeaning_PortsUnchanged(string member)
     {
