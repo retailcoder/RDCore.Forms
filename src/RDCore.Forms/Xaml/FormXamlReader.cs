@@ -34,6 +34,13 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         new(ComponentClasses.TabStrip, "Value", P.SelectedIndex),
     ];
 
+    // The elements an older version wrote for a scroll bar, one class for each orientation: both are a ScrollBar.
+    private static readonly Dictionary<string, ControlOrientation> FormerScrollBars = new()
+    {
+        ["HScrollBar"] = ControlOrientation.Horizontal,
+        ["VScrollBar"] = ControlOrientation.Vertical,
+    };
+
     public FormDefinition? Read(XElement root)
     {
         var rootClass = root.Name.Namespace == Ns ? ClassOf(root.Name.LocalName) : null;
@@ -177,7 +184,8 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
             return null;
         }
 
-        var componentClass = ClassOf(local);
+        var isFormerScrollBar = FormerScrollBars.TryGetValue(local, out var orientation);
+        var componentClass = isFormerScrollBar ? ComponentClasses.ScrollBar : ClassOf(local);
         if (componentClass is null || componentClass.Kind == ComponentKind.Root)
         {
             Unmodelled(child, instance);
@@ -200,6 +208,8 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         }
 
         var component = new ComponentInstance(componentClass, name);
+        if (isFormerScrollBar)
+            component.Set(P.Orientation, orientation);
         ComponentInstance? container = instance;
         while (container is not null && !CanHold(container, component))
             container = container.Container;

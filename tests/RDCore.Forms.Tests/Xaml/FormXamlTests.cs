@@ -65,6 +65,26 @@ public sealed class FormXamlTests
         Assert.AreEqual(DropDownStyle.DropdownList, read.Form!.Root.Contents.Single().Get(P.DropDownStyle));
     }
 
+    // A file saved when a scroll bar was one of two classes, with a property as an attribute and as a property element.
+    [TestMethod]
+    [DataRow("HScrollBar", ControlOrientation.Horizontal)]
+    [DataRow("VScrollBar", ControlOrientation.Vertical)]
+    public void AFormerScrollBarElement_IsAScrollBarOfItsOrientation_WithNothingReported(string element, ControlOrientation orientation)
+    {
+        var read = Read($"<Frame Name=\"Frame1\"><{element} Name=\"Bar1\" Min=\"2\"><{element}.Max>50</{element}.Max></{element}></Frame>");
+
+        Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
+        var bar = read.Form!.Find("Bar1")!;
+        Assert.AreSame(ComponentClasses.ScrollBar, bar.Class);
+        Assert.AreEqual("Frame1", bar.Container!.Name);
+        Assert.AreEqual((orientation, (short)2, (short)50), (bar.Get(P.Orientation), bar.Get(P.Min), bar.Get(P.Max)));
+        Assert.IsEmpty(bar.UnmodelledProperties);
+        var written = FormXaml.Write(read.Form!);
+        StringAssert.Contains(written, "<ScrollBar ");
+        StringAssert.Contains(written, $" Orientation=\"{orientation}\"");
+        Assert.DoesNotContain(element, written);
+    }
+
     [TestMethod]
     public void AFormerNamesValueThatCannotBeRead_IsKeptAsTextUnderTheNameWritten()
     {

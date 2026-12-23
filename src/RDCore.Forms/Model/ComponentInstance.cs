@@ -64,6 +64,14 @@ public sealed class ComponentInstance
     // controls set it for the Changed they raise.
     internal bool ChangedBySelection { get; set; }
 
+    // Whether a component that has an Orientation, a ScrollBar or a SpinButton, is horizontal: by its Orientation and, where it is Auto, by its shape.
+    internal bool IsHorizontal => Get(Properties.Orientation) switch
+    {
+        ControlOrientation.Horizontal => true,
+        ControlOrientation.Vertical => false,
+        _ => Get(Properties.Width) > Get(Properties.Height),
+    };
+
     /// <summary>
     /// The instance's index in its control array, or <see langword="null"/> when it is not in one.
     /// </summary>

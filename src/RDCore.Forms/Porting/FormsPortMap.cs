@@ -10,8 +10,8 @@ namespace RDCore.Forms.Porting;
 /// <remarks>
 /// <para>
 /// The map holds data only. Each lookup compares names without regard to case, as VBA does, and takes a name with or without its
-/// library, so <c>TextBox</c> and <c>MSForms.TextBox</c> find the same entry. <see cref="LegacyTypeOf"/> looks the other way, and takes
-/// an RDForms class name with its library.
+/// library, so <c>TextBox</c> and <c>MSForms.TextBox</c> find the same entry. <see cref="LegacyTypeOf(string)"/> looks the other way,
+/// and takes an RDForms class name with its library.
 /// </para>
 /// <para>
 /// A lookup that finds nothing means the legacy name ports unchanged: RDForms has a type, member or event of that name and meaning.
@@ -124,9 +124,28 @@ public sealed class FormsPortMap
     /// <param name="rdFormsName">The class's name with its library, as <see cref="ComponentClass.TypeName"/> has it: <c>RDForms.TextBox</c>.</param>
     /// <returns>
     /// The entry of the legacy class, of kind <see cref="TypePortKind.Class"/>, and the first in <see cref="Types"/> where several port to
-    /// the RDForms class; <see langword="null"/> when no class of the legacy library does.
+    /// the RDForms class; <see langword="null"/> when no class of the legacy library does, and when the class alone does not say which
+    /// one does, as VB6's <c>HScrollBar</c> and <c>VScrollBar</c> for <c>RDForms.ScrollBar</c>: see
+    /// <see cref="LegacyTypeOf(ComponentInstance)"/>.
     /// </returns>
-    public TypePort? LegacyTypeOf(string rdFormsName) => legacyClasses[rdFormsName].FirstOrDefault();
+    public TypePort? LegacyTypeOf(string rdFormsName) => legacyClasses[rdFormsName].FirstOrDefault(type => type.Orientation is null);
+
+    /// <summary>
+    /// The legacy class that ports to a component's class: what a host of a form that is not ported names the component's class by.
+    /// </summary>
+    /// <param name="component">The component, such as an <c>RDForms.ScrollBar</c>.</param>
+    /// <returns>
+    /// VB6's <c>HScrollBar</c> or <c>VScrollBar</c> for a scroll bar, by its <c>Orientation</c> and, where it is Auto, by its shape:
+    /// <c>HScrollBar</c> where it is wider than it is tall. For any other component, what <see cref="LegacyTypeOf(string)"/> gives for
+    /// its class.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="component"/> is <see langword="null"/>.</exception>
+    public TypePort? LegacyTypeOf(ComponentInstance component)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        return legacyClasses[component.Class.TypeName].FirstOrDefault(type => type.Orientation is not { } orientation
+            || component.IsHorizontal == (orientation == ControlOrientation.Horizontal));
+    }
 
     /// <summary>
     /// How a legacy member of a class ports.
@@ -183,10 +202,9 @@ public sealed class FormsPortMap
         if (changed && source.ChangedBySelection)
             return null;
         var name = changed ? "Change" : definition.Name;
-        var ported = legacyClasses[source.Class.TypeName];
-        if (!ported.Any())
+        if (LegacyTypeOf(source) is not { } type)
             return changed ? null : name;
-        return ported.Any(type => RDFormsLibraries.DeclaresEvent(Library, type.LegacyName, name)) ? name : null;
+        return RDFormsLibraries.DeclaresEvent(Library, type.LegacyName, name) ? name : null;
     }
 
     /// <summary>

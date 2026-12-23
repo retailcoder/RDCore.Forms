@@ -54,12 +54,6 @@ public enum PortDiagnosticKind
     ExitPortedToValidate,
 
     /// <summary>
-    /// A reference to MSForms' <c>ScrollBar</c> that the code port cannot tie to one control, so it is typed
-    /// <c>RDForms.Control</c>: a ScrollBar ports to <c>RDForms.HScrollBar</c> or <c>RDForms.VScrollBar</c> by its orientation.
-    /// </summary>
-    ScrollBarReference,
-
-    /// <summary>
     /// An expression the code port wrapped in a call of the <c>RDForms.Units</c> module, such as <c>FromTwips(...)</c>, to keep it
     /// in its legacy unit.
     /// </summary>
@@ -69,12 +63,6 @@ public enum PortDiagnosticKind
     /// A handler the code port gave two first lines converting <c>X</c> and <c>Y</c> back to the legacy unit.
     /// </summary>
     CoordinatesConverted,
-
-    /// <summary>
-    /// A <c>TypeName</c> or <c>TypeOf ... Is</c> comparison on a control ported from MSForms' <c>ScrollBar</c>: the control is an
-    /// <c>RDForms.HScrollBar</c> or an <c>RDForms.VScrollBar</c>, so <c>TypeName(x) = "ScrollBar"</c> is <c>False</c> after the port.
-    /// </summary>
-    ScrollBarTypeNameChanged,
 
     /// <summary>
     /// A call of user32's <c>FindWindow</c> given the literal window class <c>"ThunderDFrame"</c>, the
@@ -233,12 +221,6 @@ public sealed record PortDiagnostic
     public static PortDiagnostic ExitPortedToValidate() => new(PortDiagnosticKind.ExitPortedToValidate);
 
     /// <summary>
-    /// A ScrollBar reference typed <c>RDForms.Control</c>: <see cref="PortDiagnosticKind.ScrollBarReference"/>.
-    /// </summary>
-    /// <returns>The diagnostic.</returns>
-    public static PortDiagnostic ScrollBarReference() => new(PortDiagnosticKind.ScrollBarReference);
-
-    /// <summary>
     /// An expression wrapped to keep its legacy unit: <see cref="PortDiagnosticKind.UnitWrapped"/>.
     /// </summary>
     /// <param name="function">The <c>RDForms.Units</c> function it is wrapped in, such as <c>FromTwips</c>.</param>
@@ -251,14 +233,6 @@ public sealed record PortDiagnostic
     /// <param name="function">The <c>RDForms.Units</c> function the lines call, such as <c>ToPoints</c>.</param>
     /// <returns>The diagnostic.</returns>
     public static PortDiagnostic CoordinatesConverted(string function) => new(PortDiagnosticKind.CoordinatesConverted, function);
-
-    /// <summary>
-    /// A type comparison on a ported ScrollBar: <see cref="PortDiagnosticKind.ScrollBarTypeNameChanged"/>.
-    /// </summary>
-    /// <param name="rdFormsName">The control's RDForms class, such as <c>RDForms.HScrollBar</c>.</param>
-    /// <returns>The diagnostic.</returns>
-    public static PortDiagnostic ScrollBarTypeNameChanged(string rdFormsName) =>
-        new(PortDiagnosticKind.ScrollBarTypeNameChanged, rdFormsName);
 
     /// <summary>
     /// A <c>FindWindow</c> call looking for a UserForm's window: <see cref="PortDiagnosticKind.FindWindowThunderDFrame"/>.

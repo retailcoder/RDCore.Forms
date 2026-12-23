@@ -12,7 +12,7 @@
 
 `ReadFile` lit un fichier selon sa marque d'ordre des octets, ou en UTF-8 quand ses octets sont du UTF-8 valide. Tout autre fichier, et le texte d'un fichier associé, est en Windows-1252, sauf si [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) indique un autre encodage.
 
-Une classe de la bibliothèque `VB` de VB6 est lue comme la classe RDForms du même nom : `Begin VB.TextBox Text1` est un `RDForms.TextBox`.
+Une classe de la bibliothèque `VB` de VB6 est lue comme la classe RDForms du même nom : `Begin VB.TextBox Text1` est un `RDForms.TextBox`. Un `HScrollBar` et un `VScrollBar` sont un `RDForms.ScrollBar`, avec une `Orientation` de 1 (horizontale) et de 0 (verticale).
 
 L'ImageList de MSComctlLib (MSCOMCTL.OCX) est lue comme un `RDForms.ImageList` : `Begin MSComctlLib.ImageList ImageList1`. Son sac `Images` devient ses `ListImages` : l'image de chaque sac `ListImage`, lue dans le fichier compagnon, avec sa `Key` et son `Object.Tag`. Un sac `Images` dont une partie ne peut pas être lue est signalé, et conservé en entier sous forme d'`UnmodelledProperty`; l'ImageList n'a alors aucune image. Les autres classes de MSComctlLib sont conservées sous forme de texte.
 

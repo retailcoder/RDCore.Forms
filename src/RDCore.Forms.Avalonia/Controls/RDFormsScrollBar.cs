@@ -12,9 +12,13 @@ using P = RDCore.Forms.Model.Properties;
 namespace RDCore.Forms.Avalonia.Controls;
 
 /// <summary>
-/// A VB scroll bar: a control that shows a <see cref="ComponentClasses.HScrollBar"/> or a <see cref="ComponentClasses.VScrollBar"/> component.
+/// A scroll bar: a control that shows a <see cref="ComponentClasses.ScrollBar"/> component.
 /// </summary>
 /// <remarks>
+/// <para>
+/// It is horizontal or vertical by the component's <c>Orientation</c>. Auto follows its shape: horizontal where it is wider than it is
+/// tall. It turns as its <c>Orientation</c>, <c>Width</c> or <c>Height</c> changes.
+/// </para>
 /// <para>
 /// The component's <c>Value</c> is the bar's: moving the thumb sets it, to a whole number, and a change to it from code moves the
 /// thumb. Its arrows move it by <c>SmallChange</c>, and a click on its track by <c>LargeChange</c>. <c>Changed</c> is raised each time
@@ -58,19 +62,16 @@ public sealed class RDFormsScrollBar : ScrollBar, IRaisesKeyEvents
     /// <summary>
     /// Creates a control that shows a scroll bar.
     /// </summary>
-    /// <param name="instance">The HScrollBar or VScrollBar.</param>
+    /// <param name="instance">The ScrollBar.</param>
     /// <exception cref="ArgumentNullException"><paramref name="instance"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="instance"/> is neither an HScrollBar nor a VScrollBar.</exception>
+    /// <exception cref="ArgumentException"><paramref name="instance"/> is not a ScrollBar.</exception>
     public RDFormsScrollBar(ComponentInstance instance)
     {
         ArgumentNullException.ThrowIfNull(instance);
-        if (!ReferenceEquals(instance.Class, ComponentClasses.HScrollBar) && !ReferenceEquals(instance.Class, ComponentClasses.VScrollBar))
-            throw new ArgumentException($"The component is a {instance.Class.TypeName}, not a scroll bar.", nameof(instance));
         this.instance = instance;
-        Orientation = ReferenceEquals(instance.Class, ComponentClasses.HScrollBar) ? Orientation.Horizontal : Orientation.Vertical;
         AllowAutoHide = false;
         Visibility = ScrollBarVisibility.Visible;
-        ComponentBinding.Bind(this, instance, instance.Class, Apply);
+        ComponentBinding.Bind(this, instance, ComponentClasses.ScrollBar, Apply);
     }
 
     /// <inheritdoc/>
@@ -166,6 +167,10 @@ public sealed class RDFormsScrollBar : ScrollBar, IRaisesKeyEvents
                 break;
             case nameof(P.LargeChange):
                 LargeChange = (short)e.After!;
+                break;
+            case nameof(P.Orientation) or nameof(P.Width) or nameof(P.Height):
+                ComponentBinding.ApplyCommon(this, e.Property, e.After);
+                Orientation = instance.IsHorizontal ? Orientation.Horizontal : Orientation.Vertical;
                 break;
             default:
                 ComponentBinding.ApplyCommon(this, e.Property, e.After);

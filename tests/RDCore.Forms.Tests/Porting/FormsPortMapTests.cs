@@ -1,4 +1,3 @@
-using System.Globalization;
 using RDCore.Forms.Libraries;
 using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
@@ -13,8 +12,8 @@ public sealed class FormsPortMapTests
     private static readonly FormsPortMap MSForms = FormsPortMap.MSForms;
 
     private static readonly string[] MSFormsControls =
-        ["CommandButton", "Label", "TextBox", "ComboBox", "ListBox", "CheckBox", "OptionButton", "Frame", "Image", "ToggleButton", "SpinButton",
-         "MultiPage", "Page", "TabStrip"];
+        ["CommandButton", "Label", "TextBox", "ComboBox", "ListBox", "CheckBox", "OptionButton", "Frame", "Image", "ToggleButton", "ScrollBar",
+         "SpinButton", "MultiPage", "Page", "TabStrip"];
 
     [TestMethod]
     public void EachMap_NamesItsLibrary_AndItsUnit()
@@ -41,10 +40,11 @@ public sealed class FormsPortMapTests
     // MSComctlLib's ImageList (MSCOMCTL.OCX), and RDForms' own DataGrid: VB's library has neither.
     private static readonly ComponentClass[] NotOfVB = [ComponentClasses.ImageList, ComponentClasses.DataGrid];
 
+    // A ScrollBar is VB's HScrollBar and VScrollBar: see VBsTwoScrollBars_AreOneScrollBar_EachWithItsOrientation.
     [TestMethod]
     public void EveryClassOfTheModel_IsTheRDFormsClassItsVBClassPortsTo_ButThoseVBDoesNotHave()
     {
-        foreach (var rdFormsClass in ComponentClasses.All.Except(MSFormsOnly).Except(NotOfVB))
+        foreach (var rdFormsClass in ComponentClasses.All.Except(MSFormsOnly).Except(NotOfVB).Where(c => c != ComponentClasses.ScrollBar))
         {
             var name = rdFormsClass.TypeName["RDForms.".Length..];
             var port = VB6.TypeOf("VB." + name);
@@ -103,7 +103,7 @@ public sealed class FormsPortMapTests
     [TestMethod]
     public void AnRDFormsClassName_FindsTheLegacyClassThatPortsToIt()
     {
-        var classes = VB6.Types.Where(type => type.Kind == TypePortKind.Class).ToList();
+        var classes = VB6.Types.Where(type => type is { Kind: TypePortKind.Class, Orientation: null }).ToList();
         Assert.IsNotEmpty(classes);
         foreach (var port in classes)
             Assert.AreSame(port, VB6.LegacyTypeOf(port.RDFormsName), port.RDFormsName);
@@ -126,8 +126,7 @@ public sealed class FormsPortMapTests
             Assert.AreEqual("RDForms." + name, port.RDFormsName);
             Assert.AreEqual(TypePortKind.Class, port.Kind);
             Assert.AreEqual("MSForms", port.LegacyLibrary);
-            Assert.IsNull(port.ByOrientation);
-            Assert.IsNull(port.Diagnostic);
+            Assert.IsNull(port.Orientation);
         }
     }
 
@@ -169,37 +168,40 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
-    public void AScrollBar_PortsByItsOrientation_AndAReferenceToOneIsAControl()
+    [DataRow("HScrollBar", ControlOrientation.Horizontal)]
+    [DataRow("VScrollBar", ControlOrientation.Vertical)]
+    public void VBsTwoScrollBars_AreOneScrollBar_EachWithItsOrientation(string legacyClass, ControlOrientation orientation)
     {
-        var port = MSForms.TypeOf("MSForms.ScrollBar");
-        Assert.IsNotNull(port);
-        Assert.AreEqual("RDForms.Control", port.RDFormsName);
-        Assert.IsNotNull(port.ByOrientation);
-        Assert.AreEqual("RDForms.HScrollBar", port.ByOrientation.Horizontal);
-        Assert.AreEqual("RDForms.VScrollBar", port.ByOrientation.Vertical);
-        Assert.AreEqual(PortDiagnosticKind.ScrollBarReference, port.Diagnostic?.Kind);
+        var port = VB6.TypeOf("VB." + legacyClass)!;
+
+        Assert.AreEqual("RDForms.ScrollBar", port.RDFormsName);
+        Assert.AreEqual(TypePortKind.Class, port.Kind);
+        Assert.AreEqual<ControlOrientation?>(orientation, port.Orientation);
+        Assert.AreEqual("RDForms.ScrollBar", VB6.ProgIdOf("VB." + legacyClass));
     }
 
-    // TypeName(x) = "ScrollBar" is False once x is an RDForms.HScrollBar: the port reports the comparison, naming the class
+    // The class's name alone doesn't say which of VB's two a scroll bar is; a control does, an Auto one by its shape.
     [TestMethod]
-    public void ATypeComparisonOnAPortedScrollBar_IsAWarningNamingItsClass()
+    [DataRow(ControlOrientation.Horizontal, 10d, 100d, "HScrollBar")]
+    [DataRow(ControlOrientation.Vertical, 100d, 10d, "VScrollBar")]
+    [DataRow(ControlOrientation.Auto, 100d, 10d, "HScrollBar")]
+    [DataRow(ControlOrientation.Auto, 10d, 100d, "VScrollBar")]
+    [DataRow(ControlOrientation.Auto, 20d, 20d, "VScrollBar")]
+    public void AScrollBar_FindsItsVBClass_ByItsOrientation(ControlOrientation orientation, double width, double height, string legacyClass)
     {
-        var diagnostic = MSForms.TypeOf("ScrollBar")!.ByOrientation!.TypeNameChanged("RDForms.HScrollBar");
+        var bar = Instance("RDForms.ScrollBar").Set(P.Orientation, orientation).Set(P.Width, width).Set(P.Height, height);
 
-        Assert.AreEqual(("RDC40012", PortDiagnosticSeverity.Warning), (diagnostic.Code, diagnostic.Severity));
-        StringAssert.Contains(diagnostic.MessageIn(CultureInfo.GetCultureInfo("en-CA")), "RDForms.HScrollBar");
+        Assert.AreSame(VB6.TypeOf(legacyClass), VB6.LegacyTypeOf(bar));
+        Assert.IsNull(VB6.LegacyTypeOf("RDForms.ScrollBar"));
+        Assert.AreSame(MSForms.TypeOf("ScrollBar"), MSForms.LegacyTypeOf(bar));
+        Assert.AreSame(MSForms.TypeOf("ScrollBar"), MSForms.LegacyTypeOf("RDForms.ScrollBar"));
     }
 
     [TestMethod]
-    public void AnOrientation_PicksTheScrollBarClass_TheAutomaticOneByTheLongerSide()
+    public void AnyOtherComponent_FindsTheLegacyClassOfItsClass()
     {
-        var orientation = MSForms.TypeOf("ScrollBar")!.ByOrientation!;
-        Assert.AreEqual("RDForms.HScrollBar", orientation.RDFormsNameOf(OrientationPort.HorizontalOrientation, 10, 100));
-        Assert.AreEqual("RDForms.VScrollBar", orientation.RDFormsNameOf(OrientationPort.VerticalOrientation, 100, 10));
-        Assert.AreEqual("RDForms.HScrollBar", orientation.RDFormsNameOf(OrientationPort.Auto, 100, 12.75));
-        Assert.AreEqual("RDForms.VScrollBar", orientation.RDFormsNameOf(OrientationPort.Auto, 12.75, 63.8));
-        Assert.AreEqual("RDForms.VScrollBar", orientation.RDFormsNameOf(OrientationPort.Auto, 20, 20));
-        Assert.IsNull(orientation.RDFormsNameOf(2, 100, 10));
+        Assert.AreSame(VB6.TypeOf("Label"), VB6.LegacyTypeOf(Instance("RDForms.Label")));
+        Assert.IsNull(VB6.LegacyTypeOf(Instance("RDForms.SpinButton")));
     }
 
     [TestMethod]
@@ -874,8 +876,7 @@ public sealed class FormsPortMapTests
     [TestMethod]
     [DataRow("RDForms.TextBox")]
     [DataRow("RDForms.ComboBox")]
-    [DataRow("RDForms.HScrollBar")]
-    [DataRow("RDForms.VScrollBar")]
+    [DataRow("RDForms.ScrollBar")]
     [DataRow("RDForms.DriveListBox")]
     [DataRow("RDForms.DirListBox")]
     [DataRow("RDForms.Label")]
@@ -899,8 +900,7 @@ public sealed class FormsPortMapTests
     [DataRow("RDForms.OptionButton")]
     [DataRow("RDForms.ComboBox")]
     [DataRow("RDForms.ListBox")]
-    [DataRow("RDForms.HScrollBar")]
-    [DataRow("RDForms.VScrollBar")]
+    [DataRow("RDForms.ScrollBar")]
     [DataRow("RDForms.DriveListBox")]
     [DataRow("RDForms.DirListBox")]
     public void LegacyNameOf_Validated_IsNone(string typeName)
@@ -1046,13 +1046,12 @@ public sealed class FormsPortMapTests
     public void AnMSFormsProgID_NamesItsRDFormsClass()
     {
         foreach (var name in new[] { "CommandButton", "Label", "TextBox", "ListBox", "ComboBox", "CheckBox", "OptionButton", "ToggleButton",
-                     "Frame", "Image", "SpinButton", "MultiPage", "TabStrip" })
+                     "Frame", "Image", "ScrollBar", "SpinButton", "MultiPage", "TabStrip" })
         {
             Assert.AreEqual("RDForms." + name, MSForms.ProgIdOf("Forms." + name + ".1"), name);
         }
 
         Assert.AreEqual("RDForms.Form", MSForms.ProgIdOf("Forms.Form.1"));
-        Assert.AreEqual("RDForms.VScrollBar", MSForms.ProgIdOf("Forms.ScrollBar.1"));
         Assert.IsNull(MSForms.ProgIdOf("Forms.HTMLText.1"));
         Assert.IsNull(MSForms.ProgIdOf("VB.TextBox"));
     }
@@ -1061,7 +1060,6 @@ public sealed class FormsPortMapTests
     public void AVBProgID_NamesItsRDFormsClass()
     {
         Assert.AreEqual("RDForms.TextBox", VB6.ProgIdOf("VB.TextBox"));
-        Assert.AreEqual("RDForms.HScrollBar", VB6.ProgIdOf("VB.HScrollBar"));
         Assert.AreEqual("RDForms.Timer", VB6.ProgIdOf("VB.Timer"));
         Assert.IsNull(VB6.ProgIdOf("Forms.TextBox.1"));
         Assert.IsNull(VB6.ProgIdOf("MSComctlLib.TreeCtrl.2"));

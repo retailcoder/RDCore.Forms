@@ -218,6 +218,8 @@ public sealed class VB6FixtureTests
         var horizontal = Component("hsbValue");
         var vertical = Component("vsbValue");
 
+        Assert.AreEqual((ComponentClasses.ScrollBar, ControlOrientation.Horizontal), (horizontal.Class, horizontal.Get(Properties.Orientation)));
+        Assert.AreEqual((ComponentClasses.ScrollBar, ControlOrientation.Vertical), (vertical.Class, vertical.Get(Properties.Orientation)));
         Assert.AreEqual((1, 10, 5, 3, 1), (horizontal.Get(Properties.Min), horizontal.Get(Properties.Max),
             horizontal.Get(Properties.ScrollBarValue), horizontal.Get(Properties.LargeChange), horizontal.Get(Properties.SmallChange)));
         Assert.AreEqual((0, 100, 0, 1, 5), (vertical.Get(Properties.Min), vertical.Get(Properties.Max),

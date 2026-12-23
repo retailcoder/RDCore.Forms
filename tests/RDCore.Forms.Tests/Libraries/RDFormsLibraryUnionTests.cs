@@ -19,8 +19,7 @@ public sealed class RDFormsLibraryUnionTests
 
     private static IEnumerable<string> ClassesOf(FormsPortMap map, string legacyClass) =>
         map.TypeOf(legacyClass) is { Kind: TypePortKind.Class } port
-            ? (port.ByOrientation is { } byOrientation ? new[] { byOrientation.Horizontal, byOrientation.Vertical } : [port.RDFormsName])
-                .Select(name => name[(name.IndexOf('.') + 1)..])
+            ? [port.RDFormsName[(port.RDFormsName.IndexOf('.') + 1)..]]
             : [];
 
     // The rename rows of the port data, each with the RDForms classes it applies to (every class, for the extender's).

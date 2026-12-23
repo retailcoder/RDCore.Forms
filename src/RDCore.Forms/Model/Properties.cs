@@ -881,8 +881,8 @@ public static class Properties
     public static readonly PropertyDefinition<int> SpinButtonSmallChange = new("SmallChange", PropertyCategory.Behavior, 1);
 
     /// <summary>
-    /// Whether a SpinButton's arrows are one above the other or side by side. Auto, the default, follows the control's shape: side by
-    /// side where it is wider than it is tall.
+    /// Whether a ScrollBar or a SpinButton is vertical or horizontal. Auto, the default, follows the control's shape: horizontal where it
+    /// is wider than it is tall.
     /// </summary>
     public static readonly PropertyDefinition<ControlOrientation> Orientation =
         new("Orientation", PropertyCategory.Appearance, ControlOrientation.Auto);
