@@ -56,7 +56,7 @@ public sealed class RDFormsLibrariesTests
         "ListBox.Items", "ListBox.SelectedItem", "ComboBox.Items", "ComboBox.SelectedItem",
         "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle",
         "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
-        "ListBox.SelectionMode", "FileListBox.SelectionMode", "TextBox.Value",
+        "ListBox.SelectionMode", "FileListBox.SelectionMode", "TextBox.Value", "ComboBox.Value", "ListBox.Value",
         "HScrollBar.Orientation", "VScrollBar.Orientation"];
 
     private static LibraryDescription VB()
@@ -502,13 +502,19 @@ public sealed class RDFormsLibrariesTests
             .Single(candidate => candidate.Name == "Value" && candidate.Kind == MemberKind.PropertyGet).Type);
     }
 
+    // The text of a list's Value is VB's String: MSForms' Value of a list, the bound column, is a Variant and is not this member.
     [TestMethod]
-    public void ATextBoxsText_IsItsValue_OnRDFormsClass_AndVBsKeepsItsText()
+    [DataRow("TextBox")]
+    [DataRow("ComboBox")]
+    [DataRow("ListBox")]
+    public void AText_IsItsValue_AStringOnRDFormsClass_AndVBsKeepsItsText(string className)
     {
-        var vb = VB().Classes.Single(declared => declared.Name == "TextBox");
+        var vb = VB().Classes.Single(declared => declared.Name == className);
+        (MemberKind, string?)[] value = [.. Own(className).Members.Where(member => member.Name == "Value")
+            .Select(member => (member.Kind, member.Kind == MemberKind.PropertyGet ? member.Type : member.Parameters.Single().Type))];
 
-        Assert.IsTrue(Has(Own("TextBox"), "Value"));
-        Assert.IsFalse(Has(Own("TextBox"), "Text"));
+        CollectionAssert.AreEqual(new (MemberKind, string?)[] { (MemberKind.PropertyGet, "String"), (MemberKind.PropertyLet, "String") }, value);
+        Assert.IsFalse(Has(Own(className), "Text"));
         Assert.IsTrue(Has(vb, "Text"));
         Assert.IsFalse(Has(vb, "Value"));
     }
@@ -516,16 +522,19 @@ public sealed class RDFormsLibrariesTests
     // VB's hidden default member says the member it stands for only where it is a String and RDForms' class names it Value: not on a CommandButton,
     // whose default member is a Boolean, nor on a Label, whose String is its Caption, nor on VB's own class.
     [TestMethod]
-    public void ATextBoxsHiddenDefaultMember_IsWrittenAsValue_AndNoOtherHere()
+    [DataRow("TextBox")]
+    [DataRow("ComboBox")]
+    [DataRow("ListBox")]
+    public void AHiddenStringDefaultMember_IsWrittenAsValue_AndNoOtherHere(string className)
     {
         static string?[] Written(ClassDescription declared) =>
             [.. declared.Members.Where(member => member.Name == "_Default").Select(member => member.WrittenAs?.WithoutArguments)];
 
-        CollectionAssert.AreEqual(new[] { "Value", "Value" }, Written(Own("TextBox")));
-        Assert.IsFalse(Own("TextBox").Members.Any(member => member.Name != "_Default" && member.WrittenAs is not null));
+        CollectionAssert.AreEqual(new[] { "Value", "Value" }, Written(Own(className)));
+        Assert.IsFalse(Own(className).Members.Any(member => member.Name != "_Default" && member.WrittenAs is not null));
         CollectionAssert.AreEqual(new string?[] { null, null }, Written(Own("CommandButton")));
         CollectionAssert.AreEqual(new string?[] { null, null }, Written(Own("Label")));
-        CollectionAssert.AreEqual(new string?[] { null, null }, Written(VB().Classes.Single(declared => declared.Name == "TextBox")));
+        CollectionAssert.AreEqual(new string?[] { null, null }, Written(VB().Classes.Single(declared => declared.Name == className)));
     }
 
     [TestMethod]

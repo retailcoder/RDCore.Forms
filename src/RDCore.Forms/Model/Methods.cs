@@ -142,8 +142,8 @@ public static class Methods
     public static readonly MethodDefinition SelCount = new("SelCount") { Value = new MethodParameter("SelCount", "Integer"), IsReadOnly = true };
 
     /// <summary>
-    /// <c>Text</c>, a property: the text of a ListBox's selected item, or a ComboBox's text. A ComboBox whose style is not Dropdown List
-    /// keeps its text in the model as well (<see cref="Properties.Text"/>).
+    /// <c>Value</c>, a property: the text of a ListBox's selected item, or a ComboBox's text. A ComboBox whose style is not Dropdown List
+    /// keeps its text in the model as well (<see cref="Properties.TextValue"/>).
     /// </summary>
-    public static readonly MethodDefinition ListText = new("Text") { Value = new MethodParameter("Text", "String") };
+    public static readonly MethodDefinition ListValue = new("Value") { Value = new MethodParameter("Value", "String") };
 }

@@ -266,8 +266,10 @@ public sealed class RDFormsLibraries : ILibrarySource
         var members = fromVB?.Members.ToList() ?? [];
         if (fromVB is not null && modelled is not null)
         {
+            // A property the window answers types its own member, unless VB's has the same type: VB's ListIndex, an Integer, is not the Long
+            // SelectedIndex, and its Text, a String, is Value under another name.
             members.RemoveAll(member => FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name) is var port && IsPortedToAnotherProperty(port, member.Name, modelled)
-                && (port.Value is not null || modelled.Method(port.RDFormsName) is { IsProperty: true }));
+                && (port.Value is not null || modelled.Method(port.RDFormsName) is { Value: { } held } && held.TypeName != TypeOf(member)));
             // A member the port only renames is VB's under its RDForms name, with VB's type: VB's Style of a ComboBox is DropDownStyle.
             for (var at = 0; at < members.Count; at++)
                 if (FormsPortMap.VB6.MemberOf(fromVB.Name, members[at].Name) is var port && IsPortedToAnotherProperty(port, members[at].Name, modelled))

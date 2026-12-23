@@ -47,8 +47,8 @@ public sealed class ComponentClassTests
     [DataRow("RDForms.OptionButton", "Value")]
     [DataRow("RDForms.ScrollBar", "Value")]
     [DataRow("RDForms.TextBox", "Value")]
-    [DataRow("RDForms.ComboBox", "Text")]
-    [DataRow("RDForms.ListBox", "Text")]
+    [DataRow("RDForms.ComboBox", "Value")]
+    [DataRow("RDForms.ListBox", "Value")]
     [DataRow("RDForms.Label", "Caption")]
     [DataRow("RDForms.Frame", "Caption")]
     [DataRow("RDForms.PictureBox", "Picture")]
@@ -78,6 +78,18 @@ public sealed class ComponentClassTests
                 ComponentClasses.DataGrid,
             },
             ComponentClasses.All.Where(c => c.DefaultMember is null).ToArray());
+
+    [TestMethod]
+    [DataRow("RDForms.ComboBox")]
+    [DataRow("RDForms.ListBox")]
+    public void AListsText_IsItsValue_AndItHasNoMemberNamedText(string typeName)
+    {
+        var type = ComponentClasses.ByTypeName(typeName)!;
+
+        Assert.AreSame(Methods.ListValue, type.Method("Value"));
+        Assert.IsNull(type.Method("Text"));
+        Assert.IsNull(type.Property("Text"));
+    }
 
     // The stem of a new control's name, Text1, is not the property's old name.
     [TestMethod]

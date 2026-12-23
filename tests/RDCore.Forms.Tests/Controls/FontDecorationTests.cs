@@ -36,8 +36,6 @@ public sealed class FontDecorationTests
             control.Set(P.Caption, "MMMMMMMM");
         if (kind.Has(P.TextValue))
             control.Set(P.TextValue, "MMMMMMMM");
-        if (kind.Has(P.Text))
-            control.Set(P.Text, "MMMMMMMM");
         if (kind.Has(P.BackColor))
             control.Set(P.BackColor, FormColor.FromRgb(255, 255, 255));
         control.SetContainer(root);

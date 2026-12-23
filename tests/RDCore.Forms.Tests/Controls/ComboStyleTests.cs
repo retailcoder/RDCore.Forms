@@ -124,7 +124,7 @@ public sealed class ComboStyleTests
             Press(Item(combo, 1));
             Press(List(combo).GetVisualDescendants().OfType<ScrollViewer>().Single());
             var edit = combo.GetVisualDescendants().OfType<TextBox>().Single();
-            var result = (log.Where(line => !line.Contains(".Key")).ToList(), combo.ListIndex, instance.Get(P.Text), edit.IsFocused);
+            var result = (log.Where(line => !line.Contains(".Key")).ToList(), combo.ListIndex, instance.Get(P.TextValue), edit.IsFocused);
             window.Close();
             return result;
         });
@@ -376,7 +376,7 @@ public sealed class ComboStyleTests
             act();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Dispatcher.UIThread.RunJobs();
-            var text = combo.IsEditable ? $" '{instance.Get(P.Text)}'" : "";
+            var text = combo.IsEditable ? $" '{instance.Get(P.TextValue)}'" : "";
             log.Add($"{name}: [{string.Join(" ", Events(sink))}] {combo.ListIndex} '{combo.Text}'{text}");
         }
         Step("Style", () =>
@@ -474,7 +474,7 @@ public sealed class ComboStyleTests
             var (window, combo) = Open(root, instance, sink, focused: "Text1");
             combo.SetText("typed");
             var log = new List<string>();
-            void Log(string name) => log.Add($"{name}: {combo.IsEditable} {combo.ListIndex} '{combo.Text}' '{instance.Get(P.Text)}'");
+            void Log(string name) => log.Add($"{name}: {combo.IsEditable} {combo.ListIndex} '{combo.Text}' '{instance.Get(P.TextValue)}'");
             instance.Set(P.DropDownStyle, DropDownStyle.DropdownList);
             Dispatcher.UIThread.RunJobs();
             Log("DropdownList");
@@ -629,7 +629,7 @@ public sealed class ComboStyleTests
                 combo.ListIndex = 0;
             Dispatcher.UIThread.RunJobs();
             var log = new List<string>();
-            sink.Handler = (source, definition, _) => log.Add($"{source.Name}.{definition.Name} {combo.ListIndex} {combo.Text} {instance.Get(P.Text)}");
+            sink.Handler = (source, definition, _) => log.Add($"{source.Name}.{definition.Name} {combo.ListIndex} {combo.Text} {instance.Get(P.TextValue)}");
             Press(Item(combo, 2));
             window.Close();
             return log.Where(line => !line.Contains(".Key") && !line.Contains(".Mouse")).ToList();

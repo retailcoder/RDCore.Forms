@@ -400,7 +400,7 @@ public sealed class MSFormsFormReaderTests
         Assert.AreEqual("RDC40007", reported.Port!.Code);
     }
 
-    // a TextBox and a ComboBox keep their text as their Value, which the port map gives to Text. No fixture's TextBox or ComboBox stores
+    // a TextBox and a ComboBox keep their text as their Value, as RDForms' do. No fixture's TextBox or ComboBox stores
     // one, so each is given the properties of the CheckBox, which shares their structure ([MS-OFORMS] 2.2.5) and stores its Value.
     [TestMethod]
     [DataRow("Entry", DisplayName = "TextBox")]
@@ -413,7 +413,7 @@ public sealed class MSFormsFormReaderTests
         var import = AllControls(control => control.Name == name ? control with { Properties = checkBox.Properties } : control);
 
         var instance = Find(import, name);
-        Assert.AreEqual("0", instance.Get(instance.Class.Has(P.TextValue) ? P.TextValue : P.Text));
+        Assert.AreEqual("0", instance.Get(P.TextValue));
         Assert.IsFalse(instance.UnmodelledProperties.Any(p => p.Name == "Value"));
     }
 

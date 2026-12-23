@@ -536,19 +536,9 @@ public static class Properties
         new("MaxLength", PropertyCategory.Behavior) { Valid = length => length is >= 0 and <= 65535 };
 
     /// <summary>
-    /// The text a ComboBox holds. A different text selects nothing (<see cref="SelStart"/> and <see cref="SelLength"/> 0); the same
-    /// text keeps the selection.
-    /// </summary>
-    public static readonly PropertyDefinition<string> Text = new("Text", PropertyCategory.Misc, "")
-    {
-        Coerce = CutToMaxLength,
-        Assign = TextAssigned,
-    };
-
-    /// <summary>
-    /// A TextBox's <c>Value</c>: the text it holds. A TextBox with a <see cref="MaxLength"/> holds that many characters of a text set,
-    /// at most. A different text selects nothing (<see cref="SelStart"/> and <see cref="SelLength"/> 0); the same text keeps the
-    /// selection.
+    /// A TextBox's or a ComboBox's <c>Value</c>: the text it holds. A TextBox with a <see cref="MaxLength"/> holds that many
+    /// characters of a text set, at most. A different text selects nothing (<see cref="SelStart"/> and <see cref="SelLength"/> 0); the
+    /// same text keeps the selection.
     /// </summary>
     public static readonly PropertyDefinition<string> TextValue = new("Value", PropertyCategory.Misc, "")
     {
@@ -589,8 +579,8 @@ public static class Properties
 
     /// <summary>
     /// The selected text, "" where nothing is selected. Setting it puts the text in place of the selection, or at the caret, and
-    /// leaves the caret after it with nothing selected: it sets the control's text (a TextBox's <see cref="TextValue"/>, a ComboBox's
-    /// <see cref="Text"/>), <see cref="SelStart"/> and <see cref="SelLength"/>.
+    /// leaves the caret after it with nothing selected: it sets the control's <see cref="TextValue"/>, <see cref="SelStart"/> and
+    /// <see cref="SelLength"/>.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -1041,25 +1031,19 @@ public static class Properties
     /// </summary>
     public static readonly PropertyDefinition<short> ImageHeight = new("ImageHeight", PropertyCategory.Appearance) { Valid = static h => h >= 0 };
 
-    // The property that holds the control's text: a TextBox's is its Value, a ComboBox's its Text.
-    private static PropertyDefinition<string> TextOf(ComponentInstance component) => component.Class.Has(TextValue) ? TextValue : Text;
-
     private static string CutToMaxLength(ComponentInstance component, string text) =>
         component.Class.Has(MaxLength) && component.Get(MaxLength) is > 0 and var length && text.Length > length ? text[..length] : text;
 
-    private static IReadOnlyList<IReadOnlyList<(PropertyDefinition, object?)>> TextAssigned(ComponentInstance component, string text)
-    {
-        var property = TextOf(component);
-        return component.Class.Has(SelStart) && text != component.Get(property)
-            ? [[(property, text), (SelStart, 0), (SelLength, 0)]]
-            : [[(property, text)]];
-    }
+    private static IReadOnlyList<IReadOnlyList<(PropertyDefinition, object?)>> TextAssigned(ComponentInstance component, string text) =>
+        component.Class.Has(SelStart) && text != component.Get(TextValue)
+            ? [[(TextValue, text), (SelStart, 0), (SelLength, 0)]]
+            : [[(TextValue, text)]];
 
     private static IReadOnlyList<IReadOnlyList<(PropertyDefinition, object?)>> StartAssigned(ComponentInstance component, int start) =>
-        [[(SelStart, Math.Min(start, component.Get(TextOf(component)).Length)), (SelLength, 0)]];
+        [[(SelStart, Math.Min(start, component.Get(TextValue).Length)), (SelLength, 0)]];
 
     private static IReadOnlyList<IReadOnlyList<(PropertyDefinition, object?)>> LengthAssigned(ComponentInstance component, int length) =>
-        [[(SelLength, Math.Min(length, Math.Max(0, component.Get(TextOf(component)).Length - component.Get(SelStart))))]];
+        [[(SelLength, Math.Min(length, Math.Max(0, component.Get(TextValue).Length - component.Get(SelStart))))]];
 
     private static bool Selectable(int value) => value is >= 0 and <= 65535;
 
@@ -1076,7 +1060,7 @@ public static class Properties
 
     private static string Selected(ComponentInstance component)
     {
-        var text = component.Get(TextOf(component));
+        var text = component.Get(TextValue);
         var (start, length) = Selection(component, text);
         return text.Substring(start, length);
     }
@@ -1084,24 +1068,23 @@ public static class Properties
     // SelText's steps, each a text with the caret after what it inserts.
     private static IReadOnlyList<IReadOnlyList<(PropertyDefinition, object?)>> Replacing(ComponentInstance component, string value)
     {
-        var property = TextOf(component);
-        var text = component.Get(property);
+        var text = component.Get(TextValue);
         var (from, count) = Selection(component, text);
         var limit = component.Class.Has(MaxLength) ? component.Get(MaxLength) : 0;
         var room = limit == 0 ? value.Length : Math.Max(0, limit - (text.Length - count));
         var inserted = value.Length > room ? value[..room] : value;
         if (!component.Class.Has(MultiLine) || !component.Get(MultiLine))
             return count > 0 || inserted.Length > 0 || value.Length == 0
-                ? [Replaced(property, text.Remove(from, count).Insert(from, inserted), from + inserted.Length)]
+                ? [Replaced(text.Remove(from, count).Insert(from, inserted), from + inserted.Length)]
                 : [];
         var steps = new List<IReadOnlyList<(PropertyDefinition, object?)>>();
         if (count > 0)
-            steps.Add(Replaced(property, text = text.Remove(from, count), from));
+            steps.Add(Replaced(text = text.Remove(from, count), from));
         if (inserted.Length > 0)
-            steps.Add(Replaced(property, text.Insert(from, inserted), from + inserted.Length));
+            steps.Add(Replaced(text.Insert(from, inserted), from + inserted.Length));
         return steps;
     }
 
-    private static IReadOnlyList<(PropertyDefinition, object?)> Replaced(PropertyDefinition<string> property, string text, int caret) =>
-        [(property, text), (SelStart, caret), (SelLength, 0)];
+    private static IReadOnlyList<(PropertyDefinition, object?)> Replaced(string text, int caret) =>
+        [(TextValue, text), (SelStart, caret), (SelLength, 0)];
 }

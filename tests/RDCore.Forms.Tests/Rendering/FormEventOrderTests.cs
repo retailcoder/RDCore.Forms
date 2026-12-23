@@ -144,7 +144,7 @@ public sealed class FormEventOrderTests
         var trace = UI.Run(() =>
         {
             var (window, sink) = FocusedOn("ComboBox1");
-            Named(window.Root, "ComboBox1").Set(P.Text, "x");
+            Named(window.Root, "ComboBox1").Set(P.TextValue, "x");
             Mark(sink);
             SetFocus(window, "CheckBox1");
             var result = Trace(sink);

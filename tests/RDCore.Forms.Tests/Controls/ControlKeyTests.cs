@@ -254,7 +254,7 @@ public sealed class ControlKeyTests
             var window = Open(root, combo1, sink);
             var log = Log(sink, root);
             Type(window, Key.Space, PhysicalKey.Space, " ");
-            var result = (log.ToList(), combo1.Get(P.Text));
+            var result = (log.ToList(), combo1.Get(P.TextValue));
             window.Close();
             return result;
         });
@@ -588,7 +588,7 @@ public sealed class ControlKeyTests
             };
             Type(window, Key.K, PhysicalKey.K, "k");
             window.Close();
-            return combo1.Get(P.Text);
+            return combo1.Get(P.TextValue);
         });
 
         Assert.AreEqual("K", text);
@@ -630,7 +630,7 @@ public sealed class ControlKeyTests
                     arguments[0] = FormValue.FromInteger(0);
             };
             Type(window, Key.K, PhysicalKey.K, "k");
-            var result = (Raised(sink), combo1.Get(P.Text));
+            var result = (Raised(sink), combo1.Get(P.TextValue));
             window.Close();
             return result;
         });

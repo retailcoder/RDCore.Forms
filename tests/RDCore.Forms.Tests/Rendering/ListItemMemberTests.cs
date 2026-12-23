@@ -78,7 +78,7 @@ public sealed class ListItemMemberTests
         {
             var (window, list, _) = Open(ComboBox, [new("Oak"), new("Pine")]);
             Select(window, list, 1);
-            window.Assign(list, M.ListText, [], FormValue.FromString("Oak"));
+            window.Assign(list, M.ListValue, [], FormValue.FromString("Oak"));
             var result = Selected(window, list);
             window.Close();
             return result;

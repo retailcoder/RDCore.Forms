@@ -24,6 +24,7 @@ public sealed class FormXamlTests
     // A file saved before RDForms renamed a property, as an attribute or as a property element.
     [TestMethod]
     [DataRow("TextBox", "Text", "Value", "Oak")]
+    [DataRow("ComboBox", "Text", "Value", "Oak")]
     [DataRow("ComboBox", "Style", "DropDownStyle", "DropdownList")]
     [DataRow("CommandButton", "Style", "ButtonStyle", "Graphical")]
     [DataRow("CheckBox", "Style", "ButtonStyle", "Graphical")]

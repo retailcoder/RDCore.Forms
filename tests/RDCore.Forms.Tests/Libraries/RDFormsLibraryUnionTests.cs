@@ -12,10 +12,7 @@ public sealed class RDFormsLibraryUnionTests
     // A pair one class declares both names of (any class that has both, where Class is null), and what the two names have in common.
     private sealed record Pair(string? Class, string First, string Second, string Concept);
 
-    private static readonly Pair[] KnownExceptions =
-    [
-        new("ListBox", "Value", "Text", "the selection, named Value in MSForms and Text in VB"),
-    ];
+    private static readonly Pair[] KnownExceptions = [];
 
     private static IEnumerable<string> ClassesOf(FormsPortMap map, string legacyClass) =>
         map.TypeOf(legacyClass) is { Kind: TypePortKind.Class } port

@@ -277,8 +277,8 @@ public sealed class ListMemberTests
                 var (window, combo, _) = Open(ComponentClasses.ComboBox, style, ["one", "two"]);
                 window.Assign(combo, M.SelectedIndex, [], I(1));
                 window.Assign(combo, M.List, [I(1)], S("TWO"));
-                var text = $"{Get(window, combo, M.ListText).AsString()} | {Get(window, combo, M.SelectedIndex).AsLong()}"
-                    + (style == DropDownStyle.DropdownCombo ? $" | {combo.Get(P.Text)}" : "");
+                var text = $"{Get(window, combo, M.ListValue).AsString()} | {Get(window, combo, M.SelectedIndex).AsLong()}"
+                    + (style == DropDownStyle.DropdownCombo ? $" | {combo.Get(P.TextValue)}" : "");
                 window.Close();
                 return text;
             }
@@ -336,18 +336,18 @@ public sealed class ListMemberTests
     }
 
     [TestMethod]
-    public void AssigningText_SelectsAListBoxsItem_AndIsADropdownCombosEditText()
+    public void AssigningValue_SelectsAListBoxsItem_AndIsADropdownCombosEditText()
     {
         var (listBox, combo) = UI.Run(() =>
         {
             var (window, list, _) = Open(ListBox, "Human", "Merciless AI");
-            window.Assign(list, M.ListText, [], S("merciless ai"));
-            var listResult = $"{Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListText).AsString()}";
+            window.Assign(list, M.ListValue, [], S("merciless ai"));
+            var listResult = $"{Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListValue).AsString()}";
             window.Close();
 
             var (comboWindow, dropdown, _) = Open(ComponentClasses.ComboBox, DropDownStyle.DropdownCombo, ["Human", "Merciless AI"]);
-            comboWindow.Assign(dropdown, M.ListText, [], S("Someone"));
-            var comboResult = $"{Get(comboWindow, dropdown, M.SelectedIndex).AsLong()} | {Get(comboWindow, dropdown, M.ListText).AsString()} | {dropdown.Get(P.Text)}";
+            comboWindow.Assign(dropdown, M.ListValue, [], S("Someone"));
+            var comboResult = $"{Get(comboWindow, dropdown, M.SelectedIndex).AsLong()} | {Get(comboWindow, dropdown, M.ListValue).AsString()} | {dropdown.Get(P.TextValue)}";
             comboWindow.Close();
             return (listResult, comboResult);
         });
@@ -367,7 +367,7 @@ public sealed class ListMemberTests
             List<string> result = [$"{Get(window, list, M.SelectedIndex).AsLong()}"];
             window.Assign(list, M.SelectedIndex, [], I(1));
             window.Assign(list, M.SelectedIndex, [], I(1));
-            result.Add($"{Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListText).AsString()}");
+            result.Add($"{Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListValue).AsString()}");
             result.Add($"{ErrorOf(() => window.Assign(list, M.SelectedIndex, [], I(2))).Number}, {ErrorOf(() => window.Assign(list, M.SelectedIndex, [], I(-2))).Number}");
             window.Assign(list, M.SelectedIndex, [], I(-1));
             result.Add($"{Get(window, list, M.SelectedIndex).AsLong()}");
@@ -386,16 +386,16 @@ public sealed class ListMemberTests
         {
             var (window, list, _) = Open(ComponentClasses.ComboBox, DropDownStyle.DropdownList, ["Human", "Merciless AI"]);
             window.Assign(list, M.SelectedIndex, [], I(1));
-            List<string> result = [Get(window, list, M.ListText).AsString()];
-            window.Assign(list, M.ListText, [], S("human"));
-            result.Add($"{Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListText).AsString()}");
-            var (number, description) = ErrorOf(() => window.Assign(list, M.ListText, [], S("nobody")));
+            List<string> result = [Get(window, list, M.ListValue).AsString()];
+            window.Assign(list, M.ListValue, [], S("human"));
+            result.Add($"{Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListValue).AsString()}");
+            var (number, description) = ErrorOf(() => window.Assign(list, M.ListValue, [], S("nobody")));
             result.Add($"{number} {description}");
             window.Close();
             return result;
         });
 
-        Expect.Lines(["Merciless AI", "0 | Human", $"383 {FormError.PropertyIsReadOnly("Text").Description}"], lines);
+        Expect.Lines(["Merciless AI", "0 | Human", $"383 {FormError.PropertyIsReadOnly("Value").Description}"], lines);
     }
 
     [TestMethod]
@@ -539,7 +539,7 @@ public sealed class ListMemberTests
             Call(window, list, M.AddItem, S("Human"));
             Call(window, list, M.AddItem, S("Merciless AI"));
             window.Assign(list, M.SelectedIndex, [], I(1));
-            var result = $"{Get(window, list, M.ItemCount).AsLong()} | {Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListText).AsString()}";
+            var result = $"{Get(window, list, M.ItemCount).AsLong()} | {Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListValue).AsString()}";
             window.Close();
             return result;
         });

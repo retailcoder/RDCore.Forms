@@ -112,10 +112,10 @@ internal static class MSFormsPortData
         .. new[] { "Label", "CommandButton", "CheckBox", "OptionButton", "ToggleButton", "Page", "Tab" }
             .Select(c => new MemberPort(c, "Accelerator", "Caption", None, null, Accelerator)),
 
-        // A TextBox and a ComboBox keep their text as their Value. RDForms' TextBox has Value, its default member, and no Text; its
-        // ComboBox has Text, and no Value.
-        Member("TextBox", "Text", "Value"),
-        Member("ComboBox", "Value", "Text"),
+        // RDForms' TextBox, ComboBox and ListBox have Value, their text and their default member, and no Text. MSForms' Value of a
+        // ComboBox and a ListBox is the bound column, which RDForms has no member for: the two rows keep the name and convert nothing.
+        .. new[] { "TextBox", "ComboBox", "ListBox" }.Select(c => Member(c, "Text", "Value")),
+        .. new[] { "ComboBox", "ListBox" }.Select(c => Member(c, "Value", "Value")),
 
         // A Style is named for what it styles, and the index of the selected page or tab as a list's selected item is.
         Member("ComboBox", "Style", "DropDownStyle"),

@@ -231,7 +231,7 @@ public sealed class ListControlTests
 
         Assert.AreEqual(1, index);
         Expect.Lines(new[] { "Combo1.Changed", "Combo1.SelectionChanged", "Combo1.Click", "Combo1.Click" }, raised);
-        Assert.AreEqual(FormError.PropertyIsReadOnly("Text"), error);
+        Assert.AreEqual(FormError.PropertyIsReadOnly("Value"), error);
     }
 
     [TestMethod]
@@ -245,7 +245,7 @@ public sealed class ListControlTests
             combo.SetText("Red");
             combo.SetText("Red");
             window.Close();
-            return (instance.Get(P.Text), combo.ListIndex, sink.Raised);
+            return (instance.Get(P.TextValue), combo.ListIndex, sink.Raised);
         });
 
         Assert.AreEqual("Red", text);

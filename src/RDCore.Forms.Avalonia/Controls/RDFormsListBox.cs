@@ -153,7 +153,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// </exception>
     /// <remarks>
     /// The top is at most the item in the top row where the last item fills the last row, and an item set past it shows the last rows.
-    /// Setting it raises Scroll where the list scrolls. <see cref="ListIndex"/>, <c>Text</c> and a key bring the item they select into
+    /// Setting it raises Scroll where the list scrolls. <see cref="ListIndex"/>, <c>Value</c> and a key bring the item they select into
     /// view, at the top row from above and at the last row from below; a key's raises Scroll after its Click. Items added or removed
     /// leave the top where it is. The user's scroll bar raises Scroll, and the wheel none.
     /// </remarks>

@@ -77,10 +77,10 @@ public sealed class TextBoxPropertyTests
     public void ATextSet_IsWholeWithNoMaxLength_AndInAComboBox()
     {
         var box = Box().Set(P.TextValue, "abcdef");
-        var combo = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.Text, "abcdef");
+        var combo = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.TextValue, "abcdef");
 
         Assert.AreEqual("abcdef", box.Get(P.TextValue));
-        Assert.AreEqual("abcdef", combo.Get(P.Text));
+        Assert.AreEqual("abcdef", combo.Get(P.TextValue));
     }
 
     [TestMethod]
