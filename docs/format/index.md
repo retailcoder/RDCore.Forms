@@ -55,7 +55,7 @@ A component that its parent cannot hold, such as a control written in a CommandB
 |Colour|A system colour by its name, or `#RRGGBB`.|`BackColor="ButtonFace"`, `ForeColor="#1234AB"`|
 |Picture|The bytes of its file, in base64.|`Picture="iVBORw0KGgo..."`|
 
-Positions and sizes are as in the model: a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch) whatever its container's `ScaleMode`, and a Line's ends in its container's scale.
+Positions and sizes are as in the model: a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch) whatever its container's `ScaleMode`, and a Line's ends in its container's scale. The root's are its inside's.
 
 ## Property elements
 
@@ -66,6 +66,7 @@ A property element is named for its component's element and the property, such a
 |`<Class>.Font`|One `Font` element: `Name` and `Size`, and where they differ from the default, `Weight` (400 normal, 700 bold), `Italic`, `Underline`, `Strikethrough` and `Charset`.|
 |`<Class>.List`|One `Item` for each item of a ListBox or ComboBox: its `Text`, and its `ItemData` and `ItemIcon` where it has them. An item with no `ItemData` has 0, and one with no `ItemIcon` has none.|
 |`<Class>.Tabs`|One `Tab` for each tab of a TabStrip: its `Name` and `Caption`, and its `ToolTipText`, `Enabled`, `Visible` and `Tag` where they differ from a tab's default. A TabStrip with no `Tabs` element has the two default tabs, and an empty one has none.|
+|`<Class>.Columns`|One `DataGridColumn` for each column of a DataGrid: its `Caption`, and its `Name`, `Alignment`, `Width` and `Tag` where it has them. A column with no `Caption`, or with another column's `Name`, is kept as text.|
 |`<Root>.ControlLibraries`|One `ControlLibrary` for each control library the form lists: its `Id`, `Version` and `FileName`.|
 |`<Class>.UnmodelledProperties`|One `UnmodelledProperty` for each property the model does not have: its `Name` and `Text`.|
 |`<Class>.<Property>`|Any other property's value as text, such as a caption of several lines.|

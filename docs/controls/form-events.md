@@ -10,7 +10,7 @@ Initialize, Load and Terminate are the program's: the window raises none of them
 |---|---|
 |The window is shown for the first time|Resize, inside `Show`, then Activate. It is raised whatever the size, even one a Resize was raised for before the window was shown.|
 |The root's `Width` or `Height` changes|One Resize for each change, inside the assignment; one for a `Move` that sets both. A size the root already has raises nothing.|
-|The user resizes the window|The root's `Width` and `Height` take the client area's size, in whole pixels, and one Resize is raised for both.|
+|The user resizes the window|The root's `Width` and `Height` take the size of the inside, in whole pixels, and one Resize is raised for both. The form's code reads the whole window's.|
 |The window is shown again after `Hide`|No Resize.|
 
 The root raises Resize for a change of size whether its window is shown, hidden, or not shown yet (a form that is loaded and not shown), as in VB6. With `AutoRedraw` False, Paint follows Resize as the window is shown and as its client area grows: see [Drawing](drawing.md).
@@ -46,9 +46,9 @@ Validated says that a value that changed while its control had the focus has bee
 
 ### Changed
 
-Every control with a value raises Changed when its value has changed, and the control's properties show it, whatever changed it: the user, the program, a handler, or the group of an OptionButton. A list's value is its selection. A scroll bar's Changed comes at the thumb's release, after a drag's Scroll events. It is raised once per change, and not where a value is set to the one it has. It has no `Cancel`: Validate is where a form refuses a value. A CheckBox, an OptionButton, a ToggleButton, a ComboBox, a MultiPage and a TabStrip raise no Click: Changed is their one event, for the user's click and for code alike. A ListBox and a FileListBox raise Click as well, on every click on an item, the selected one included, after the Changed and SelectionChanged that the click causes: a click on the selected item raises Click alone.
+Every control with a value raises Changed when its value has changed, and the control's properties show it, whatever changed it: the user, the program, a handler, or the group of an OptionButton. A list's value is its selection. A scroll bar's Changed comes at the thumb's release, after a drag's Scroll events. It is raised once per change, and not where a value is set to the one it has. It has no `Cancel`: Validate is where a form refuses a value. A CheckBox, an OptionButton, a ToggleButton, a ComboBox, a DataGrid, a MultiPage and a TabStrip raise no Click: Changed tells of a change by the user's click and by code alike. A ListBox and a FileListBox raise Click as well, on every click on an item, the selected one included, after the Changed and SelectionChanged that the click causes: a click on the selected item raises Click alone.
 
-A ListBox, a ComboBox, a MultiPage and a TabStrip also raise SelectionChanged, after the Changed, when their selected item, page or tab changes. A ComboBox raises it too where a text typed or set from code leaves no item selected. A CheckBox, an OptionButton and a ToggleButton raise Changed only. A Label raises Changed as its `Caption` changes, and a PictureBox as its `Picture` changes.
+A ListBox, a ComboBox, a DataGrid, a MultiPage and a TabStrip also raise SelectionChanged, after the Changed, when their selected item, row, page or tab changes. A ComboBox raises it too where a text typed or set from code leaves no item selected. A CheckBox, an OptionButton and a ToggleButton raise Changed only. A Label raises Changed as its `Caption` changes, and a PictureBox as its `Picture` changes.
 
 A VB6 form that is not ported hears the events VB6 raises, under VB6's names, from the same controls, and no other:
 

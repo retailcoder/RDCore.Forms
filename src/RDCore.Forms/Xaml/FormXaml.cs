@@ -121,7 +121,8 @@ public static class FormXaml
     /// <remarks>
     /// A range covers the attribute's value as the text writes it, between its quotes, character references included. A name kept as
     /// text is not found: a component the model cannot hold (an <see cref="UnmodelledComponent"/>), a property kept as an
-    /// <see cref="UnmodelledProperty"/>, a tab of a <c>TabStrip</c>, or a comment.
+    /// <see cref="UnmodelledProperty"/>, a tab of a <c>TabStrip</c>, a column of a
+    /// <c>DataGrid</c>, or a comment.
     /// </remarks>
     public static IReadOnlyList<FormXamlNameRange> NameRangesOf(string document, string name)
     {

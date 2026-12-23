@@ -10,7 +10,7 @@
 |`ReadFile(path, options)`|Un fichier de conception, et chaque fichier associé qu'il cite, dans le dossier du fichier de conception, le nom étant comparé sans égard à la casse.|
 |`Read(text, companion, options)`|Le texte d'un fichier de conception, et les octets de son fichier associé, ou aucun.|
 
-Le texte est décodé en Windows-1252, sauf si [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) en indique un autre.
+`ReadFile` lit un fichier selon sa marque d'ordre des octets, ou en UTF-8 quand ses octets sont du UTF-8 valide. Tout autre fichier, et le texte d'un fichier associé, est en Windows-1252, sauf si [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) indique un autre encodage.
 
 Une classe de la bibliothèque `VB` de VB6 est lue comme la classe RDForms du même nom : `Begin VB.TextBox Text1` est un `RDForms.TextBox`.
 
@@ -55,7 +55,7 @@ Une propriété ou un sac de propriétés que le modèle n'a pas est conservé s
 
 ## Positions et polices
 
-Le fichier contient la position et la taille d'un contrôle en twips, quel que soit le `ScaleMode` de son conteneur, et elles sont lues en pixels, à 15 twips le pixel. La position et la taille de la racine sont celles de sa zone cliente, lues de la même façon. Les extrémités d'un Line sont lues telles que le fichier les contient, dans l'échelle de son conteneur : en twips, sauf si le conteneur (un formulaire, un UserControl, une PropertyPage ou une PictureBox) a son propre `ScaleMode`.
+Le fichier contient la position et la taille d'un contrôle en twips, quel que soit le `ScaleMode` de son conteneur, et elles sont lues en pixels, à 15 twips le pixel. La position et la taille de la racine sont celles de sa zone cliente, lues de la même façon; le code du formulaire lit celles de la fenêtre entière. Les extrémités d'un Line sont lues telles que le fichier les contient, dans l'échelle de son conteneur : en twips, sauf si le conteneur (un formulaire, un UserControl, une PropertyPage ou une PictureBox) a son propre `ScaleMode`.
 
 Un contrôle qui n'écrit aucune `Font`, sur un formulaire qui en écrit une, reçoit une copie de la police du formulaire.
 

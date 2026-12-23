@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
+using RDCore.SDK.Workspace;
 
 namespace RDCore.Forms.Import.VB6;
 
@@ -89,6 +90,7 @@ public static partial class VB6FormReader
     /// <exception cref="UnauthorizedAccessException">
     /// The designer file, or a companion file that was found, or the designer file's folder, cannot be accessed.
     /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException"><see cref="ModuleFileText.Decode"/> refuses the code page of the encoding.</exception>
     public static VB6FormImport ReadFile(string path, VB6ImportOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -96,7 +98,7 @@ public static partial class VB6FormReader
 
         var fullPath = Path.GetFullPath(path);
         var folder = Path.GetDirectoryName(fullPath) ?? "";
-        var text = options.Encoding.GetString(File.ReadAllBytes(fullPath));
+        var text = TextOf(File.ReadAllBytes(fullPath), options.Encoding);
         var companions = new Dictionary<string, (Companion?, string)>(StringComparer.OrdinalIgnoreCase);
         return Read(text, options, cited =>
         {
@@ -120,6 +122,10 @@ public static partial class VB6FormReader
         var form = file.Root is null ? null : importer.Import(file, file.Root);
         return new VB6FormImport(form, importer.UnmodelledRoot, importer.UnmodelledHeader, file.ModuleText, file.ModuleLine, diagnostics.Items);
     }
+
+    // A designer file's text, read as the platform reads a module file: its byte order mark, else UTF-8 when its bytes are valid UTF-8,
+    // else the code page.
+    internal static string TextOf(byte[] bytes, Encoding ansi) => ModuleFileText.Decode(bytes, ansi.CodePage).Text;
 
     // The path a cited companion is looked for at, and the file found there. A rooted name, a network path among them, is not in the
     // designer file's folder, and a name with a NUL is no file's: neither is looked for.
@@ -763,8 +769,8 @@ public sealed class VB6ImportOptions
     public static VB6ImportOptions Default { get; } = new();
 
     /// <summary>
-    /// The code page a designer file read by <see cref="VB6FormReader.ReadFile"/> and the strings of a companion file are decoded
-    /// with: the ANSI code page of the system that wrote them.
+    /// The ANSI code page the strings of a companion file are decoded with, and a designer file read by
+    /// <see cref="VB6FormReader.ReadFile"/> that has no byte order mark and is not valid UTF-8: the one of the system that wrote them.
     /// </summary>
     public Encoding Encoding { get; init; } = CodePagesEncodingProvider.Instance.GetEncoding(1252)!;
 

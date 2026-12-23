@@ -19,9 +19,9 @@ public sealed class ForeColorBindingTests
     private static Color? TextColour(Control control) => (TextElement.GetForeground(control) as ISolidColorBrush)?.Color;
 
     [TestMethod]
+    [DataRow("DataGrid")]
     [DataRow("Frame")]
     [DataRow("Label")]
-    [DataRow("ListView")]
     [DataRow("MultiPage")]
     [DataRow("PictureBox")]
     [DataRow("TabStrip")]
@@ -33,7 +33,7 @@ public sealed class ForeColorBindingTests
             {
                 "Frame" => Make(ComponentClasses.Frame, i => new RDFormsFrame(i)),
                 "Label" => Make(ComponentClasses.Label, i => new RDFormsLabel(i)),
-                "ListView" => Make(ComponentClasses.ListView, i => new RDFormsListView(i)),
+                "DataGrid" => Make(ComponentClasses.DataGrid, i => new RDFormsDataGrid(i)),
                 "MultiPage" => Make(ComponentClasses.MultiPage, i => new RDFormsMultiPage(i)),
                 "PictureBox" => Make(ComponentClasses.PictureBox, i => new RDFormsPictureBox(i)),
                 _ => Make(ComponentClasses.TabStrip, i => new RDFormsTabStrip(i)),

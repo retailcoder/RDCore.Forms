@@ -93,8 +93,8 @@ public static class RDFormsControls
             return new RDFormsPage(instance);
         if (ReferenceEquals(type, ComponentClasses.TabStrip))
             return new RDFormsTabStrip(instance);
-        if (ReferenceEquals(type, ComponentClasses.ListView))
-            return new RDFormsListView(instance);
+        if (ReferenceEquals(type, ComponentClasses.DataGrid))
+            return new RDFormsDataGrid(instance);
         if (UserControlClasses.DefinitionOf(type) is not null)
             return type.HasExtent ? new RDFormsUserControl(instance, fileSystem) : null;
         return null;

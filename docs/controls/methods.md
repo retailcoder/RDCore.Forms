@@ -32,7 +32,7 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 
 |Rule|Behaviour|
 |---|---|
-|Unit|The call's unit ([Units](index.md#placement)). In VB6's, a control's values are in its container's scale, and a form's are twips whatever its `ScaleMode`.|
+|Unit|The call's unit ([Units](index.md#placement)). In VB6's, a control's values are in its container's scale, and a form's are twips whatever its `ScaleMode`. On a form, the values are the whole window's.|
 |Rounding|In VB6's unit, each value is a whole number of twips, rounded half to even.|
 |Checks|Every value is checked before any is set. A negative width or height is error 5, a value past a Long in twips is error 6, and Null is error 94.|
 |Arguments|`Left` is required (449). An argument left out before one given, as in `Move 600, , 4800`, is error 448.|
