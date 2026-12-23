@@ -5,7 +5,7 @@
          the suffix passed as -p:VersionSuffix. -->
     <VersionPrefix>0.3.0</VersionPrefix>
     <!-- the RDCore.SDK every project builds against; a build against a local pack passes its version as -p:RDCoreSdkVersion. -->
-    <RDCoreSdkVersion>0.5.6-alpha</RDCoreSdkVersion>
+    <RDCoreSdkVersion>0.6.0-alpha</RDCoreSdkVersion>
   </PropertyGroup>
 
   <!-- what every assembly and package of the repository says about itself. A project states its own title and description. -->
