@@ -4,6 +4,7 @@ using RDCore.Forms.Import.VB6;
 using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
 using RDCore.SDK.Forms;
+using RDCore.SDK.Workspace;
 using RDCore.SDK.Workspace.Forms;
 using P = RDCore.Forms.Model.Properties;
 
@@ -47,18 +48,21 @@ public static class MSFormsFormReader
     /// compared without regard to case. A cited name that is a rooted path, or that holds a NUL, is not read.
     /// </summary>
     /// <param name="path">The <c>.frm</c> file's path.</param>
-    /// <param name="encoding">The code page the file is decoded with; Windows-1252 when <see langword="null"/>.</param>
+    /// <param name="encoding">
+    /// The ANSI code page of a file that has no byte order mark and is not valid UTF-8; Windows-1252 when <see langword="null"/>.
+    /// </param>
     /// <returns>The form, the module text, and what the import reports.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
     /// <exception cref="IOException">The file, or a companion file that was found, cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The file, or a companion file that was found, cannot be accessed.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><see cref="ModuleFileText.Decode"/> refuses the code page of the encoding.</exception>
     public static MSFormsFormImport ReadFile(string path, Encoding? encoding = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         encoding ??= CodePagesEncodingProvider.Instance.GetEncoding(1252)!;
 
         var fullPath = Path.GetFullPath(path);
-        var text = encoding.GetString(File.ReadAllBytes(fullPath));
+        var text = VB6FormReader.TextOf(File.ReadAllBytes(fullPath), encoding);
         var cited = FormDesignerReferenceOf(text)?.FileName;
         if (cited is null)
         {
