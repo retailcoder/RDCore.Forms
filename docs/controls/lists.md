@@ -1,6 +1,6 @@
 # Lists
 
-ListBox, ComboBox and [DataGrid](#datagrid). A ListBox's and a ComboBox's items are the component's `List`, with an `ItemData` value and an `ItemIcon` picture for each item. The behaviour below was measured with VB6, except for item icons, a combo's completion and the DataGrid, which are RDForms' own.
+ListBox, ComboBox and [DataGrid](#datagrid). A ListBox's and a ComboBox's items are the component's `Items`: a [`ListItem`](../api/RDCore.Forms.Model.ListItem.yml) for each, with its text, its name, its tag, its data and its icon. The behaviour below was measured with VB6, except for `Items` and `SelectedItem`, item icons, a combo's completion and the DataGrid, which are RDForms' own.
 
 A ComboBox of an RDForms form has no Click: a choice raises Changed, then SelectionChanged, once. A ListBox raises Click as well, on every click on an item, the selected one included, after the Changed and the SelectionChanged that the click causes, so that a Click handler reads the new `SelectedIndex`. Each ComboBox Click below is the one a VB6 form that is not ported hears, from the same control, in the order given. Such a form hears a choice as that Click alone, with no Change, and a ListBox's Click once for each click. It hears nothing for `RemoveItem` or `Clear`, even where the selected item goes.
 
@@ -17,10 +17,12 @@ Both controls have the same members for their items:
 |`GetItemIcon`, `SetItemIcon`|An item's icon, the bytes of a picture file.|381 for an index outside the items; 481 for a picture that is refused (see [Pictures](containers.md#pictures)).|
 |`ItemCount`|The number of items.||
 |`SelectedIndex`|The selected item, or -1 for none. Setting it raises Click when it moves the selection.|380 for a value outside -1 to `ItemCount` - 1.|
-|`NewIndex`|The index of the item the last `AddItem` added, and -1 where none was added. After a `RemoveItem`, a `Clear` or a new `List` of the component, it is -1 again.||
+|`NewIndex`|The index of the item the last `AddItem` added, and -1 where none was added. After a `RemoveItem`, a `Clear` or new `Items` of the component with other texts, it is -1 again.||
 |`GetList`, `SetList`|An item's text. `GetList` gives "" for an index outside the items. `SetList` keeps the item's data, its icon and its selection. Where the item is the selected one, a combo's edit box takes its new text, as a choice of the item puts it there, and the combo raises Changed. Otherwise it raises nothing.|381 for an index outside the items, on `SetList`.|
 
-`NewIndex` after a `RemoveItem`, a `Clear` or a new `List`, `GetList` and `SetList` follow RDForms' own rules.
+New `Items` of the component replace the list's items and clear its selection. Where they have the texts the list shows, in their order, such as items with another tag, name or icon, the selection and `NewIndex` stay and nothing is raised.
+
+`NewIndex` after a `RemoveItem`, a `Clear` or new `Items`, `GetList` and `SetList` follow RDForms' own rules.
 
 A program on an RDForms form reads `SelectedIndex` and `ItemCount`, both Longs. The controls' .NET members of the same two are `ListIndex` and `ListCount`.
 
@@ -44,6 +46,8 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |`List(Index)` As String|Property|yes|yes|
 |`ItemData(Index)` As Long|Property|yes|yes|
 |`ItemIcon(Index)`, an object|Property, RD-VBA addition|yes|yes|
+|`Items`, an object|Read-only property, RD-VBA addition|yes|yes|
+|`SelectedItem`, an object|Read-only property, RD-VBA addition|yes|yes|
 |`Selected(Index)` As Boolean|Property|yes|no|
 |`SelectedIndex` As Long|Property|yes|yes|
 |`ItemCount` As Long|Read-only property|yes|yes|
@@ -56,13 +60,49 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |---|---|
 |Index|An Integer, rounded half to even. Null is error 94, and a number past an Integer's range error 6.|
 |Arguments|`List` without its index is error 449, and with two arguments error 450.|
-|Read-only|An assignment is error 383, "'ItemCount' property is read-only" for `ItemCount`. A value of the wrong type is error 13 first.|
+|Read-only|An assignment is error 383, "'ItemCount' property is read-only" for `ItemCount`. A value of the wrong type is error 13 first, except for `Items` and `SelectedItem`, where any value is error 383.|
 |`Text`|A ListBox's and a Dropdown List's is the selected item's text, and setting it selects the first item whose whole text it is (383 on a Dropdown List where none has it). Another combo's is its edit box's: see [ComboBox](#combobox).|
 |`ItemIcon`|An object (`FormValue.FromObject`): the bytes of the item's picture file, or `Nothing` for none. Assigning anything else is error 13, and a picture that is refused error 481 (see [Item icons](#item-icons)).|
 |`Column`|Error 438: VB6's ListBox has no `Column`, which is an MSForms ListBox's.|
 |`TopIndex`|Error 380 outside 0 to `ItemCount` - 1: see [TopIndex](#topindex).|
 
 The index and argument rules follow RDForms' own rules, as a method's do. A ListBox or ComboBox that `Controls.Add` adds takes the same members as one of the form's file.
+
+## Items as objects
+
+**RD-VBA addition.** On an RDForms form, a ListBox's and a ComboBox's `Items` gives their items as objects, and `SelectedItem` the item at `SelectedIndex`.
+
+```vb
+List1.AddItem "Oak"
+List1.AddItem "Pine"
+List1.Items(1).Tag = "evergreen"
+List1.SelectedIndex = 1
+Debug.Print List1.SelectedItem.Text; " "; List1.SelectedItem.Tag   ' Pine evergreen
+```
+
+|Member|Behaviour|
+|---|---|
+|`Items(Index)`|An item, by its index from 0 or by its name, without regard to case. No such item is error 381.|
+|`Items.Count`|The number of items, a Long.|
+|`For Each` over `Items`|Each item, in the list's order.|
+|`SelectedItem`|The item at `SelectedIndex`, or `Nothing` where that is -1. On a multi-select list it is the item with the focus, selected or not.|
+
+|Member of an item|Behaviour|
+|---|---|
+|`Text` As String, read-only|What the list shows. `List(Index)` sets it.|
+|`Name` As String|The name `Items` finds the item by, "" by default. A name another item of the list has, without regard to case, is error 5; any number of items have none.|
+|`Tag` As String|What the program keeps on the item, "" by default.|
+|`Icon`, a picture|The item's icon, or `Nothing`: the one `ItemIcon(Index)` gives. See [Item icons](#item-icons).|
+|`Index` As Long, read-only|The item's place in the list, from 0.|
+
+`Items` has no `Add`, `Remove` or `Clear`: the list's `AddItem`, `RemoveItem` and `Clear` add and remove items. An item stays the same object as others are added or removed around it. Another `Tag`, `Name` or `Icon` keeps the list's selection and raises no event.
+
+A .NET host reads the items with [`ListItems.Of`](../api/RDCore.Forms.Model.ListItems.yml) and changes one with its `Replace`:
+
+```csharp
+var items = ListItems.Of(form.Find("List1")!);
+items.Replace(1, items[1] with { Tag = "evergreen" });
+```
 
 ## Sorted
 
@@ -74,7 +114,7 @@ A ListBox or ComboBox whose file sets `Sorted` to True keeps its items in order,
 |`AddItem item, index`|At `index`, in order or not. A later `AddItem` searches the list as it is.|
 |`List(index) = text`|The item's text changes in place, and the list is not sorted again.|
 
-An item keeps its `ItemData` and its icon as items go in before it, and the selected item stays selected, with no Click.
+An item keeps its `ItemData`, its name, its tag and its icon as items go in before it, and the selected item stays selected, with no Click.
 
 ## TopIndex
 
