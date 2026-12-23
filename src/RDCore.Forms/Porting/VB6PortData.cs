@@ -70,11 +70,11 @@ internal static class VB6PortData
         // The Alignment of a CheckBox and an OptionButton places the box. A Label's and a TextBox's, which align the text, keep their name.
         .. new[] { "CheckBox", "OptionButton" }.Select(c => Member(c, "Alignment", "CheckAlign", None)),
 
-        // A Shape's border and a Line have a line, whose width has the name of the width a surface draws its lines in. A PropertyPage keeps
-        // DrawWidth: its RDForms class models no line width.
         // A TextBox's text is its Value, as what the user edits is on every other control.
         Member("TextBox", "Text", "Value", None),
 
+        // A Shape's border and a Line have a line, whose width has the name of the width a surface draws its lines in. A PropertyPage keeps
+        // DrawWidth: its RDForms class models no line width.
         .. new[] { "Shape", "Line" }.SelectMany(c => new[]
         {
             Member(c, "BorderStyle", "LineStyle", None),
