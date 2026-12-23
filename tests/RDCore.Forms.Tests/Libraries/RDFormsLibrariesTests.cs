@@ -316,7 +316,7 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     public void AnAdditionsSymbol_IsALibraryAddition()
     {
-        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/")).Read([VB()]).ToArray();
+        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([VB()]).ToArray();
         var label = symbols.OfType<VBClassModuleSymbol>().Single(declared => declared.Name == "Label");
 
         Assert.IsTrue(label.Members.Where(member => member.Name == "Opacity").All(member => member.GetProperty(SymbolProperties.LibraryAddition)));
@@ -710,7 +710,7 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     public void APortedFormsSymbol_HasItsCaptionAndShow()
     {
-        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/")).Read([RDForms()]).ToArray();
+        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms()]).ToArray();
         var form = symbols.OfType<VBClassModuleSymbol>().Single(declared => declared.Name == "Form");
 
         Assert.IsTrue(form.Members.Any(member => member.Name == "Caption"));
@@ -724,7 +724,7 @@ public sealed class RDFormsLibrariesTests
     {
         var stdole = new LibraryDescription { Name = "stdole", Classes = [new ClassDescription { Name = "StdFont" }] };
 
-        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/")).Read([RDForms(), stdole]).OfType<VBClassModuleSymbol>().ToArray();
+        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms(), stdole]).OfType<VBClassModuleSymbol>().ToArray();
         var font = symbols.Single(declared => declared.Name == "Font");
         var stdFont = symbols.Single(declared => declared.Name == "StdFont");
 
