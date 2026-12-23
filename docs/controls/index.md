@@ -112,7 +112,7 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |`Controls.Add("Forms.TextBox.1")`|`Controls.Add("RDForms.TextBox")`, for each control `Controls.Add` creates. `Forms.ScrollBar.1` is `RDForms.VScrollBar`.|
 |`Left`, `Top`, `Width`, `Height` and `Move`, in points|The same, in pixels.|
 |`ControlTipText`|`ToolTipText`.|
-|A form's `InsideWidth` and `InsideHeight`|`ScaleWidth` and `ScaleHeight`, in pixels.|
+|A form's `InsideWidth` and `InsideHeight`, in points|`ScaleWidth` and `ScaleHeight`, in twips, the form's scale.|
 |An `fm` enum, such as `fmBorderStyle`|The RDForms enum without the `fm`: `RDForms.BorderStyle`. A constant, such as `fmBorderStyleSingle`, is its value, `1`.|
 |`ReturnInteger`, `ReturnBoolean`, `ReturnString`, `ReturnSingle`|A ByRef `Integer`, `Boolean`, `String` or `Single`. The wrapper's `.Value` is the argument itself.|
 |`DataObject`, `ReturnEffect`, `Font`, `NewFont`|`RDForms.DataObject`, `RDForms.ReturnEffect`, `RDForms.Font`.|

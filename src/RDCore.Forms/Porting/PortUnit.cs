@@ -21,4 +21,11 @@ public enum PortUnit
     /// which the designer file gives.
     /// </summary>
     ContainerLength,
+
+    /// <summary>
+    /// The member is a length that becomes a scale length in RDForms: points in the legacy library, and twips in RDForms, the
+    /// scale a ported form keeps (its <c>ScaleMode</c>'s default). A point is 20 twips. A UserForm's <c>InsideWidth</c> is such a
+    /// length.
+    /// </summary>
+    ScaleLength,
 }
