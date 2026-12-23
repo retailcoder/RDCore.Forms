@@ -4,7 +4,7 @@
 
 ## Catalogue
 
-[`RDFormsControls.Create`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControls.yml) makes the control for a component of an RDForms class: the classes Visual Basic 6.0's intrinsic controls and MSForms' controls port to. It makes none for an `RDForms.ImageList` (MSComctlLib's ImageList), which holds pictures for other controls and shows nothing.
+[`RDFormsControls.Create`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControls.yml) makes the control for a component of an RDForms class: the classes Visual Basic 6.0's intrinsic controls and MSForms' controls port to, and the DataGrid. It makes none for an `RDForms.ImageList` (MSComctlLib's ImageList), which holds pictures for other controls and shows nothing.
 
 |Class|Control|Events raised|Page|
 |---|---|---|---|
@@ -15,6 +15,7 @@
 |`RDForms.TextBox`|[`RDFormsTextBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTextBox.yml)|DblClick, Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, Validate, Validated|[Text](text.md)|
 |`RDForms.ListBox`|[`RDFormsListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsListBox.yml)|Click, DblClick, Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, SelectionChanged, Validate, Validated|[Lists](lists.md)|
 |`RDForms.ComboBox`|[`RDFormsComboBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsComboBox.yml)|DblClick, Changed, DropDown, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, SelectionChanged, Validate, Validated|[Lists](lists.md)|
+|`RDForms.DataGrid`|[`RDFormsDataGrid`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDataGrid.yml)|DblClick, Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, SelectionChanged, Validate, Validated|[Lists](lists.md#datagrid)|
 |`RDForms.DriveListBox`|[`RDFormsDriveListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDriveListBox.yml)|Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Validate, Validated|[File system lists](file-lists.md)|
 |`RDForms.DirListBox`|[`RDFormsDirListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDirListBox.yml)|Changed, Click, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, Validate, Validated|[File system lists](file-lists.md)|
 |`RDForms.FileListBox`|[`RDFormsFileListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsFileListBox.yml)|Click, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, PathChange, PatternChange, Validate|[File system lists](file-lists.md)|
@@ -75,7 +76,20 @@ RDFormsApplication.Configure().UsePlatformDetect().StartWithClassicDesktopLifeti
 
 A host that has an Avalonia application of its own keeps it.
 
+For a program that asks about the screen, as with VB6's `Screen.Width`, a host has [`RDFormsScreen.Primary`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsScreen.yml): the primary screen's whole size in the unit a form's window is placed in, pixels of 1/96 inch. It is called on the UI thread.
+
 The window follows the root's `Caption`, `Icon`, `Width`, `Height`, `MaxButton`, `MinButton` and `ShowInTaskbar`, and a user who resizes it sets the root's `Width` and `Height`. An `Icon` is an icon or a cursor; setting it to any other picture is 380. A window with no `Icon` shows the window system's own. The client area shows the root's `Picture` at its size from its top left corner, under the drawing and the controls (see [Pictures](containers.md#pictures)). A `StartUpPosition` of CenterOwner or CenterScreen centres it; Manual and Windows Default leave its place to the window system. The root raises its own events, Resize, Activate, QueryUnload, Unload and its mouse and key events among them: see [Form events](form-events.md).
+
+A program's `Left`, `Top`, `Width` and `Height` of a form are the whole window's, with its title bar, borders and menu bar, as in VB6: setting one moves or sizes the window, and moving or resizing the window changes them. `ScaleWidth` and `ScaleHeight` are the inside. A width or a height is rounded to a whole number of pixels, and the inside is what the frame leaves of it; the property reads back as it was written. The form's file and its model hold the inside's position and size, and a host reads and sets the window's with `ExtentOf` and `SetExtent` of [`RDFormsFormWindow`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsFormWindow.yml). A form whose `StartUpPosition` is Manual or Windows Default opens where the window system puts it until its code sets `Left` or `Top`.
+
+Code that sizes a form to fit its controls adds the frame to the inside it wants. With `ScaleMode` in the unit of the form's `Width` (pixels on an RDForms form, twips on a VB6 one):
+
+```vb
+Me.Width = x + (Me.Width - Me.ScaleWidth)
+Me.Height = y + (Me.Height - Me.ScaleHeight)
+```
+
+On Linux, RDForms asks the window manager for the place, and the window manager can put the window elsewhere, as a tiling one does: `Left` and `Top` then read where the window is. The frame's size is known once the window is shown. Wayland doesn't let a program place its windows: under Wayland, forms run through XWayland, where the window manager has the last word.
 
 ## Theme
 
@@ -94,7 +108,7 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 
 |Rule|Behaviour|
 |---|---|
-|Units|The model holds a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch, 15 twips), whatever its container's `ScaleMode`. A program's code reads them in its own unit: VB6 code in the container's scale (twips in a Frame, and for a form's own), VBA code in points, and code made for RDForms in pixels ([`CodeUnits`](../api/RDCore.Forms.Model.CodeUnits.yml)). A Line's ends are in its container's scale.|
+|Units|The model holds a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch, 15 twips), whatever its container's `ScaleMode`. A program's code reads them in its own unit: VB6 code in the container's scale (twips in a Frame, and for a form's own), VBA code in points, and code made for RDForms in pixels ([`CodeUnits`](../api/RDCore.Forms.Model.CodeUnits.yml)). A Line's ends are in its container's scale. A form's own, in its code, are the whole window's.|
 |Converting|A pixel is 15 twips and 0.75 point. [`Units`](../api/RDCore.Forms.Model.Units.yml) converts a length: `FromTwips` and `FromPoints` give pixels, `ToTwips` and `ToPoints` give the length in twips or points. A length keeps its fractions: 7 twips are 7/15 of a pixel. The `RDForms` library declares a length in pixels, such as `Left`, As Double, where VB and MSForms declare a Single: 1,000 twips are 66.66666666666667 pixels, and a Single would read back 999.9999 twips.|
 |Containers|A control placed in a Frame, a PictureBox or a MultiPage's page is shown in it, and a page's controls only while its page is selected. A MultiPage holds only pages, and a page is placed only in a MultiPage. A control placed in any other component is not shown.|
 |Stacking|In each container, the first control the form holds is on top until [`ZOrder`](methods.md#zorder) moves one. A windowless control (a Label, an Image, a Shape or a Line) is under every windowed one.|
@@ -110,9 +124,9 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |`UserForm`|`RDForms.Form`. A handler such as `UserForm_Click` is `Form_Click`.|
 |`TextBox`, `MSForms.Control` and each other class|The class of the same name: `RDForms.TextBox`, `RDForms.Control`.|
 |`Controls.Add("Forms.TextBox.1")`|`Controls.Add("RDForms.TextBox")`, for each control `Controls.Add` creates. `Forms.ScrollBar.1` is `RDForms.VScrollBar`.|
-|`Left`, `Top`, `Width`, `Height` and `Move`, in points|The same, in pixels.|
+|`Left`, `Top`, `Width`, `Height` and `Move`, in points|The same, in pixels. A form's are the whole window's in both.|
 |`ControlTipText`|`ToolTipText`.|
-|A form's `InsideWidth` and `InsideHeight`|`ScaleWidth` and `ScaleHeight`, in pixels.|
+|A form's `InsideWidth` and `InsideHeight`, in points|`ScaleWidth` and `ScaleHeight`, the inside, in twips, the form's scale.|
 |An `fm` enum, such as `fmBorderStyle`|The RDForms enum without the `fm`: `RDForms.BorderStyle`. A constant, such as `fmBorderStyleSingle`, is its value, `1`.|
 |`ReturnInteger`, `ReturnBoolean`, `ReturnString`, `ReturnSingle`|A ByRef `Integer`, `Boolean`, `String` or `Single`. The wrapper's `.Value` is the argument itself.|
 |`DataObject`, `ReturnEffect`, `Font`, `NewFont`|`RDForms.DataObject`, `RDForms.ReturnEffect`, `RDForms.Font`.|
@@ -230,7 +244,7 @@ Some properties are set only by a designer and a form's file. A running VB6 prog
 |Access from code|Properties|
 |---|---|
 |Read only|Form and MDIForm: `StartUpPosition`. Form: `ShowInTaskbar`, `MaxButton`, `MinButton`. CommandButton, CheckBox, OptionButton and ComboBox: `Style`. TextBox: `MultiLine`, `ScrollBars`. ListBox and FileListBox: `MultiSelect`. ListBox: `CheckBoxes`. ListBox and ComboBox: `IntegralHeight`. Menu: `WindowList`.|
-|Neither read nor set|Menu: `Shortcut`. Timer and ImageList: `Left`, `Top`. Data: `Negotiate`.|
+|Neither read nor set|Menu: `Shortcut`. Timer and ImageList: `Left`, `Top`. Data: `Negotiate`. DataGrid: `Columns`, which is RDForms' own rule.|
 
 On an RDForms form, a program sets the ones Microsoft Forms 2.0 lets it set: a TextBox's `MultiLine` and `ScrollBars`, a ListBox's `MultiSelect`, `CheckBoxes` and `IntegralHeight`, and a ComboBox's `Style`. A Visual Basic 6.0 form, which RDForms renders as its file describes it, keeps VB6's rule for all of them.
 

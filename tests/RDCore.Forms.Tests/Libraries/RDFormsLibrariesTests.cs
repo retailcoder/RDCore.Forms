@@ -316,7 +316,7 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     public void AnAdditionsSymbol_IsALibraryAddition()
     {
-        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/")).Read([VB()]).ToArray();
+        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([VB()]).ToArray();
         var label = symbols.OfType<VBClassModuleSymbol>().Single(declared => declared.Name == "Label");
 
         Assert.IsTrue(label.Members.Where(member => member.Name == "Opacity").All(member => member.GetProperty(SymbolProperties.LibraryAddition)));
@@ -710,7 +710,7 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     public void APortedFormsSymbol_HasItsCaptionAndShow()
     {
-        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/")).Read([RDForms()]).ToArray();
+        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms()]).ToArray();
         var form = symbols.OfType<VBClassModuleSymbol>().Single(declared => declared.Name == "Form");
 
         Assert.IsTrue(form.Members.Any(member => member.Name == "Caption"));
@@ -724,7 +724,7 @@ public sealed class RDFormsLibrariesTests
     {
         var stdole = new LibraryDescription { Name = "stdole", Classes = [new ClassDescription { Name = "StdFont" }] };
 
-        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/")).Read([RDForms(), stdole]).OfType<VBClassModuleSymbol>().ToArray();
+        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms(), stdole]).OfType<VBClassModuleSymbol>().ToArray();
         var font = symbols.Single(declared => declared.Name == "Font");
         var stdFont = symbols.Single(declared => declared.Name == "StdFont");
 
@@ -732,6 +732,18 @@ public sealed class RDFormsLibrariesTests
         Assert.IsTrue(font.ImplementedInterfaces.Any(implemented => implemented.Uri.AbsoluteUri == stdFont.Uri.AbsoluteUri));
         Assert.IsFalse(symbols.Where(declared => declared.Name != "Font").Any(declared => declared.ImplementedInterfaces.Any(implemented => implemented.Name == "StdFont")),
             "only the font is a stdole.StdFont");
+    }
+
+    // The rows are assigned with a Let, and Nothing with a Set; a form's file alone has the columns.
+    [TestMethod]
+    public void ADataGridsItemsSource_IsAVariantReadLetAndSet_AndItsColumnsAreNoMember()
+    {
+        var members = Own("DataGrid").Members;
+        var accessors = members.Where(member => member.Name == "ItemsSource").ToList();
+
+        CollectionAssert.AreEqual(new[] { MemberKind.PropertyGet, MemberKind.PropertyLet, MemberKind.PropertySet }, accessors.Select(member => member.Kind).ToArray());
+        Assert.AreEqual("Variant Variant Variant", string.Join(" ", accessors.Select(member => member.Type ?? member.Parameters.Single().Type)));
+        Assert.IsFalse(members.Any(member => member.Name == "Columns"));
     }
 
     // Every type a member or an event of RDForms names: an intrinsic type, a type of RDForms, a type of VB or of MSForms qualified with its

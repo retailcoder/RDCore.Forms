@@ -10,7 +10,7 @@
 |`ReadFile(path, options)`|A designer file, and each companion file it cites, from the designer file's folder, the name compared without regard to case.|
 |`Read(text, companion, options)`|A designer file's text, and the bytes of its companion file, or none.|
 
-The text is decoded as Windows-1252 unless [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) says otherwise.
+`ReadFile` reads a file by its byte order mark, or as UTF-8 when its bytes are valid UTF-8. Any other file, and the text in a companion file, is Windows-1252 unless [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) says otherwise.
 
 A class of VB6's `VB` library reads as the RDForms class of the same name: `Begin VB.TextBox Text1` is an `RDForms.TextBox`.
 
@@ -55,7 +55,7 @@ A property or a property bag the model does not have is kept as an `UnmodelledPr
 
 ## Positions and fonts
 
-A file holds a control's position and size in twips, whatever its container's `ScaleMode`, and they are read as pixels, at 15 twips a pixel. The root's own position and size are its client area's, read the same way. A Line's ends are read as the file holds them, in its container's scale: twips, unless the container (a form, a UserControl, a PropertyPage or a PictureBox) has a `ScaleMode` of its own.
+A file holds a control's position and size in twips, whatever its container's `ScaleMode`, and they are read as pixels, at 15 twips a pixel. The root's own position and size are its client area's, read the same way; the form's code reads the whole window's. A Line's ends are read as the file holds them, in its container's scale: twips, unless the container (a form, a UserControl, a PropertyPage or a PictureBox) has a `ScaleMode` of its own.
 
 A control that writes no `Font`, on a form that writes one, takes a copy of the form's font.
 

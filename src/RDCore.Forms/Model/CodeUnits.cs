@@ -32,8 +32,12 @@ public enum CodeUnit
 /// <para>
 /// In <see cref="CodeUnit.VB6"/>, a control in a form or a PictureBox has its <c>Left</c> and <c>Top</c> as coordinates of its container's
 /// scale, its <c>ScaleLeft</c> and <c>ScaleTop</c> included, and its <c>Width</c> and <c>Height</c> as lengths in the scale's units. A
-/// length has no sign, even in a scale that runs right to left or bottom to top. A root's position and size are its client area's, in
-/// twips. These two rules were not measured with VB6: RDForms sets them.
+/// length has no sign, even in a scale that runs right to left or bottom to top: this rule was not measured with VB6, and RDForms sets it.
+/// </para>
+/// <para>
+/// A form's root holds its client area's position and size. A program reads and writes the whole window's, in twips in
+/// <see cref="CodeUnit.VB6"/> (measured with VB6): <c>RDFormsFormWindow.ExtentOf</c> and <c>SetExtent</c> convert one to the other. These
+/// conversions change the unit only.
 /// </para>
 /// <para>
 /// Any other property is in the same unit for code as in the model: a scale's own properties and a Line's ends are in the container's

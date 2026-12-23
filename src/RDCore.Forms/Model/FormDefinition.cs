@@ -13,7 +13,8 @@ namespace RDCore.Forms.Model;
 /// The form's code is not part of its definition. A control's position and size are in pixels (device-independent pixels, 1/96
 /// inch), whatever its container's <c>ScaleMode</c>; a program's code reads them in its own unit (see <see cref="CodeUnits"/>). A VB
 /// Line's ends are in its container's scale: twips, unless its container (a form, a UserControl, a PropertyPage or a PictureBox) has a
-/// <c>ScaleMode</c> of its own. The root's own position and size are its client area's, in pixels.
+/// <c>ScaleMode</c> of its own. The root's own position and size are its client area's, in pixels; a program's code reads and writes the
+/// whole window's, with its title bar, borders and menu bar.
 /// </remarks>
 public sealed class FormDefinition
 {

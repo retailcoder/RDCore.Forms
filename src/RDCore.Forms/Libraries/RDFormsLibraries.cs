@@ -529,7 +529,7 @@ public sealed class RDFormsLibraries : ILibrarySource
 
     // A method, or a property the window answers for, as code calls it. A property whose value the window types as a property of VB6.OLB
     // (ItemIcon's Picture) has that property's accessors and type, after its own parameters: VB6's Picture is a stdole.StdPicture that is
-    // read, let and set.
+    // read, let and set. A Variant property is set as well as let: ItemsSource takes Nothing.
     private static IEnumerable<MemberDescription> MethodMembers(MethodDefinition method, LibraryDescription exported)
     {
         var parameters = method.Parameters.Select(parameter => Parameter(parameter.Name, parameter.TypeName, optional: parameter.IsOptional)).ToImmutableArray();
@@ -546,9 +546,10 @@ public sealed class RDFormsLibraries : ILibrarySource
             });
 
         var get = new MemberDescription { Name = method.Name, Kind = MemberKind.PropertyGet, Type = value.TypeName, Parameters = parameters };
-        return method.IsReadOnly
-            ? [get]
-            : [get, new MemberDescription { Name = method.Name, Kind = MemberKind.PropertyLet, Parameters = [.. parameters, Parameter(value.Name, value.TypeName, byVal: true)] }];
+        if (method.IsReadOnly)
+            return [get];
+        var let = new MemberDescription { Name = method.Name, Kind = MemberKind.PropertyLet, Parameters = [.. parameters, Parameter(value.Name, value.TypeName, byVal: true)] };
+        return value.TypeName == "Variant" ? [get, let, let with { Kind = MemberKind.PropertySet }] : [get, let];
     }
 
     private static ParameterDescription Parameter(string name, string type, bool byVal = false, bool optional = false) =>

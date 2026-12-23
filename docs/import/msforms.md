@@ -11,7 +11,7 @@
 |`Read(text, companion)`|A `.frm` file's text, and the bytes of its `.frx` file, or none.|
 |`Read(text, design)`|A `.frm` file's text, and its designer data as RDCore.SDK's `MSFormsReader` read it.|
 
-The text is decoded as Windows-1252 unless `ReadFile` is given another encoding. A cited name that is a rooted path, or that holds a NUL, is not read.
+`ReadFile` reads a file by its byte order mark, or as UTF-8 when its bytes are valid UTF-8, and otherwise as Windows-1252 unless it is given another encoding. A cited name that is a rooted path, or that holds a NUL, is not read.
 
 ## The result
 
@@ -31,7 +31,7 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 
 |MSForms|RDForms|
 |---|---|
-|`Left`, `Top`, `Width`, `Height`, in points|The same, in pixels (1/96 inch, 0.75 point). The form's size is its client area's, from the `.frm` file's `ClientWidth` and `ClientHeight` in twips (15 a pixel).|
+|`Left`, `Top`, `Width`, `Height`, in points|The same, in pixels (1/96 inch, 0.75 point). The form's size is its client area's, from the `.frm` file's `ClientWidth` and `ClientHeight` in twips (15 a pixel); its code reads the whole window's.|
 |`ControlTipText`|`ToolTipText`.|
 |`TextAlign`|`Alignment`, with VB's values: left 0, right 1, centre 2.|
 |A TextBox's `Value`, a ComboBox's `Value`|`Text`.|

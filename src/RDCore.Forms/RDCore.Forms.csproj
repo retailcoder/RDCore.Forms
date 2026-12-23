@@ -20,6 +20,8 @@
     <!-- the controls tell a component whether the Changed they raise is a selection's (ComponentInstance.ChangedBySelection): both ship in
          the RDCore.Forms package, and nothing public says it. -->
     <InternalsVisibleTo Include="RDCore.Forms.Avalonia" />
+    <!-- the tests give VB6FormReader.TextOf a designer file's bytes, with no file. -->
+    <InternalsVisibleTo Include="RDCore.Forms.Tests" />
   </ItemGroup>
 
   <ItemGroup>

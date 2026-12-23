@@ -66,11 +66,11 @@ internal static class MSFormsPortData
         Member("Controls", "Move", "Move", Length),
         Member(Extender, "ControlTipText", "ToolTipText"),
 
-        // The inside of a form, a Frame or a Page is its scale, in DIP.
+        // The inside of a form, a Frame or a Page is its scale, in twips. A scroll length is in DIP.
         .. new[] { "UserForm", "Frame", "Page" }.SelectMany(c => new[]
         {
-            Member(c, "InsideWidth", "ScaleWidth", Length),
-            Member(c, "InsideHeight", "ScaleHeight", Length),
+            Member(c, "InsideWidth", "ScaleWidth", ScaleLength),
+            Member(c, "InsideHeight", "ScaleHeight", ScaleLength),
             Member(c, "ScrollLeft", "ScrollLeft", Length),
             Member(c, "ScrollTop", "ScrollTop", Length),
             Member(c, "ScrollWidth", "ScrollWidth", Length),

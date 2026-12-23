@@ -38,13 +38,13 @@ public sealed class FormsPortMapTests
     private static readonly ComponentClass[] MSFormsOnly =
         [ComponentClasses.ToggleButton, ComponentClasses.SpinButton, ComponentClasses.MultiPage, ComponentClasses.Page, ComponentClasses.TabStrip];
 
-    // The classes of MSComctlLib (MSCOMCTL.OCX): VB's library has none of them.
-    private static readonly ComponentClass[] CommonControls = [ComponentClasses.ImageList, ComponentClasses.ListView];
+    // MSComctlLib's ImageList (MSCOMCTL.OCX), and RDForms' own DataGrid: VB's library has neither.
+    private static readonly ComponentClass[] NotOfVB = [ComponentClasses.ImageList, ComponentClasses.DataGrid];
 
     [TestMethod]
-    public void EveryClassOfTheModel_IsTheRDFormsClassItsVBClassPortsTo_ButThoseOnlyMSFormsOrMSComctlLibHas()
+    public void EveryClassOfTheModel_IsTheRDFormsClassItsVBClassPortsTo_ButThoseVBDoesNotHave()
     {
-        foreach (var rdFormsClass in ComponentClasses.All.Except(MSFormsOnly).Except(CommonControls))
+        foreach (var rdFormsClass in ComponentClasses.All.Except(MSFormsOnly).Except(NotOfVB))
         {
             var name = rdFormsClass.TypeName["RDForms.".Length..];
             var port = VB6.TypeOf("VB." + name);
@@ -73,9 +73,9 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
-    public void TheClassesOfMSComctlLib_AreNeitherVBsNorMSFormss()
+    public void TheClassesVBDoesNotHave_AreNotMSFormssEither()
     {
-        foreach (var rdFormsClass in CommonControls)
+        foreach (var rdFormsClass in NotOfVB)
         {
             var name = rdFormsClass.TypeName["RDForms.".Length..];
             Assert.IsNull(VB6.TypeOf("VB." + name), rdFormsClass.TypeName);
@@ -98,6 +98,22 @@ public sealed class FormsPortMapTests
         Assert.AreEqual("RDForms.Form", MSForms.TypeOf("UserForm")?.RDFormsName);
         Assert.AreEqual("RDForms.Form", MSForms.TypeOf("MSForms.UserForm")?.RDFormsName);
         Assert.AreEqual(TypePortKind.Class, MSForms.TypeOf("UserForm")?.Kind);
+    }
+
+    [TestMethod]
+    public void AnRDFormsClassName_FindsTheLegacyClassThatPortsToIt()
+    {
+        var classes = VB6.Types.Where(type => type.Kind == TypePortKind.Class).ToList();
+        Assert.IsNotEmpty(classes);
+        foreach (var port in classes)
+            Assert.AreSame(port, VB6.LegacyTypeOf(port.RDFormsName), port.RDFormsName);
+        Assert.AreSame(VB6.TypeOf("Label"), VB6.LegacyTypeOf("rdforms.label"));
+        // NewFont and Font both port to RDForms.Font: the first in Types.
+        Assert.AreSame(MSForms.TypeOf("NewFont"), MSForms.LegacyTypeOf("RDForms.Font"));
+        Assert.IsNull(VB6.LegacyTypeOf("RDForms.Nope"));
+        // an enum and a return wrapper port to these names, and neither is a class.
+        Assert.IsNull(MSForms.LegacyTypeOf("RDForms.fmTextAlign"));
+        Assert.IsNull(MSForms.LegacyTypeOf("Integer"));
     }
 
     [TestMethod]
@@ -313,14 +329,14 @@ public sealed class FormsPortMapTests
     [DataRow("UserForm")]
     [DataRow("Frame")]
     [DataRow("Page")]
-    public void TheInsideOfAContainer_IsItsScale_InDIP(string legacyClass)
+    public void TheInsideOfAContainer_IsItsScale_InTwips(string legacyClass)
     {
         var width = MSForms.MemberOf(legacyClass, "InsideWidth");
         var height = MSForms.MemberOf(legacyClass, "InsideHeight");
         Assert.AreEqual("ScaleWidth", width?.RDFormsName);
         Assert.AreEqual("ScaleHeight", height?.RDFormsName);
-        Assert.AreEqual(PortUnit.Length, width?.Unit);
-        Assert.AreEqual(PortUnit.Length, height?.Unit);
+        Assert.AreEqual(PortUnit.ScaleLength, width?.Unit);
+        Assert.AreEqual(PortUnit.ScaleLength, height?.Unit);
     }
 
     [TestMethod]

@@ -27,8 +27,8 @@ public static class Properties
 {
     /// <summary>
     /// A control's left edge in its container, in pixels whatever the container's scale; a form's client area's left edge on the
-    /// screen, in pixels. A program's code reads it in its own unit: see <see cref="CodeUnits"/>. An aligned control keeps the one
-    /// its <see cref="AlignLayout"/> gives it.
+    /// screen, in pixels, where code reads the whole window's. A program's code reads it in its own unit: see <see cref="CodeUnits"/>. An
+    /// aligned control keeps the one its <see cref="AlignLayout"/> gives it.
     /// </summary>
     public static readonly PropertyDefinition<double> Left = new("Left", PropertyCategory.Position)
     {
@@ -37,8 +37,8 @@ public static class Properties
 
     /// <summary>
     /// A control's top edge in its container, in pixels whatever the container's scale; a form's client area's top edge on the
-    /// screen, in pixels. A program's code reads it in its own unit: see <see cref="CodeUnits"/>. An aligned control keeps the one
-    /// its <see cref="AlignLayout"/> gives it.
+    /// screen, in pixels, where code reads the whole window's. A program's code reads it in its own unit: see <see cref="CodeUnits"/>. An
+    /// aligned control keeps the one its <see cref="AlignLayout"/> gives it.
     /// </summary>
     public static readonly PropertyDefinition<double> Top = new("Top", PropertyCategory.Position)
     {
@@ -46,8 +46,8 @@ public static class Properties
     };
 
     /// <summary>
-    /// A control's width, in pixels whatever its container's scale; a form's client area's width, in pixels. A program's code reads it
-    /// in its own unit: see <see cref="CodeUnits"/>. A PictureBox aligned to the top or the bottom keeps the form's.
+    /// A control's width, in pixels whatever its container's scale; a form's client area's width, in pixels, where code reads the whole
+    /// window's. A program's code reads it in its own unit: see <see cref="CodeUnits"/>. A PictureBox aligned to the top or the bottom keeps the form's.
     /// </summary>
     public static readonly PropertyDefinition<double> Width = new("Width", PropertyCategory.Position)
     {
@@ -55,8 +55,8 @@ public static class Properties
     };
 
     /// <summary>
-    /// A control's height, in pixels whatever its container's scale; a form's client area's height, in pixels. A program's code reads
-    /// it in its own unit: see <see cref="CodeUnits"/>. A PictureBox aligned to the left or the right keeps the one its
+    /// A control's height, in pixels whatever its container's scale; a form's client area's height, in pixels, where code reads the whole
+    /// window's. A program's code reads it in its own unit: see <see cref="CodeUnits"/>. A PictureBox aligned to the left or the right keeps the one its
     /// <see cref="AlignLayout"/> gives it.
     /// </summary>
     public static readonly PropertyDefinition<double> Height = new("Height", PropertyCategory.Position)
@@ -1002,62 +1002,25 @@ public static class Properties
     };
 
     /// <summary>
-    /// A ListView's column headers, in their order: none by default.
+    /// A DataGrid's columns, in their order: none by default, which shows every column of its rows. No two have the same name, compared
+    /// without regard to case. A form's file sets them, and a program can neither read nor set them.
     /// </summary>
-    public static readonly PropertyDefinition<IReadOnlyList<ColumnHeader>> ColumnHeaders = new("ColumnHeaders", PropertyCategory.List, [])
+    public static readonly PropertyDefinition<IReadOnlyList<DataGridColumn>> Columns = new("Columns", PropertyCategory.List, [])
     {
-        Valid = headers => headers.All(h => h is not null),
+        NotAvailableAtRunTime = true,
+        Valid = columns => columns.All(c => c is not null)
+                           && columns.Where(c => c.Name.Length > 0).GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).All(same => same.Count() == 1),
     };
 
     /// <summary>
-    /// How a ListView shows its items; large icons by default.
-    /// </summary>
-    public static readonly PropertyDefinition<ListViewMode> View = new("View", PropertyCategory.Appearance, ListViewMode.Icon) { Valid = Enum.IsDefined };
-
-    /// <summary>
-    /// Whether a ListView shows a check box by each item.
-    /// </summary>
-    public static readonly PropertyDefinition<bool> Checkboxes = new("Checkboxes", PropertyCategory.Appearance);
-
-    /// <summary>
-    /// Whether selecting an item of a ListView in the report view highlights its whole row.
-    /// </summary>
-    public static readonly PropertyDefinition<bool> FullRowSelect = new("FullRowSelect", PropertyCategory.Appearance);
-
-    /// <summary>
-    /// Whether a ListView in the report view draws lines between its rows and columns.
+    /// Whether a DataGrid draws a line at the right edge of each of its columns.
     /// </summary>
     public static readonly PropertyDefinition<bool> GridLines = new("GridLines", PropertyCategory.Appearance);
 
     /// <summary>
-    /// Whether a ListView in the report view hides its column headers.
+    /// Whether a DataGrid hides the headers of its columns.
     /// </summary>
     public static readonly PropertyDefinition<bool> HideColumnHeaders = new("HideColumnHeaders", PropertyCategory.Appearance);
-
-    /// <summary>
-    /// Whether a ListView lets the user select more than one item; a ListBox's is <see cref="MultiSelect"/>.
-    /// </summary>
-    public static readonly PropertyDefinition<bool> ListViewMultiSelect = new("MultiSelect", PropertyCategory.Behavior);
-
-    /// <summary>
-    /// Whether a ListView shows its selection only while it has the focus. True by default.
-    /// </summary>
-    public static readonly PropertyDefinition<bool> HideSelection = new("HideSelection", PropertyCategory.Behavior, true);
-
-    /// <summary>
-    /// The name of the ImageList of the form that holds a ListView's large icons; none where it is empty.
-    /// </summary>
-    public static readonly PropertyDefinition<string> Icons = new("Icons", PropertyCategory.Misc, "");
-
-    /// <summary>
-    /// The name of the ImageList of the form that holds a ListView's small icons; none where it is empty.
-    /// </summary>
-    public static readonly PropertyDefinition<string> SmallIcons = new("SmallIcons", PropertyCategory.Misc, "");
-
-    /// <summary>
-    /// The name of the ImageList of the form that holds a ListView's column header icons; none where it is empty.
-    /// </summary>
-    public static readonly PropertyDefinition<string> ColumnHeaderIcons = new("ColumnHeaderIcons", PropertyCategory.Misc, "");
 
     /// <summary>
     /// The width of an ImageList's pictures, in pixels; 0 by default, which takes the first picture's.

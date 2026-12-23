@@ -23,7 +23,9 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// <remarks>
 /// <para>
 /// The window's client area is the form's: its size is the root's <c>Width</c> and <c>Height</c>, in pixels, and follows them. A user
-/// who resizes the window sets them. The client area scrolls in its <see cref="Scroller"/>, by the root's <c>ScrollLeft</c> and
+/// who resizes the window sets them. A program's <c>Left</c>, <c>Top</c>, <c>Width</c> and <c>Height</c> of the form are the whole
+/// window's, with its title bar, borders and menu bar, as measured with VB6: a host reads and sets them with <see cref="ExtentOf"/> and
+/// <see cref="SetExtent"/>. The client area scrolls in its <see cref="Scroller"/>, by the root's <c>ScrollLeft</c> and
 /// <c>ScrollTop</c>, over at least its <c>ScrollWidth</c> by <c>ScrollHeight</c>, and raises the root's Scroll. The form's menus are on its
 /// <see cref="MenuBar"/>, above the client area, and a menu item's shortcut chooses it before a control or the root sees the key. Enter clicks the
 /// focused CommandButton, or else the form's first CommandButton whose <c>Default</c> is True, and Esc the first whose <c>Cancel</c> is True, with
@@ -32,7 +34,8 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// <see cref="IMenuHost"/>, registered with <see cref="MenuHosts"/>, and a right release over a component whose <c>ContextMenu</c> names
 /// one of the form's menus pops it up at the pointer, after the component's MouseUp and Click. The window follows the root's <c>Caption</c>, <c>Icon</c>,
 /// <c>MaxButton</c>, <c>MinButton</c> and <c>ShowInTaskbar</c>. Its <c>StartUpPosition</c> chooses where it starts: CenterOwner and CenterScreen centre
-/// it, and Manual and Windows Default leave its place to the window system.
+/// it, and Manual and Windows Default leave its place to the window system, whatever <c>Left</c> and <c>Top</c> the root was made with.
+/// Setting one of the two afterwards moves the window, shown or not, and a window that moves sets them.
 /// </para>
 /// <para>
 /// The controls and the root raise their events to the sink set on the window with <see cref="RDFormsControl.SetEventSink"/>. A window
@@ -110,6 +113,14 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     private IReadOnlyList<ComponentInstance> enteredFrames = [];
     private bool rootFocused;
 
+    // The root's four values that a program reads as the window's, and what each was last given as such.
+    private static readonly PropertyDefinition<double>[] Extents = [P.Left, P.Top, P.Width, P.Height];
+    private readonly Dictionary<PropertyDefinition, WindowExtent> extents = [];
+    // Where code last asked for the window, in the screen's pixels, until the window is seen elsewhere: X11 moves it later.
+    private PixelPoint? asked;
+    // The platform has told the frame's size since the window was shown.
+    private bool frameKnown;
+
     /// <summary>
     /// Creates a window that shows a form.
     /// </summary>
@@ -154,6 +165,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             _ => WindowStartupLocation.Manual,
         };
         Activated += (_, _) => OnWindowActivated();
+        PositionChanged += (_, _) =>
+        {
+            if (opened)
+                FollowPosition();
+        };
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, OnDialogKey, RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
@@ -318,6 +334,53 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     }
 
     /// <summary>
+    /// The form's <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c> as a program's code reads it: the whole window's, with its title
+    /// bar, borders and menu bar. Call it on the UI thread.
+    /// </summary>
+    /// <param name="property">The property: <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c>.</param>
+    /// <param name="unit">The code's unit.</param>
+    /// <returns>The value, in the code's unit: the value set, as it was written, while the window still has it.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="property"/> is not one of the four.</exception>
+    /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
+    /// <remarks>
+    /// The root holds the client area's position and size. The window's differ from them by its frame and its menu bar, while the bar is
+    /// shown. A platform can leave the frame's size unknown until the window is shown, as X11 does: the frame then counts for none.
+    /// </remarks>
+    public double ExtentOf(PropertyDefinition<double> property, CodeUnit unit)
+    {
+        CheckExtent(property);
+        var stored = Root.Get(property);
+        var around = Around(property);
+        // A menu bar that appears moves the client area down, not the window.
+        var outer = extents.TryGetValue(property, out var last) && last.Stored == stored && (!IsSize(property) || last.Around == around)
+            ? last.Outer
+            : IsSize(property) ? stored + around : stored - around;
+        return CodeUnits.ToCode(Root, property, outer, unit);
+    }
+
+    /// <summary>
+    /// Sets the form's <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c> as a program's code does: moves or sizes the whole window,
+    /// shown or not. Call it on the UI thread.
+    /// </summary>
+    /// <param name="property">The property: <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c>.</param>
+    /// <param name="value">The value, in the code's unit.</param>
+    /// <param name="unit">The code's unit.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="property"/> is not one of the four.</exception>
+    /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
+    /// <remarks>
+    /// The root takes the client area's value. A size is rounded to a whole number of pixels, and the client area has what the frame and the
+    /// menu bar leave of it, as measured with VB6; a change of it raises the root's Resize inside the call. The window system has the last
+    /// word on the place: under X11, the window manager can put the window elsewhere, and <see cref="ExtentOf"/> then reads where it is.
+    /// </remarks>
+    public void SetExtent(PropertyDefinition<double> property, double value, CodeUnit unit)
+    {
+        CheckExtent(property);
+        SetOuter(property, CodeUnits.FromCode(Root, property, value, unit));
+    }
+
+    /// <summary>
     /// The component whose control has the focus on the form, or had it last: VB's <c>ActiveControl</c>. <see langword="null"/> where
     /// none of the form's controls has had the focus.
     /// </summary>
@@ -364,8 +427,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <para>
     /// <c>Move</c> sets <c>Left</c>, then <c>Top</c>, <c>Width</c> and <c>Height</c>, as many as it is given, in <paramref name="unit"/>
     /// (see <see cref="CodeUnits"/>). It checks every value before it sets one: a negative size is error 5, and a value past a Long in
-    /// twips is error 6. In <see cref="CodeUnit.VB6"/>, a value is rounded to a whole twip, half to even. On the root, a <c>Move</c> that
-    /// changes the size raises one Resize, where setting <c>Width</c> and then <c>Height</c> raises two.
+    /// twips is error 6. In <see cref="CodeUnit.VB6"/>, a value is rounded to a whole twip, half to even. On the root, the values are the
+    /// whole window's, as <see cref="SetExtent"/> takes them, and a <c>Move</c> that changes the size raises one Resize, where setting
+    /// <c>Width</c> and then <c>Height</c> raises two.
     /// </para>
     /// <para>
     /// <c>SetFocus</c> is error 5 while the window is not shown, and on a control that is hidden or disabled. Otherwise the control that
@@ -405,6 +469,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <see cref="FormPictures.Inspect"/> refuses is error 481. <c>ListIndex</c>, <c>ListCount</c>, <c>NewIndex</c>, <c>SelCount</c> and
     /// <c>TopIndex</c> are Integers. Past 32767, a count or an index is a Long: RDForms sets this rule.
     /// </para>
+    /// <para>
+    /// A DataGrid's members are as <see cref="RDFormsDataGrid"/> has them. <c>ItemsSource</c> is <see cref="FormValue.Empty"/> or an object
+    /// (<see cref="FormValue.FromObject"/>), a <see cref="string"/> array of two dimensions; <c>SelectedIndex</c> and <c>ItemCount</c> are Longs.
+    /// Assigned, <c>ItemsSource</c> takes <c>Nothing</c> as well as <c>Empty</c> for no rows, and is error 380 for any other value;
+    /// <c>SelectedIndex</c> is error 380 outside -1 to <c>ItemCount</c> - 1.
+    /// </para>
     /// </remarks>
     public FormValue Invoke(ComponentInstance component, MethodDefinition method, IReadOnlyList<FormValue?> arguments, CodeUnit unit = CodeUnit.Pixel)
     {
@@ -433,6 +503,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             return FormValue.FromBoolean(edits.Contains(control));
         else if (control is IRDFormsList list && ListMember(list, method, given) is { } result)
             return result;
+        else if (control is RDFormsDataGrid grid && GridMember(grid, method) is { } read)
+            return read;
         else
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         return FormValue.Empty;
@@ -450,7 +522,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <param name="arguments">The property's arguments, as <see cref="Invoke"/> takes a method's, such as the index of <c>List(Index)</c>.</param>
     /// <param name="value">
     /// The value assigned, of the property's type (<see cref="MethodDefinition.Value"/>): a number for a number, which the window rounds
-    /// and checks as it does an argument, and for <c>ItemIcon</c> an object, as <see cref="Invoke"/> gives it.
+    /// and checks as it does an argument, and for <c>ItemIcon</c> and <c>ItemsSource</c> an object, as <see cref="Invoke"/> gives it.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="component"/>, <paramref name="property"/> or <paramref name="arguments"/> is <see langword="null"/>.
@@ -461,7 +533,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
     /// <exception cref="FormErrorException">
     /// The assignment is refused with VB's error, and changes nothing: the errors of <see cref="Invoke"/> for the arguments and for the
-    /// value, then 383 for a read-only property, and those of the list members (see <see cref="Invoke"/>).
+    /// value, then 383 for a read-only property, and those of the list members and of a DataGrid's (see <see cref="Invoke"/>).
     /// </exception>
     public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value)
     {
@@ -473,6 +545,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         if (!property.IsProperty || !ReferenceEquals(component.Class.Method(property.Name), property))
             throw new ArgumentException($"{component.Class.TypeName} has no property {property.Name} that its window answers.", nameof(property));
         var given = MethodArguments.Of(property, arguments);
+        if (control is RDFormsDataGrid grid)
+        {
+            AssignGrid(grid, property, value);
+            return;
+        }
         if (control is not IRDFormsList list)
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         if (property.IsReadOnly)
@@ -497,6 +574,34 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             list.TopIndex = MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
         else
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
+    }
+
+    // A DataGrid's own property, read, or null for a method that is not one.
+    private static FormValue? GridMember(RDFormsDataGrid grid, MethodDefinition property)
+    {
+        if (ReferenceEquals(property, Methods.ItemsSource))
+            return grid.ItemsSource is { } rows ? FormValue.FromObject(rows) : FormValue.Empty;
+        if (ReferenceEquals(property, Methods.SelectedIndex))
+            return FormValue.FromLong(grid.SelectedIndex);
+        return ReferenceEquals(property, Methods.ItemCount) ? FormValue.FromLong(grid.ItemCount) : null;
+    }
+
+    private static void AssignGrid(RDFormsDataGrid grid, MethodDefinition property, FormValue value)
+    {
+        if (ReferenceEquals(property, Methods.ItemsSource))
+        {
+            grid.ItemsSource = value switch
+            {
+                { Kind: FormValueKind.Empty } or { Kind: FormValueKind.Object, ClrValue: null } => null,
+                { Kind: FormValueKind.Object, ClrValue: string[,] rows } => rows,
+                _ => throw new FormErrorException(FormError.InvalidPropertyValue),
+            };
+            return;
+        }
+        var number = MethodArguments.Long(value);
+        if (property.IsReadOnly)
+            throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
+        grid.SelectedIndex = number;
     }
 
     // A list member's call or read, or null for a method that is not one.
@@ -550,7 +655,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
 
     private void Move(ComponentInstance component, Control control, FormValue?[] given, CodeUnit unit)
     {
-        PropertyDefinition<double>[] extents = [P.Left, P.Top, P.Width, P.Height];
         // Every value is checked before any is set.
         var moves = new List<(PropertyDefinition<double> Property, double Pixels)>();
         for (var i = 0; i < given.Length && given[i] is { } value; i++)
@@ -558,12 +662,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             var coded = (double)MethodArguments.Single(value);
             if (i >= 2 && coded < 0)
                 throw new FormErrorException(FormError.InvalidProcedureCall);
-            var twips = CodeUnits.FromCode(component, extents[i], coded, unit) * ScaleModeExtensions.TwipsPerPixel;
+            var twips = CodeUnits.FromCode(component, Extents[i], coded, unit) * ScaleModeExtensions.TwipsPerPixel;
             if (unit == CodeUnit.VB6)
                 twips = Math.Round(twips);
             if (twips is < int.MinValue or > int.MaxValue)
                 throw new FormErrorException(FormError.Overflow);
-            moves.Add((extents[i], twips / ScaleModeExtensions.TwipsPerPixel));
+            moves.Add((Extents[i], twips / ScaleModeExtensions.TwipsPerPixel));
         }
         // The root's two sizes raise one Resize, and so do a PictureBox's.
         var root = ReferenceEquals(component, Root);
@@ -571,7 +675,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         void SetAll()
         {
             foreach (var (property, pixels) in moves)
-                component.Set(property, pixels);
+            {
+                if (root)
+                    SetOuter(property, pixels);
+                else
+                    component.Set(property, pixels);
+            }
         }
         try
         {
@@ -686,6 +795,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         ShowTheDefault();
         // While it is open, the window lays out the aligned boxes after it raises the form's Resize.
         Aligned.FollowsTheForm = false;
+        frameKnown = FrameSize is not null;
+        Settle();
+        FollowPosition();
         if (opened)
             return;
         opened = true;
@@ -749,12 +861,17 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     protected override void OnResized(WindowResizedEventArgs e)
     {
         base.OnResized(e);
+        if (opened && !frameKnown && FrameSize is not null)
+        {
+            frameKnown = true;
+            Settle();
+        }
         if (!opened || e.Reason != WindowResizeReason.User)
             return;
         following = true;
         try
         {
-            Root.Set(P.Width, Math.Round(e.ClientSize.Width)).Set(P.Height, Math.Round(e.ClientSize.Height));
+            Root.Set(P.Width, Math.Round(e.ClientSize.Width)).Set(P.Height, Math.Max(0, Math.Round(e.ClientSize.Height - BarHeight())));
         }
         finally
         {
@@ -789,7 +906,14 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         Apply();
         if (e.Property.Name is nameof(P.Enabled) or nameof(P.Visible))
             ShowTheDefault();
-        if (following || e.Property.Name is not (nameof(P.Width) or nameof(P.Height)))
+        if (following)
+            return;
+        if (ReferenceEquals(e.Property, P.Left) || ReferenceEquals(e.Property, P.Top))
+        {
+            var place = (PropertyDefinition<double>)e.Property;
+            Place(place, Root.Get(place) - Around(place));
+        }
+        if (e.Property.Name is not (nameof(P.Width) or nameof(P.Height)))
             return;
         // A size set from code is the window's again, after the user resized it.
         SizeToContent = SizeToContent.WidthAndHeight;
@@ -797,6 +921,122 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     }
 
     private (double Width, double Height) SizeOfRoot() => (Root.Get(P.Width), Root.Get(P.Height));
+
+    private static bool IsSize(PropertyDefinition property) => ReferenceEquals(property, P.Width) || ReferenceEquals(property, P.Height);
+
+    private static void CheckExtent(PropertyDefinition<double> property)
+    {
+        ArgumentNullException.ThrowIfNull(property);
+        Dispatcher.UIThread.VerifyAccess();
+        if (!CodeUnits.IsExtent(property))
+            throw new ArgumentException($"{property.Name} is not a position or a size of the window.", nameof(property));
+    }
+
+    // What the window has around the root's client area, in pixels: all of it for a size, and what is left of the area or above it for a
+    // place. The left, right and bottom borders are the same width, and the menu bar is above the area. A platform that can't tell the
+    // frame has none: X11 before the window is shown, and headless windows. Rounded, so that one frame gives one value at any scaling.
+    private double Around(PropertyDefinition property)
+    {
+        var frame = FrameSize is { } whole ? whole - ClientSize : default;
+        double width = Math.Max(0, frame.Width), height = Math.Max(0, frame.Height);
+        var around = ReferenceEquals(property, P.Left) ? width / 2
+            : ReferenceEquals(property, P.Width) ? width
+            : BarHeight() + (ReferenceEquals(property, P.Top) ? Math.Max(0, height - width / 2) : height);
+        return Math.Round(around, 4);
+    }
+
+    // A bar not laid out since it was shown or changed, as in a window not shown yet, is measured here. Its captions are in the window's font,
+    // which the theme gives the window as it is styled: Show does it, and a bar measured before that would be measured in another font.
+    private double BarHeight()
+    {
+        if (!MenuBar.IsVisible)
+            return 0;
+        if (!MenuBar.IsMeasureValid)
+        {
+            ApplyStyling();
+            MenuBar.Measure(Size.Infinity);
+        }
+        return MenuBar.DesiredSize.Height;
+    }
+
+    // Sets one of the four as the window's, in pixels. It is kept first: the Resize a size raises can read it.
+    private void SetOuter(PropertyDefinition<double> property, double outer)
+    {
+        var stored = Keep(property, outer, Around(property));
+        if (IsSize(property))
+        {
+            Root.Set(property, stored);
+            return;
+        }
+        SetFollowing(property, stored);
+        Place(property, outer);
+    }
+
+    // Keeps what the window was given, and returns what the root holds for it.
+    private double Keep(PropertyDefinition<double> property, double outer, double around)
+    {
+        var stored = IsSize(property) ? Math.Max(0, Math.Round(outer, MidpointRounding.AwayFromZero) - around) : outer + around;
+        extents[property] = new WindowExtent(outer, stored, around, BarHeight());
+        return stored;
+    }
+
+    // Sets a value of the root's that follows the window, and neither moves nor sizes it.
+    private void SetFollowing(PropertyDefinition<double> property, double value)
+    {
+        var before = following;
+        following = true;
+        try
+        {
+            Root.Set(property, value);
+        }
+        finally
+        {
+            following = before;
+        }
+    }
+
+    // Moves the window. Left and then Top are one place, even where the window system has not moved the window for the first yet.
+    private void Place(PropertyDefinition property, double outer)
+    {
+        var at = asked ?? Position;
+        var pixels = (int)Math.Round(Math.Clamp(outer * DesktopScaling, short.MinValue, short.MaxValue));
+        asked = ReferenceEquals(property, P.Left) ? at.WithX(pixels) : at.WithY(pixels);
+        Position = asked.Value;
+    }
+
+    // The window moved: the root's Left and Top follow it. A place code asked for stays as it was written.
+    private void FollowPosition()
+    {
+        // Windows puts a minimised window at -32000, and says that it moved before it says that it is minimised.
+        var at = Position;
+        if (WindowState == WindowState.Minimized || at is { X: <= -32000, Y: <= -32000 } || asked == at)
+            return;
+        asked = null;
+        SetFollowing(P.Left, Keep(P.Left, at.X / DesktopScaling, Around(P.Left)));
+        SetFollowing(P.Top, Keep(P.Top, at.Y / DesktopScaling, Around(P.Top)));
+    }
+
+    // The frame's size, or the menu bar's, can be known only as the window is shown: the client area is worked out again from what the
+    // window was given. A bar shown or hidden since then leaves the client area its size, and the window grows or shrinks.
+    private void Settle()
+    {
+        var size = SizeOfRoot();
+        foreach (var property in Extents)
+        {
+            var around = Around(property);
+            if (!extents.TryGetValue(property, out var last) || last.Stored != Root.Get(property) || last.Around == around)
+                continue;
+            var bar = BarHeight();
+            var toggled = ReferenceEquals(property, P.Height) && (last.Bar == 0) != (bar == 0);
+            SetFollowing(property, Keep(property, toggled ? last.Outer + bar - last.Bar : last.Outer, around));
+        }
+        if (SizeOfRoot() == size)
+            return;
+        SizeToContent = SizeToContent.WidthAndHeight;
+        // The first Show raises its own Resize.
+        if (opened)
+            RaiseResize();
+    }
 
     private AlignLayout Aligned => AlignLayout.Of(View.Form);
 
@@ -1280,4 +1520,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         // The control or the Frames that raised Validate for it.
         public HashSet<Control> Validated { get; } = [];
     }
+
+    // One of the window's four values, in pixels: as it was given, what the root held for it, and what was then around the client area on
+    // that side, with the menu bar's height in it.
+    private readonly record struct WindowExtent(double Outer, double Stored, double Around, double Bar);
 }
