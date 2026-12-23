@@ -106,6 +106,13 @@ internal static class MSFormsPortData
         // A TextBox and a ComboBox keep their text as their Value; RDForms' have Text, their default member, and no Value.
         Member("TextBox", "Value", "Text"),
         Member("ComboBox", "Value", "Text"),
+
+        // A list's selected item and its number of items have the names a DataGrid's have.
+        .. new[] { "ListBox", "ComboBox" }.SelectMany(c => new[]
+        {
+            Member(c, "ListIndex", "SelectedIndex"),
+            Member(c, "ListCount", "ItemCount"),
+        }),
     ];
 
     private static EventPort[] Events()

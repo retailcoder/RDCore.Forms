@@ -502,8 +502,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             list.SetItemIcon(Index(given[0]!.Value), PictureOf(value));
         else if (ReferenceEquals(property, Methods.Selected) && list is RDFormsListBox selecting)
             selecting.SetSelected(Index(given[0]!.Value), MethodArguments.Boolean(value));
-        else if (ReferenceEquals(property, Methods.ListIndex))
-            list.ListIndex = MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+        else if (ReferenceEquals(property, Methods.SelectedIndex))
+            list.ListIndex = MethodArguments.Long(value);
         else if (ReferenceEquals(property, Methods.ListText))
             list.SetText(MethodArguments.String(value));
         else if (ReferenceEquals(property, Methods.TopIndex))
@@ -557,10 +557,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             return FormValue.FromObject(list.GetItemIcon(Index(given[0]!.Value)));
         else if (ReferenceEquals(method, Methods.Selected) && list is RDFormsListBox selected)
             return FormValue.FromBoolean(selected.GetSelected(Index(given[0]!.Value)));
-        else if (ReferenceEquals(method, Methods.ListIndex))
-            return Integer(list.ListIndex);
-        else if (ReferenceEquals(method, Methods.ListCount))
-            return Integer(list.ListCount);
+        else if (ReferenceEquals(method, Methods.SelectedIndex))
+            return FormValue.FromLong(list.ListIndex);
+        else if (ReferenceEquals(method, Methods.ItemCount))
+            return FormValue.FromLong(list.ListCount);
         else if (ReferenceEquals(method, Methods.NewIndex))
             return Integer(list.NewIndex);
         else if (ReferenceEquals(method, Methods.SelCount) && list is RDFormsListBox counted)

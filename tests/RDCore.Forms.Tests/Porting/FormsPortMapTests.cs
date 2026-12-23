@@ -395,7 +395,6 @@ public sealed class FormsPortMapTests
     [DataRow("BackColor")]
     [DataRow("Enabled")]
     [DataRow("List")]
-    [DataRow("ListIndex")]
     [DataRow("MousePointer")]
     [DataRow("Style")]
     [DataRow("BorderStyle")]
@@ -405,6 +404,31 @@ public sealed class FormsPortMapTests
     {
         Assert.IsNull(MSForms.MemberOf("ComboBox", member));
         Assert.IsNull(VB6.MemberOf("ComboBox", member));
+    }
+
+    [TestMethod]
+    [DataRow("ListBox", "ListIndex", "SelectedIndex")]
+    [DataRow("ListBox", "ListCount", "ItemCount")]
+    [DataRow("ComboBox", "ListIndex", "SelectedIndex")]
+    [DataRow("ComboBox", "ListCount", "ItemCount")]
+    public void AListsIndexAndCount_AreRenamed_ByBothMaps_WithTheirValuesUnchanged(string legacyClass, string member, string name)
+    {
+        foreach (var map in new[] { VB6, MSForms })
+        {
+            var port = map.MemberOf(legacyClass, member);
+            Assert.AreEqual((name, PortUnit.None, null, null), (port?.RDFormsName, port?.Unit, port?.Value, port?.Diagnostic), map.Library);
+        }
+    }
+
+    // A file list's and a drive list's are their own.
+    [TestMethod]
+    [DataRow("FileListBox")]
+    [DataRow("DirListBox")]
+    [DataRow("DriveListBox")]
+    public void AFileSystemListsListIndex_PortsUnchanged(string legacyClass)
+    {
+        Assert.IsNull(VB6.MemberOf(legacyClass, "ListIndex"));
+        Assert.IsNull(VB6.MemberOf(legacyClass, "ListCount"));
     }
 
     // Events

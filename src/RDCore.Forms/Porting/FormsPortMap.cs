@@ -15,7 +15,7 @@ namespace RDCore.Forms.Porting;
 /// </para>
 /// <para>
 /// A lookup that finds nothing means the legacy name ports unchanged: RDForms has a type, member or event of that name and meaning.
-/// Members with the same name and meaning in both libraries, such as <c>Caption</c>, <c>BackColor</c> and <c>ListIndex</c>, have no
+/// Members with the same name and meaning in both libraries, such as <c>Caption</c>, <c>BackColor</c> and <c>List</c>, have no
 /// entry.
 /// </para>
 /// <para>

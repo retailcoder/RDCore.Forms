@@ -50,6 +50,9 @@ public sealed class RDFormsLibrariesTests
         "UserControl.ToolboxBitmap", "UserControl.Windowless", "UserControl.Left", "UserControl.Top", "PropertyPage.Left", "PropertyPage.Top",
     ];
 
+    // The names RDForms gives members of VB6.OLB that the model's window answers to.
+    private static readonly string[] RDFormsNames = ["ListBox.SelectedIndex", "ListBox.ItemCount", "ComboBox.SelectedIndex", "ComboBox.ItemCount"];
+
     private static LibraryDescription VB()
     {
         Assert.IsTrue(RDFormsLibraries.Instance.TryGet("vb", out var vb));
@@ -182,7 +185,27 @@ public sealed class RDFormsLibrariesTests
         // as text, so that a failure shows the list the library has
         => Assert.AreEqual(string.Join("\n", Additions), string.Join("\n", RDFormsLibraries.Instance.Additions));
 
+    [TestMethod]
+    [DataRow("ListBox")]
+    [DataRow("ComboBox")]
+    public void AListsNewNames_AreRDFormsOnly_AndVBKeepsItsOwn(string className)
+    {
+        var own = Own(className);
+        var vb = VB().Classes.Single(declared => declared.Name == className);
+        MemberKind[] Kinds(string member) => [.. own.Members.Where(candidate => candidate.Name == member).Select(candidate => candidate.Kind)];
+
+        CollectionAssert.AreEqual(new[] { MemberKind.PropertyGet, MemberKind.PropertyLet }, Kinds("SelectedIndex"));
+        CollectionAssert.AreEqual(new[] { MemberKind.PropertyGet }, Kinds("ItemCount"));
+        Assert.IsFalse(Has(own, "ListIndex"));
+        Assert.IsFalse(Has(own, "ListCount"));
+        Assert.IsTrue(Has(vb, "ListIndex"));
+        Assert.IsTrue(Has(vb, "ListCount"));
+        Assert.IsFalse(Has(vb, "SelectedIndex"));
+        Assert.IsFalse(Has(vb, "ItemCount"));
+    }
+
     // The step test: a member a running program reaches on a modelled class is in the description, an addition where VB6.OLB lacks it.
+    // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name.
     [TestMethod]
     public void EveryMemberAProgramReaches_IsDescribed()
     {
@@ -201,7 +224,7 @@ public sealed class RDFormsLibrariesTests
             var declaredByVB6 = exported.Classes.Single(declared => declared.Name == name);
             var reached = modelled.Properties.Where(property => !modelled.IsNotAvailableAtRunTime(property)).Select(property => property.Name)
                 .Concat(modelled.Methods.Select(method => method.Name));
-            foreach (var member in reached.Where(member => !DesignerSettings.Contains($"{name}.{member}")))
+            foreach (var member in reached.Where(member => !DesignerSettings.Contains($"{name}.{member}") && !RDFormsNames.Contains($"{name}.{member}")))
             {
                 var found = described.Members.Where(candidate => string.Equals(candidate.Name, member, StringComparison.OrdinalIgnoreCase)).ToList();
                 Assert.IsNotEmpty(found, $"{name}.{member}");
@@ -629,7 +652,10 @@ public sealed class RDFormsLibrariesTests
     [DataRow("Form", "Controls", "Object")]
     [DataRow("TextBox", "Text", "String")]
     [DataRow("TextBox", "BorderStyle", "Integer")]
-    [DataRow("ListBox", "ListIndex", "Integer")]
+    [DataRow("ListBox", "SelectedIndex", "Long")]
+    [DataRow("ComboBox", "SelectedIndex", "Long")]
+    [DataRow("ListBox", "ItemCount", "Long")]
+    [DataRow("ComboBox", "ItemCount", "Long")]
     [DataRow("CommandButton", "FontSize", "Single")]
     [DataRow("TextBox", "Font", "stdole.StdFont")]
     [DataRow("PictureBox", "Picture", "stdole.StdPicture")]

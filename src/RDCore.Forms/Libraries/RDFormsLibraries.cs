@@ -292,10 +292,18 @@ public sealed class RDFormsLibraries : ILibrarySource
     private static bool IsCreated(string msformsClass) => FormsPortMap.MSForms.ProgIdOf($"Forms.{msformsClass}.1") is not null;
 
     // Whether a legacy member is the model's property of another name, which the model's class has no property of the member's own name for: VB's Style
-    // of a ListBox is RDForms' CheckBoxes.
-    private static bool IsPortedToAnotherProperty(MemberPort? port, string legacyName, ComponentClass modelled) =>
-        port is not null && !string.Equals(port.RDFormsName, legacyName, StringComparison.OrdinalIgnoreCase)
-        && modelled.Property(legacyName) is null && modelled.Property(port.RDFormsName) is not null;
+    // of a ListBox is RDForms' CheckBoxes, and its ListIndex the SelectedIndex that the window answers.
+    private static bool IsPortedToAnotherProperty(MemberPort? port, string legacyName, ComponentClass modelled)
+    {
+        bool IsModelled(string name) => modelled.Property(name) is not null || modelled.Method(name) is { IsProperty: true };
+        return port is not null && port.IsRenamed && !IsModelled(legacyName) && IsModelled(port.RDFormsName);
+    }
+
+    // Whether RDForms renames a member of VB6.OLB's class to the name, its values unchanged. The VB library describes forms that are not ported,
+    // so it gains no member of such a name.
+    private static bool IsRDFormsNewName(string legacyClass, string name) => FormsPortMap.VB6.Members.Any(port => port.IsRenamed && port.Value is null
+        && string.Equals(port.LegacyClass, legacyClass, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(port.RDFormsName, name, StringComparison.OrdinalIgnoreCase));
 
     // The names of the members and events VB's class declares.
     private sealed record VBNames(IReadOnlySet<string> Members, IReadOnlySet<string> Events);
@@ -310,7 +318,9 @@ public sealed class RDFormsLibraries : ILibrarySource
         {
             var port = FormsPortMap.MSForms.MemberOf(declared.Name, accessors.Key);
             // A member whose values the port converts to another property's, as ListStyle's to CheckBoxes, is that property's: the model types it.
-            if (modelled is not null && port?.Value is not null && IsPortedToAnotherProperty(port, accessors.Key, modelled))
+            // So is one the port renames to a property the window answers, as ListIndex to SelectedIndex, a Long.
+            if (modelled is not null && port is not null && IsPortedToAnotherProperty(port, accessors.Key, modelled)
+                && (port.Value is not null || modelled.Method(port.RDFormsName) is { IsProperty: true }))
                 continue;
 
             var name = port?.RDFormsName ?? accessors.Key;
@@ -458,7 +468,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         // A method the window answers for comes first: a running program reaches it where a model property has its name.
         foreach (var modelledClass in modelled)
         {
-            foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name)))
+            foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name) && !IsRDFormsNewName(declared.Name, method.Name)))
                 members.AddRange(Added(MethodMembers(method, exported)));
             var settings = DesignerSettings.GetValueOrDefault(declared.Name) ?? [];
             foreach (var property in modelledClass.Properties.Where(property => !modelledClass.IsNotAvailableAtRunTime(property) && !Declared(property.Name)
