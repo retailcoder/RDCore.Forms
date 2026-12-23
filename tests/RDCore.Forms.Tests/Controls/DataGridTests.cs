@@ -114,6 +114,15 @@ public sealed class DataGridTests
     }
 
     [TestMethod]
+    public void ASourcesFirstRowAndColumn_AreTheGrids_WhateverItsBounds()
+    {
+        var rows = (string[,])Array.CreateInstance(typeof(string), [2, 2], [1, 2]);
+        Array.Copy(Wood, rows, Wood.Length);
+
+        Expect.Lines(["Oak|12.5", "Pine|7"], With(rows, NameAndPrice, shown => shown.Texts()));
+    }
+
+    [TestMethod]
     public void WithNoColumns_TheSourcesAreAsWide_AndHaveNoHeader()
     {
         var (apart, texts) = With(Wood, [], shown =>
