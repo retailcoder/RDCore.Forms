@@ -522,6 +522,7 @@ public sealed class RDFormsLibrariesTests
             [.. declared.Members.Where(member => member.Name == "_Default").Select(member => member.WrittenAs?.WithoutArguments)];
 
         CollectionAssert.AreEqual(new[] { "Value", "Value" }, Written(Own("TextBox")));
+        Assert.IsFalse(Own("TextBox").Members.Any(member => member.Name != "_Default" && member.WrittenAs is not null));
         CollectionAssert.AreEqual(new string?[] { null, null }, Written(Own("CommandButton")));
         CollectionAssert.AreEqual(new string?[] { null, null }, Written(Own("Label")));
         CollectionAssert.AreEqual(new string?[] { null, null }, Written(VB().Classes.Single(declared => declared.Name == "TextBox")));
