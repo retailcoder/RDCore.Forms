@@ -405,6 +405,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <see cref="FormPictures.Inspect"/> refuses is error 481. <c>ListIndex</c>, <c>ListCount</c>, <c>NewIndex</c>, <c>SelCount</c> and
     /// <c>TopIndex</c> are Integers. Past 32767, a count or an index is a Long: RDForms sets this rule.
     /// </para>
+    /// <para>
+    /// A DataGrid's members are as <see cref="RDFormsDataGrid"/> has them. <c>ItemsSource</c> is <see cref="FormValue.Empty"/> or an object
+    /// (<see cref="FormValue.FromObject"/>), a <see cref="string"/> array of two dimensions; <c>SelectedIndex</c> and <c>ItemCount</c> are Longs.
+    /// Assigned, <c>ItemsSource</c> takes <c>Nothing</c> as well as <c>Empty</c> for no rows, and is error 380 for any other value;
+    /// <c>SelectedIndex</c> is error 380 outside -1 to <c>ItemCount</c> - 1.
+    /// </para>
     /// </remarks>
     public FormValue Invoke(ComponentInstance component, MethodDefinition method, IReadOnlyList<FormValue?> arguments, CodeUnit unit = CodeUnit.Pixel)
     {
@@ -433,6 +439,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             return FormValue.FromBoolean(edits.Contains(control));
         else if (control is IRDFormsList list && ListMember(list, method, given) is { } result)
             return result;
+        else if (control is RDFormsDataGrid grid && GridMember(grid, method) is { } read)
+            return read;
         else
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         return FormValue.Empty;
@@ -450,7 +458,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <param name="arguments">The property's arguments, as <see cref="Invoke"/> takes a method's, such as the index of <c>List(Index)</c>.</param>
     /// <param name="value">
     /// The value assigned, of the property's type (<see cref="MethodDefinition.Value"/>): a number for a number, which the window rounds
-    /// and checks as it does an argument, and for <c>ItemIcon</c> an object, as <see cref="Invoke"/> gives it.
+    /// and checks as it does an argument, and for <c>ItemIcon</c> and <c>ItemsSource</c> an object, as <see cref="Invoke"/> gives it.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="component"/>, <paramref name="property"/> or <paramref name="arguments"/> is <see langword="null"/>.
@@ -461,7 +469,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
     /// <exception cref="FormErrorException">
     /// The assignment is refused with VB's error, and changes nothing: the errors of <see cref="Invoke"/> for the arguments and for the
-    /// value, then 383 for a read-only property, and those of the list members (see <see cref="Invoke"/>).
+    /// value, then 383 for a read-only property, and those of the list members and of a DataGrid's (see <see cref="Invoke"/>).
     /// </exception>
     public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value)
     {
@@ -473,6 +481,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         if (!property.IsProperty || !ReferenceEquals(component.Class.Method(property.Name), property))
             throw new ArgumentException($"{component.Class.TypeName} has no property {property.Name} that its window answers.", nameof(property));
         var given = MethodArguments.Of(property, arguments);
+        if (control is RDFormsDataGrid grid)
+        {
+            AssignGrid(grid, property, value);
+            return;
+        }
         if (control is not IRDFormsList list)
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         if (property.IsReadOnly)
@@ -497,6 +510,34 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             list.TopIndex = MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
         else
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
+    }
+
+    // A DataGrid's own property, read, or null for a method that is not one.
+    private static FormValue? GridMember(RDFormsDataGrid grid, MethodDefinition property)
+    {
+        if (ReferenceEquals(property, Methods.ItemsSource))
+            return grid.ItemsSource is { } rows ? FormValue.FromObject(rows) : FormValue.Empty;
+        if (ReferenceEquals(property, Methods.SelectedIndex))
+            return FormValue.FromLong(grid.SelectedIndex);
+        return ReferenceEquals(property, Methods.ItemCount) ? FormValue.FromLong(grid.ItemCount) : null;
+    }
+
+    private static void AssignGrid(RDFormsDataGrid grid, MethodDefinition property, FormValue value)
+    {
+        if (ReferenceEquals(property, Methods.ItemsSource))
+        {
+            grid.ItemsSource = value switch
+            {
+                { Kind: FormValueKind.Empty } or { Kind: FormValueKind.Object, ClrValue: null } => null,
+                { Kind: FormValueKind.Object, ClrValue: string[,] rows } => rows,
+                _ => throw new FormErrorException(FormError.InvalidPropertyValue),
+            };
+            return;
+        }
+        var number = MethodArguments.Long(value);
+        if (property.IsReadOnly)
+            throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
+        grid.SelectedIndex = number;
     }
 
     // A list member's call or read, or null for a method that is not one.

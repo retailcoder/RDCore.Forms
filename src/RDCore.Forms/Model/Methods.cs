@@ -93,6 +93,23 @@ public static class Methods
     public static readonly MethodDefinition ListIndex = new("ListIndex") { Value = new MethodParameter("ListIndex", "Integer") };
 
     /// <summary>
+    /// <c>ItemsSource</c>, a property: the rows of a DataGrid. A program assigns an array of two dimensions, the rows, then the columns, and
+    /// <c>Nothing</c> or <c>Empty</c> for no rows. The window takes and gives the array as an object (<see cref="FormValue.FromObject"/>): a
+    /// <see cref="string"/> array of the cells' texts, which the host makes from the program's values.
+    /// </summary>
+    public static readonly MethodDefinition ItemsSource = new("ItemsSource") { Value = new MethodParameter("ItemsSource", "Variant") };
+
+    /// <summary>
+    /// <c>SelectedIndex</c>, a property: the selected row of a DataGrid, from 0, or -1 for none.
+    /// </summary>
+    public static readonly MethodDefinition SelectedIndex = new("SelectedIndex") { Value = new MethodParameter("SelectedIndex", "Long") };
+
+    /// <summary>
+    /// <c>ItemCount</c>, a read-only property: the number of rows of a DataGrid.
+    /// </summary>
+    public static readonly MethodDefinition ItemCount = new("ItemCount") { Value = new MethodParameter("ItemCount", "Long"), IsReadOnly = true };
+
+    /// <summary>
     /// <c>TopIndex</c>, a property: the item in the top row of a ListBox's or ComboBox's list, from 0.
     /// </summary>
     public static readonly MethodDefinition TopIndex = new("TopIndex") { Value = new MethodParameter("TopIndex", "Integer") };

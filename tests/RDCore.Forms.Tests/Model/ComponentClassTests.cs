@@ -72,12 +72,12 @@ public sealed class ComponentClassTests
         Assert.AreEqual(member, ComponentClasses.ByTypeName(typeName)!.DefaultMember);
 
     [TestMethod]
-    public void EveryClass_ButAUserControlAPropertyPageAPageAnImageListAndAListView_HasADefaultMember() =>
+    public void EveryClass_ButAUserControlAPropertyPageAPageAnImageListAndADataGrid_HasADefaultMember() =>
         CollectionAssert.AreEquivalent(
             new[]
             {
                 ComponentClasses.UserControl, ComponentClasses.PropertyPage, ComponentClasses.Page, ComponentClasses.ImageList,
-                ComponentClasses.ListView,
+                ComponentClasses.DataGrid,
             },
             ComponentClasses.All.Where(c => c.DefaultMember is null).ToArray());
 
