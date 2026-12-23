@@ -13,7 +13,7 @@
 /// A property here is one whose value the window's control holds, such as a ListBox's <c>SelectedIndex</c>, or one that
 /// takes arguments, such as its <c>List(Index)</c>. <see cref="Value"/> gives its type. The window reads it with <c>Invoke</c>, and
 /// assigns it with <c>Assign</c> unless it <see cref="IsReadOnly"/>. Where the class has a model property of the same name, such as a
-/// ListBox's <c>List</c>, a running program reaches this one, and a designer the model's.
+/// ListBox's <c>Items</c>, a running program reaches this one, and a designer the model's.
 /// </para>
 /// </remarks>
 public sealed class MethodDefinition
@@ -65,7 +65,8 @@ public sealed class MethodDefinition
     public bool IsProperty => Value is not null;
 
     /// <summary>
-    /// Whether a program can only read the property. An assignment is error 383, after its value is coerced to the property's type.
+    /// Whether a program can only read the property. An assignment is error 383, after its value is coerced to the property's type where
+    /// that is a number's: any value assigned to a list's <c>Items</c> or <c>SelectedItem</c> is error 383.
     /// </summary>
     public bool IsReadOnly { get; init; }
 

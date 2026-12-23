@@ -612,7 +612,7 @@ public sealed class FormEventOrderTests
         {
             var (window, sink) = FocusedOn("ComboBox1");
             var combo = Named(window.Root, "ComboBox1");
-            combo.Set(P.List, ["one", "two"]);
+            combo.SetItems(["one", "two"]);
             ((RDFormsComboBox)window.View.ControlOf(combo)!).ListIndex = 1;
             SetFocus(window, "TextBox4");
             var result = Trace(sink);
@@ -723,8 +723,8 @@ public sealed class FormEventOrderTests
         }
         var value = Add(ComponentClasses.ByTypeName(typeName)!, "Value", 8);
         var other = Add(ComponentClasses.TextBox, "Other", 80);
-        if (value.Class.Has(P.List))
-            value.Set(P.List, ["one", "two", "three"]);
+        if (value.Class.Has(P.Items))
+            value.SetItems(["one", "two", "three"]);
         var sink = new RecordingSink();
         var window = Open(root, sink);
         // The focus selects an OptionButton.

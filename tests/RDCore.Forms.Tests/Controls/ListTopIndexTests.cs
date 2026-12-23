@@ -22,7 +22,7 @@ public sealed class ListTopIndexTests
     private const double TenRows = 134;
 
     private static ComponentInstance List(int count) =>
-        new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.List, Enumerable.Range(0, count).Select(i => $"item{i:00}").ToArray());
+        new ComponentInstance(ComponentClasses.ListBox, "List1").SetItems(Enumerable.Range(0, count).Select(i => $"item{i:00}").ToArray());
 
     private static (Window Window, RecordingSink Sink, RDFormsListBox List) Show(int count = 30)
     {

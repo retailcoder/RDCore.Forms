@@ -18,12 +18,12 @@ public sealed class RunTimeAccessTests
         "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle", "ComboBox.IntegralHeight", "FileListBox.SelectionMode",
         "ListBox.Sorted", "ComboBox.Sorted",
         "Menu.WindowList", "Menu.Shortcut", "Menu.NegotiatePosition", "Timer.Left", "Timer.Top", "Data.Negotiate",
-        "ImageList.Left", "ImageList.Top", "DataGrid.Columns",
+        "ImageList.Left", "ImageList.Top", "DataGrid.Columns", "ListBox.Items", "ComboBox.Items",
     ];
 
     private static readonly string[] NotAvailable =
         ["Menu.Shortcut", "Menu.NegotiatePosition", "Timer.Left", "Timer.Top", "Data.Negotiate", "ImageList.Left", "ImageList.Top",
-            "DataGrid.Columns"];
+            "DataGrid.Columns", "ListBox.Items", "ComboBox.Items"];
 
     private static IEnumerable<string> Where(Func<ComponentClass, PropertyDefinition, bool> flagged) =>
         ComponentClasses.All.SelectMany(c => c.Properties.Where(p => flagged(c, p)).Select(p => $"{c.ClassName}.{p.Name}")).Order();

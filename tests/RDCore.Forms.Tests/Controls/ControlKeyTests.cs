@@ -269,7 +269,7 @@ public sealed class ControlKeyTests
         var (raised, index) = UI.Run(() =>
         {
             var root = Root();
-            var list1 = Add(root, ComponentClasses.ListBox, "List1").Set(P.List, ["alpha", "beta", "gamma"]);
+            var list1 = Add(root, ComponentClasses.ListBox, "List1").SetItems(["alpha", "beta", "gamma"]);
             var sink = new RecordingSink();
             var window = Open(root, list1, sink);
             var list = (RDFormsListBox)window.View.ControlOf(list1)!;
@@ -299,7 +299,7 @@ public sealed class ControlKeyTests
         var (raised, indexes) = UI.Run(() =>
         {
             var root = Root();
-            var list1 = Add(root, ComponentClasses.ListBox, "List1").Set(P.List, ["Kilo", "alpha", "kappa", "beta"]);
+            var list1 = Add(root, ComponentClasses.ListBox, "List1").SetItems(["Kilo", "alpha", "kappa", "beta"]);
             var sink = new RecordingSink();
             var window = Open(root, list1, sink);
             var list = (RDFormsListBox)window.View.ControlOf(list1)!;
@@ -329,7 +329,7 @@ public sealed class ControlKeyTests
         {
             var root = Root();
             var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.DropDownStyle, style)
-                .Set(P.List, ["alpha", "kappa"]);
+                .SetItems(["alpha", "kappa"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);
             Type(window, Key.K, PhysicalKey.K, "k");
@@ -352,7 +352,7 @@ public sealed class ControlKeyTests
         {
             var root = Root();
             var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.DropDownStyle, DropDownStyle.DropdownList)
-                .Set(P.List, ["kiwi", "banana", "Kumquat", "apple"]);
+                .SetItems(["kiwi", "banana", "Kumquat", "apple"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);
             var combo = (RDFormsComboBox)window.View.ControlOf(combo1)!;
@@ -387,7 +387,7 @@ public sealed class ControlKeyTests
         {
             var root = Root();
             var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.DropDownStyle, DropDownStyle.DropdownList)
-                .Set(P.List, ["MultiPlayer", "banana", "Mango", "MPeg", "kiwi"]);
+                .SetItems(["MultiPlayer", "banana", "Mango", "MPeg", "kiwi"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);
             var combo = (RDFormsComboBox)window.View.ControlOf(combo1)!;
@@ -425,7 +425,7 @@ public sealed class ControlKeyTests
         {
             var root = Root();
             var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d)
-                .Set(P.List, ["apple", "MultiPlayer", "banana", "MPeg", "Mango"]);
+                .SetItems(["apple", "MultiPlayer", "banana", "MPeg", "Mango"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);
             var combo = (RDFormsComboBox)window.View.ControlOf(combo1)!;
@@ -457,7 +457,7 @@ public sealed class ControlKeyTests
         var (log, text, open) = UI.Run(() =>
         {
             var root = Root();
-            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.List, ["kiwi", "Kumquat"]);
+            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).SetItems(["kiwi", "Kumquat"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);
             var combo = (RDFormsComboBox)window.View.ControlOf(combo1)!;
@@ -481,7 +481,7 @@ public sealed class ControlKeyTests
         var (log, text, index) = UI.Run(() =>
         {
             var root = Root();
-            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.List, ["alpha", "beta"]);
+            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).SetItems(["alpha", "beta"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);
             var combo = (RDFormsComboBox)window.View.ControlOf(combo1)!;
@@ -508,7 +508,7 @@ public sealed class ControlKeyTests
         {
             var root = Root();
             var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.DropDownStyle, DropDownStyle.DropdownList)
-                .Set(P.List, ["alpha", "beta"]);
+                .SetItems(["alpha", "beta"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);
             var combo = (RDFormsComboBox)window.View.ControlOf(combo1)!;
@@ -536,7 +536,7 @@ public sealed class ControlKeyTests
         var raised = UI.Run(() =>
         {
             var root = Root();
-            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.List, ["alpha", "beta"]);
+            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).SetItems(["alpha", "beta"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);
             var log = Log(sink, root);
@@ -559,7 +559,7 @@ public sealed class ControlKeyTests
         var raised = UI.Run(() =>
         {
             var root = Root();
-            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.List, ["alpha", "beta"]);
+            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).SetItems(["alpha", "beta"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);
             var log = Log(sink, root);
@@ -600,7 +600,7 @@ public sealed class ControlKeyTests
         var index = UI.Run(() =>
         {
             var root = Root();
-            var list1 = Add(root, ComponentClasses.ListBox, "List1").Set(P.List, ["alpha", "beta", "kappa", "omega"]);
+            var list1 = Add(root, ComponentClasses.ListBox, "List1").SetItems(["alpha", "beta", "kappa", "omega"]);
             var sink = new RecordingSink();
             var window = Open(root, list1, sink);
             var list = (RDFormsListBox)window.View.ControlOf(list1)!;
@@ -647,7 +647,7 @@ public sealed class ControlKeyTests
         var raised = UI.Run(() =>
         {
             var root = Root().Set(P.KeyPreview, true);
-            var list1 = Add(root, ComponentClasses.ListBox, "List1").Set(P.List, ["alpha", "kappa"]);
+            var list1 = Add(root, ComponentClasses.ListBox, "List1").SetItems(["alpha", "kappa"]);
             var sink = new RecordingSink();
             var window = Open(root, list1, sink);
             Type(window, Key.K, PhysicalKey.K, "k");
@@ -667,7 +667,7 @@ public sealed class ControlKeyTests
         var (raised, index) = UI.Run(() =>
         {
             var root = Root().Set(P.KeyPreview, true);
-            var list1 = Add(root, ComponentClasses.ListBox, "List1").Set(P.List, ["alpha", "beta"]);
+            var list1 = Add(root, ComponentClasses.ListBox, "List1").SetItems(["alpha", "beta"]);
             var sink = new RecordingSink();
             var window = Open(root, list1, sink);
             var list = (RDFormsListBox)window.View.ControlOf(list1)!;

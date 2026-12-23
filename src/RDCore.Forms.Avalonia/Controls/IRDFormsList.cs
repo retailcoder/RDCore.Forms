@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Controls;
 using RDCore.Forms.Model;
 
@@ -37,7 +38,7 @@ internal interface IRDFormsList
     void SetItemIcon(int index, byte[]? picture);
 }
 
-// The item checks that a ListBox's and a ComboBox's List share.
+// What a ListBox's and a ComboBox's list members share.
 internal static class ListMembers
 {
     // The text of the item at the index, or "" outside the items.
@@ -50,4 +51,25 @@ internal static class ListMembers
         if (index < 0 || index >= count)
             throw new FormErrorException(FormError.InvalidPropertyArrayIndex);
     }
+
+    // The place a new item takes in a component's items: the index given, or its place in order in a Sorted list, or else the end.
+    public static int PlaceOf(ComponentInstance instance, string item, int? index)
+    {
+        var items = instance.Get(Properties.Items);
+        var at = index ?? (instance.Get(Properties.Sorted)
+            ? ListOrder.IndexOf([.. items.Select(i => i.Text)], item, CultureInfo.CurrentCulture)
+            : items.Count);
+        return at >= 0 && at <= items.Count ? at : throw new FormErrorException(FormError.InvalidProcedureCall);
+    }
+
+    // Changes the item at the index, whose text the list shows already: 381 outside the items, and 481 for an icon that is refused.
+    public static void Change(ComponentInstance instance, int index, Func<ListItem, ListItem> change)
+    {
+        var items = ListItems.Of(instance);
+        items.Replace(index, change(items[index]));
+    }
+
+    // Whether items have the texts a list shows, in the order it shows them.
+    public static bool AreShown(IReadOnlyList<ListItem> items, ItemCollection shown) =>
+        items.Count == shown.Count && items.Select(item => item.Text).SequenceEqual(shown.Cast<string>());
 }

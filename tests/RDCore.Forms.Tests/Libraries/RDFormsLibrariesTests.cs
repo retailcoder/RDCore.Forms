@@ -51,8 +51,9 @@ public sealed class RDFormsLibrariesTests
         "UserControl.ToolboxBitmap", "UserControl.Windowless", "UserControl.Left", "UserControl.Top", "PropertyPage.Left", "PropertyPage.Top",
     ];
 
-    // The names RDForms gives members of VB6.OLB.
+    // The names RDForms gives members of VB6.OLB, and the members of a list that give RDForms' own objects.
     private static readonly string[] RDFormsNames = ["ListBox.SelectedIndex", "ListBox.ItemCount", "ComboBox.SelectedIndex", "ComboBox.ItemCount",
+        "ListBox.Items", "ListBox.SelectedItem", "ComboBox.Items", "ComboBox.SelectedItem",
         "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle",
         "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
         "ListBox.SelectionMode", "FileListBox.SelectionMode",
@@ -208,6 +209,30 @@ public sealed class RDFormsLibrariesTests
         Assert.IsFalse(Has(vb, "SelectedIndex"));
         Assert.IsFalse(Has(vb, "ItemCount"));
     }
+
+    [TestMethod]
+    [DataRow("ListBox")]
+    [DataRow("ComboBox")]
+    public void AListsItemsAndSelectedItem_AreReadOnlyObjectsOfRDForms_AndNoMemberOfVBs(string className)
+    {
+        (MemberKind, string?)[] Accessors(string member) => [.. Own(className).Members.Where(m => m.Name == member).Select(m => (m.Kind, m.Type))];
+        var vb = VB().Classes.Single(declared => declared.Name == className);
+
+        CollectionAssert.AreEqual(new (MemberKind, string?)[] { (MemberKind.PropertyGet, "ListItems") }, Accessors("Items"));
+        CollectionAssert.AreEqual(new (MemberKind, string?)[] { (MemberKind.PropertyGet, "ListItem") }, Accessors("SelectedItem"));
+        Assert.IsFalse(Has(vb, "Items"));
+        Assert.IsFalse(Has(vb, "SelectedItem"));
+    }
+
+    // Each accessor as "Name kind type @dispatch identifier"; a Let's or a Set's type is the one it takes.
+    [TestMethod]
+    [DataRow("ListItems", "Count PropertyGet Long, Item PropertyGet ListItem @0, _NewEnum PropertyGet Object @-4")]
+    [DataRow("ListItem", "Text PropertyGet String, Name PropertyGet String, Name PropertyLet String, Tag PropertyGet String, Tag PropertyLet String, "
+        + "Icon PropertyGet stdole.StdPicture, Icon PropertyLet stdole.StdPicture, Icon PropertySet stdole.StdPicture, Index PropertyGet Long")]
+    public void AListsItemsClass_HasTheMembersAProgramReaches(string className, string expected)
+        => Assert.AreEqual(expected, string.Join(", ", Own(className).Members.Select(member =>
+            $"{member.Name} {member.Kind} {(member.Kind == MemberKind.PropertyGet ? member.Type : member.Parameters.Single().Type)}"
+            + (member.DispId is { } id ? $" @{id}" : ""))));
 
     // RDForms names a Style for what it styles: its class has the new name only, with VB's type, and VB's class keeps Style and gains nothing.
     [TestMethod]
@@ -508,7 +533,7 @@ public sealed class RDFormsLibrariesTests
 
         Assert.AreSame(library, RDForms());
         CollectionAssert.AreEqual(ComponentClasses.All.Select(modelled => modelled.ClassName).ToArray(), names.Take(ComponentClasses.All.Count).ToArray());
-        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font" },
+        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem" },
             names.Skip(ComponentClasses.All.Count).ToArray());
         Assert.IsNull(library.Origin);
         Assert.IsTrue(library.Classes.All(declared => declared.DefaultInterface is null));

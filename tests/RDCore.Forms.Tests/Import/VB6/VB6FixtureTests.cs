@@ -155,8 +155,8 @@ public sealed class VB6FixtureTests
     {
         var list = Component("lstItems");
 
-        CollectionAssert.AreEqual(new[] { "Alpha", "Beta", "Gamma" }, list.Get(Properties.List).ToArray());
-        CollectionAssert.AreEqual(new[] { 1, 20, -300 }, list.Get(Properties.ItemData).ToArray());
+        CollectionAssert.AreEqual(new[] { "Alpha", "Beta", "Gamma" }, list.ItemTexts());
+        CollectionAssert.AreEqual(new[] { 1, 20, -300 }, list.ItemDatas());
         Assert.AreEqual(SelectionMode.Extended, list.Get(Properties.SelectionMode));
     }
 
@@ -165,8 +165,8 @@ public sealed class VB6FixtureTests
     {
         var combo = Component("cboStyle");
 
-        CollectionAssert.AreEqual(new[] { "One", "Two" }, combo.Get(Properties.List).ToArray());
-        CollectionAssert.AreEqual(new[] { 7, 8 }, combo.Get(Properties.ItemData).ToArray());
+        CollectionAssert.AreEqual(new[] { "One", "Two" }, combo.ItemTexts());
+        CollectionAssert.AreEqual(new[] { 7, 8 }, combo.ItemDatas());
         Assert.AreEqual(DropDownStyle.DropdownList, combo.Get(Properties.DropDownStyle));
     }
 

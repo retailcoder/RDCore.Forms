@@ -26,7 +26,7 @@ public sealed class ComboStyleTests
     private static (ComponentInstance Root, ComponentInstance Combo) Form(DropDownStyle style, bool locked = false)
     {
         var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
-        var combo = Add(root, ComponentClasses.ComboBox, "Combo1", 8, 100).Set(P.DropDownStyle, style).Set(P.List, Fruit).Set(P.Locked, locked);
+        var combo = Add(root, ComponentClasses.ComboBox, "Combo1", 8, 100).Set(P.DropDownStyle, style).SetItems(Fruit).Set(P.Locked, locked);
         Add(root, ComponentClasses.TextBox, "Text1", 160, 21);
         return (root, combo);
     }

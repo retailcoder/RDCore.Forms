@@ -184,12 +184,9 @@ public sealed class GoldenRoundTripTests
             return [TestPictures.Gif1x1, TestPictures.Bitmap2x2, TestPictures.Icon(1, TestPictures.PngHeader(16, 16))];
         if (type == typeof(MenuShortcut))
             return [new MenuShortcut(79, ShortcutModifiers.Ctrl)];
-        if (type == typeof(IReadOnlyList<string>))
-            return [(IReadOnlyList<string>)["a", "b <&>"]];
-        if (type == typeof(IReadOnlyList<int>))
-            return [(IReadOnlyList<int>)[7, -5]];
-        if (type == typeof(IReadOnlyList<byte[]?>))
-            return [(IReadOnlyList<byte[]?>)[null, TestPictures.Gif1x1]];
+        if (type == typeof(IReadOnlyList<ListItem>))
+            return [(IReadOnlyList<ListItem>)[new("a") { ItemData = 7 },
+                new("b <&>") { Name = "n <&>", Tag = "t \"x\"", ItemData = -5, Icon = TestPictures.Gif1x1 }]];
         if (type == typeof(IReadOnlyList<ListImage>))
             return [(IReadOnlyList<ListImage>)[new(TestPictures.Bitmap2x2) { Key = "k <&>", Tag = "t \"x\"" }, new(TestPictures.Gif1x1)]];
         if (type == typeof(IReadOnlyList<Tab>))

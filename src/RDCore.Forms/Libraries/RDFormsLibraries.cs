@@ -36,7 +36,8 @@ namespace RDCore.Forms.Libraries;
 /// <para>
 /// <c>RDForms</c> has a class for each of the model's forms and controls, named as the model names it (<c>RDForms.Form</c>,
 /// <c>RDForms.TextBox</c>), and one for each other class a port map ports a legacy class to, such as <c>RDForms.Control</c> and
-/// <c>RDForms.DataObject</c>. A class has, in this order and each only where a member of its name is not there already:
+/// <c>RDForms.DataObject</c>. It has the objects a ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
+/// <c>RDForms.ListItem</c>, which no legacy class ports to. Every other class has, in this order and each only where a member of its name is not there already:
 /// </para>
 /// <list type="bullet">
 /// <item>the members and events of the class of <c>VB</c> that VB6's port map ports to it, as <c>VB</c> describes them, its additions
@@ -160,7 +161,9 @@ public sealed class RDFormsLibraries : ILibrarySource
                 .Where(port => port.Kind == TypePortKind.Class).Select(port => Unqualified(port.RDFormsName)))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var enums = msforms.Enums.Where(declared => declared.Name != MSFormsPortData.UndeclaredEnumeration).ToList();
-        var own = classNames.Concat(enums.Select(declared => declared.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var listClasses = ListClasses(exported);
+        var own = classNames.Concat(listClasses.Select(declared => declared.Name)).Concat(enums.Select(declared => declared.Name))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         // A legacy type whose name RDForms does not declare, by its library: VB's where both have one.
         var legacyTypes = vb.Classes.Select(declared => (declared.Name, Library: VB)).Concat(vb.Enums.Select(declared => (declared.Name, Library: VB)))
             .Concat(msforms.Classes.Select(declared => (declared.Name, Library: MSForms)))
@@ -188,8 +191,43 @@ public sealed class RDFormsLibraries : ILibrarySource
             DependsOn = [.. new[] { LibraryIdentity.Of(vb) }.Concat(vb.DependsOn).Append(LibraryIdentity.Of(msforms)).Concat(msforms.DependsOn)
                 .DistinctBy(dependency => dependency.Name, StringComparer.OrdinalIgnoreCase)],
             Enums = [.. enums.Select(declared => declared with { IsAddition = false })],
-            Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms)))],
+            Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms))), .. listClasses.Select(Owned)],
         };
+    }
+
+    // The items of a ListBox or ComboBox and one of them (Model.ListItems, Model.ListItem). An item's Icon is read, let and set as VB6's Picture is.
+    private static ClassDescription[] ListClasses(LibraryDescription exported)
+    {
+        static MemberDescription Get(string name, string type) => new() { Name = name, Kind = MemberKind.PropertyGet, Type = type };
+        static MemberDescription[] GetAndLet(string name, string type) =>
+            [Get(name, type), new MemberDescription { Name = name, Kind = MemberKind.PropertyLet, Parameters = [Parameter("Value", type, byVal: true)] }];
+        return
+        [
+            new ClassDescription
+            {
+                Name = "ListItems",
+                Description = "The items of a ListBox or ComboBox.",
+                Members =
+                [
+                    Get("Count", "Long"),
+                    Get("Item", "ListItem") with { DispId = 0, Parameters = [Parameter("Index", "Variant", byVal: true)] },
+                    Get("_NewEnum", "Object") with { DispId = -4, IsHidden = true },
+                ],
+            },
+            new ClassDescription
+            {
+                Name = "ListItem",
+                Description = "An item of a ListBox or ComboBox.",
+                Members =
+                [
+                    Get("Text", "String"),
+                    .. GetAndLet("Name", "String"),
+                    .. GetAndLet("Tag", "String"),
+                    .. SharedAccessors("Picture", exported)!.Select(accessor => accessor with { Name = "Icon", DispId = null, Description = null }),
+                    Get("Index", "Long"),
+                ],
+            },
+        ];
     }
 
     // The members whose values are lengths in pixels, which the model holds as Doubles; Move's are its arguments.
@@ -468,10 +506,12 @@ public sealed class RDFormsLibraries : ILibrarySource
 
         var members = declared.Members.ToList();
         bool Declared(string name) => members.Any(member => string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase));
-        // A method the window answers for comes first: a running program reaches it where a model property has its name.
+        // A method the window answers for comes first: a running program reaches it where a model property has its name. The objects a list's Items and
+        // SelectedItem give are RDForms' own, which VB does not declare.
         foreach (var modelledClass in modelled)
         {
-            foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name) && !IsRDFormsNewName(declared.Name, method.Name)))
+            foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name) && !IsRDFormsNewName(declared.Name, method.Name)
+                && !ReferenceEquals(method, Methods.Items) && !ReferenceEquals(method, Methods.SelectedItem)))
                 members.AddRange(Added(MethodMembers(method, exported)));
             var settings = DesignerSettings.GetValueOrDefault(declared.Name) ?? [];
             foreach (var property in modelledClass.Properties.Where(property => !modelledClass.IsNotAvailableAtRunTime(property) && !Declared(property.Name)

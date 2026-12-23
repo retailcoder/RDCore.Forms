@@ -18,11 +18,12 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Its items are the component's <c>List</c>. <see cref="AddItem"/>, <see cref="RemoveItem"/> and <see cref="Clear"/> change it, keep
-/// its <c>ItemData</c> and <c>ItemIcon</c> in step, and keep the selection on the items that stay. An added item's data is 0.
+/// Its items are the component's <c>Items</c>. <see cref="AddItem"/>, <see cref="RemoveItem"/> and <see cref="Clear"/> change them, and
+/// keep the selection on the items that stay. An added item's data is 0. New <c>Items</c> of the component that have the texts the list
+/// shows, in their order, such as one with another <c>Tag</c>, <c>Name</c> or <c>Icon</c>, keep the selection and raise nothing.
 /// </para>
 /// <para>
-/// An item's icon, its <c>ItemIcon</c>, is drawn before its text, scaled to fit a square as tall as the text. Where any item has one,
+/// An item's icon, its <c>Icon</c>, is drawn before its text, scaled to fit a square as tall as the text. Where any item has one,
 /// every item's text starts after that square, so that the text lines up. A metafile icon is not drawn. Item icons are an RD-VBA
 /// addition.
 /// </para>
@@ -63,7 +64,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     private readonly ComponentInstance instance;
     // A multi-select list's selection; none where its SelectionMode is Single.
     private MultiSelection? multi;
-    // Set while the list writes its own items to the component.
+    // Set while the list gives the component the items it shows.
     private bool writingList;
     // Set while the list changes its own selection or items: what it did reports the change, once the list is done.
     private bool selecting;
@@ -211,7 +212,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
 
     /// <summary>
     /// The index of the item the last <see cref="AddItem"/> added; -1 where none was added, and after a <see cref="RemoveItem"/>, a
-    /// <see cref="Clear"/> or a new <c>List</c> of the component.
+    /// <see cref="Clear"/> or <c>Items</c> of the component with other texts.
     /// </summary>
     public int NewIndex => newIndex;
 
@@ -250,7 +251,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         });
         if (multi is not null)
             multi.Focus = focus!.Value;
-        WriteList();
+        var items = instance.Get(P.Items);
+        Write([.. items.Take(index), items[index] with { Text = text }, .. items.Skip(index + 1)]);
     }
 
     /// <summary>
@@ -332,14 +334,10 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     public void AddItem(string item, int? index = null)
     {
         ArgumentNullException.ThrowIfNull(item);
-        var at = index ?? (instance.Get(P.Sorted)
-            ? ListOrder.IndexOf(instance.Get(P.List), item, System.Globalization.CultureInfo.CurrentCulture)
-            : ItemCount);
-        if (at < 0 || at > ItemCount)
-            throw new FormErrorException(FormError.InvalidProcedureCall);
+        var at = ListMembers.PlaceOf(instance, item, index);
         Items.Insert(at, item);
-        WriteList();
-        ListItems.Inserted(instance, ItemCount - 1, at);
+        var items = instance.Get(P.Items);
+        Write([.. items.Take(at), new ListItem(item), .. items.Skip(at)]);
         newIndex = at;
     }
 
@@ -355,8 +353,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         var selected = GetSelected(index);
         Quietly(() => Items.RemoveAt(index));
         multi?.Removed();
-        WriteList();
-        ListItems.Removed(instance, ItemCount + 1, index);
+        var items = instance.Get(P.Items);
+        Write([.. items.Take(index), .. items.Skip(index + 1)]);
         newIndex = -1;
         if (selected)
         {
@@ -373,8 +371,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         var selected = SelCount > 0;
         Quietly(Items.Clear);
         multi?.Reset();
-        WriteList();
-        ListItems.Cleared(instance);
+        Write([]);
         newIndex = -1;
         if (selected)
             Selected();
@@ -386,7 +383,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// <param name="index">The item's index, from 0.</param>
     /// <returns>The item's data.</returns>
     /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 381, Invalid property array index.</exception>
-    public int GetItemData(int index) => ListItems.GetData(instance, ItemCount, index);
+    public int GetItemData(int index) => ListItems.Of(instance)[index].ItemData;
 
     /// <summary>
     /// Sets an item's data, the Long value attached to it.
@@ -394,7 +391,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// <param name="index">The item's index, from 0.</param>
     /// <param name="value">The value.</param>
     /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 381, Invalid property array index.</exception>
-    public void SetItemData(int index, int value) => ListItems.SetData(instance, ItemCount, index, value);
+    public void SetItemData(int index, int value) => ListMembers.Change(instance, index, item => item with { ItemData = value });
 
     /// <summary>
     /// Gets an item's icon, the picture drawn before its text. Item icons are an RD-VBA addition.
@@ -402,7 +399,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// <param name="index">The item's index, from 0.</param>
     /// <returns>The picture, as the bytes of its file, or <see langword="null"/> where the item has none.</returns>
     /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 381, Invalid property array index.</exception>
-    public byte[]? GetItemIcon(int index) => ListItems.GetIcon(instance, ItemCount, index);
+    public byte[]? GetItemIcon(int index) => ListItems.Of(instance)[index].Icon;
 
     /// <summary>
     /// Sets an item's icon, the picture drawn before its text. Item icons are an RD-VBA addition.
@@ -413,7 +410,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// <paramref name="index"/> is outside the items: 381, Invalid property array index. <paramref name="picture"/> is refused by
     /// <see cref="FormPictures.Inspect"/>: 481, Invalid picture.
     /// </exception>
-    public void SetItemIcon(int index, byte[]? picture) => ListItems.SetIcon(instance, ItemCount, index, picture);
+    public void SetItemIcon(int index, byte[]? picture) => ListMembers.Change(instance, index, item => item with { Icon = picture });
 
     /// <inheritdoc/>
     protected override void OnKeyDown(KeyEventArgs e)
@@ -440,7 +437,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     // The item a character selects takes the keyboard focus, so that an arrow moves on from it.
     private void Search(char character)
     {
-        if (ListItems.NextStartingWith(Items, SelectedIndex, character) is not { } index)
+        if (ListSearch.NextStartingWith(Items, SelectedIndex, character) is not { } index)
             return;
         SelectedIndex = index;
         ScrollIntoView(index);
@@ -450,29 +447,27 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
 
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
-        if (ReferenceEquals(e.Property, P.List))
+        if (ReferenceEquals(e.Property, P.Items))
         {
-            var items = (IReadOnlyList<string>)e.After!;
-            // Applied again, as the list joins a tree or takes a new theme, it keeps the items it shows, and its selection.
-            if (writingList || ComponentBinding.IsReapplying(instance) && items.SequenceEqual(Items.Cast<string>()))
+            var items = (IReadOnlyList<ListItem>)e.After!;
+            icons.Take(items);
+            icons.ShowAll(this);
+            // With the texts it shows, as an item takes another tag or icon, or as the list joins a tree or takes a new theme, it keeps its
+            // selection.
+            if (writingList || ListMembers.AreShown(items, Items))
                 return;
             var selected = SelCount > 0;
             Quietly(() =>
             {
                 Items.Clear();
                 foreach (var item in items)
-                    Items.Add(item);
+                    Items.Add(item.Text);
             });
             multi?.Reset();
             newIndex = -1;
             top.Keep();
             if (selected)
                 Selected();
-        }
-        else if (ReferenceEquals(e.Property, P.ItemIcon))
-        {
-            icons.Take((IReadOnlyList<byte[]?>)e.After!);
-            icons.ShowAll(this);
         }
         else if (ReferenceEquals(e.Property, P.Height))
         {
@@ -540,12 +535,13 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         icons.Show(container, item, index);
     }
 
-    private void WriteList()
+    // Gives the component the items the list shows, in place of its own.
+    private void Write(IReadOnlyList<ListItem> items)
     {
         writingList = true;
         try
         {
-            instance.Set(P.List, [.. Items.Cast<string>()]);
+            instance.Set(P.Items, items);
         }
         finally
         {

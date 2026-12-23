@@ -22,7 +22,7 @@ public sealed class ComboDropDownTests
     private static (Window Window, RecordingSink Sink, RDFormsComboBox Combo) Show(DropDownStyle style, int count = 30)
     {
         var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.DropDownStyle, style)
-            .Set(P.List, Enumerable.Range(0, count).Select(i => $"item{i:00}").ToArray());
+            .SetItems(Enumerable.Range(0, count).Select(i => $"item{i:00}").ToArray());
         var combo = new RDFormsComboBox(instance);
         var (window, sink) = ControlHost.Show((combo, new Rect(10, 5, 120, 21)));
         Dispatcher.UIThread.RunJobs();

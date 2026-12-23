@@ -20,7 +20,7 @@ public sealed class ComboTopIndexTests
 {
     private static ComponentInstance Combo(DropDownStyle style, int count) =>
         new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.DropDownStyle, style)
-            .Set(P.List, Enumerable.Range(0, count).Select(i => $"item{i:00}").ToArray());
+            .SetItems(Enumerable.Range(0, count).Select(i => $"item{i:00}").ToArray());
 
     private static (Window Window, RecordingSink Sink, RDFormsComboBox Combo) Show(DropDownStyle style, int count = 30)
     {

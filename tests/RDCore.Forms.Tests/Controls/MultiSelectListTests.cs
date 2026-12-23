@@ -28,7 +28,7 @@ public sealed class MultiSelectListTests
         {
             case "ListBox":
                 var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List1")
-                    .Set(P.List, ["a", "b", "c", "d", "e"]).Set(P.SelectionMode, mode));
+                    .SetItems(["a", "b", "c", "d", "e"]).Set(P.SelectionMode, mode));
                 return new(list, () => list.ListIndex, list.GetSelected);
             case "FileListBox":
                 var root = OperatingSystem.IsWindows() ? @"C:\five" : "/five";
@@ -217,7 +217,7 @@ public sealed class MultiSelectListTests
         var (reached, wholeAtTheBottom, clicks) = UI.Run(() =>
         {
             var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List1")
-                .Set(P.List, [.. Enumerable.Range(0, 30).Select(i => $"item{i}")]).Set(P.SelectionMode, mode));
+                .SetItems([.. Enumerable.Range(0, 30).Select(i => $"item{i}")]).Set(P.SelectionMode, mode));
             var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 160, 140)));
             Press(window, list, 0);
             sink.Raised.Clear();

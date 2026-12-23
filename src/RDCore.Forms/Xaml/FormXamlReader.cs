@@ -260,8 +260,11 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
             case "Font" when instance.Class.Has(P.Font):
                 ReadFont(element, instance);
                 return;
-            case "List" when instance.Class.Has(P.List):
-                ReadList(element, instance);
+            case "Items" when instance.Class.Has(P.Items):
+                ReadItems(element, instance, former: false);
+                return;
+            case "List" when instance.Class.Has(P.Items):
+                ReadItems(element, instance, former: true);
                 return;
             case "Tabs" when instance.Class.Has(P.Tabs):
                 ReadTabs(element, instance);
@@ -328,47 +331,58 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         return true;
     }
 
-    // One Item for each item, with its Text, and its ItemData and ItemIcon where it has them.
-    private void ReadList(XElement element, ComponentInstance instance)
+    // One ListItem for each item, with its Text, and its Name, Tag, ItemData and Icon where it has them. A value that is not one, or a name
+    // another item has, is kept as text. An older version wrote the items as a List of Item elements, with an ItemData and an ItemIcon.
+    private void ReadItems(XElement element, ComponentInstance instance, bool former)
     {
-        var texts = new List<string>();
-        var data = new List<int>();
-        var icons = new List<byte[]?>();
-        bool anyData = false, anyIcon = false;
-        foreach (var item in element.Elements())
+        // Where the file has both, the new name wins, whichever is first.
+        if (former && instance.IsSet(P.Items))
+            return;
+        var iconName = former ? "ItemIcon" : "Icon";
+        var items = new List<ListItem>();
+        foreach (var written in element.Elements())
         {
-            if (item.Name != Ns + "Item")
+            if (written.Name != Ns + (former ? "Item" : "ListItem"))
             {
-                Unmodelled(item, instance);
+                Unmodelled(written, instance);
                 continue;
             }
 
-            var index = texts.Count;
-            texts.Add((string?)item.Attribute("Text") ?? "");
-            data.Add(0);
-            icons.Add(null);
-            if (item.Attribute("ItemData") is { } itemData)
+            var index = items.Count;
+            string Kept(string name) => former ? $"{name}({index})" : $"Items({index}).{name}";
+            var item = new ListItem((string?)written.Attribute("Text") ?? "");
+            if (!former)
+            {
+                item = item with { Tag = (string?)written.Attribute("Tag") ?? "" };
+                if (written.Attribute("Name") is { Value.Length: > 0 } name)
+                {
+                    if (items.Any(i => string.Equals(i.Name, name.Value, StringComparison.OrdinalIgnoreCase)))
+                        Invalid(instance, Kept("Name"), name.Value, name);
+                    else
+                        item = item with { Name = name.Value };
+                }
+            }
+
+            if (written.Attribute("ItemData") is { } itemData)
             {
                 if (int.TryParse(itemData.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
-                    (data[index], anyData) = (value, true);
+                    item = item with { ItemData = value };
                 else
-                    Invalid(instance, $"ItemData({index})", itemData.Value, itemData);
+                    Invalid(instance, Kept("ItemData"), itemData.Value, itemData);
             }
 
-            if (item.Attribute("ItemIcon") is { } itemIcon && instance.Class.Has(P.ItemIcon))
+            if (written.Attribute(iconName) is { } itemIcon)
             {
                 if (FormXamlValues.ParsePicture(itemIcon.Value) is { } icon)
-                    (icons[index], anyIcon) = (icon, true);
+                    item = item with { Icon = icon };
                 else
-                    Invalid(instance, $"ItemIcon({index})", itemIcon.Value, itemIcon);
+                    Invalid(instance, Kept(iconName), itemIcon.Value, itemIcon);
             }
+
+            items.Add(item);
         }
 
-        instance.Set(P.List, [.. texts]);
-        if (anyData && instance.Class.Has(P.ItemData))
-            instance.Set(P.ItemData, [.. data]);
-        if (anyIcon)
-            instance.Set(P.ItemIcon, [.. icons]);
+        instance.Set(P.Items, [.. items]);
     }
 
     // One Tab for each tab, with its Name and Caption, and its ToolTipText, Enabled, Visible and Tag where it has them. A tab with no

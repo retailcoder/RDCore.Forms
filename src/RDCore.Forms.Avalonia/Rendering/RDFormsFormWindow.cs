@@ -466,8 +466,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <see cref="RDFormsListBox.TopIndex"/> and <see cref="RDFormsComboBox.TopIndex"/>). <c>ItemIcon</c>, an RD-VBA addition, is an
     /// object (<see cref="FormValue.FromObject"/>): the bytes of the item's picture file, or <c>Nothing</c>. It is assigned one too:
     /// anything else is error 13, and a picture
-    /// <see cref="FormPictures.Inspect"/> refuses is error 481. <c>SelectedIndex</c> and <c>ItemCount</c> are Longs. <c>NewIndex</c>, <c>SelCount</c>
-    /// and <c>TopIndex</c> are Integers, and past 32767 each is a Long: RDForms sets this rule.
+    /// <see cref="FormPictures.Inspect"/> refuses is error 481. <c>Items</c>, an RD-VBA addition, is an object, the component's
+    /// <see cref="ListItems"/>, and so is <c>SelectedItem</c>: the <see cref="ListItem"/> at <c>SelectedIndex</c>, or <c>Nothing</c> where
+    /// that is -1. <c>SelectedIndex</c> and <c>ItemCount</c> are Longs. <c>NewIndex</c>, <c>SelCount</c> and <c>TopIndex</c> are Integers,
+    /// and past 32767 each is a Long: RDForms sets this rule.
     /// </para>
     /// <para>
     /// A DataGrid's members are as <see cref="RDFormsDataGrid"/> has them. <c>ItemsSource</c> is <see cref="FormValue.Empty"/> or an object
@@ -501,7 +503,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             updating.UpdateControls();
         else if (ReferenceEquals(method, Methods.Modified))
             return FormValue.FromBoolean(edits.Contains(control));
-        else if (control is IRDFormsList list && ListMember(list, method, given) is { } result)
+        else if (control is IRDFormsList list && ListMember(component, list, method, given) is { } result)
             return result;
         else if (control is RDFormsDataGrid grid && GridMember(grid, method) is { } read)
             return read;
@@ -533,7 +535,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
     /// <exception cref="FormErrorException">
     /// The assignment is refused with VB's error, and changes nothing: the errors of <see cref="Invoke"/> for the arguments and for the
-    /// value, then 383 for a read-only property, and those of the list members and of a DataGrid's (see <see cref="Invoke"/>).
+    /// value, then 383 for a read-only property, and those of the list members and of a DataGrid's (see <see cref="Invoke"/>). <c>Items</c>
+    /// and <c>SelectedItem</c> are 383 whatever the value.
     /// </exception>
     public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value)
     {
@@ -554,8 +557,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         if (property.IsReadOnly)
         {
-            // The value is coerced first, to the property's type: a value of the wrong type is 13, as measured with VB6.
-            _ = property.Value!.TypeName == "Long" ? MethodArguments.Long(value) : MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+            // The value is coerced first, to the property's type: a value of the wrong type is 13, as measured with VB6. No value is coerced to
+            // an object.
+            if (property.Value!.TypeName == "Long")
+                MethodArguments.Long(value);
+            else if (property.Value.TypeName == "Integer")
+                MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
             throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
         }
         if (ReferenceEquals(property, Methods.List))
@@ -605,7 +612,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     }
 
     // A list member's call or read, or null for a method that is not one.
-    private static FormValue? ListMember(IRDFormsList list, MethodDefinition method, FormValue?[] given)
+    private static FormValue? ListMember(ComponentInstance component, IRDFormsList list, MethodDefinition method, FormValue?[] given)
     {
         if (ReferenceEquals(method, Methods.AddItem))
             list.AddItem(MethodArguments.String(given[0]!.Value), given[1] is { } index ? Index(index) : null);
@@ -619,6 +626,15 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             return FormValue.FromLong(list.GetItemData(Index(given[0]!.Value)));
         else if (ReferenceEquals(method, Methods.ItemIcon))
             return FormValue.FromObject(list.GetItemIcon(Index(given[0]!.Value)));
+        else if (ReferenceEquals(method, Methods.Items))
+            return FormValue.FromObject(ListItems.Of(component));
+        else if (ReferenceEquals(method, Methods.SelectedItem))
+        {
+            // An empty multi-select list's focus is at 0, where it has no item.
+            var items = ListItems.Of(component);
+            return list.ListIndex is var selectedIndex && selectedIndex >= 0 && selectedIndex < items.Count
+                ? FormValue.FromObject(items[selectedIndex]) : FormValue.Nothing;
+        }
         else if (ReferenceEquals(method, Methods.Selected) && list is RDFormsListBox selected)
             return FormValue.FromBoolean(selected.GetSelected(Index(given[0]!.Value)));
         else if (ReferenceEquals(method, Methods.SelectedIndex))

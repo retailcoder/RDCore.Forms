@@ -25,7 +25,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Its items are the component's <c>List</c>. At a <c>DropDownStyle</c> of Dropdown Combo, the component's <c>Text</c> is the edit box's:
+/// Its items are the component's <c>Items</c>. At a <c>DropDownStyle</c> of Dropdown Combo, the component's <c>Text</c> is the edit box's:
 /// typing sets it, code's <c>Text</c> selects no item, and choosing an item puts its text in the box. At Dropdown List it has no
 /// edit box, and <see cref="Text"/> is its selected item's.
 /// </para>
@@ -44,11 +44,12 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// Click, Changed or DropDown comes after its KeyDown, and its KeyPress where it types a character, and before its KeyUp.
 /// </para>
 /// <para>
-/// <see cref="AddItem"/>, <see cref="RemoveItem"/> and <see cref="Clear"/> keep the component's <c>ItemData</c> and <c>ItemIcon</c>
-/// in step with its items. An added item's data is 0.
+/// <see cref="AddItem"/>, <see cref="RemoveItem"/> and <see cref="Clear"/> change the component's <c>Items</c>. An added item's data is 0.
+/// New <c>Items</c> of the component that have the texts the combo shows, in their order, such as one with another <c>Tag</c>,
+/// <c>Name</c> or <c>Icon</c>, keep the selection and raise nothing.
 /// </para>
 /// <para>
-/// An item's icon, its <c>ItemIcon</c>, is drawn before its text in the list, scaled to fit a square as tall as the text. Where any
+/// An item's icon, its <c>Icon</c>, is drawn before its text in the list, scaled to fit a square as tall as the text. Where any
 /// item has one, every item's text starts after that square, so that the text lines up. A Dropdown List draws its selected item's icon
 /// in its box too; a Dropdown Combo's edit box shows text only. A metafile icon is not drawn. Item icons are an RD-VBA addition.
 /// </para>
@@ -563,15 +564,11 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     public void AddItem(string item, int? index = null)
     {
         ArgumentNullException.ThrowIfNull(item);
-        var at = index ?? (instance.Get(P.Sorted)
-            ? ListOrder.IndexOf(instance.Get(P.List), item, System.Globalization.CultureInfo.CurrentCulture)
-            : ItemCount);
-        if (at < 0 || at > ItemCount)
-            throw new FormErrorException(FormError.InvalidProcedureCall);
+        var at = ListMembers.PlaceOf(instance, item, index);
         var selected = SelectedIndex;
         Items.Insert(at, item);
-        WriteList();
-        ListItems.Inserted(instance, ItemCount - 1, at);
+        var items = instance.Get(P.Items);
+        Write([.. items.Take(at), new ListItem(item), .. items.Skip(at)]);
         newIndex = at;
         // The selection moves down with its item, and is set again.
         if (selected >= 0 && at <= selected)
@@ -590,8 +587,8 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         Report(() =>
         {
             Items.RemoveAt(index);
-            WriteList();
-            ListItems.Removed(instance, ItemCount + 1, index);
+            var items = instance.Get(P.Items);
+            Write([.. items.Take(index), .. items.Skip(index + 1)]);
             newIndex = -1;
         });
     }
@@ -604,15 +601,14 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         Report(() =>
         {
             Items.Clear();
-            WriteList();
-            ListItems.Cleared(instance);
+            Write([]);
             newIndex = -1;
         });
     }
 
     /// <summary>
     /// The index of the item the last <see cref="AddItem"/> added; -1 where none was added, and after a <see cref="RemoveItem"/>, a
-    /// <see cref="Clear"/> or a new <c>List</c> of the component.
+    /// <see cref="Clear"/> or <c>Items</c> of the component with other texts.
     /// </summary>
     public int NewIndex => newIndex;
 
@@ -652,7 +648,8 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
             {
                 textFromComponent = false;
             }
-            WriteList();
+            var items = instance.Get(P.Items);
+            Write([.. items.Take(index), items[index] with { Text = text }, .. items.Skip(index + 1)]);
             top.MoveTo(Math.Max(SelectedIndex, 0), raise: false);
         });
     }
@@ -663,7 +660,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     /// <param name="index">The item's index, from 0.</param>
     /// <returns>The item's data.</returns>
     /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 381, Invalid property array index.</exception>
-    public int GetItemData(int index) => ListItems.GetData(instance, ItemCount, index);
+    public int GetItemData(int index) => ListItems.Of(instance)[index].ItemData;
 
     /// <summary>
     /// Sets an item's data, the Long value attached to it.
@@ -671,7 +668,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     /// <param name="index">The item's index, from 0.</param>
     /// <param name="value">The value.</param>
     /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 381, Invalid property array index.</exception>
-    public void SetItemData(int index, int value) => ListItems.SetData(instance, ItemCount, index, value);
+    public void SetItemData(int index, int value) => ListMembers.Change(instance, index, item => item with { ItemData = value });
 
     /// <summary>
     /// Gets an item's icon, the picture drawn before its text. Item icons are an RD-VBA addition.
@@ -679,7 +676,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     /// <param name="index">The item's index, from 0.</param>
     /// <returns>The picture, as the bytes of its file, or <see langword="null"/> where the item has none.</returns>
     /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 381, Invalid property array index.</exception>
-    public byte[]? GetItemIcon(int index) => ListItems.GetIcon(instance, ItemCount, index);
+    public byte[]? GetItemIcon(int index) => ListItems.Of(instance)[index].Icon;
 
     /// <summary>
     /// Sets an item's icon, the picture drawn before its text. Item icons are an RD-VBA addition.
@@ -690,7 +687,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     /// <paramref name="index"/> is outside the items: 381, Invalid property array index. <paramref name="picture"/> is refused by
     /// <see cref="FormPictures.Inspect"/>: 481, Invalid picture.
     /// </exception>
-    public void SetItemIcon(int index, byte[]? picture) => ListItems.SetIcon(instance, ItemCount, index, picture);
+    public void SetItemIcon(int index, byte[]? picture) => ListMembers.Change(instance, index, item => item with { Icon = picture });
 
     /// <inheritdoc/>
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -1145,17 +1142,21 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         {
             // Made from the text and the selection, which show it.
         }
-        else if (ReferenceEquals(e.Property, P.List))
+        else if (ReferenceEquals(e.Property, P.Items))
         {
-            var items = (IReadOnlyList<string>)e.After!;
-            // Applied again, as the combo joins a tree or takes a new theme, it keeps the items it shows, and its selection.
-            if (writingList || ComponentBinding.IsReapplying(instance) && items.SequenceEqual(Items.Cast<string>()))
+            var items = (IReadOnlyList<ListItem>)e.After!;
+            icons.Take(items);
+            icons.ShowAll(this);
+            ShowSelectedIcon();
+            // With the texts it shows, as an item takes another tag or icon, or as the combo joins a tree or takes a new theme, it keeps its
+            // selection.
+            if (writingList || ListMembers.AreShown(items, Items))
                 return;
             Report(() =>
             {
                 Items.Clear();
                 foreach (var item in items)
-                    Items.Add(item);
+                    Items.Add(item.Text);
                 newIndex = -1;
                 top.Keep();
             });
@@ -1167,12 +1168,6 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
                 box.IsReadOnly = locked;
             if (locked && IsDropDownOpen)
                 SetCurrentValue(IsDropDownOpenProperty, false);
-        }
-        else if (ReferenceEquals(e.Property, P.ItemIcon))
-        {
-            icons.Take((IReadOnlyList<byte[]?>)e.After!);
-            icons.ShowAll(this);
-            ShowSelectedIcon();
         }
         else if (ReferenceEquals(e.Property, P.DropDownStyle))
         {
@@ -1255,12 +1250,13 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
             container.Height = Row;
     }
 
-    private void WriteList()
+    // Gives the component the items the combo shows, in place of its own.
+    private void Write(IReadOnlyList<ListItem> items)
     {
         writingList = true;
         try
         {
-            instance.Set(P.List, [.. Items.Cast<string>()]);
+            instance.Set(P.Items, items);
         }
         finally
         {

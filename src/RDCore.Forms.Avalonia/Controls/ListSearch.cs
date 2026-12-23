@@ -3,65 +3,12 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using RDCore.Forms.Model;
-using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Avalonia.Controls;
 
-// A ListBox's or ComboBox's ItemData and ItemIcon, kept in step with its items as AddItem, RemoveItem and Clear change them. Each holds
-// one value for each item; a value the component lacks is taken as 0, or as no icon.
-internal static class ListItems
+// The search for a character typed in a list.
+internal static class ListSearch
 {
-    // An item was added at the index, to a list of the count of items before it: its data is 0, and it has no icon.
-    public static void Inserted(ComponentInstance instance, int count, int index)
-    {
-        instance.Set(P.ItemData, Spliced(instance.Get(P.ItemData), count, values => values.Insert(index, 0)));
-        instance.Set(P.ItemIcon, Spliced(instance.Get(P.ItemIcon), count, values => values.Insert(index, null)));
-    }
-
-    // The item at the index was removed, from a list of the count of items before it.
-    public static void Removed(ComponentInstance instance, int count, int index)
-    {
-        instance.Set(P.ItemData, Spliced(instance.Get(P.ItemData), count, values => values.RemoveAt(index)));
-        instance.Set(P.ItemIcon, Spliced(instance.Get(P.ItemIcon), count, values => values.RemoveAt(index)));
-    }
-
-    public static void Cleared(ComponentInstance instance)
-    {
-        instance.Set(P.ItemData, []);
-        instance.Set(P.ItemIcon, []);
-    }
-
-    public static int GetData(ComponentInstance instance, int count, int index)
-    {
-        Require(count, index);
-        var values = instance.Get(P.ItemData);
-        return index < values.Count ? values[index] : 0;
-    }
-
-    public static void SetData(ComponentInstance instance, int count, int index, int value)
-    {
-        Require(count, index);
-        instance.Set(P.ItemData, Spliced(instance.Get(P.ItemData), count, values => values[index] = value));
-    }
-
-    public static byte[]? GetIcon(ComponentInstance instance, int count, int index)
-    {
-        Require(count, index);
-        var values = instance.Get(P.ItemIcon);
-        return index < values.Count ? values[index] : null;
-    }
-
-    // A picture the inspection refuses is refused here, with its error, so that an item never holds one. No bytes are no icon.
-    public static void SetIcon(ComponentInstance instance, int count, int index, byte[]? picture)
-    {
-        Require(count, index);
-        if (picture is { Length: 0 })
-            picture = null;
-        if (picture is not null && FormPictures.Inspect(picture, out _) is { } refused)
-            throw new FormErrorException(refused);
-        instance.Set(P.ItemIcon, Spliced(instance.Get(P.ItemIcon), count, values => values[index] = picture));
-    }
-
     // A character typed in a ListBox: the next item after the selected one whose text starts with it, without regard to
     // case, from the top again past the last. None where no item does, and none where only the selected one does.
     public static int? NextStartingWith(System.Collections.IList items, int selected, char character)
@@ -74,22 +21,6 @@ internal static class ListItems
                 return index == selected ? null : index;
         }
         return null;
-    }
-
-    private static void Require(int count, int index)
-    {
-        if (index < 0 || index >= count)
-            throw new FormErrorException(FormError.InvalidPropertyArrayIndex);
-    }
-
-    // One value for each of the count of items, then the change.
-    private static T[] Spliced<T>(IReadOnlyList<T> values, int count, Action<List<T>> change)
-    {
-        var list = new List<T>(count + 1);
-        for (var i = 0; i < count; i++)
-            list.Add(i < values.Count ? values[i] : default!);
-        change(list);
-        return [.. list];
     }
 }
 
@@ -104,14 +35,14 @@ internal sealed class ItemIcons
 
     public Bitmap? At(int index) => index >= 0 && index < pictures.Length ? pictures[index] : null;
 
-    // Takes the component's ItemIcon. A picture the decoder refuses is not drawn.
-    public void Take(IReadOnlyList<byte[]?> icons)
+    // Takes the icons of the component's items. A picture the decoder refuses is not drawn.
+    public void Take(IReadOnlyList<ListItem> items)
     {
         var kept = new Dictionary<byte[], Bitmap?>(ReferenceEqualityComparer.Instance);
-        pictures = new Bitmap?[icons.Count];
-        for (var i = 0; i < icons.Count; i++)
+        pictures = new Bitmap?[items.Count];
+        for (var i = 0; i < items.Count; i++)
         {
-            if (icons[i] is not { } bytes)
+            if (items[i].Icon is not { } bytes)
                 continue;
             if (!kept.TryGetValue(bytes, out var picture))
             {

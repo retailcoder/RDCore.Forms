@@ -273,7 +273,8 @@ public sealed class FormXamlTests
         button.SetContainer(root);
         var option = new ComponentInstance(ComponentClasses.OptionButton, "Option1", 2).Set(P.OptionButtonValue, true);
         option.SetContainer(root);
-        var list = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.List, ["a", "b"]).Set(P.ItemData, [7]).Set(P.ItemIcon, [null, Gif1x1])
+        var list = new ComponentInstance(ComponentClasses.ListBox, "List1")
+            .Set(P.Items, [new("a") { Name = "first", Tag = "t", ItemData = 7 }, new("b") { Icon = Gif1x1 }])
             .Set(P.SelectionMode, SelectionMode.Extended);
         list.SetContainer(root);
         root.UnmodelledContents.Add(new UnmodelledComponent("MSComctlLib.ListViewCtrl", "ListView1", 1, "Begin MSComctlLib.ListView ListView1\r\nEnd"));
@@ -292,10 +293,10 @@ public sealed class FormXamlTests
             End</UnmodelledComponent>
               <OptionButton Name="Option1" Index="2" Value="True" />
               <ListBox Name="List1" SelectionMode="Extended">
-                <ListBox.List>
-                  <Item Text="a" ItemData="7" />
-                  <Item Text="b" ItemIcon="{Convert.ToBase64String(Gif1x1)}" />
-                </ListBox.List>
+                <ListBox.Items>
+                  <ListItem Text="a" Name="first" Tag="t" ItemData="7" />
+                  <ListItem Text="b" Icon="{Convert.ToBase64String(Gif1x1)}" />
+                </ListBox.Items>
               </ListBox>
             </Form>
             """.ReplaceLineEndings("\n"), written);
@@ -311,7 +312,7 @@ public sealed class FormXamlTests
     public void AStringOfAnyCharacters_ComesBackAsItWas(string text)
     {
         var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Caption, text);
-        var list = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.List, [text]);
+        var list = new ComponentInstance(ComponentClasses.ListBox, "List1").SetItems([text]);
         list.SetContainer(root);
         root.UnmodelledProperties.Add(new UnmodelledProperty("Odd", text));
         root.UnmodelledContents.Add(new UnmodelledComponent("X.Y", "Y1", 0, text));
@@ -321,7 +322,7 @@ public sealed class FormXamlTests
         Assert.IsEmpty(read.Diagnostics);
         var form = read.Form!.Root;
         Assert.AreEqual(text, form.Get(P.Caption));
-        Assert.AreEqual(text, form.Contents.Single().Get(P.List).Single());
+        Assert.AreEqual(text, form.Contents.Single().ItemTexts().Single());
         Assert.AreEqual(text, form.UnmodelledProperties.Single().Text);
         Assert.AreEqual(text, form.UnmodelledContents.Single().Text);
     }
@@ -510,6 +511,71 @@ public sealed class FormXamlTests
         CollectionAssert.AreEqual(new[] { "InvalidValue Warning" }, Kinds(read));
     }
 
+    // What 0.2.x wrote for a list with item data and icons.
+    [TestMethod]
+    public void AListWrittenBefore_IsReadAsTheSameItems_WithNothingReported()
+    {
+        var read = Read(
+            $"""
+            <ListBox Name="List1" SelectionMode="Extended">
+              <ListBox.List>
+                <Item Text="a" ItemData="7" />
+                <Item Text="b" ItemData="0" ItemIcon="{Convert.ToBase64String(Gif1x1)}" />
+              </ListBox.List>
+            </ListBox>
+            """);
+        var list = read.Form!.Find("List1")!;
+
+        CollectionAssert.AreEqual(new ListItem[] { new("a") { ItemData = 7 }, new("b") { Icon = Gif1x1 } }, list.Get(P.Items).ToArray());
+        Assert.IsEmpty(read.Diagnostics);
+        Assert.IsEmpty(list.UnmodelledProperties);
+        Assert.IsEmpty(list.UnmodelledContents);
+    }
+
+    [TestMethod]
+    public void AListsItems_ComeBackAsTheyWere()
+    {
+        ListItem[] items = [new("Oak") { Name = "oak", Tag = "a <&> \"b\"", ItemData = -7, Icon = Gif1x1 }, new(""), new("Oak")];
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1");
+        new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.Items, items).SetContainer(root);
+
+        var read = FormXaml.Read(FormXaml.Write(new FormDefinition(root)));
+
+        CollectionAssert.AreEqual(items, read.Form!.Find("Combo1")!.Get(P.Items).ToArray());
+        Assert.IsEmpty(read.Diagnostics);
+    }
+
+    [TestMethod]
+    public void AListItemsValueThatIsNotOne_OrANameAnotherItemHas_IsKeptAsText_AndTheItemHasNone()
+    {
+        var read = Read(
+            """
+            <ListBox Name="List1"><ListBox.Items>
+              <ListItem Text="a" Name="oak" />
+              <ListItem Text="b" Name="OAK" ItemData="x" Icon="?" />
+              <ListItem Text="c" />
+              <ListItem Text="d" Name="" />
+            </ListBox.Items></ListBox>
+            """);
+        var list = read.Form!.Find("List1")!;
+
+        CollectionAssert.AreEqual(new ListItem[] { new("a") { Name = "oak" }, new("b"), new("c"), new("d") }, list.Get(P.Items).ToArray());
+        CollectionAssert.AreEqual(
+            new UnmodelledProperty[] { new("Items(1).Name", "OAK"), new("Items(1).ItemData", "x"), new("Items(1).Icon", "?") }, list.UnmodelledProperties);
+        CollectionAssert.AreEqual(new[] { "InvalidValue Warning", "InvalidValue Warning", "InvalidValue Warning" }, Kinds(read));
+    }
+
+    [TestMethod]
+    [DataRow("""<ListBox.List><Item Text="old" /></ListBox.List><ListBox.Items><ListItem Text="new" /></ListBox.Items>""")]
+    [DataRow("""<ListBox.Items><ListItem Text="new" /></ListBox.Items><ListBox.List><Item Text="old" /></ListBox.List>""")]
+    public void AListWithItemsUnderBothNames_HasTheNewOnes(string elements)
+    {
+        var read = Read($"""<ListBox Name="List1">{elements}</ListBox>""");
+
+        CollectionAssert.AreEqual(new[] { "new" }, read.Form!.Find("List1")!.ItemTexts());
+        Assert.IsEmpty(read.Diagnostics);
+    }
+
     [TestMethod]
     public void AListsItems_HoldTheirDataAndIcons_TheOnesLeftOutAre0AndNone()
     {
@@ -523,9 +589,9 @@ public sealed class FormXamlTests
             """);
         var combo = read.Form!.Find("Combo1")!;
 
-        CollectionAssert.AreEqual(new[] { "a", "b", "" }, combo.Get(P.List).ToArray());
-        CollectionAssert.AreEqual(new[] { 0, -5, 0 }, combo.Get(P.ItemData).ToArray());
-        CollectionAssert.AreEqual(new byte[]?[] { null, Gif1x1, null }, combo.Get(P.ItemIcon).ToArray(), new ByteArrayComparer());
+        CollectionAssert.AreEqual(new[] { "a", "b", "" }, combo.ItemTexts());
+        CollectionAssert.AreEqual(new[] { 0, -5, 0 }, combo.ItemDatas());
+        CollectionAssert.AreEqual(new byte[]?[] { null, Gif1x1, null }, combo.ItemIcons(), new ByteArrayComparer());
         CollectionAssert.AreEqual(new[] { new UnmodelledProperty("ItemData(2)", "x") }, combo.UnmodelledProperties);
         CollectionAssert.AreEqual(new[] { "InvalidValue Warning" }, Kinds(read));
     }
@@ -563,10 +629,10 @@ public sealed class FormXamlTests
                 <OptionButton Name="optShip" Index="1" Caption="&amp;Sea" Left="8" Top="40" Width="120" Height="20" />
               </Frame>
               <ListBox Name="lstItems" Left="176" Top="8" Width="134" Height="80">
-                <ListBox.List>
-                  <Item Text="Alpha" ItemData="1" />
-                  <Item Text="Beta" ItemData="20" ItemIcon="R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" />
-                </ListBox.List>
+                <ListBox.Items>
+                  <ListItem Text="Alpha" Name="alpha" ItemData="1" />
+                  <ListItem Text="Beta" ItemData="20" Icon="R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" />
+                </ListBox.Items>
               </ListBox>
               <CommandButton Name="cmdOK" Caption="OK" Left="232" Top="192" Width="81" Height="33" />
             </Form>
@@ -576,7 +642,7 @@ public sealed class FormXamlTests
         Assert.IsEmpty(read.Diagnostics);
         Assert.AreEqual("&Sea", form.Find("optShip", 1)!.Get(P.Caption));
         Assert.AreEqual(new FormFont("Tahoma", 8.25), form.Root.Get(P.Font));
-        Assert.IsNull(FormPictures.Inspect(form.Find("lstItems")!.Get(P.ItemIcon)[1], out _));
+        Assert.IsNull(FormPictures.Inspect(form.Find("lstItems")!.Get(P.Items)[1].Icon, out _));
     }
 
     private sealed class ByteArrayComparer : System.Collections.IComparer
@@ -592,6 +658,7 @@ internal static class FormXamlTestValues
     public static string? Text(object? value) => value switch
     {
         byte[] bytes => Convert.ToHexString(bytes),
+        ListItem item => $"{item.Text}/{item.Name}/{item.Tag}/{item.ItemData}/{Text(item.Icon)}",
         System.Collections.IEnumerable items and not string => string.Join("|", items.Cast<object?>().Select(Text)),
         _ => value?.ToString(),
     };

@@ -513,20 +513,15 @@ public static class Properties
     public static readonly PropertyDefinition<bool> Negotiate = new("Negotiate", PropertyCategory.Misc) { NotAvailableAtRunTime = true };
 
     /// <summary>
-    /// A ListBox's or ComboBox's items, in order.
+    /// A ListBox's or ComboBox's items, in order: none by default. No two have the same name, compared without regard to case. A form's
+    /// file sets them, and a program reaches them through its list members, such as <c>AddItem</c> and <see cref="Methods.Items"/>.
     /// </summary>
-    public static readonly PropertyDefinition<IReadOnlyList<string>> List = new("List", PropertyCategory.List, []);
-
-    /// <summary>
-    /// The Long value attached to each item of a ListBox or ComboBox, in the order of <see cref="List"/>.
-    /// </summary>
-    public static readonly PropertyDefinition<IReadOnlyList<int>> ItemData = new("ItemData", PropertyCategory.Misc, []);
-
-    /// <summary>
-    /// The picture shown before each item of a ListBox or ComboBox, in the order of <see cref="List"/>, as the bytes of its file, or
-    /// <see langword="null"/> for an item with none. An RD-VBA addition: VB6's ListBox and ComboBox show no pictures.
-    /// </summary>
-    public static readonly PropertyDefinition<IReadOnlyList<byte[]?>> ItemIcon = new("ItemIcon", PropertyCategory.List, []);
+    public static readonly PropertyDefinition<IReadOnlyList<ListItem>> Items = new("Items", PropertyCategory.List, [])
+    {
+        NotAvailableAtRunTime = true,
+        Valid = items => items.All(i => i is not null)
+                         && items.Where(i => i.Name.Length > 0).GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase).All(same => same.Count() == 1),
+    };
 
     /// <summary>
     /// The milliseconds between a Timer's events. 0 stops the Timer.

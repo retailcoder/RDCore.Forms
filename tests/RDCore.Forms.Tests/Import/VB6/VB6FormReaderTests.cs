@@ -266,8 +266,33 @@ public sealed class VB6FormReaderTests
         var import = VB6FormReader.Read(Form("   Begin VB.ListBox List1 ", "      List            =   \"Form1.frx\":0000", "   End"),
             Bytes(0x00, 0x00));
 
-        Assert.IsEmpty(import.Form!.Find("List1")!.Get(Properties.List));
+        Assert.IsEmpty(import.Form!.Find("List1")!.Get(Properties.Items));
         Assert.IsEmpty(import.Diagnostics);
+    }
+
+    // VB6 writes ItemData before List, and reads them in either order; an item the data does not reach has 0, and data past the items is no item's.
+    [TestMethod]
+    [DataRow("ListBox", true, new[] { "1", "20" }, new[] { 1, 20 }, DisplayName = "a ListBox")]
+    [DataRow("ComboBox", true, new[] { "1", "20" }, new[] { 1, 20 }, DisplayName = "a ComboBox")]
+    [DataRow("ListBox", false, new[] { "1", "20" }, new[] { 1, 20 }, DisplayName = "the List first")]
+    [DataRow("ListBox", true, new[] { "-7" }, new[] { -7, 0 }, DisplayName = "ItemData shorter than the List")]
+    [DataRow("ListBox", true, new[] { "1", "20", "300" }, new[] { 1, 20 }, DisplayName = "ItemData longer than the List")]
+    public void AListsItems_HaveTheItemDataOfTheirPlaces(string className, bool dataFirst, string[] data, int[] expected)
+    {
+        static byte[] Record(string[] items) =>
+            [(byte)items.Length, 0, 0, 0, .. items.SelectMany(item => new byte[] { (byte)item.Length, 0 }.Concat(item.Select(c => (byte)c)))];
+        var texts = Record(["Oak", "Pine"]);
+        var list = "      List            =   \"Form1.frx\":0000";
+        var itemData = $"      ItemData        =   \"Form1.frx\":{texts.Length:X4}";
+
+        var import = VB6FormReader.Read(
+            Form([$"   Begin VB.{className} List1 ", .. dataFirst ? new[] { itemData, list } : [list, itemData], "   End"]), [.. texts, .. Record(data)]);
+
+        var component = import.Form!.Find("List1")!;
+        CollectionAssert.AreEqual(new[] { "Oak", "Pine" }, component.ItemTexts());
+        CollectionAssert.AreEqual(expected, component.ItemDatas());
+        Assert.IsEmpty(import.Diagnostics);
+        Assert.IsEmpty(component.UnmodelledProperties);
     }
 
     [TestMethod]

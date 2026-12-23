@@ -33,7 +33,7 @@ public sealed class ValueChangeTests
 
     private static string List(SelectionMode mode, Action<RDFormsListBox, global::Avalonia.Controls.Window> act, int selected = -1) => UI.Run(() =>
     {
-        var instance = new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.SelectionMode, mode).Set(P.List, ["one", "two", "three"]);
+        var instance = new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.SelectionMode, mode).SetItems(["one", "two", "three"]);
         var list = new RDFormsListBox(instance);
         var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 120, 80)));
         if (selected >= 0)
@@ -71,7 +71,7 @@ public sealed class ValueChangeTests
             Assert.AreEqual("", List(mode, (list, _) => list.SetList(1, "TWO"), selected: 1), $"{mode}: its text");
             Assert.AreEqual("List.Changed", List(mode, (list, _) => list.Clear(), selected: 1), $"{mode}: Clear");
             Assert.AreEqual("", List(mode, (list, _) => list.Clear()), $"{mode}: Clear with none selected");
-            Assert.AreEqual("List.Changed", List(mode, (list, _) => RDFormsControl.GetInstance(list)!.Set(P.List, ["four"]), selected: 1), $"{mode}: List");
+            Assert.AreEqual("List.Changed", List(mode, (list, _) => RDFormsControl.GetInstance(list)!.SetItems(["four"]), selected: 1), $"{mode}: List");
         }
     }
 
@@ -111,7 +111,7 @@ public sealed class ValueChangeTests
 
         var (press, release, again) = UI.Run(() =>
         {
-            var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.List, ["one", "two"]));
+            var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List").SetItems(["one", "two"]));
             var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 120, 80)));
             var at = new Point(30, 12);
             window.MouseDown(at, MouseButton.Left);
@@ -176,7 +176,7 @@ public sealed class ValueChangeTests
     {
         (string, string, string) List(Action<RDFormsListBox> act, Action<IRDFormsList>? onFirstClick = null)
         {
-            var instance = new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.SelectionMode, mode).Set(P.List, ["one", "two", "three"]);
+            var instance = new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.SelectionMode, mode).SetItems(["one", "two", "three"]);
             return Heard(instance, () => new RDFormsListBox(instance), list => act((RDFormsListBox)list), onFirstClick);
         }
 
@@ -198,7 +198,7 @@ public sealed class ValueChangeTests
     {
         (string, string, string) Combo(Action<RDFormsComboBox> act)
         {
-            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, style).Set(P.List, ["one", "two", "three"]);
+            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, style).SetItems(["one", "two", "three"]);
             return Heard(instance, () => new RDFormsComboBox(instance), list => act((RDFormsComboBox)list));
         }
 
@@ -213,7 +213,7 @@ public sealed class ValueChangeTests
     [DataRow(DropDownStyle.SimpleCombo)]
     public void ACombosOwnText_StaysAsItsItemsGo_AndRaisesNothing(DropDownStyle style)
     {
-        var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, style).Set(P.List, ["one", "two", "three"]);
+        var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, style).SetItems(["one", "two", "three"]);
 
         var heard = Heard(instance, () => new RDFormsComboBox(instance), list =>
         {
@@ -233,9 +233,9 @@ public sealed class ValueChangeTests
     {
         var (raised, list, combo) = UI.Run(() =>
         {
-            var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.List, ["one", "two"]));
+            var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List").SetItems(["one", "two"]));
             var combo = new RDFormsComboBox(new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, DropDownStyle.DropdownList)
-                .Set(P.List, ["one", "two"]));
+                .SetItems(["one", "two"]));
             var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 120, 80)), (combo, new Rect(10, 100, 120, 21)));
             list.ListIndex = combo.ListIndex = 1;
             sink.Raised.Clear();
@@ -252,7 +252,7 @@ public sealed class ValueChangeTests
 
     private static string Combo(DropDownStyle style, Action<RDFormsComboBox, global::Avalonia.Controls.Window> act, int selected = -1) => UI.Run(() =>
     {
-        var combo = new RDFormsComboBox(new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, style).Set(P.List, ["one", "two", "three"]));
+        var combo = new RDFormsComboBox(new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, style).SetItems(["one", "two", "three"]));
         var (window, sink) = ControlHost.Show((combo, new Rect(10, 5, 120, 100)));
         combo.ListIndex = selected;
         combo.Focus();

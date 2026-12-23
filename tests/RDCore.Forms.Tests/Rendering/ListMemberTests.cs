@@ -28,7 +28,7 @@ public sealed class ListMemberTests
     {
         var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
         var list = new ComponentInstance(type, "List1").Set(P.Left, 8d).Set(P.Top, 8d).Set(P.Width, 120d).Set(P.Height, 90d)
-            .Set(P.List, items);
+            .SetItems(items);
         if (style is { } chosen)
             list.Set(P.DropDownStyle, chosen);
         list.SetContainer(root);
@@ -108,7 +108,7 @@ public sealed class ListMemberTests
             List<string> result = [$"{Items(window, list)} | {Get(window, list, M.NewIndex).AsInteger()}"];
             Call(window, list, M.AddItem, S("d"));
             Call(window, list, M.Clear);
-            result.Add($"{Get(window, list, M.ItemCount).AsLong()} | {Get(window, list, M.NewIndex).AsInteger()} | {list.Get(P.List).Count}");
+            result.Add($"{Get(window, list, M.ItemCount).AsLong()} | {Get(window, list, M.NewIndex).AsInteger()} | {list.Get(P.Items).Count}");
             window.Close();
             return result;
         });
@@ -235,7 +235,7 @@ public sealed class ListMemberTests
             sink.Raised.Clear();
             window.Assign(list, M.List, [I(1)], S("TWO"));
             var result = $"{Items(window, list)} | {Get(window, list, M.ItemData, I(1)).AsLong()} | {Get(window, list, M.SelectedIndex).AsLong()} | "
-                + string.Join(", ", list.Get(P.List));
+                + string.Join(", ", list.ItemTexts());
             var outside = ErrorOf(() => window.Assign(list, M.List, [I(2)], S("three"))).Number;
             window.Close();
             return ($"{result} | {outside}", sink.Raised.Where(e => !e.EndsWith(".Paint", StringComparison.Ordinal)).ToList());
@@ -256,9 +256,9 @@ public sealed class ListMemberTests
             Call(window, list, M.AddItem, S("one"));
             Call(window, list, M.AddItem, S("two"));
             var icon = PictureControlTests.Png(16, 16, [.. Enumerable.Repeat(0xFFFF0000u, 256)]);
-            list.Set(P.ItemIcon, [null, icon]);
+            list.Set(P.Items, [new("one"), new("two") { Icon = icon }]);
             window.Assign(list, M.List, [I(1)], S("TWO"));
-            var result = (list.Get(P.ItemIcon) is [null, var kept] && ReferenceEquals(kept, icon), Get(window, list, M.NewIndex).AsInteger());
+            var result = (list.ItemIcons() is [null, var kept] && ReferenceEquals(kept, icon), Get(window, list, M.NewIndex).AsInteger());
             window.Close();
             return result;
         });
@@ -297,7 +297,7 @@ public sealed class ListMemberTests
         {
             var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
             var list = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.Left, 8d).Set(P.Top, 8d).Set(P.Width, 120d).Set(P.Height, 90d)
-                .Set(P.List, ["a", "b", "c"]).Set(P.SelectionMode, SelectionMode.Multiple);
+                .SetItems(["a", "b", "c"]).Set(P.SelectionMode, SelectionMode.Multiple);
             list.SetContainer(root);
             var window = new RDFormsFormWindow(new FormDefinition(root));
             RDFormsControl.SetEventSink(window, new RecordingSink());
@@ -326,7 +326,7 @@ public sealed class ListMemberTests
         {
             var (window, list, _) = Open(type);
             Call(window, list, M.AddItem, S("one"));
-            list.Set(P.List, ["x", "y"]);
+            list.SetItems(["x", "y"]);
             var result = Get(window, list, M.NewIndex).AsInteger();
             window.Close();
             return result;

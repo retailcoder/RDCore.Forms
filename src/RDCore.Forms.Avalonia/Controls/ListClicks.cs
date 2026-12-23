@@ -153,7 +153,7 @@ internal static class ListClicks
         e.Handled = true;
         foreach (var character in e.Text)
         {
-            if (ListItems.NextStartingWith(list.Items, list.SelectedIndex, character) is not { } index)
+            if (ListSearch.NextStartingWith(list.Items, list.SelectedIndex, character) is not { } index)
                 continue;
             list.SelectedIndex = index;
             list.ScrollIntoView(index);

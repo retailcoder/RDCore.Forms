@@ -112,8 +112,8 @@ internal static class FormXamlWriter
             writer.WriteEndElement();
         }
 
-        if (component.Class.Has(P.List) && (component.IsSet(P.List) || component.IsSet(P.ItemData) || component.IsSet(P.ItemIcon)))
-            WriteList(writer, component, owner);
+        if (component.Class.Has(P.Items) && component.IsSet(P.Items))
+            WriteItems(writer, component, owner);
 
         if (component.Class.Has(P.Tabs) && component.IsSet(P.Tabs))
             WriteTabs(writer, component, owner);
@@ -139,20 +139,22 @@ internal static class FormXamlWriter
         }
     }
 
-    private static void WriteList(XmlWriter writer, ComponentInstance component, string owner)
+    // One ListItem for each item, with its Text, and its other members where they are not an item's defaults.
+    private static void WriteItems(XmlWriter writer, ComponentInstance component, string owner)
     {
-        var items = component.Get(P.List);
-        var data = component.Class.Has(P.ItemData) && component.IsSet(P.ItemData) ? component.Get(P.ItemData) : [];
-        var icons = component.Class.Has(P.ItemIcon) && component.IsSet(P.ItemIcon) ? component.Get(P.ItemIcon) : [];
-        writer.WriteStartElement($"{owner}.List", Ns);
-        for (var i = 0; i < items.Count; i++)
+        writer.WriteStartElement($"{owner}.Items", Ns);
+        foreach (var item in component.Get(P.Items))
         {
-            writer.WriteStartElement("Item", Ns);
-            writer.WriteAttributeString("Text", items[i]);
-            if (i < data.Count)
-                writer.WriteAttributeString("ItemData", data[i].ToString(CultureInfo.InvariantCulture));
-            if (i < icons.Count && icons[i] is { } icon)
-                writer.WriteAttributeString("ItemIcon", Convert.ToBase64String(icon));
+            writer.WriteStartElement("ListItem", Ns);
+            writer.WriteAttributeString("Text", item.Text);
+            if (item.Name.Length > 0)
+                writer.WriteAttributeString("Name", item.Name);
+            if (item.Tag.Length > 0)
+                writer.WriteAttributeString("Tag", item.Tag);
+            if (item.ItemData != 0)
+                writer.WriteAttributeString("ItemData", item.ItemData.ToString(CultureInfo.InvariantCulture));
+            if (item.Icon is { } icon)
+                writer.WriteAttributeString("Icon", Convert.ToBase64String(icon));
             writer.WriteEndElement();
         }
 

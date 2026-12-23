@@ -14,7 +14,7 @@ namespace RDCore.Forms.Tests.Controls;
 public sealed class ListControlTests
 {
     private static ComponentInstance List(string name, params string[] items) =>
-        new ComponentInstance(ComponentClasses.ListBox, name).Set(P.List, items);
+        new ComponentInstance(ComponentClasses.ListBox, name).SetItems(items);
 
     [TestMethod]
     public void AListBoxsListIndexFromCode_RaisesChangeThenClick_WhenItMoves_AndNoneWhenSetAgain()
@@ -140,7 +140,7 @@ public sealed class ListControlTests
             list.AddItem("d");
             list.RemoveItem(3);
             window.Close();
-            return (instance.Get(P.List), list.Text);
+            return (instance.ItemTexts(), list.Text);
         });
 
         Expect.Lines(new[] { "a", "b", "c" }, items.ToArray());
@@ -170,14 +170,14 @@ public sealed class ListControlTests
             Add("zebra");
             Add("Apple");
             Add("mango");
-            instance.Set(P.ItemData, [1, 2, 3]);
+            instance.Set(P.Items, [.. instance.Get(P.Items).Select((item, index) => item with { ItemData = index + 1 })]);
             if (comboBox is not null) comboBox.ListIndex = 2; else listBox!.ListIndex = 2;
             var selectedAt = sink.Raised.Count;
             Add("banana");
             Add("aaa", 4);
             var raisedByAddItem = sink.Raised.Skip(selectedAt).ToArray();
             window.Close();
-            return (instance.Get(P.List), indexes, comboBox?.ListIndex ?? listBox!.ListIndex, instance.Get(P.ItemData), raisedByAddItem);
+            return (instance.ItemTexts(), indexes, comboBox?.ListIndex ?? listBox!.ListIndex, instance.ItemDatas(), raisedByAddItem);
         });
 
         Expect.Lines(new[] { "Apple", "banana", "mango", "zebra", "aaa" }, items.ToArray());
@@ -219,7 +219,7 @@ public sealed class ListControlTests
     {
         var (index, raised, error) = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.List, ["Red", "Green"]).Set(P.DropDownStyle, DropDownStyle.DropdownList);
+            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").SetItems(["Red", "Green"]).Set(P.DropDownStyle, DropDownStyle.DropdownList);
             var combo = new RDFormsComboBox(instance);
             var (window, sink) = ControlHost.Show(combo);
             combo.SetText("green");
@@ -239,7 +239,7 @@ public sealed class ListControlTests
     {
         var (text, index, raised) = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.List, ["Red", "Green"]);
+            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").SetItems(["Red", "Green"]);
             var combo = new RDFormsComboBox(instance);
             var (window, sink) = ControlHost.Show(combo);
             combo.SetText("Red");

@@ -324,8 +324,14 @@ public static partial class VB6FormReader
 
                 Place(instance, container, child.Line);
 
+                var items = componentClass.Has(Properties.Items) ? new ItemRecords() : null;
                 foreach (var property in child.Properties)
                 {
+                    if (items is not null && ReadItems(instance, property, items))
+                    {
+                        continue;
+                    }
+
                     // a property only a running program sets is not the form's: one in the file is kept as it is.
                     // a VB6 member RDForms names or values differently reads through the port map: a ListBox's Style as CheckBoxes, a
                     // CheckBox's 2 as Null.
@@ -339,6 +345,13 @@ public static partial class VB6FormReader
                     }
                 }
 
+                if (items?.Texts is { } texts)
+                {
+                    // An item past the item data's end has 0, and data past the last item is no item's.
+                    var data = items.Data ?? [];
+                    instance.Set(Properties.Items, [.. texts.Select((text, at) => new ListItem(text) { ItemData = at < data.Count ? data[at] : 0 })]);
+                }
+
                 // a control whose Font bag could not be read keeps that bag as text, and does not take the form's font as well.
                 var hasFontBag = ReadBags(instance, child);
                 if (ambientFont is { } font && componentClass.Has(Properties.Font) && !hasFontBag)
@@ -349,6 +362,46 @@ public static partial class VB6FormReader
                 OffsetByTimers(instance, container);
                 Push(pending, instance, child, depth);
             }
+        }
+
+        // What a ListBox's or a ComboBox's List and ItemData cite, which the file holds in either order: its items' texts and their data.
+        private sealed class ItemRecords
+        {
+            public IReadOnlyList<string>? Texts { get; set; }
+
+            public IReadOnlyList<int>? Data { get; set; }
+        }
+
+        // Reads a List or an ItemData into the records, or keeps it as text where it cannot be read; false for any other property.
+        private bool ReadItems(ComponentInstance instance, DesignerProperty property, ItemRecords items)
+        {
+            if (property.Name.Equals("List", StringComparison.OrdinalIgnoreCase))
+            {
+                items.Texts = ReadRecord<IReadOnlyList<string>>(instance, property) ?? items.Texts;
+                return true;
+            }
+
+            if (property.Name.Equals("ItemData", StringComparison.OrdinalIgnoreCase))
+            {
+                items.Data = ReadRecord<IReadOnlyList<int>>(instance, property) ?? items.Data;
+                return true;
+            }
+
+            return false;
+        }
+
+        // The companion's record a property cites, or null where it cites none that can be read, after a diagnostic, and the property is kept as text.
+        private T? ReadRecord<T>(ComponentInstance instance, DesignerProperty property)
+            where T : class
+        {
+            var component = instance.ToString();
+            if (ValueLiteral.Parse(property.Value) is ValueLiteral.Citation citation)
+            {
+                return TryReadCited(instance, typeof(T), property, component, citation, out var record) ? (T?)record : null;
+            }
+
+            KeepInvalid(instance, property, component);
+            return null;
         }
 
         // The model's property a VB6 property is, for a root and for a child: one of its own name, or the one the port map renames it to, with the
@@ -660,10 +713,21 @@ public static partial class VB6FormReader
         private void SetFromCompanion(ComponentInstance instance, PropertyDefinition definition, DesignerProperty property, string component,
             ValueLiteral.Citation citation)
         {
-            if (!HasRecordShape(definition.ValueType, citation))
+            if (TryReadCited(instance, definition.ValueType, property, component, citation, out var record) && !instance.TryRead(definition, record))
             {
                 KeepInvalid(instance, property, component);
-                return;
+            }
+        }
+
+        // The companion's record of the type that a property cites; false where there is none, after a diagnostic, and the property is kept as text.
+        private bool TryReadCited(ComponentInstance instance, Type type, DesignerProperty property, string component, ValueLiteral.Citation citation,
+            out object? record)
+        {
+            record = null;
+            if (!HasRecordShape(type, citation))
+            {
+                KeepInvalid(instance, property, component);
+                return false;
             }
 
             var (companion, lookedFor) = companions(citation.FileName);
@@ -671,21 +735,18 @@ public static partial class VB6FormReader
             {
                 diagnostics.Add(VB6ImportDiagnosticKind.MissingCompanion, property.Line, property.Name, component, lookedFor);
                 instance.UnmodelledProperties.Add(new UnmodelledProperty(property.Name, property.Value));
-                return;
+                return false;
             }
 
-            if (!TryReadRecord(companion, definition.ValueType, citation, out var record))
+            if (!TryReadRecord(companion, type, citation, out record))
             {
                 diagnostics.Add(VB6ImportDiagnosticKind.MissingRecord, property.Line, property.Name, component,
                     citation.Offset.ToString("X4", System.Globalization.CultureInfo.InvariantCulture), citation.FileName);
                 instance.UnmodelledProperties.Add(new UnmodelledProperty(property.Name, property.Value));
-                return;
+                return false;
             }
 
-            if (!instance.TryRead(definition, record))
-            {
-                KeepInvalid(instance, property, component);
-            }
+            return true;
         }
 
         private void KeepInvalid(ComponentInstance instance, DesignerProperty property, string component)
