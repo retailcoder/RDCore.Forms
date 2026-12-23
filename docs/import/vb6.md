@@ -66,7 +66,7 @@ A control that writes no `Font`, on a form that writes one, takes a copy of the 
 |VB6|RDForms|
 |---|---|
 |`Change()` of a TextBox, a Label, a PictureBox, a scroll bar, a DriveListBox or a DirListBox|`Changed()`: one for each change of the value, from the user or from code.|
-|`Change()` of a ComboBox|`Changed()`, where `SelectedIndex` is -1: VB6 raises it for a text typed or set, which leaves no item selected, and a pick is a Click.|
+|`Change()` of a ComboBox|`Changed()`, where `SelectedIndex` is -1: VB6 raises it for a text typed or set, which leaves no item selected, and a pick is a Click. It also comes where `RemoveItem` or `Clear` takes the selected item's text away: VB6 raises no Change there, so a ported `Combo1_Change` runs where VB6's did not.|
 |`Click()` of a CheckBox|`Changed()`, which comes once for each change of the value, as Click does.|
 |`Click()` of an OptionButton|`Changed()`, where `Value` is True: the button that the selection clears raises no Click.|
 |`Click()` of a ListBox or a FileListBox|`Click()`, unchanged: the control raises it on every click on an item, the selected one included, after the `Changed` and `SelectionChanged` that the click causes.|

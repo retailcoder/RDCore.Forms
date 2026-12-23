@@ -65,7 +65,7 @@ public sealed class ValueChangeTests
     {
         foreach (var mode in Enum.GetValues<SelectionMode>())
         {
-            Assert.AreEqual("List.Changed List.Click", List(mode, (list, _) => list.RemoveItem(1), selected: 1), $"{mode}: RemoveItem of the selected item");
+            Assert.AreEqual("List.Changed", List(mode, (list, _) => list.RemoveItem(1), selected: 1), $"{mode}: RemoveItem of the selected item");
             Assert.AreEqual("", List(mode, (list, _) => list.RemoveItem(0), selected: 1), $"{mode}: RemoveItem of another");
             Assert.AreEqual("", List(mode, (list, _) => list.AddItem("zero", 0), selected: 1), $"{mode}: AddItem before it");
             Assert.AreEqual("", List(mode, (list, _) => list.SetList(1, "TWO"), selected: 1), $"{mode}: its text");
@@ -130,6 +130,92 @@ public sealed class ValueChangeTests
         Assert.AreEqual("List.Changed", press);
         Assert.AreEqual("List.Click", release);
         Assert.AreEqual("List.Click", again);
+    }
+
+    // What an RDForms form and a VB6 form that is not ported each hear of the value's events, for what a program does to a list or a combo
+    // that has its second item selected. Text is the control's afterwards.
+    private static (string RDForms, string VB6, string Text) Heard(ComponentInstance instance, Func<global::Avalonia.Controls.Control> create,
+        Action<IRDFormsList> act) => UI.Run(() =>
+    {
+        var control = create();
+        var list = (IRDFormsList)control;
+        var (window, sink) = ControlHost.Show((control, new Rect(10, 5, 120, 100)));
+        if (control is RDFormsListBox box)
+            box.SetSelected(1, true);
+        else
+            ((RDFormsComboBox)control).ListIndex = 1;
+        var own = new List<string>();
+        var legacy = new List<string>();
+        sink.Handler = (source, definition, _) =>
+        {
+            if (definition.Name is not ("Changed" or "SelectionChanged" or "Click"))
+                return;
+            if (source.Class.Events.Any(declared => declared.Name == definition.Name))
+                own.Add(definition.Name);
+            if (FormsPortMap.VB6.LegacyNameOf(source, definition) is { } name)
+                legacy.Add(name);
+        };
+        act(list);
+        Dispatcher.UIThread.RunJobs();
+        var result = (string.Join(" ", own), string.Join(" ", legacy), list.Text);
+        window.Close();
+        return result;
+    });
+
+    // As measured with VB6: RemoveItem and Clear raise nothing, even where the selected item goes, and code's ListIndex -1 raises a Click.
+    [TestMethod]
+    [DataRow(SelectionMode.Single)]
+    [DataRow(SelectionMode.Multiple)]
+    [DataRow(SelectionMode.Extended)]
+    public void AListsSelectedItemTakenAway_IsChangedThenSelectionChanged_AndNothingForAVisualBasicForm(SelectionMode mode)
+    {
+        (string, string, string) List(Action<RDFormsListBox> act)
+        {
+            var instance = new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.SelectionMode, mode).Set(P.List, ["one", "two", "three"]);
+            return Heard(instance, () => new RDFormsListBox(instance), list => act((RDFormsListBox)list));
+        }
+
+        var (own, legacy, _) = List(list => list.RemoveItem(1));
+        Assert.AreEqual(("Changed SelectionChanged", ""), (own, legacy), "RemoveItem");
+        (own, legacy, _) = List(list => list.Clear());
+        Assert.AreEqual(("Changed SelectionChanged", ""), (own, legacy), "Clear");
+    }
+
+    [TestMethod]
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.SimpleCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    public void ACombosSelectedItemTakenAway_IsChangedThenSelectionChanged_AndNothingForAVisualBasicForm(DropDownStyle style)
+    {
+        (string, string, string) Combo(Action<RDFormsComboBox> act)
+        {
+            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, style).Set(P.List, ["one", "two", "three"]);
+            return Heard(instance, () => new RDFormsComboBox(instance), list => act((RDFormsComboBox)list));
+        }
+
+        Assert.AreEqual(("Changed SelectionChanged", "", ""), Combo(combo => combo.RemoveItem(1)), "RemoveItem");
+        Assert.AreEqual(("Changed SelectionChanged", "", ""), Combo(combo => combo.Clear()), "Clear");
+        Assert.AreEqual(("Changed SelectionChanged", "Click", ""), Combo(combo => combo.ListIndex = -1), "ListIndex -1");
+    }
+
+    // A text typed or set leaves no item selected: it is not the items', and stays as they go.
+    [TestMethod]
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.SimpleCombo)]
+    public void ACombosOwnText_StaysAsItsItemsGo_AndRaisesNothing(DropDownStyle style)
+    {
+        var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, style).Set(P.List, ["one", "two", "three"]);
+
+        var heard = Heard(instance, () => new RDFormsComboBox(instance), list =>
+        {
+            var combo = (RDFormsComboBox)list;
+            combo.SetText("typed");
+            combo.RemoveItem(1);
+            combo.Clear();
+        });
+
+        // The one Changed, and its SelectionChanged, are the text's, which VB6 hears as Change.
+        Assert.AreEqual(("Changed SelectionChanged", "Change", "typed"), heard);
     }
 
     // A theme applies every property again: the list keeps its selection, and nothing changed.

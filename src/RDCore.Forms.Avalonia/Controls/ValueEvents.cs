@@ -27,8 +27,8 @@ internal static class ValueEvents
             Selected(control, click);
     }
 
-    // The selected item of a list or a tab control moved, which the control found. Its Changed is the selection's: a VB6 form that is
-    // not ported hears it as no Change (see ComponentInstance.ChangedBySelection).
+    // The selected item of a list or a tab control moved, or left with a list's items, which the control found. Its Changed is the
+    // selection's: a VB6 form that is not ported hears it as no Change (see ComponentInstance.ChangedBySelection).
     public static void Selected(Control control, bool click = false) => Raise(control, selection: true, click);
 
     private static void Raise(Control control, bool selection, bool click)

@@ -186,7 +186,8 @@ public sealed class FormsPortMap
     /// PropertyPage only, and no Change on a CheckBox, an OptionButton or a ListBox. The legacy name of
     /// <see cref="RDCore.Forms.Model.Events.Changed"/> is <c>Change</c>; any other event's is its own.
     /// A Changed that a selection raised (an item of a list or a combo, a page, a tab) is <see langword="null"/> on every class:
-    /// VB6 raises a Click alone for an item chosen, and the control raises that Click.
+    /// VB6 raises a Click alone for an item chosen, and the control raises that Click. It raises no event for a selected item that
+    /// <c>RemoveItem</c> or <c>Clear</c> takes away.
     /// </para>
     /// <para>
     /// Where no class of the legacy library ports to it, such as a UserControl the project defines, the event's own name, and
