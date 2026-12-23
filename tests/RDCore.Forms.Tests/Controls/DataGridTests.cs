@@ -248,6 +248,23 @@ public sealed class DataGridTests
     }
 
     [TestMethod]
+    [DataRow(0, DisplayName = "No columns")]
+    [DataRow(1, DisplayName = "A column")]
+    public void ARowOutOfView_SelectedFromCode_IsBroughtIntoView(int columns)
+    {
+        var (before, after) = With(Numbered(50), [.. NameAndPrice.Take(columns)], shown =>
+        {
+            var before = shown.Texts();
+            shown.Grid.SelectedIndex = 30;
+            shown.Settle();
+            return (before, shown.Texts());
+        });
+
+        CollectionAssert.DoesNotContain(before, "row 30");
+        CollectionAssert.Contains(after, "row 30");
+    }
+
+    [TestMethod]
     public void AHundredThousandRows_MakeContainersForTheRowsInViewOnly()
     {
         var (top, end, inView, last) = With(Numbered(100_000), [], shown =>
