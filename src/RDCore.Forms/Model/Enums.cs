@@ -775,7 +775,7 @@ public enum ControlOrientation
 }
 
 /// <summary>
-/// What scrolled a form or a Frame, across or down: the <c>ActionX</c> and <c>ActionY</c> of its <c>Scroll</c> event.
+/// What scrolled a form or a Frame, across or down: the <c>ActionX</c> and <c>ActionY</c> of its <c>ViewScroll</c> event.
 /// </summary>
 public enum ScrollAction
 {
