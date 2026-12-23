@@ -73,9 +73,9 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
-    public void TheClassesOfMSComctlLib_AreNeitherVBsNorMSFormss()
+    public void TheClassesVBDoesNotHave_AreNotMSFormssEither()
     {
-        foreach (var rdFormsClass in CommonControls)
+        foreach (var rdFormsClass in NotOfVB)
         {
             var name = rdFormsClass.TypeName["RDForms.".Length..];
             Assert.IsNull(VB6.TypeOf("VB." + name), rdFormsClass.TypeName);
