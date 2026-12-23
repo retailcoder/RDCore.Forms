@@ -904,13 +904,17 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         return Math.Round(around, 4);
     }
 
-    // A bar not laid out since it was shown or changed, as in a window not shown yet, is measured here.
+    // A bar not laid out since it was shown or changed, as in a window not shown yet, is measured here. Its captions are in the window's font,
+    // which the theme gives the window as it is styled: Show does it, and a bar measured before that would be measured in another font.
     private double BarHeight()
     {
         if (!MenuBar.IsVisible)
             return 0;
         if (!MenuBar.IsMeasureValid)
+        {
+            ApplyStyling();
             MenuBar.Measure(Size.Infinity);
+        }
         return MenuBar.DesiredSize.Height;
     }
 
