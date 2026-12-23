@@ -10,7 +10,7 @@
 |`ReadFile(path, options)`|Un fichier de conception, et chaque fichier associé qu'il cite, dans le dossier du fichier de conception, le nom étant comparé sans égard à la casse.|
 |`Read(text, companion, options)`|Le texte d'un fichier de conception, et les octets de son fichier associé, ou aucun.|
 
-Le texte est décodé en Windows-1252, sauf si [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) en indique un autre.
+`ReadFile` lit un fichier selon sa marque d'ordre des octets, ou en UTF-8 quand ses octets sont du UTF-8 valide. Tout autre fichier, et le texte d'un fichier associé, est en Windows-1252, sauf si [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) indique un autre encodage.
 
 Une classe de la bibliothèque `VB` de VB6 est lue comme la classe RDForms du même nom : `Begin VB.TextBox Text1` est un `RDForms.TextBox`.
 

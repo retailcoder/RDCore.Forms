@@ -11,7 +11,7 @@
 |`Read(text, companion)`|Le texte d'un fichier `.frm`, et les octets de son fichier `.frx`, ou aucun.|
 |`Read(text, design)`|Le texte d'un fichier `.frm`, et ses données de conception telles que `MSFormsReader` de RDCore.SDK les a lues.|
 
-Le texte est décodé en Windows-1252, sauf si `ReadFile` reçoit un autre encodage. Un nom cité qui est un chemin absolu, ou qui contient un NUL, n'est pas lu.
+`ReadFile` lit un fichier selon sa marque d'ordre des octets, ou en UTF-8 quand ses octets sont du UTF-8 valide, et sinon en Windows-1252, sauf s'il reçoit un autre encodage. Un nom cité qui est un chemin absolu, ou qui contient un NUL, n'est pas lu.
 
 ## Le résultat
 

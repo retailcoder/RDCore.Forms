@@ -10,7 +10,7 @@
 |`ReadFile(path, options)`|A designer file, and each companion file it cites, from the designer file's folder, the name compared without regard to case.|
 |`Read(text, companion, options)`|A designer file's text, and the bytes of its companion file, or none.|
 
-The text is decoded as Windows-1252 unless [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) says otherwise.
+`ReadFile` reads a file by its byte order mark, or as UTF-8 when its bytes are valid UTF-8. Any other file, and the text in a companion file, is Windows-1252 unless [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) says otherwise.
 
 A class of VB6's `VB` library reads as the RDForms class of the same name: `Begin VB.TextBox Text1` is an `RDForms.TextBox`.
 
