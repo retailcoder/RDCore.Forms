@@ -22,6 +22,8 @@ A form and a Frame scroll the controls they hold. The members are MSForms', in p
 |`ScrollWidth`, `ScrollHeight`|0|The size of the area it scrolls. At 0, or at no more than the inside's size, it has nothing to scroll that way.|
 |`ScrollLeft`, `ScrollTop`|0|How far it is scrolled. Setting one scrolls the inside, no further than the area's end, whether or not a bar shows, and the property keeps the value it was given. The user's scroll sets both.|
 
+VB6's form has none of these. In the code of a VB6 form that is not ported to RDForms, one of these names on its own means the project's declaration of that name, if it has one, and `Me.ScrollTop` always means the form's.
+
 The mouse wheel scrolls a form or a Frame that has more to scroll than it shows, with or without a bar. A Frame's bars are at the edges of the whole Frame, over its edge.
 
 Each scroll that moves the inside raises `ViewScroll(ActionX, ActionY, RequestDx, RequestDy, ActualDx, ActualDy)`: what scrolled it across and down, the distance asked, and the distance it scrolled, in pixels, to the right and down. A program's `ScrollLeft` or `ScrollTop` raises it at once; the user's scroll raises it once the scroll is done, with the distance asked the same as the distance scrolled.
