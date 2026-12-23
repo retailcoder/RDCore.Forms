@@ -329,14 +329,14 @@ public sealed class FormsPortMapTests
     [DataRow("UserForm")]
     [DataRow("Frame")]
     [DataRow("Page")]
-    public void TheInsideOfAContainer_IsItsScale_InDIP(string legacyClass)
+    public void TheInsideOfAContainer_IsItsScale_InTwips(string legacyClass)
     {
         var width = MSForms.MemberOf(legacyClass, "InsideWidth");
         var height = MSForms.MemberOf(legacyClass, "InsideHeight");
         Assert.AreEqual("ScaleWidth", width?.RDFormsName);
         Assert.AreEqual("ScaleHeight", height?.RDFormsName);
-        Assert.AreEqual(PortUnit.Length, width?.Unit);
-        Assert.AreEqual(PortUnit.Length, height?.Unit);
+        Assert.AreEqual(PortUnit.ScaleLength, width?.Unit);
+        Assert.AreEqual(PortUnit.ScaleLength, height?.Unit);
     }
 
     [TestMethod]
