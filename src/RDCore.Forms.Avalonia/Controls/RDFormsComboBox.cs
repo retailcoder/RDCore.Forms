@@ -35,7 +35,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// and code's <see cref="ListIndex"/> when it moves; it is the one a Visual Basic 6.0 form that is not ported hears, and an RDForms
 /// form hears none. Changed, which is RDForms' own, is raised as the combo's text or its selected item changes, whatever changed it,
 /// once for each change and before the Click of a choice; SelectionChanged follows it where the selected item changed, and where a
-/// text typed or from code leaves none selected. DropDown is raised as the list opens, and Scroll where it scrolls (see
+/// text typed or from code leaves none selected. A Visual Basic 6.0 form that is not ported hears nothing for <see cref="RemoveItem"/>
+/// or <see cref="Clear"/>, even where the selected item goes. DropDown is raised as the list opens, and Scroll where it scrolls (see
 /// <see cref="TopIndex"/>).
 /// It raises GotFocus and LostFocus once as the combo is
 /// entered and left, whether the combo or its edit box has the focus. KeyDown, KeyPress and KeyUp are raised for the keys of the combo,
@@ -1094,9 +1095,16 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     private void Report(Action change)
     {
         var before = Text;
+        var selected = SelectedIndex >= 0;
         change();
         if (Text != before)
-            ValueEvents.Changed(this);
+        {
+            // A text that went with the selected item is the selection's change, as a list's is: VB6 raises nothing for it.
+            if (selected && SelectedIndex < 0)
+                ValueEvents.Unselected(this);
+            else
+                ValueEvents.Changed(this);
+        }
         SelectionLeft();
     }
 

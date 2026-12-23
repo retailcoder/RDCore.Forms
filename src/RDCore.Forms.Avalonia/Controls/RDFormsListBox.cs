@@ -38,7 +38,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// each item a drag reaches, and before the Click of a key or of code. Removing the selected item raises them too, then Click. Click
 /// comes after the Changed and the SelectionChanged that its press, key or code caused, so that its handler reads the new
 /// <see cref="ListIndex"/>; a click on the item already selected raises Click alone. A Visual Basic 6.0 form that is not ported hears
-/// that Click as VB6 raises it, and no Changed or SelectionChanged.
+/// that Click as VB6 raises it, and no Changed or SelectionChanged: it hears nothing for <see cref="RemoveItem"/> or <see cref="Clear"/>.
 /// </para>
 /// <para>
 /// With a <c>SelectionMode</c> of Multiple or Extended, <see cref="ListIndex"/> is the item with the focus, 0 from the start, and the
@@ -359,7 +359,10 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         ListItems.Removed(instance, ItemCount + 1, index);
         newIndex = -1;
         if (selected)
-            Selected(click: true);
+        {
+            Selected();
+            RDFormsControl.RaiseRemovalClick(this);
+        }
     }
 
     /// <summary>

@@ -59,10 +59,14 @@ public sealed class ComponentInstance
     // A program's rename of a control it added, which takes any name, an empty one too (FormDefinition.RenameControl).
     internal void Rename(string newName) => name = newName;
 
-    // Whether the Changed being raised is a selection's: the selected item of a list or a tab control moved. VB6 raises a choice's Click
-    // alone, so a VB6 form that is not ported hears such a Changed as no Change (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's
-    // controls set it for the Changed they raise.
+    // Whether the Changed being raised is a selection's: the selected item of a list or a tab control moved, or left with a list's items.
+    // VB6 raises a choice's Click alone, and nothing for RemoveItem or Clear, so a VB6 form that is not ported hears such a Changed as
+    // no Change (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's controls set it for the Changed they raise.
     internal bool ChangedBySelection { get; set; }
+
+    // Whether the Click being raised is a list's for a RemoveItem of its selected item. VB6 raises none, so a VB6 form that is not ported
+    // does not hear it (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's controls set it for each event they raise.
+    internal bool ClickByRemoval { get; set; }
 
     // Whether a component that has an Orientation, a ScrollBar or a SpinButton, is horizontal: by its Orientation and, where it is Auto, by its shape.
     internal bool IsHorizontal => Get(Properties.Orientation) switch

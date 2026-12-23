@@ -2,7 +2,7 @@
 
 ListBox, ComboBox and [DataGrid](#datagrid). A ListBox's and a ComboBox's items are the component's `List`, with an `ItemData` value and an `ItemIcon` picture for each item. The behaviour below was measured with VB6, except for item icons, a combo's completion and the DataGrid, which are RDForms' own.
 
-A ComboBox of an RDForms form has no Click: a choice raises Changed, then SelectionChanged, once. A ListBox raises Click as well, on every click on an item, the selected one included, after the Changed and the SelectionChanged that the click causes, so that a Click handler reads the new `SelectedIndex`. Each ComboBox Click below is the one a VB6 form that is not ported hears, from the same control, in the order given. Such a form hears a choice as that Click alone, with no Change, and a ListBox's Click once for each click.
+A ComboBox of an RDForms form has no Click: a choice raises Changed, then SelectionChanged, once. A ListBox raises Click as well, on every click on an item, the selected one included, after the Changed and the SelectionChanged that the click causes, so that a Click handler reads the new `SelectedIndex`. Each ComboBox Click below is the one a VB6 form that is not ported hears, from the same control, in the order given. Such a form hears a choice as that Click alone, with no Change, and a ListBox's Click once for each click. It hears nothing for `RemoveItem` or `Clear`, even where the selected item goes.
 
 ## Items
 
