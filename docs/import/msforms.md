@@ -34,8 +34,8 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 |`Left`, `Top`, `Width`, `Height`, in points|The same, in pixels (1/96 inch, 0.75 point). The form's size is its client area's, from the `.frm` file's `ClientWidth` and `ClientHeight` in twips (15 a pixel); its code reads the whole window's.|
 |`ControlTipText`|`ToolTipText`.|
 |`TextAlign`|`Alignment`, with VB's values: left 0, right 1, centre 2.|
-|A TextBox's `Text`|`Value`. A TextBox's `Value` keeps its name.|
-|A ComboBox's `Value`|`Text`.|
+|A TextBox's, a ComboBox's and a ListBox's `Text`|`Value`. A TextBox's `Value` keeps its name.|
+|A ComboBox's and a ListBox's `Value`|The bound column, which RDForms has no member for. A ComboBox's `Value` in the designer file is its text, and is read into `Value`.|
 |A ComboBox's `Style`|`DropDownStyle`.|
 |A CheckBox's and an OptionButton's `Alignment`|`CheckAlign`: `fmAlignmentLeft` (0) is 1, and `fmAlignmentRight` (1) is 0.|
 |A MultiPage's and a TabStrip's `Style` and `Value`|`TabStyle` and `SelectedIndex`.|

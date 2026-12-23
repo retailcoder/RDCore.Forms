@@ -103,7 +103,7 @@ The format's version is 1. A document of a later version is read anyway, with a 
 
 A document RDCore.Forms 0.2 wrote has a list's items as `<ListBox.List>`, one `Item` each with `Text`, `ItemData` and `ItemIcon`. It is read as the same items, with nothing reported, and is written with `<ListBox.Items>`. RDCore.Forms 0.2 does not read a list's items in a document written with `<ListBox.Items>`.
 
-A TextBox's `Text` in a document that RDCore.Forms 0.3 or earlier wrote is read as its `Value`, with nothing reported, and is written as `Value`.
+A TextBox's or a ComboBox's `Text` in a document that RDCore.Forms 0.3 or earlier wrote is read as its `Value`, with nothing reported, and is written as `Value`.
 
 ## Implementation
 

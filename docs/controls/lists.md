@@ -53,7 +53,7 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |`ItemCount` As Long|Read-only property|yes|yes|
 |`NewIndex` As Integer|Read-only property|yes|yes|
 |`SelCount` As Integer|Read-only property|yes|no|
-|`Text` As String|Property|yes|yes|
+|`Value` As String|Property|yes|yes|
 |`TopIndex` As Integer|Property|yes|yes|
 
 |Rule|Behaviour|
@@ -61,7 +61,7 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |Index|An Integer, rounded half to even. Null is error 94, and a number past an Integer's range error 6.|
 |Arguments|`List` without its index is error 449, and with two arguments error 450.|
 |Read-only|An assignment is error 383, "'ItemCount' property is read-only" for `ItemCount`. A value of the wrong type is error 13 first, except for `Items` and `SelectedItem`, where any value is error 383.|
-|`Text`|A ListBox's and a Dropdown List's is the selected item's text, and setting it selects the first item whose whole text it is (383 on a Dropdown List where none has it). Another combo's is its edit box's: see [ComboBox](#combobox).|
+|`Value`|The default member. A ListBox's and a Dropdown List's is the selected item's text, and setting it selects the first item whose whole text it is (383 on a Dropdown List where none has it). Another combo's is its edit box's: see [ComboBox](#combobox). A Visual Basic 6.0 form that is not ported keeps VB6's `Text`.|
 |`ItemIcon`|An object (`FormValue.FromObject`): the bytes of the item's picture file, or `Nothing` for none. Assigning anything else is error 13, and a picture that is refused error 481 (see [Item icons](#item-icons)).|
 |`Column`|Error 438: VB6's ListBox has no `Column`, which is an MSForms ListBox's.|
 |`TopIndex`|Error 380 outside 0 to `ItemCount` - 1: see [TopIndex](#topindex).|
@@ -123,8 +123,8 @@ An item keeps its `ItemData`, its name, its tag and its icon as items go in befo
 |Case|Behaviour|
 |---|---|
 |`TopIndex` set|Takes 0 to `ItemCount` - 1, and 0 on an empty ListBox; anything else is error 380, and every value on an empty combo. A value past the last top shows the last rows. Scroll is raised where the list scrolls, and not where the top does not move.|
-|A ListBox's `SelectedIndex` and `Text`|Bring the item they select into view: at the top row from above, at the last row from below, and not at all where it is in view. `Text` does so where the item is selected already. No Scroll.|
-|A combo's selection set|`SelectedIndex`, a Dropdown List's `Text`, an `AddItem` at or before the selected item, and `SetList` of any item put the selected item at the top row, or item 0 where none is selected. No Scroll.|
+|A ListBox's `SelectedIndex` and `Value`|Bring the item they select into view: at the top row from above, at the last row from below, and not at all where it is in view. `Value` does so where the item is selected already. No Scroll.|
+|A combo's selection set|`SelectedIndex`, a Dropdown List's `Value`, an `AddItem` at or before the selected item, and `SetList` of any item put the selected item at the top row, or item 0 where none is selected. No Scroll.|
 |A key that moves the selection|Brings the item into view, in both controls, and raises Scroll after its Click where the list scrolls. A ListBox's character typed does the same (RDForms' own).|
 |Items added and removed|Otherwise leave the top where it is, the last top at most. `Clear` makes it 0.|
 |The user's scroll bar|Moves the top and raises Scroll once the list has scrolled. The list ends its scroll on a whole row (RDForms' own).|
@@ -156,7 +156,7 @@ list.SetItemIcon(0, File.ReadAllBytes("open.png"));
 |A character typed|Where `SelectionMode` is Single, selects the next item that starts with it, after the selected one and from the top again past the last, without regard to case.|
 |`GetSelected`, `SetSelected`|Read and set an item's selection; 381 for an index outside the items. `SetSelected` raises Changed when it changes something.|
 |`SelCount`|The number of items selected.|
-|`Text`|The text of the item at `SelectedIndex`, or "". `SetText` selects the first item whose whole text it is, without regard to case. It raises Changed where the selection moves, and Click always; on a multi-select list it raises Click and changes nothing.|
+|`Value`|The text of the item at `SelectedIndex`, or "". `SetText` selects the first item whose whole text it is, without regard to case. It raises Changed where the selection moves, and Click always; on a multi-select list it raises Click and changes nothing.|
 |Scroll|Raised where the list scrolls: see [TopIndex](#topindex).|
 
 ### SelectionMode
@@ -187,9 +187,9 @@ A ListBox's rows are a line of its font high, as a [Simple Combo's](#simple-comb
 
 |DropDownStyle|Behaviour|
 |---|---|
-|Dropdown Combo|The component's `Text` is the edit box's. Typing sets it; `Text` from code selects no item; choosing an item puts its text in the box. The edit box shows text only, with no icon.|
+|Dropdown Combo|The component's `Value` is the edit box's. Typing sets it; `Value` from code selects no item; choosing an item puts its text in the box. The edit box shows text only, with no icon.|
 |Simple Combo|The edit box, as a Dropdown Combo's, with its list always shown under it and no button: see [Simple Combo](#simple-combo).|
-|Dropdown List|No edit box. `Text` is the selected item's. `SetText` selects the first item whose whole text it is, without regard to case, and raises Click; it throws 383 where no item has that text. The box draws the selected item's icon. Characters typed select an item: see [Completion](#completion).|
+|Dropdown List|No edit box. `Value` is the selected item's text. `SetText` selects the first item whose whole text it is, without regard to case, and raises Click; it throws 383 where no item has that text. The box draws the selected item's icon. Characters typed select an item: see [Completion](#completion).|
 
 On an RDForms form, a program can set `DropDownStyle` (see [Properties set only at design time](index.md#properties-set-only-at-design-time)). The combo then works as one made with the new style, keeping its items and its selection, and its text where it has an edit box before and after. An edit box it gains takes the selected item's text, or "" with none. The change raises no event.
 
@@ -211,7 +211,7 @@ On an RDForms form, a program can set `DropDownStyle` (see [Properties set only 
 |---|---|
 |`SelectedIndex` from code|The edit box takes the item's text with nothing selected, even where the item's text is the text already in the box, the caret before the first character is raised: its handler reads a `SelStart` and a `SelLength` of 0.|
 |`SelText` set over a chosen item|The combo selects no item, `SelectedIndex` -1, and raises its Changed, even where the text does not change.|
-|`Text` from code, the same text|The selection and `SelectedIndex` stay as they are.|
+|`Value` from code, the same text|The selection and `SelectedIndex` stay as they are.|
 
 ### Dropped list
 
@@ -239,14 +239,14 @@ MS Sans Serif's rows are VB6's at each size it is drawn at, its line height in [
 |A press on an item|Click, and the edit box takes the item's text, selected. The item already selected is picked again, with another Click. A Changed comes before the Click where the item is another.|
 |A press below the items|The last item is picked, with Click.|
 |A double click on an item|One Click, then DblClick.|
-|A press on the list of a combo without the focus|The item is selected first: the LostFocus of the control that loses the focus, then the combo's GotFocus, read the combo's new `SelectedIndex` and its `Text` from before the pick. Then Click, with the item's text. The focus is left in the edit box.|
+|A press on the list of a combo without the focus|The item is selected first: the LostFocus of the control that loses the focus, then the combo's GotFocus, read the combo's new `SelectedIndex` and its `Value` from before the pick. Then Click, with the item's text. The focus is left in the edit box.|
 |Typing|Changed. No item is selected.|
 |Up and Down|Changed, as in the other styles.|
 |F4 and Alt+Down|Nothing: the list never drops, and there is no DropDown.|
 
 ### Locked
 
-A `Locked` combo keeps out the user, not code. Its edit box takes no typing, its list does not drop, and neither the keys nor the pointer pick an item. It still raises its key events, and code's `Text` and `SelectedIndex` set it as they do any combo. These rules are RDForms' own, not measured with VB6.
+A `Locked` combo keeps out the user, not code. Its edit box takes no typing, its list does not drop, and neither the keys nor the pointer pick an item. It still raises its key events, and code's `Value` and `SelectedIndex` set it as they do any combo. These rules are RDForms' own, not measured with VB6.
 
 ### Completion
 
@@ -312,13 +312,13 @@ The names an MSForms ListBox and ComboBox take in RDForms (see [Converting from 
 |`ListWidth`, in points|`ListWidth`, in pixels.|
 |`BorderStyle`, `fmBorderStyleNone` and `fmBorderStyleSingle`|`BorderStyle`, 0 and 1.|
 |A ListBox's `ListStyle`, `fmListStylePlain` (0) and `fmListStyleOption` (1)|`CheckBoxes`, False and True.|
-|A ComboBox's `Value`|`Text`.|
+|`Text`|`Value`.|
+|`Value`|The bound column, which RDForms has no member for. `SelectedItem` is the selected item, and `Value` its text.|
 |A ComboBox's `Style`|`DropDownStyle`, with the same values.|
 |A ListBox's `MultiSelect`|`SelectionMode`, with the same values: 0 is Single, 1 Multiple and 2 Extended.|
-|A ListBox's `Value`|None: an RDForms ListBox has no member for it.|
 |`ListIndex`|`SelectedIndex`, a Long.|
 |`ListCount`|`ItemCount`, a Long.|
-|`List`, `Text` and the other members of the same name|The same.|
+|`List` and the other members of the same name|The same.|
 
 > [!NOTE]
 > **Not implemented.** A ListBox with `CheckBoxes` True draws no check boxes. A ListBox and a ComboBox have no `IMEMode`, and a ComboBox no `Copy`, `Cut`, `Paste` or `CanPaste`. Their BeforeDragOver, BeforeDropOrPaste and Error are declared and never raised.

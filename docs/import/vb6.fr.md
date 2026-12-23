@@ -80,7 +80,7 @@ Un formulaire VB6 qui n'est pas port√© garde les noms de VB6. Les noms propres √
 
 |VB6|RDForms|
 |---|---|
-|Le `Text` d'une TextBox|`Value`.|
+|Le `Text` d'une TextBox, d'une ComboBox et d'une ListBox|`Value`.|
 |Le `Style` d'une ComboBox|`DropDownStyle`.|
 |Le `Style` d'un CommandButton, d'une CheckBox et d'une OptionButton|`ButtonStyle`.|
 |Le `Alignment` d'une CheckBox et d'une OptionButton|`CheckAlign`.|

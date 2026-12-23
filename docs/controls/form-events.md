@@ -53,7 +53,7 @@ A ListBox, a ComboBox, a DataGrid, a MultiPage and a TabStrip also raise Selecti
 A VB6 form that is not ported hears the events VB6 raises, under VB6's names, from the same controls, and no other:
 
 - A choice is a Click alone: an item of a ListBox or a ComboBox, by the user or by `SelectedIndex`, a CheckBox's `Value`, an OptionButton selected. A press dragged over a list's items is one Click, at the release.
-- Change is raised for a TextBox's text, for a ComboBox's text typed or set by `Text` or `SelText`, which leave `SelectedIndex` at -1, where its style has an edit box, and for a scroll bar's `Value`, a DriveListBox's `Drive`, a DirListBox's `Path`, a Label's `Caption` and a PictureBox's `Picture`.
+- Change is raised for a TextBox's text, for a ComboBox's text typed or set by `Value` or `SelText`, which leave `SelectedIndex` at -1, where its style has an edit box, and for a scroll bar's `Value`, a DriveListBox's `Drive`, a DirListBox's `Path`, a Label's `Caption` and a PictureBox's `Picture`.
 - A CheckBox, an OptionButton and a ListBox raise no Change, as in VB6: a `Check1_Change` sub never runs.
 - `RemoveItem` and `Clear` on a ListBox or a ComboBox raise nothing, even where the selected item goes.
 - Validated and SelectionChanged, which VB6's controls do not have, are not raised, nor a Frame's GotFocus and Validate, a CommandButton's Validate or a form's ViewScroll.
