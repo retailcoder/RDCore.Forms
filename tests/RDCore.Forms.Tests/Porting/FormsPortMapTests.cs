@@ -353,14 +353,13 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
-    [DataRow("CheckBox")]
-    [DataRow("OptionButton")]
-    [DataRow("ToggleButton")]
-    public void AnMSFormsCaptionsSide_IsAlignment_Inverted(string legacyClass)
+    [DataRow("CheckBox", "CheckAlign")]
+    [DataRow("OptionButton", "CheckAlign")]
+    [DataRow("ToggleButton", "Alignment")]
+    public void AnMSFormsCaptionsSide_IsTheBoxsSide_Inverted(string legacyClass, string name)
     {
         var port = MSForms.MemberOf(legacyClass, "Alignment");
-        Assert.AreEqual("Alignment", port?.RDFormsName);
-        Assert.IsFalse(port?.IsRenamed);
+        Assert.AreEqual(name, port?.RDFormsName);
         Assert.AreEqual(1, port?.Value?.Convert(0).Value);
         Assert.AreEqual(0, port?.Value?.Convert(1).Value);
     }
@@ -440,6 +439,17 @@ public sealed class FormsPortMapTests
         var port = (library == "VB" ? VB6 : MSForms).MemberOf(legacyClass, member);
 
         Assert.AreEqual((name, PortUnit.None, null, null), (port?.RDFormsName, port?.Unit, port?.Value, port?.Diagnostic));
+    }
+
+    [TestMethod]
+    [DataRow("CheckBox")]
+    [DataRow("OptionButton")]
+    public void AVBBoxsAlignment_IsCheckAlign_WithItsValuesUnchanged_AndALabelsPortsUnchanged(string legacyClass)
+    {
+        var port = VB6.MemberOf(legacyClass, "Alignment");
+
+        Assert.AreEqual(("CheckAlign", PortUnit.None, null, null), (port?.RDFormsName, port?.Unit, port?.Value, port?.Diagnostic));
+        Assert.IsNull(VB6.MemberOf("Label", "Alignment"));
     }
 
     // RDForms' PropertyPage models no line width, so that its DrawWidth is still VB's.

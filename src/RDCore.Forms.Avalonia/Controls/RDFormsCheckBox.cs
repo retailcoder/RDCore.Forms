@@ -31,6 +31,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <see cref="RDFormsCommandButton"/>; it is pushed in, and shows its <c>DownPicture</c>, while it is pressed or checked. A grayed box is
 /// drawn as a cleared one.
 /// </para>
+/// <para>
+/// Its <c>CheckAlign</c> puts a Standard box's box on the left of the caption or on the right. A Graphical box ignores it.
+/// </para>
 /// </remarks>
 public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
 {
@@ -59,6 +62,13 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
         if (instance.Get(P.ButtonStyle) == ButtonStyle.Graphical)
             GraphicalFace.ShowIn(this, face = new GraphicalFace());
         ComponentBinding.Bind(this, instance, ComponentClasses.CheckBox, Apply);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        base.OnApplyTemplate(e);
+        CheckSide.Place(this, instance.Get(P.CheckAlign));
     }
 
     /// <inheritdoc/>
@@ -105,6 +115,8 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
             }
             ValueEvents.Changed(this, e, click: true);
         }
+        else if (ReferenceEquals(e.Property, P.CheckAlign))
+            CheckSide.Place(this, (CheckAlign)e.After!);
         else if (ReferenceEquals(e.Property, P.Caption))
             GraphicalFace.ShowCaption(this, face, (string)e.After!);
         else if (GraphicalFace.IsDrawnByFace(e.Property))

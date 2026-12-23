@@ -84,9 +84,11 @@ internal static class MSFormsPortData
             new Dictionary<string, string> { ["fmTextAlignLeft"] = "0", ["fmTextAlignCenter"] = "2", ["fmTextAlignRight"] = "1" }))),
 
         // MSForms names the caption's side, VB the box's: fmAlignmentRight, the default, has the box on the left, as VB's 0.
-        .. new[] { "CheckBox", "OptionButton", "ToggleButton" }.Select(c => Member(c, "Alignment", "Alignment", value: new ValuePort(
-            new Dictionary<object, object> { [0] = 1, [1] = 0 },
-            new Dictionary<string, string> { ["fmAlignmentLeft"] = "1", ["fmAlignmentRight"] = "0" }))),
+        // RDForms names a CheckBox's and an OptionButton's CheckAlign; a ToggleButton has no box, and keeps Alignment.
+        .. new[] { ("CheckBox", "CheckAlign"), ("OptionButton", "CheckAlign"), ("ToggleButton", "Alignment") }.Select(c => Member(c.Item1,
+            "Alignment", c.Item2, value: new ValuePort(
+                new Dictionary<object, object> { [0] = 1, [1] = 0 },
+                new Dictionary<string, string> { ["fmAlignmentLeft"] = "1", ["fmAlignmentRight"] = "0" }))),
 
         // A ListBox shows check boxes where ListStyle is fmListStyleOption: RDForms' CheckBoxes, a Boolean.
         Member("ListBox", "ListStyle", "CheckBoxes", value: new ValuePort(

@@ -36,6 +36,7 @@ Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de 
 |`TextAlign`|`Alignment`, avec les valeurs de VB : gauche 0, droite 1, centre 2.|
 |Le `Value` d'un TextBox, le `Value` d'un ComboBox|`Text`.|
 |Le `Style` d'un ComboBox|`DropDownStyle`.|
+|Le `Alignment` d'un CheckBox et d'un OptionButton|`CheckAlign` : `fmAlignmentLeft` (0) vaut 1, et `fmAlignmentRight` (1) vaut 0.|
 |Le `Style` et le `Value` d'un MultiPage et d'un TabStrip|`TabStyle` et `SelectedIndex`.|
 |Le `MultiSelect` d'une ListBox|`SelectionMode`, avec les mêmes valeurs.|
 |Un ToggleButton|Un `RDForms.ToggleButton`. Son `Value` vaut True quand le formulaire enregistre 1, et False quand il enregistre 0 ou rien.|

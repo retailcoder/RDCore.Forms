@@ -83,6 +83,21 @@ public sealed class FormXamlTests
         }
     }
 
+    // A CheckBox's and an OptionButton's CheckAlign was kept as VB's Alignment, a number.
+    [TestMethod]
+    [DataRow("CheckBox", "0", CheckAlign.Left)]
+    [DataRow("CheckBox", "1", CheckAlign.Right)]
+    [DataRow("OptionButton", "1", CheckAlign.Right)]
+    public void AFormerAlignmentOfABox_IsItsCheckAlign(string className, string text, CheckAlign side)
+    {
+        var read = Read($"<{className} Name=\"Control1\" Alignment=\"{text}\" />");
+
+        Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
+        var control = read.Form!.Root.Contents.Single();
+        Assert.IsEmpty(control.UnmodelledProperties);
+        Assert.AreEqual(side, control.Get(P.CheckAlign));
+    }
+
     [TestMethod]
     [DataRow("Form")]
     [DataRow("UserControl")]
