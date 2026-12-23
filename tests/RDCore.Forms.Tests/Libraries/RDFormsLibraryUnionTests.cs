@@ -9,11 +9,6 @@ namespace RDCore.Forms.Tests.Libraries;
 [TestClass]
 public sealed class RDFormsLibraryUnionTests
 {
-    // A pair one class declares both names of (any class that has both, where Class is null), and what the two names have in common.
-    private sealed record Pair(string? Class, string First, string Second, string Concept);
-
-    private static readonly Pair[] KnownExceptions = [];
-
     private static IEnumerable<string> ClassesOf(FormsPortMap map, string legacyClass) =>
         map.TypeOf(legacyClass) is { Kind: TypePortKind.Class } port
             ? [port.RDFormsName[(port.RDFormsName.IndexOf('.') + 1)..]]
@@ -44,26 +39,13 @@ public sealed class RDFormsLibraryUnionTests
     }
 
     [TestMethod]
-    public void NoClassOfTheLibrary_DeclaresTwoNamesOfOneConcept_ButTheKnownExceptions()
+    public void NoClassOfTheLibrary_DeclaresTwoNamesOfOneConcept()
     {
         var rdforms = RDForms();
-        var unlisted = Declared(rdforms, PortRows(rdforms))
-            .Where(pair => !KnownExceptions.Any(known => (known.Class is null || known.Class == pair.Class)
-                && known.First == pair.First && known.Second == pair.Second))
+        var twice = Declared(rdforms, PortRows(rdforms))
             .Select(pair => $"{pair.Class}.{pair.First}/{pair.Second}").Distinct().Order();
 
-        Assert.AreEqual("", string.Join(", ", unlisted), "Port one name to the other in the port map, so the class declares one.");
-    }
-
-    [TestMethod]
-    public void EveryKnownException_IsDeclaredTwiceByTheLibrary()
-    {
-        var rdforms = RDForms();
-
-        foreach (var known in KnownExceptions)
-            Assert.IsTrue(rdforms.Classes.Any(declared => (known.Class is null || declared.Name == known.Class)
-                    && Has(rdforms, declared.Name, known.First) && Has(rdforms, declared.Name, known.Second)),
-                $"No class declares both {known.First} and {known.Second} ({known.Concept}): delete the exception.");
+        Assert.AreEqual("", string.Join(", ", twice), "Port one name to the other in the port map, so the class declares one.");
     }
 
     [TestMethod]
