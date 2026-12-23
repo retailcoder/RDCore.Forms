@@ -54,7 +54,8 @@ public sealed class RDFormsLibrariesTests
     private static readonly string[] RDFormsNames = ["ListBox.SelectedIndex", "ListBox.ItemCount", "ComboBox.SelectedIndex", "ComboBox.ItemCount",
         "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle",
         "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
-        "ListBox.SelectionMode", "FileListBox.SelectionMode"];
+        "ListBox.SelectionMode", "FileListBox.SelectionMode",
+        "HScrollBar.Orientation", "VScrollBar.Orientation"];
 
     private static LibraryDescription VB()
     {
@@ -270,6 +271,21 @@ public sealed class RDFormsLibrariesTests
         CollectionAssert.AreEqual(new (MemberKind, string?)[] { (MemberKind.PropertyGet, "fmTabStyle"), (MemberKind.PropertyLet, "fmTabStyle") }, Accessors("TabStyle"));
         Assert.IsFalse(Has(own, "Value"));
         Assert.IsFalse(Has(own, "Style"));
+    }
+
+    [TestMethod]
+    public void AScrollBar_IsOneClassOfRDForms_WithAnOrientation_AndVBKeepsItsTwoWithNone()
+    {
+        var own = Own("ScrollBar");
+
+        Assert.IsFalse(RDForms().Classes.Any(declared => declared.Name is "HScrollBar" or "VScrollBar"));
+        CollectionAssert.AreEqual(new[] { (MemberKind.PropertyGet, "fmOrientation"), (MemberKind.PropertyLet, "fmOrientation") },
+            own.Members.Where(member => member.Name == "Orientation")
+                .Select(member => (member.Kind, member.Kind == MemberKind.PropertyGet ? member.Type! : member.Parameters.Single().Type!)).ToArray());
+        Assert.AreEqual("Integer", own.Members.Single(member => member.Name == "Value" && member.Kind == MemberKind.PropertyGet).Type);
+        Assert.AreEqual("Provides a scroll bar, horizontal or vertical by its Orientation.", own.Description);
+        foreach (var name in new[] { "HScrollBar", "VScrollBar" })
+            Assert.IsFalse(Has(VB().Classes.Single(declared => declared.Name == name), "Orientation"), name);
     }
 
     // The step test: a member a running program reaches on a modelled class is in the description, an addition where VB6.OLB lacks it.

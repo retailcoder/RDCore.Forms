@@ -156,7 +156,8 @@ public sealed class RDFormsLibraries : ILibrarySource
     private static LibraryDescription DescribeRDForms(LibraryDescription vb, LibraryDescription exported, LibraryDescription msforms)
     {
         var classNames = ComponentClasses.All.Select(modelled => modelled.ClassName)
-            .Concat(new[] { FormsPortMap.VB6, FormsPortMap.MSForms }.SelectMany(map => map.Types).SelectMany(TargetsOf))
+            .Concat(new[] { FormsPortMap.VB6, FormsPortMap.MSForms }.SelectMany(map => map.Types)
+                .Where(port => port.Kind == TypePortKind.Class).Select(port => Unqualified(port.RDFormsName)))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var own = classNames.Concat(msforms.Enums.Select(declared => declared.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         // A legacy type whose name RDForms does not declare, by its library: VB's where both have one.
@@ -206,11 +207,6 @@ public sealed class RDFormsLibraries : ILibrarySource
         };
     }
 
-    // The RDForms classes a port map ports a legacy class to, by their names in RDForms: both scroll bars, for MSForms' ScrollBar.
-    private static IEnumerable<string> TargetsOf(TypePort port) => port.Kind != TypePortKind.Class ? []
-        : port.ByOrientation is { } byOrientation ? [Unqualified(byOrientation.Horizontal), Unqualified(byOrientation.Vertical)]
-        : [Unqualified(port.RDFormsName)];
-
     private static string Unqualified(string rdformsName) =>
         rdformsName.StartsWith(RDForms + ".", StringComparison.OrdinalIgnoreCase) ? rdformsName[(RDForms.Length + 1)..] : rdformsName;
 
@@ -221,7 +217,7 @@ public sealed class RDFormsLibraries : ILibrarySource
     // has; neither legacy library's default interface, which RDForms does not declare.
     private static ClassDescription OwnClass(string name, LibraryDescription vb, LibraryDescription exported, LibraryDescription msforms)
     {
-        bool PortsTo(TypePort port) => TargetsOf(port).Contains(name, StringComparer.OrdinalIgnoreCase);
+        bool PortsTo(TypePort port) => port.Kind == TypePortKind.Class && string.Equals(Unqualified(port.RDFormsName), name, StringComparison.OrdinalIgnoreCase);
         var fromVB = FormsPortMap.VB6.Types.Where(PortsTo).Select(port => ClassOf(vb, port.LegacyName)).OfType<ClassDescription>().FirstOrDefault();
         var fromMSForms = FormsPortMap.MSForms.Types.Where(PortsTo).Select(port => ClassOf(msforms, port.LegacyName)).OfType<ClassDescription>().ToList();
         var extender = ClassOf(msforms, FormsPortMap.ExtenderClass);
@@ -274,9 +270,12 @@ public sealed class RDFormsLibraries : ILibrarySource
                 members[at] = let with { Description = NameLetDescription };
 
         var described = head ?? new ClassDescription();
+        // VB describes each of its two scroll bars by its orientation.
+        var isScrollBar = fromVB is not null && FormsPortMap.VB6.TypeOf(fromVB.Name) is { Orientation: not null };
         return described with
         {
             Name = name,
+            Description = isScrollBar ? ScrollBarDescription : described.Description,
             DefaultInterface = null,
             IsDefaultInterfaceHidden = false,
             Implements = AlsoIs(name),
@@ -284,6 +283,8 @@ public sealed class RDFormsLibraries : ILibrarySource
             Events = [.. events],
         };
     }
+
+    private const string ScrollBarDescription = "Provides a scroll bar, horizontal or vertical by its Orientation.";
 
     private const string NameMember = "Name";
 
@@ -304,11 +305,12 @@ public sealed class RDFormsLibraries : ILibrarySource
         return port is not null && port.IsRenamed && !IsModelled(legacyName) && IsModelled(port.RDFormsName);
     }
 
-    // Whether RDForms renames a member of VB6.OLB's class to the name, its values unchanged. The VB library describes forms that are not ported,
-    // so it gains no member of such a name.
+    // Whether RDForms renames a member of VB6.OLB's class to the name, its values unchanged, or holds in a property of the name what VB says by its
+    // class: a scroll bar's Orientation. The VB library describes forms that are not ported, so it gains no member of such a name.
     private static bool IsRDFormsNewName(string legacyClass, string name) => FormsPortMap.VB6.Members.Any(port => port.IsRenamed && port.Value is null
         && string.Equals(port.LegacyClass, legacyClass, StringComparison.OrdinalIgnoreCase)
-        && string.Equals(port.RDFormsName, name, StringComparison.OrdinalIgnoreCase));
+        && string.Equals(port.RDFormsName, name, StringComparison.OrdinalIgnoreCase))
+        || FormsPortMap.VB6.TypeOf(legacyClass) is { Orientation: not null } && string.Equals(P.Orientation.Name, name, StringComparison.OrdinalIgnoreCase);
 
     // The names of the members and events VB's class declares.
     private sealed record VBNames(IReadOnlySet<string> Members, IReadOnlySet<string> Events);
@@ -426,12 +428,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         if (name.Contains('.'))
             return type;
 
-        return FormsPortMap.MSForms.TypeOf(name) switch
-        {
-            { Kind: TypePortKind.Class, ByOrientation: not null } => FormsPortMap.ExtenderClass,
-            { } port => Unqualified(port.RDFormsName),
-            null => name,
-        };
+        return FormsPortMap.MSForms.TypeOf(name) is { } port ? Unqualified(port.RDFormsName) : name;
     }
 
     // What the model's class has whose name the class does not have yet: its methods first, as a running program reaches one where a property

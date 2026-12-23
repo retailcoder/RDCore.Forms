@@ -16,16 +16,44 @@ namespace RDCore.Forms.Tests.Controls;
 [TestClass]
 public sealed class ScrollBarControlTests
 {
-    private static ComponentInstance Bar(ComponentClass type, short min = 0, short max = 100, short value = 0) =>
-        new ComponentInstance(type, ReferenceEquals(type, ComponentClasses.HScrollBar) ? "HScroll1" : "VScroll1")
-            .Set(P.Min, min).Set(P.Max, max).Set(P.ScrollBarValue, value);
+    private static ComponentInstance Bar(ControlOrientation orientation, short min = 0, short max = 100, short value = 0) =>
+        new ComponentInstance(ComponentClasses.ScrollBar, orientation == ControlOrientation.Horizontal ? "HScroll1" : "VScroll1")
+            .Set(P.Orientation, orientation).Set(P.Min, min).Set(P.Max, max).Set(P.ScrollBarValue, value);
+
+    // Its Orientation, whatever its shape; Auto by its shape, and a square one is vertical.
+    [TestMethod]
+    [DataRow(ControlOrientation.Horizontal, 17d, 200d, Orientation.Horizontal)]
+    [DataRow(ControlOrientation.Vertical, 200d, 17d, Orientation.Vertical)]
+    [DataRow(ControlOrientation.Auto, 200d, 17d, Orientation.Horizontal)]
+    [DataRow(ControlOrientation.Auto, 17d, 200d, Orientation.Vertical)]
+    [DataRow(ControlOrientation.Auto, 20d, 20d, Orientation.Vertical)]
+    public void ItRunsByItsOrientation_AndAnAutoOneByItsShape(ControlOrientation orientation, double width, double height, Orientation expected)
+    {
+        var shown = UI.Run(() => new RDFormsScrollBar(Bar(orientation).Set(P.Width, width).Set(P.Height, height)).Orientation);
+
+        Assert.AreEqual(expected, shown);
+    }
 
     [TestMethod]
-    public void EachClass_RunsItsWay()
+    public void AnAutoBar_TurnsAsItsSizeChanges_AndAnyBar_AsItsOrientationDoes()
     {
-        var orientations = UI.Run(() => (new RDFormsScrollBar(Bar(ComponentClasses.HScrollBar)).Orientation, new RDFormsScrollBar(Bar(ComponentClasses.VScrollBar)).Orientation));
+        var shown = UI.Run(() =>
+        {
+            var instance = Bar(ControlOrientation.Auto);
+            var bar = new RDFormsScrollBar(instance);
+            var (window, _) = ControlHost.Show((bar, new Rect(0, 0, 200, 17)));
+            var orientations = new List<Orientation> { bar.Orientation };
+            instance.Set(P.Height, 300d);
+            orientations.Add(bar.Orientation);
+            instance.Set(P.Width, 400d);
+            orientations.Add(bar.Orientation);
+            instance.Set(P.Orientation, ControlOrientation.Vertical);
+            orientations.Add(bar.Orientation);
+            window.Close();
+            return orientations;
+        });
 
-        Assert.AreEqual((Orientation.Horizontal, Orientation.Vertical), orientations);
+        CollectionAssert.AreEqual(new[] { Orientation.Horizontal, Orientation.Vertical, Orientation.Horizontal, Orientation.Vertical }, shown);
     }
 
     [TestMethod]
@@ -33,7 +61,7 @@ public sealed class ScrollBarControlTests
     {
         var (value, raised) = UI.Run(() =>
         {
-            var instance = Bar(ComponentClasses.HScrollBar);
+            var instance = Bar(ControlOrientation.Horizontal);
             var bar = new RDFormsScrollBar(instance);
             var (window, sink) = ControlHost.Show(bar);
             // The thumb's track sets the bar's value as it is dragged.
@@ -52,7 +80,7 @@ public sealed class ScrollBarControlTests
     {
         var (position, raised) = UI.Run(() =>
         {
-            var instance = Bar(ComponentClasses.VScrollBar);
+            var instance = Bar(ControlOrientation.Vertical);
             var bar = new RDFormsScrollBar(instance);
             var (window, sink) = ControlHost.Show(bar);
             instance.Set(P.ScrollBarValue, (short)30);
@@ -71,7 +99,7 @@ public sealed class ScrollBarControlTests
     {
         var (atMin, moved) = UI.Run(() =>
         {
-            var instance = Bar(ComponentClasses.HScrollBar, min: 100, max: 0, value: 100);
+            var instance = Bar(ControlOrientation.Horizontal, min: 100, max: 0, value: 100);
             var bar = new RDFormsScrollBar(instance);
             var atMin = (bar.Minimum, bar.Maximum, bar.Value);
             bar.Value = 30;
@@ -87,7 +115,7 @@ public sealed class ScrollBarControlTests
     {
         var (afterArrow, afterTrack, raised) = UI.Run(() =>
         {
-            var instance = Bar(ComponentClasses.HScrollBar).Set(P.SmallChange, (short)3).Set(P.LargeChange, (short)20);
+            var instance = Bar(ControlOrientation.Horizontal).Set(P.SmallChange, (short)3).Set(P.LargeChange, (short)20);
             var bar = new RDFormsScrollBar(instance);
             var (window, sink) = ControlHost.Show((bar, new Rect(10, 10, 200, 17)));
             var buttons = bar.GetVisualDescendants().OfType<RepeatButton>().ToList();
@@ -111,7 +139,7 @@ public sealed class ScrollBarControlTests
     {
         var (raised, value) = UI.Run(() =>
         {
-            var instance = Bar(ComponentClasses.HScrollBar);
+            var instance = Bar(ControlOrientation.Horizontal);
             var bar = new RDFormsScrollBar(instance);
             var (window, sink) = ControlHost.Show((bar, new Rect(10, 10, 200, 17)));
             var thumb = bar.GetVisualDescendants().OfType<Thumb>().Single();
@@ -141,7 +169,7 @@ public sealed class ScrollBarControlTests
     {
         var raised = UI.Run(() =>
         {
-            var bar = new RDFormsScrollBar(Bar(ComponentClasses.HScrollBar, value: 50));
+            var bar = new RDFormsScrollBar(Bar(ControlOrientation.Horizontal, value: 50));
             var (window, sink) = ControlHost.Show((bar, new Rect(10, 10, 200, 17)));
             var thumb = bar.GetVisualDescendants().OfType<Thumb>().Single();
             Click(window, thumb);
@@ -158,7 +186,7 @@ public sealed class ScrollBarControlTests
     {
         var (values, changes) = UI.Run(() =>
         {
-            var instance = Bar(ComponentClasses.HScrollBar).Set(P.SmallChange, (short)3).Set(P.LargeChange, (short)20);
+            var instance = Bar(ControlOrientation.Horizontal).Set(P.SmallChange, (short)3).Set(P.LargeChange, (short)20);
             var bar = new RDFormsScrollBar(instance);
             var (window, sink) = ControlHost.Show((bar, new Rect(10, 10, 200, 17)));
             bar.Focus();

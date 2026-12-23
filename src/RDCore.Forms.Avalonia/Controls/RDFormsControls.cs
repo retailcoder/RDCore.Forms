@@ -75,7 +75,7 @@ public static class RDFormsControls
             return new RDFormsImage(instance);
         if (ReferenceEquals(type, ComponentClasses.Timer))
             return new RDFormsTimer(instance);
-        if (ReferenceEquals(type, ComponentClasses.HScrollBar) || ReferenceEquals(type, ComponentClasses.VScrollBar))
+        if (ReferenceEquals(type, ComponentClasses.ScrollBar))
             return new RDFormsScrollBar(instance);
         if (ReferenceEquals(type, ComponentClasses.Shape))
             return new RDFormsShape(instance);

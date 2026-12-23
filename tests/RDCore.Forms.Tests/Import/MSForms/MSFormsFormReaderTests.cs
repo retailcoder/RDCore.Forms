@@ -135,7 +135,7 @@ public sealed class MSFormsFormReaderTests
         {
             ("Caption1", "RDForms.Label"), ("Entry", "RDForms.TextBox"), ("Choices", "RDForms.ComboBox"), ("Items", "RDForms.ListBox"),
             ("Toggle1", "RDForms.CheckBox"), ("Option1", "RDForms.OptionButton"), ("Go", "RDForms.CommandButton"),
-            ("Scroller", "RDForms.VScrollBar"), ("Picture1", "RDForms.Image"), ("Outer", "RDForms.Frame"), ("Inner", "RDForms.Frame"),
+            ("Scroller", "RDForms.ScrollBar"), ("Picture1", "RDForms.Image"), ("Outer", "RDForms.Frame"), ("Inner", "RDForms.Frame"),
             ("Switch", "RDForms.ToggleButton"), ("Spinner", "RDForms.SpinButton"), ("Tabs", "RDForms.TabStrip"), ("Pages", "RDForms.MultiPage"),
             ("Page1", "RDForms.Page"), ("Page2", "RDForms.Page"),
         })
@@ -248,6 +248,22 @@ public sealed class MSFormsFormReaderTests
         Assert.AreEqual("Step", spinner.Get(P.ToolTipText));
         Assert.AreEqual(ControlOrientation.Auto, spinner.Get(P.Orientation));
         Assert.IsEmpty(import.Diagnostics.Where(d => d.Component == "Spinner"), string.Join("\n", import.Diagnostics));
+    }
+
+    // a ScrollBar is an RDForms.ScrollBar with the Orientation its form stores.
+    [TestMethod]
+    [DataRow(-1, ControlOrientation.Auto)]
+    [DataRow(0, ControlOrientation.Vertical)]
+    [DataRow(1, ControlOrientation.Horizontal)]
+    public void AScrollBar_KeepsItsOrientation(int stored, ControlOrientation expected)
+    {
+        var import = AllControls(control => control.Name == "Scroller"
+            ? control with { Properties = WithValue(control.Properties, "Orientation", stored) } : control);
+        var scroller = Find(import, "Scroller");
+
+        Assert.AreSame(ComponentClasses.ScrollBar, scroller.Class);
+        Assert.AreEqual(expected, scroller.Get(P.Orientation));
+        Assert.IsEmpty(import.Diagnostics.Where(d => d.Component == "Scroller"), string.Join("\n", import.Diagnostics));
     }
 
     [TestMethod]

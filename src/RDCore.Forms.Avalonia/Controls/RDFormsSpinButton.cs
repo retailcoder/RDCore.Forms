@@ -84,12 +84,7 @@ public sealed class RDFormsSpinButton : Grid, IRaisesKeyEvents
     /// <summary>
     /// Whether the arrows are side by side, by the component's <c>Orientation</c> and, where it is Auto, by its shape.
     /// </summary>
-    public bool IsHorizontal => instance.Get(P.Orientation) switch
-    {
-        ControlOrientation.Horizontal => true,
-        ControlOrientation.Vertical => false,
-        _ => instance.Get(P.Width) > instance.Get(P.Height),
-    };
+    public bool IsHorizontal => instance.IsHorizontal;
 
     /// <inheritdoc/>
     protected override void OnKeyDown(KeyEventArgs e)

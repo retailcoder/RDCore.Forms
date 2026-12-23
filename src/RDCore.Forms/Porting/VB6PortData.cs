@@ -1,4 +1,5 @@
 using RDCore.Forms.Libraries;
+using RDCore.Forms.Model;
 using static RDCore.Forms.Porting.PortUnit;
 
 namespace RDCore.Forms.Porting;
@@ -20,13 +21,23 @@ internal static class VB6PortData
     private static readonly string[] Place = ["Left", "Top", "Width", "Height", "Move"];
 
     public static FormsPortMap Build() => new(Library, LegacyUnit.Twips, Types(), Members(), Events(),
-        progIds: Controls.Select(c => (Library + "." + c, "RDForms." + c)),
+        progIds: Controls.Select(c => (Library + "." + c, RDFormsClass(c))),
         handlerObjects: [],
         constants: []);
 
     private static TypePort[] Types() =>
         [.. Roots.Concat(Controls).Append("Menu").Append(Extender).Append("DataObject")
-            .Select(c => new TypePort(Library, c, "RDForms." + c, TypePortKind.Class))];
+            .Select(c => new TypePort(Library, c, RDFormsClass(c), TypePortKind.Class, OrientationOf(c)))];
+
+    // Each class has VB's name but the two scroll bars, which are one RDForms class.
+    private static string RDFormsClass(string legacyClass) => "RDForms." + (OrientationOf(legacyClass) is null ? legacyClass : "ScrollBar");
+
+    private static ControlOrientation? OrientationOf(string legacyClass) => legacyClass switch
+    {
+        "HScrollBar" => ControlOrientation.Horizontal,
+        "VScrollBar" => ControlOrientation.Vertical,
+        _ => null,
+    };
 
     private static MemberPort[] Members() =>
     [

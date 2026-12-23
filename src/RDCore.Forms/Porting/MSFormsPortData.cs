@@ -11,24 +11,21 @@ internal static class MSFormsPortData
     private const string Library = "MSForms";
     private const string Extender = FormsPortMap.ExtenderClass;
 
-    // The classes of the same name in RDForms. UserForm is RDForms.Form, ScrollBar one of the two scroll bars, NewFont RDForms.Font.
+    // The classes of the same name in RDForms. UserForm is RDForms.Form, NewFont RDForms.Font.
     private static readonly string[] SameNamedClasses =
         [Extender, "CommandButton", "Label", "TextBox", "ComboBox", "ListBox", "CheckBox", "OptionButton", "Frame", "Image", "ToggleButton",
-         "SpinButton", "MultiPage", "Page", "TabStrip", "Tab", "Controls", "Pages", "Tabs", "DataObject", "ReturnEffect"];
+         "ScrollBar", "SpinButton", "MultiPage", "Page", "TabStrip", "Tab", "Controls", "Pages", "Tabs", "DataObject", "ReturnEffect"];
 
     // The classes Controls.Add creates by ProgID, Forms.<class>.1.
     private static readonly string[] CreatableControls =
         ["CommandButton", "Label", "TextBox", "ListBox", "ComboBox", "CheckBox", "OptionButton", "ToggleButton", "Frame", "Image",
-         "SpinButton", "MultiPage", "TabStrip"];
+         "ScrollBar", "SpinButton", "MultiPage", "TabStrip"];
 
-    // The classes of the map that FM20 declares a Change on, where a control that has a value raises Changed. ScrollBar is the one class that is
-    // two RDForms scroll bars.
-    private static readonly string[] ChangedClasses = [.. SameNamedClasses.Where(c => c != Extender), "ScrollBar"];
+    // The classes of the map that FM20 declares a Change on, where a control that has a value raises Changed.
+    private static readonly string[] ChangedClasses = [.. SameNamedClasses.Where(c => c != Extender)];
 
     private static readonly (string Wrapper, string Type)[] ReturnWrappers =
         [("ReturnInteger", "Integer"), ("ReturnBoolean", "Boolean"), ("ReturnString", "String"), ("ReturnSingle", "Single")];
-
-    private static readonly OrientationPort ScrollBars = new("RDForms.HScrollBar", "RDForms.VScrollBar");
 
     private static readonly PortDiagnostic Accelerator = PortDiagnostic.AcceleratorAssignment();
 
@@ -37,8 +34,6 @@ internal static class MSFormsPortData
         [
             ("Forms.Form.1", "RDForms.Form"),
             .. CreatableControls.Select(c => ("Forms." + c + ".1", "RDForms." + c)),
-            // A ScrollBar Controls.Add creates is taller than it is wide, so its automatic orientation is vertical.
-            ("Forms.ScrollBar.1", ScrollBars.Vertical),
         ],
         handlerObjects: [("UserForm", "Form")],
         // RDForms declares MSForms' enumerations, so their constants port unchanged.
@@ -51,7 +46,6 @@ internal static class MSFormsPortData
         .. SameNamedClasses.Select(c => new TypePort(Library, c, "RDForms." + c, TypePortKind.Class)),
         new(Library, "NewFont", "RDForms.Font", TypePortKind.Class),
         new(Library, "Font", "RDForms.Font", TypePortKind.Class),
-        new(Library, "ScrollBar", "RDForms." + Extender, TypePortKind.Class, ScrollBars, PortDiagnostic.ScrollBarReference()),
         .. ReturnWrappers.Select(r => new TypePort(Library, r.Wrapper, r.Type, TypePortKind.Parameter)),
         .. Enumerations().Select(name => new TypePort(Library, name, "RDForms." + name, TypePortKind.Enum)),
     ];

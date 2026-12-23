@@ -35,8 +35,7 @@ public static class ComponentClasses
         ["RDForms.CommandButton"] = "Value",
         ["RDForms.CheckBox"] = "Value",
         ["RDForms.OptionButton"] = "Value",
-        ["RDForms.HScrollBar"] = "Value",
-        ["RDForms.VScrollBar"] = "Value",
+        ["RDForms.ScrollBar"] = "Value",
         ["RDForms.TextBox"] = "Text",
         ["RDForms.ComboBox"] = "Text",
         ["RDForms.ListBox"] = "Text",
@@ -290,14 +289,13 @@ public static class ComponentClasses
         methods: [M.ItemsSource, M.SelectedIndex, M.ItemCount]);
 
     /// <summary>
-    /// <c>RDForms.HScrollBar</c>.
+    /// <c>RDForms.ScrollBar</c>, horizontal or vertical by its <c>Orientation</c>. VB6's HScrollBar and VScrollBar and MSForms' ScrollBar
+    /// port to it.
     /// </summary>
-    public static readonly ComponentClass HScrollBar = Control("RDForms.HScrollBar", "HScroll", ScrollBarProperties, ScrollBarEvents);
-
-    /// <summary>
-    /// <c>RDForms.VScrollBar</c>.
-    /// </summary>
-    public static readonly ComponentClass VScrollBar = Control("RDForms.VScrollBar", "VScroll", ScrollBarProperties, ScrollBarEvents);
+    public static readonly ComponentClass ScrollBar = Control("RDForms.ScrollBar", "ScrollBar",
+        [P.CausesValidation, P.Enabled, P.SmallChange, P.MousePointer, P.MouseIcon, P.LargeChange, P.Min, P.ScrollBarValue, P.Max, P.Orientation,
+         P.TabStop, P.TabIndex, P.ControlSource],
+        [Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Scroll, Validate, Validated, BeforeDragOver, BeforeDropOrPaste, Error]);
 
     /// <summary>
     /// <c>RDForms.Shape</c>, windowless. It raises no events.
@@ -396,7 +394,7 @@ public static class ComponentClasses
     /// </summary>
     public static IReadOnlyList<ComponentClass> All { get; } =
         [Form, MDIForm, UserControl, PropertyPage, CommandButton, TextBox, Label, CheckBox, OptionButton, Frame, ListBox, ComboBox, PictureBox, Image,
-         Timer, HScrollBar, VScrollBar, Shape, Line, Menu, DriveListBox, DirListBox, FileListBox, Data, ToggleButton, SpinButton, MultiPage, Page, TabStrip,
+         Timer, ScrollBar, Shape, Line, Menu, DriveListBox, DirListBox, FileListBox, Data, ToggleButton, SpinButton, MultiPage, Page, TabStrip,
          ImageList, DataGrid];
 
     private static readonly Dictionary<string, ComponentClass> byTypeName =
@@ -419,13 +417,6 @@ public static class ComponentClasses
     /// <returns><see langword="true"/> when the container's class holds the control's.</returns>
     public static bool CanHold(ComponentClass container, ComponentClass control) =>
         container.IsContainer && ReferenceEquals(control, Page) == ReferenceEquals(container, MultiPage);
-
-    private static PropertyDefinition[] ScrollBarProperties =>
-        [P.CausesValidation, P.Enabled, P.SmallChange, P.MousePointer, P.MouseIcon, P.LargeChange, P.Min, P.ScrollBarValue, P.Max, P.TabStop,
-         P.TabIndex, P.ControlSource];
-
-    private static EventDefinition[] ScrollBarEvents => [Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Scroll, Validate,
-    Validated, BeforeDragOver, BeforeDropOrPaste, Error];
 
     // A form's and a Frame's scroll bars and the area they scroll.
     private static PropertyDefinition[] ScrollingProperties =>

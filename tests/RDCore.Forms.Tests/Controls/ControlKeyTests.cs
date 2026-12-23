@@ -703,8 +703,8 @@ public sealed class ControlKeyTests
 
     // A scroll bar of the form, Value 50, SmallChange 1 and LargeChange 10, as the grid has it.
     private static ComponentInstance ScrollBar(ComponentInstance root, short min, short max) =>
-        Add(root, ComponentClasses.HScrollBar, "HScroll1").Set(P.Height, 17d).Set(P.Min, min).Set(P.Max, max).Set(P.ScrollBarValue, (short)50)
-            .Set(P.SmallChange, (short)1).Set(P.LargeChange, (short)10);
+        Add(root, ComponentClasses.ScrollBar, "HScroll1").Set(P.Orientation, ControlOrientation.Horizontal).Set(P.Height, 17d)
+            .Set(P.Min, min).Set(P.Max, max).Set(P.ScrollBarValue, (short)50).Set(P.SmallChange, (short)1).Set(P.LargeChange, (short)10);
 
     // The bar's events as the grid logs them: a key event with its code, the form's marked F, and the bar's with its Value.
     private static List<string> Log(RecordingSink sink, ComponentInstance root, ComponentInstance bar)

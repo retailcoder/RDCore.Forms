@@ -13,10 +13,11 @@ A Timer raises an event at an interval, a scroll bar and a SpinButton set a valu
 
 The interval is counted on the system's clock. [`RDFormsControl.SetTimeProvider`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControl.yml) sets another `TimeProvider` on a window, for the Timers on it.
 
-## HScrollBar and VScrollBar
+## ScrollBar
 
-[`RDFormsScrollBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsScrollBar.yml) shows both classes, horizontal and vertical.
+[`RDFormsScrollBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsScrollBar.yml) shows a scroll bar, horizontal or vertical. VB6's HScrollBar and VScrollBar are a ScrollBar with an `Orientation` of 1 (horizontal) and 0 (vertical).
 
+- `Orientation` is Horizontal, Vertical or Auto, the default. An Auto bar is horizontal where it is wider than it is tall, and vertical otherwise; it turns when its size changes from one to the other.
 - The component's `Value` is the bar's. Moving the thumb sets it, to a whole number, and a change from code moves the thumb.
 - Its arrows move it by `SmallChange`, and a click on its track by `LargeChange`. Each raises Changed, and so does a change from code.
 - Dragging the thumb raises Scroll at each whole number it reaches, and no Changed. Released, it raises one Changed.
@@ -71,7 +72,7 @@ The names an MSForms ScrollBar and SpinButton take in RDForms (see [Converting f
 
 |MSForms|RDForms|
 |---|---|
-|`ScrollBar`|`RDForms.HScrollBar` or `RDForms.VScrollBar`, by its `Orientation`. A variable declared `As ScrollBar` is `As RDForms.Control` (RDC40009), and a `TypeName` compared with `"ScrollBar"` is RDC40012.|
+|`ScrollBar`|`RDForms.ScrollBar`, with its members of the same name.|
 |`SpinButton`|`RDForms.SpinButton`, with its members of the same name.|
 |`Value`, `Min`, `Max`, `SmallChange`, `LargeChange` and the other members of the same name|The same.|
 

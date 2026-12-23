@@ -219,11 +219,23 @@ public static partial class VB6FormReader
 
         // The RDForms class a class of VB6's VB library ports to: VB.TextBox is RDForms.TextBox. A name VB's library does not have, such
         // as VB.MultiPage, has none: RDForms has a MultiPage, which MSForms' ports to. Of another library, only MSComctlLib's classes
-        // the model has are read.
-        private static ComponentClass? PortedClass(string typeName) =>
-            typeName.StartsWith("VB.", StringComparison.OrdinalIgnoreCase)
-                ? FormsPortMap.VB6.TypeOf(typeName) is { Kind: TypePortKind.Class } port ? ComponentClasses.ByTypeName(port.RDFormsName) : null
-                : CommonControls.GetValueOrDefault(typeName);
+        // the model has are read. VB's two scroll bars are one class of RDForms, each with an orientation.
+        private static ComponentClass? PortedClass(string typeName, out ControlOrientation? orientation)
+        {
+            orientation = null;
+            if (!typeName.StartsWith("VB.", StringComparison.OrdinalIgnoreCase))
+            {
+                return CommonControls.GetValueOrDefault(typeName);
+            }
+
+            if (FormsPortMap.VB6.TypeOf(typeName) is not { Kind: TypePortKind.Class } port)
+            {
+                return null;
+            }
+
+            orientation = port.Orientation;
+            return ComponentClasses.ByTypeName(port.RDFormsName);
+        }
 
         public FormDefinition? Import(DesignerFile file, DesignerBlock root)
         {
@@ -234,7 +246,7 @@ public static partial class VB6FormReader
                 return null;
             }
 
-            var rootClass = PortedClass(root.TypeName);
+            var rootClass = PortedClass(root.TypeName, out _);
             if (rootClass is not { Kind: ComponentKind.Root })
             {
                 diagnostics.Add(VB6ImportDiagnosticKind.NotAFormRoot, root.Line, root.TypeName);
@@ -294,7 +306,7 @@ public static partial class VB6FormReader
                     continue;
                 }
 
-                var componentClass = PortedClass(child.TypeName)
+                var componentClass = PortedClass(child.TypeName, out var orientation)
                     ?? projectClasses.FirstOrDefault(c => c.TypeName.Equals(child.TypeName, StringComparison.OrdinalIgnoreCase));
                 if (componentClass is null or { Kind: ComponentKind.Root })
                 {
@@ -305,6 +317,11 @@ public static partial class VB6FormReader
 
                 var (index, invalidIndex) = ReadIndex(child);
                 var instance = new ComponentInstance(componentClass, child.Name, index);
+                if (orientation is { } way)
+                {
+                    instance.Set(Properties.Orientation, way);
+                }
+
                 Place(instance, container, child.Line);
 
                 foreach (var property in child.Properties)

@@ -25,7 +25,7 @@ A read returns an `MSFormsFormImport`:
 
 ## Classes
 
-Each MSForms class reads as the RDForms class the MSForms port map gives it: a `TextBox` is an `RDForms.TextBox`, and a `UserForm` an `RDForms.Form`. A `ScrollBar` is an `RDForms.HScrollBar` or an `RDForms.VScrollBar` by its `Orientation`; with `fmOrientationAuto`, a scroll bar wider than it is tall is horizontal. The controls a Frame or a page holds are placed in it.
+Each MSForms class reads as the RDForms class the MSForms port map gives it: a `TextBox` is an `RDForms.TextBox`, and a `UserForm` an `RDForms.Form`. A `ScrollBar` is an `RDForms.ScrollBar` with its `Orientation`; with `fmOrientationAuto`, a scroll bar wider than it is tall is horizontal. The controls a Frame or a page holds are placed in it.
 
 ## Values
 

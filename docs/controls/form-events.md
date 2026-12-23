@@ -118,7 +118,7 @@ The root's KeyPress follows the TextBox's rules: a character outside ASCII raise
 
 ## A control's key events
 
-The TextBox, CommandButton, CheckBox, OptionButton, ListBox, ComboBox, HScrollBar and VScrollBar raise their own KeyDown, KeyPress and KeyUp, in the order measured with VB6: KeyDown, KeyPress for a key that types a character, then what the key does, then KeyUp. With `KeyPreview` True, each of the root's events comes just before the control's.
+The TextBox, CommandButton, CheckBox, OptionButton, ListBox, ComboBox and ScrollBar raise their own KeyDown, KeyPress and KeyUp, in the order measured with VB6: KeyDown, KeyPress for a key that types a character, then what the key does, then KeyUp. With `KeyPreview` True, each of the root's events comes just before the control's.
 
 |Key|Raised|
 |---|---|

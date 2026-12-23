@@ -12,7 +12,7 @@
 
 `ReadFile` reads a file by its byte order mark, or as UTF-8 when its bytes are valid UTF-8. Any other file, and the text in a companion file, is Windows-1252 unless [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) says otherwise.
 
-A class of VB6's `VB` library reads as the RDForms class of the same name: `Begin VB.TextBox Text1` is an `RDForms.TextBox`.
+A class of VB6's `VB` library reads as the RDForms class of the same name: `Begin VB.TextBox Text1` is an `RDForms.TextBox`. An `HScrollBar` and a `VScrollBar` are an `RDForms.ScrollBar`, with an `Orientation` of 1 (horizontal) and 0 (vertical).
 
 MSComctlLib's ImageList (MSCOMCTL.OCX) reads as an `RDForms.ImageList`: `Begin MSComctlLib.ImageList ImageList1`. Its `Images` bag becomes its `ListImages`: each `ListImage` bag's picture, read from the companion, with its `Key` and `Object.Tag`. An `Images` bag with any part the reader cannot read is reported, and kept whole as an `UnmodelledProperty`; the ImageList then has no pictures. MSComctlLib's other classes are kept as text.
 

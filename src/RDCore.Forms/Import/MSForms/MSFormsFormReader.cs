@@ -245,32 +245,11 @@ public static class MSFormsFormReader
             }
         }
 
-        // The RDForms class the port map gives the control's kind; a ScrollBar's by its orientation and size.
-        private ComponentClass? ClassOf(MSFormsControl control)
-        {
-            if (control.Kind == MSFormsControlKind.Other || Map.TypeOf(control.Kind.ToString()) is not { Kind: TypePortKind.Class } port)
-            {
-                return null;
-            }
-
-            var name = port.RDFormsName;
-            if (port.ByOrientation is { } byOrientation)
-            {
-                var properties = control.Properties;
-                var orientation = properties.TryGet<int>("Orientation", out var o) ? o : OrientationPort.Auto;
-                var width = properties.TryGet<double>("Width", out var w) ? w : 0;
-                var height = properties.TryGet<double>("Height", out var h) ? h : 0;
-                if (byOrientation.RDFormsNameOf(orientation, width, height) is not { } oriented)
-                {
-                    diagnostics.Add(MSFormsImportDiagnosticKind.InvalidValue, control.Name, "Orientation", control.Name, "Orientation", Text(orientation));
-                    oriented = byOrientation.RDFormsNameOf(OrientationPort.Auto, width, height)!;
-                }
-
-                name = oriented;
-            }
-
-            return ComponentClasses.ByTypeName(name);
-        }
+        // The RDForms class the port map gives the control's kind.
+        private static ComponentClass? ClassOf(MSFormsControl control) =>
+            control.Kind != MSFormsControlKind.Other && Map.TypeOf(control.Kind.ToString()) is { Kind: TypePortKind.Class } port
+                ? ComponentClasses.ByTypeName(port.RDFormsName)
+                : null;
 
         // What a parent stores about its control: its place, its flags, its texts, its data sources.
         private void PortSite(ComponentInstance instance, string legacyClass, MSFormsSite site, MSFormsProperties properties)
@@ -388,10 +367,9 @@ public static class MSFormsFormReader
             var component = instance.Name;
             switch (name.ToLowerInvariant())
             {
-                // the caption takes its accelerator; a UserForm's caption is its designer block's; a ScrollBar's class is its orientation.
+                // the caption takes its accelerator; a UserForm's caption is its designer block's.
                 case "caption" or "accelerator":
                 case "insidewidth" or "insideheight" when legacyClass == "UserForm":
-                case "orientation" when legacyClass == "ScrollBar":
                     return;
 
                 // the size of an off-screen buffer: RDForms draws with none, so there is nothing to port.

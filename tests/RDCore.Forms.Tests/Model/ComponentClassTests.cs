@@ -25,8 +25,7 @@ public sealed class ComponentClassTests
     [DataRow("RDForms.ComboBox")]
     [DataRow("RDForms.ToggleButton")]
     [DataRow("RDForms.SpinButton")]
-    [DataRow("RDForms.HScrollBar")]
-    [DataRow("RDForms.VScrollBar")]
+    [DataRow("RDForms.ScrollBar")]
     [DataRow("RDForms.MultiPage")]
     [DataRow("RDForms.TabStrip")]
     [DataRow("RDForms.DriveListBox")]
@@ -46,8 +45,7 @@ public sealed class ComponentClassTests
     [DataRow("RDForms.CommandButton", "Value")]
     [DataRow("RDForms.CheckBox", "Value")]
     [DataRow("RDForms.OptionButton", "Value")]
-    [DataRow("RDForms.HScrollBar", "Value")]
-    [DataRow("RDForms.VScrollBar", "Value")]
+    [DataRow("RDForms.ScrollBar", "Value")]
     [DataRow("RDForms.TextBox", "Text")]
     [DataRow("RDForms.ComboBox", "Text")]
     [DataRow("RDForms.ListBox", "Text")]
@@ -188,8 +186,7 @@ public sealed class ComponentClassTests
     }
 
     [TestMethod]
-    [DataRow("RDForms.HScrollBar")]
-    [DataRow("RDForms.VScrollBar")]
+    [DataRow("RDForms.ScrollBar")]
     public void TheCatalog_GivesAScrollBarItsKeyEvents(string typeName)
     {
         var bar = ComponentClasses.ByTypeName(typeName)!;

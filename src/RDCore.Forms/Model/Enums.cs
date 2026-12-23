@@ -741,20 +741,20 @@ public enum NegotiatePosition
 }
 
 /// <summary>
-/// Whether a SpinButton's arrows are one above the other or side by side: its <c>Orientation</c>.
+/// Whether a ScrollBar or a SpinButton is vertical or horizontal: its <c>Orientation</c>.
 /// </summary>
 public enum ControlOrientation
 {
     /// <summary>
-    /// By the control's shape, the default: side by side where it is wider than it is tall, and one above the other otherwise.
+    /// By the control's shape, the default: horizontal where it is wider than it is tall, and vertical otherwise.
     /// </summary>
     Auto = -1,
     /// <summary>
-    /// One above the other.
+    /// Vertical: a scroll bar's ends, or a SpinButton's arrows, are one above the other.
     /// </summary>
     Vertical = 0,
     /// <summary>
-    /// Side by side.
+    /// Horizontal: a scroll bar's ends, or a SpinButton's arrows, are side by side.
     /// </summary>
     Horizontal = 1,
 }

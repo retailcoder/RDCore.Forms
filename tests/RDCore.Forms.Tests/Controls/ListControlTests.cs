@@ -259,8 +259,8 @@ public sealed class ListControlTests
         var made = UI.Run(() => new[]
         {
             ComponentClasses.CommandButton, ComponentClasses.TextBox, ComponentClasses.Label, ComponentClasses.Frame, ComponentClasses.CheckBox, ComponentClasses.OptionButton,
-            ComponentClasses.ListBox, ComponentClasses.ComboBox, ComponentClasses.PictureBox, ComponentClasses.Image, ComponentClasses.Timer, ComponentClasses.HScrollBar,
-            ComponentClasses.VScrollBar, ComponentClasses.Shape, ComponentClasses.Line, ComponentClasses.DriveListBox, ComponentClasses.DirListBox,
+            ComponentClasses.ListBox, ComponentClasses.ComboBox, ComponentClasses.PictureBox, ComponentClasses.Image, ComponentClasses.Timer, ComponentClasses.ScrollBar,
+            ComponentClasses.Shape, ComponentClasses.Line, ComponentClasses.DriveListBox, ComponentClasses.DirListBox,
             ComponentClasses.FileListBox, ComponentClasses.Menu,
         }.Select(type => RDFormsControls.Create(new ComponentInstance(type, "x"))?.GetType().Name ?? "none").ToArray());
 
@@ -268,7 +268,7 @@ public sealed class ListControlTests
         {
             "RDFormsCommandButton", "RDFormsTextBox", "RDFormsLabel", "RDFormsFrame", "RDFormsCheckBox", "RDFormsOptionButton",
             "RDFormsListBox", "RDFormsComboBox", "RDFormsPictureBox", "RDFormsImage", "RDFormsTimer", "RDFormsScrollBar",
-            "RDFormsScrollBar", "RDFormsShape", "RDFormsLine", "RDFormsDriveListBox", "RDFormsDirListBox", "RDFormsFileListBox", "none",
+            "RDFormsShape", "RDFormsLine", "RDFormsDriveListBox", "RDFormsDirListBox", "RDFormsFileListBox", "none",
         }, made);
     }
 
