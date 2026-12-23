@@ -67,12 +67,12 @@ Its key events are RDForms' own, not measured with VB6. With the focus, it raise
 
 - A page, of the class `RDForms.Page`, is placed only in a MultiPage, and a MultiPage holds only pages. A page has no place or size of its own: it fills the MultiPage under its tabs. The controls placed in a page are shown on it, as a Frame's are.
 - A page's tab shows its `Caption`, with its access key, and its `ToolTipText`. A hidden page has no tab. A disabled page's tab is drawn disabled and cannot be selected.
-- `Value` is the index of the selected page, from 0, or -1 where there is none. Only the selected page and its controls are shown. A program can set it to -1 even where there are pages. Any other value outside the pages is error 380: the selection stays, and neither Changed nor SelectionChanged is raised.
-- A press of the left button on an enabled tab selects its page and takes the focus. Where that changes `Value`, it raises Changed, then SelectionChanged. A tab raises no Click: a VB6 form that is not ported hears it.
+- `SelectedIndex` is the index of the selected page, from 0, or -1 where there is none. Only the selected page and its controls are shown. A program can set it to -1 even where there are pages. Any other value outside the pages is error 380: the selection stays, and neither Changed nor SelectionChanged is raised.
+- A press of the left button on an enabled tab selects its page and takes the focus. Where that changes `SelectedIndex`, it raises Changed, then SelectionChanged. A tab raises no Click: a VB6 form that is not ported hears it.
 - Its mouse events take the tab's index first, -1 where the pointer is over no tab: `MouseDown(Index, Button, Shift, X, Y)`. X and Y are in twips. A double click's second press raises `DblClick(Index, Cancel)` in place of MouseDown, and no Click.
 - With the focus on the MultiPage itself, the arrow keys along its tabs select the next or the previous tab, skipping the hidden and the disabled ones, and stop at the last and the first. From anywhere in it, Ctrl+Tab and Ctrl+Shift+Tab do the same, and go round. Each raises Changed, then SelectionChanged.
-- A program changing `Value` raises Changed, then SelectionChanged, once each, and neither where the value is the same.
-- `Style` draws the tabs as tabs, as buttons, or not at all. `TabOrientation` puts them on the top, bottom, left or right edge. `MultiRow` wraps them on several rows where they do not fit on one. `TabFixedWidth` and `TabFixedHeight` give every tab that size in pixels, and 0 sizes each one to its caption.
+- A program changing `SelectedIndex` raises Changed, then SelectionChanged, once each, and neither where the value is the same.
+- `TabStyle` draws the tabs as tabs, as buttons, or not at all. `TabOrientation` puts them on the top, bottom, left or right edge. `MultiRow` wraps them on several rows where they do not fit on one. `TabFixedWidth` and `TabFixedHeight` give every tab that size in pixels, and 0 sizes each one to its caption.
 
 [`Pages`](../api/RDCore.Forms.Model.Pages.yml) is a MultiPage's collection of pages, as a program's `Pages` is:
 
@@ -83,7 +83,7 @@ Its key events are RDForms' own, not measured with VB6. With the focus, it raise
 |`Remove`, `Clear`|Remove pages, with the controls on them.|
 |`SelectedItem`|The selected page, or none.|
 
-`Value` follows the selected page as pages are added and removed. The first page added is selected. Where the selected page is removed, the page after it is selected, or the last page where it was the last.
+`SelectedIndex` follows the selected page as pages are added and removed. The first page added is selected. Where the selected page is removed, the page after it is selected, or the last page where it was the last.
 
 A MultiPage added by a program gets two pages, named `Page` and the first free numbers.
 
@@ -92,8 +92,8 @@ A MultiPage added by a program gets two pages, named `Page` and the first free n
 [`RDFormsTabStrip`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTabStrip.yml) shows tabs over a client area. It holds no controls: a program shows what each tab stands for in controls placed over the client area.
 
 - Its tabs are its `Tabs` list, two by default, `Tab1` and `Tab2`. Each tab has a `Name`, a `Caption`, a `ToolTipText`, `Enabled`, `Visible` and a `Tag`.
-- `Value`, `Style`, `TabOrientation`, `MultiRow`, `TabFixedWidth` and `TabFixedHeight`, the mouse, the keys and the events are a MultiPage's, for its tabs.
-- `ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` give the client area in pixels from the TabStrip's top left corner: the area inside its edge that the tabs leave, or the whole TabStrip inside its edge where `Style` draws no tabs.
+- `SelectedIndex`, `TabStyle`, `TabOrientation`, `MultiRow`, `TabFixedWidth` and `TabFixedHeight`, the mouse, the keys and the events are a MultiPage's, for its tabs.
+- `ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` give the client area in pixels from the TabStrip's top left corner: the area inside its edge that the tabs leave, or the whole TabStrip inside its edge where `TabStyle` draws no tabs.
 
 [`Tabs`](../api/RDCore.Forms.Model.Tabs.yml) is a TabStrip's collection of tabs, as a program's `Tabs` is: `Count`, `Item` by index or name, `Add` (named `Tab` and the first free number by default), `Remove`, `Clear` and `SelectedItem`, as a MultiPage's `Pages` has. An index outside the tabs, a name no tab has, and a name another tab has are 5.
 

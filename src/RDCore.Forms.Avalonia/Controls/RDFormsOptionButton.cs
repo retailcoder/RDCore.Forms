@@ -31,7 +31,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// whatever part of it the theme draws.
 /// </para>
 /// <para>
-/// Its <c>Style</c> is read as it is made, and a later change is ignored. A Standard button does not draw its <c>Picture</c>. A
+/// Its <c>ButtonStyle</c> is read as it is made, and a later change is ignored. A Standard button does not draw its <c>Picture</c>. A
 /// Graphical button is a push button, drawn as a <see cref="ToggleButton"/>, with the face of a graphical <see cref="RDFormsCommandButton"/>;
 /// it is pushed in, and shows its <c>DownPicture</c>, while it is pressed or selected.
 /// </para>

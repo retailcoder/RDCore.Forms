@@ -18,7 +18,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <see cref="ClientTop"/>, <see cref="ClientWidth"/> and <see cref="ClientHeight"/> are where it is.
 /// </para>
 /// <para>
-/// It takes the focus, and raises Changed, then SelectionChanged, as its <c>Value</c> changes, by a click on a tab, a key or a program;
+/// It takes the focus, and raises Changed, then SelectionChanged, as its <c>SelectedIndex</c> changes, by a click on a tab, a key or a program;
 /// its other events name the tab they are about first, as <see cref="ComponentClasses.TabStrip"/> lists them.
 /// </para>
 /// </remarks>
@@ -117,11 +117,11 @@ public sealed class RDFormsTabStrip : Control, IRaisesKeyEvents
     {
         switch (e.Property.Name)
         {
-            case "Value":
+            case nameof(P.SelectedIndex):
                 Refresh();
                 ValueEvents.Selected(this, e);
                 break;
-            case nameof(P.Tabs) or nameof(P.MultiRow) or "Style" or nameof(P.TabOrientation) or nameof(P.TabFixedWidth) or nameof(P.TabFixedHeight):
+            case nameof(P.Tabs) or nameof(P.MultiRow) or nameof(P.TabStyle) or nameof(P.TabOrientation) or nameof(P.TabFixedWidth) or nameof(P.TabFixedHeight):
                 Refresh();
                 break;
             case nameof(P.BackColor):

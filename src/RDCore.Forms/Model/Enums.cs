@@ -320,9 +320,9 @@ public enum DataDefaultCursorType
 }
 
 /// <summary>
-/// How a VB ComboBox is drawn and behaves: its <c>Style</c>, set at design time and read-only to a program.
+/// How a ComboBox is drawn and behaves: its <c>DropDownStyle</c>, VB's <c>Style</c>, set at design time and read-only to a program.
 /// </summary>
-public enum ComboBoxStyle
+public enum DropDownStyle
 {
     /// <summary>
     /// A text box with a list that drops down, the default.
@@ -339,7 +339,7 @@ public enum ComboBoxStyle
 }
 
 /// <summary>
-/// How a VB CommandButton, CheckBox or OptionButton is drawn: its <c>Style</c>, set at design time and read-only to a program.
+/// How a CommandButton, CheckBox or OptionButton is drawn: its <c>ButtonStyle</c>, VB's <c>Style</c>, set at design time and read-only to a program.
 /// </summary>
 public enum ButtonStyle
 {
@@ -810,7 +810,7 @@ public enum ScrollAction
 }
 
 /// <summary>
-/// How a MultiPage or a TabStrip shows its tabs: its <c>Style</c>.
+/// How a MultiPage or a TabStrip shows its tabs: its <c>TabStyle</c>.
 /// </summary>
 public enum TabStyle
 {
@@ -823,7 +823,7 @@ public enum TabStyle
     /// </summary>
     Buttons = 1,
     /// <summary>
-    /// Not shown: a program selects a page or a tab through <c>Value</c>.
+    /// Not shown: a program selects a page or a tab through <c>SelectedIndex</c>.
     /// </summary>
     None = 2,
 }

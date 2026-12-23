@@ -35,6 +35,8 @@ Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de 
 |`ControlTipText`|`ToolTipText`.|
 |`TextAlign`|`Alignment`, avec les valeurs de VB : gauche 0, droite 1, centre 2.|
 |Le `Value` d'un TextBox, le `Value` d'un ComboBox|`Text`.|
+|Le `Style` d'un ComboBox|`DropDownStyle`.|
+|Le `Style` et le `Value` d'un MultiPage et d'un TabStrip|`TabStyle` et `SelectedIndex`.|
 |Un ToggleButton|Un `RDForms.ToggleButton`. Son `Value` vaut True quand le formulaire enregistre 1, et False quand il enregistre 0 ou rien.|
 |Un SpinButton|Un `RDForms.SpinButton`, avec ses `Value`, `Min`, `Max`, `SmallChange`, `Orientation` et `Delay`.|
 |Un MultiPage|Un `RDForms.MultiPage`. Chacune de ses pages est un `RDForms.Page`, avec le `Caption` de son onglet et les contrôles qu'elle contient; une page remplit son MultiPage, donc sa propre taille n'est pas gardée.|
@@ -42,7 +44,7 @@ Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de 
 |`Caption` et `Accelerator`|`Caption`, chaque `&` littéral étant doublé et un `&` étant placé devant la première lettre qui correspond à `Accelerator`. La légende d'un formulaire est gardée telle quelle.|
 |`SpecialEffect`|Plat et enfoncé sont les valeurs Flat et 3D d'`Appearance`. Un Frame est dessiné gravé.|
 |Le `PictureSizeMode` d'une Image|Gardé : Clip, Stretch et Zoom.|
-|`Picture`, `MouseIcon`|Les octets de l'image. Un CommandButton qui a une image est graphique (`Style` 1), puisque MSForms montre toujours son image.|
+|`Picture`, `MouseIcon`|Les octets de l'image. Un CommandButton qui a une image est graphique (`ButtonStyle` 1), puisque MSForms montre toujours son image.|
 |`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` et les membres du même nom|Copiés.|
 |`ControlSource`, `RowSource`|Gardés sous forme de texte, dans les mêmes membres. Rien ne les résout, et chacun est signalé.|
 

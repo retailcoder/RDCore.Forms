@@ -65,8 +65,8 @@ public sealed class ComponentClassTests
     [DataRow("RDForms.Menu", "Enabled")]
     [DataRow("RDForms.UserControl", null)]
     [DataRow("RDForms.PropertyPage", null)]
-    [DataRow("RDForms.MultiPage", "Value")]
-    [DataRow("RDForms.TabStrip", "Value")]
+    [DataRow("RDForms.MultiPage", "SelectedIndex")]
+    [DataRow("RDForms.TabStrip", "SelectedIndex")]
     [DataRow("RDForms.Page", null)]
     public void AVBClassesDefaultMember_IsTheMemberVB6ReadsAndAssignsThroughTheInstance(string typeName, string? member) =>
         Assert.AreEqual(member, ComponentClasses.ByTypeName(typeName)!.DefaultMember);

@@ -22,7 +22,7 @@ These are RDForms' own, not measured with VB6:
 - The button with the look has the `:default` pseudo-class, which a host's style can select.
 - A default button that is hidden or disabled takes no Enter, so it has no look.
 
-A Standard CommandButton does not paint its `BackColor`: its face is the system's `ButtonFace` colour, pressed or not, in the palette of the form's theme variant (see [Theme](index.md#theme)). See [Style Graphical](#style-graphical) for its `Picture`.
+A Standard CommandButton does not paint its `BackColor`: its face is the system's `ButtonFace` colour, pressed or not, in the palette of the form's theme variant (see [Theme](index.md#theme)). See [ButtonStyle Graphical](#buttonstyle-graphical) for its `Picture`.
 
 A CommandButton has no `ForeColor`, as in VB6, where a program's read or assignment of it is 438. Its caption is drawn in the system's `ButtonText` colour. A VB6 form file or a form document that gives it a `ForeColor` keeps that value as an `UnmodelledProperty` (see [Format](../format/index.md)).
 
@@ -86,11 +86,11 @@ A ToggleButton with a `Picture` draws it with its caption as an MSForms ToggleBu
 > [!NOTE]
 > **Not implemented.** The button ignores `AutoSize`, `WordWrap` and `BackStyle`. The form's file keeps their values.
 
-## Style Graphical
+## ButtonStyle Graphical
 
-A CommandButton, a CheckBox and an OptionButton have a `Style`: Standard, the default, or Graphical. It is set at design time; RDForms reads it as the control is made and ignores a later change.
+A CommandButton, a CheckBox and an OptionButton have a `ButtonStyle` (VB6's `Style`): Standard, the default, or Graphical. It is set at design time; RDForms reads it as the control is made and ignores a later change.
 
-|Style|Look|
+|ButtonStyle|Look|
 |---|---|
 |Standard|The control shows its caption only. Its `Picture` is not drawn.|
 |Graphical|A push button, in its `BackColor`. The caption is at the bottom and the `Picture` is centred above it, or centred in the button where there is no caption. A CheckBox or an OptionButton keeps its behaviour, and is drawn as a push button.|

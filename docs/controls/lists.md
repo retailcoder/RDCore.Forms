@@ -145,13 +145,13 @@ A ListBox's rows are a line of its font high, as a [Simple Combo's](#simple-comb
 
 [`RDFormsComboBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsComboBox.yml)
 
-|Style|Behaviour|
+|DropDownStyle|Behaviour|
 |---|---|
 |Dropdown Combo|The component's `Text` is the edit box's. Typing sets it; `Text` from code selects no item; choosing an item puts its text in the box. The edit box shows text only, with no icon.|
 |Simple Combo|The edit box, as a Dropdown Combo's, with its list always shown under it and no button: see [Simple Combo](#simple-combo).|
 |Dropdown List|No edit box. `Text` is the selected item's. `SetText` selects the first item whose whole text it is, without regard to case, and raises Click; it throws 383 where no item has that text. The box draws the selected item's icon. Characters typed select an item: see [Completion](#completion).|
 
-On an RDForms form, a program can set `Style` (see [Properties set only at design time](index.md#properties-set-only-at-design-time)). The combo then works as one made with the new style, keeping its items and its selection, and its text where it has an edit box before and after. An edit box it gains takes the selected item's text, or "" with none. The change raises no event.
+On an RDForms form, a program can set `DropDownStyle` (see [Properties set only at design time](index.md#properties-set-only-at-design-time)). The combo then works as one made with the new style, keeping its items and its selection, and its text where it has an edit box before and after. An edit box it gains takes the selected item's text, or "" with none. The change raises no event.
 
 |Event|Raised|
 |---|---|
@@ -217,7 +217,7 @@ A `Locked` combo keeps out the user, not code. Its edit box takes no typing, its
 
 An item matched by its start is a better match than one matched by its humps; between two equal matches, the first in the list is better.
 
-|Style|Typing|
+|DropDownStyle|Typing|
 |---|---|
 |Dropdown Combo|Opens the list on the items the text matches, best first, and highlights the best. Up and Down move the highlight; Enter chooses the highlighted item, as a click does, and raises Click. Until then the text stays what was typed, and no item is selected. Where no item matches, the list closes.|
 |Dropdown List|The characters typed add up into a word, which selects its best match and raises Click. A character that no item matches with the word starts a new word, which selects the next item it matches after the selected one, as a ListBox's character does. The word starts again after any other change of the selection.|
@@ -273,6 +273,7 @@ The names an MSForms ListBox and ComboBox take in RDForms (see [Converting from 
 |`BorderStyle`, `fmBorderStyleNone` and `fmBorderStyleSingle`|`BorderStyle`, 0 and 1.|
 |A ListBox's `ListStyle`, `fmListStylePlain` (0) and `fmListStyleOption` (1)|`CheckBoxes`, False and True.|
 |A ComboBox's `Value`|`Text`.|
+|A ComboBox's `Style`|`DropDownStyle`, with the same values.|
 |A ListBox's `Value`|None: an RDForms ListBox has no member for it.|
 |`ListIndex`|`SelectedIndex`, a Long.|
 |`ListCount`|`ItemCount`, a Long.|

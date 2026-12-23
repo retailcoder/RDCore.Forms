@@ -16,11 +16,11 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <remarks>
 /// <para>
 /// Its pages are the <see cref="RDFormsPage"/> controls it holds, in their component's order, and the tabs are theirs: a page's
-/// <c>Caption</c>, <c>ToolTipText</c>, <c>Enabled</c> and <c>Visible</c> are its tab's. Only the page its <c>Value</c> selects is
-/// shown, and none where <c>Value</c> selects none.
+/// <c>Caption</c>, <c>ToolTipText</c>, <c>Enabled</c> and <c>Visible</c> are its tab's. Only the page its <c>SelectedIndex</c> selects is
+/// shown, and none where <c>SelectedIndex</c> selects none.
 /// </para>
 /// <para>
-/// It takes the focus, and raises Changed, then SelectionChanged, as its <c>Value</c> changes, by a click on a tab, a key or a program;
+/// It takes the focus, and raises Changed, then SelectionChanged, as its <c>SelectedIndex</c> changes, by a click on a tab, a key or a program;
 /// its other events name the tab they are about first, as <see cref="ComponentClasses.MultiPage"/> lists them.
 /// </para>
 /// </remarks>
@@ -114,11 +114,11 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
     {
         switch (e.Property.Name)
         {
-            case "Value":
+            case nameof(P.SelectedIndex):
                 Refresh();
                 ValueEvents.Selected(this, e);
                 break;
-            case nameof(P.MultiRow) or "Style" or nameof(P.TabOrientation) or nameof(P.TabFixedWidth) or nameof(P.TabFixedHeight):
+            case nameof(P.MultiRow) or nameof(P.TabStyle) or nameof(P.TabOrientation) or nameof(P.TabFixedWidth) or nameof(P.TabFixedHeight):
                 Refresh();
                 break;
             case nameof(P.BackColor):

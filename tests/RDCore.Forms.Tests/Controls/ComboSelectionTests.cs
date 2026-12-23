@@ -32,7 +32,7 @@ public sealed class ComboSelectionTests
             },
             (b, c) =>
             {
-                if (c.Get(P.ComboBoxStyle) == ComboBoxStyle.DropdownList)
+                if (c.Get(P.DropDownStyle) == DropDownStyle.DropdownList)
                     b.ListIndex = 0;
                 else
                     b.SetText("Hello world");
@@ -176,10 +176,10 @@ public sealed class ComboSelectionTests
 
     private static string Esc(string text) => text.Replace("\r", "\\r").Replace("\n", "\\n");
 
-    private static ComponentInstance Combo(string name, ComboBoxStyle style)
+    private static ComponentInstance Combo(string name, DropDownStyle style)
     {
         var instance = new ComponentInstance(ComponentClasses.ComboBox, name);
-        Assert.IsTrue(instance.TrySet(P.ComboBoxStyle, style));
+        Assert.IsTrue(instance.TrySet(P.DropDownStyle, style));
         return instance;
     }
 
@@ -266,20 +266,20 @@ public sealed class ComboSelectionTests
 
     [TestMethod]
     public void ADropdownCombo_SelectsAndReplaces_AsASingleLineTextBox() =>
-        Expect.Lines(Editable, Script(Combo("Combo1", ComboBoxStyle.DropdownCombo), shown: true));
+        Expect.Lines(Editable, Script(Combo("Combo1", DropDownStyle.DropdownCombo), shown: true));
 
     [TestMethod]
     public void ASimpleCombo_SelectsAndReplaces_AsASingleLineTextBox() =>
-        Expect.Lines(Editable, Script(Combo("Combo2", ComboBoxStyle.SimpleCombo), shown: true));
+        Expect.Lines(Editable, Script(Combo("Combo2", DropDownStyle.SimpleCombo), shown: true));
 
     [TestMethod]
-    public void ADropdownList_HasNoSelection() => Expect.Lines(NoEditBox, Script(Combo("Combo3", ComboBoxStyle.DropdownList), shown: true));
+    public void ADropdownList_HasNoSelection() => Expect.Lines(NoEditBox, Script(Combo("Combo3", DropDownStyle.DropdownList), shown: true));
 
     [TestMethod]
     public void AComboOfAFormLoadedAndNotShown_IsSetAsAShownOne()
     {
-        Expect.Lines(Editable, Script(Combo("Combo1", ComboBoxStyle.DropdownCombo), shown: false));
-        Expect.Lines(NoEditBox, Script(Combo("Combo3", ComboBoxStyle.DropdownList), shown: false));
+        Expect.Lines(Editable, Script(Combo("Combo1", DropDownStyle.DropdownCombo), shown: false));
+        Expect.Lines(NoEditBox, Script(Combo("Combo3", DropDownStyle.DropdownList), shown: false));
     }
 
     // A selection set before the combo has its edit box shows in the box once it does; one the user makes in the box, from its anchor
@@ -289,7 +289,7 @@ public sealed class ComboSelectionTests
     {
         var (shown, user, set) = UI.Run(() =>
         {
-            var combo = new RDFormsComboBox(Combo("Combo1", ComboBoxStyle.DropdownCombo)) { Width = 120 };
+            var combo = new RDFormsComboBox(Combo("Combo1", DropDownStyle.DropdownCombo)) { Width = 120 };
             var window = new Window { Width = 400, Height = 300, Content = new Canvas { Children = { combo } } };
             combo.SetText("Hello world");
             combo.SelStart = 2;
@@ -318,7 +318,7 @@ public sealed class ComboSelectionTests
     {
         var caret = UI.Run(() =>
         {
-            var instance = Combo("Combo1", ComboBoxStyle.DropdownCombo);
+            var instance = Combo("Combo1", DropDownStyle.DropdownCombo);
             var combo = new RDFormsComboBox(instance) { Width = 120 };
             var window = new Window { Width = 400, Height = 300, Content = new Canvas { Children = { combo } } };
             window.Show();
@@ -336,5 +336,5 @@ public sealed class ComboSelectionTests
 
     [TestMethod]
     public void SelText_IsNotNull() =>
-        Assert.ThrowsExactly<ArgumentNullException>(() => UI.Run(() => new RDFormsComboBox(Combo("Combo1", ComboBoxStyle.DropdownCombo)).SelText = null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => UI.Run(() => new RDFormsComboBox(Combo("Combo1", DropDownStyle.DropdownCombo)).SelText = null!));
 }

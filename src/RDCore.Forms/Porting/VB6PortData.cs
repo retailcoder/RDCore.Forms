@@ -52,6 +52,10 @@ internal static class VB6PortData
             new Dictionary<object, object> { [0] = false, [1] = true },
             new Dictionary<string, string> { ["vbListBoxStandard"] = "False", ["vbListBoxCheckbox"] = "True" })),
 
+        // A Style is named for what it styles.
+        Member("ComboBox", "Style", "DropDownStyle", None),
+        .. new[] { "CommandButton", "CheckBox", "OptionButton" }.Select(c => Member(c, "Style", "ButtonStyle", None)),
+
         // A list's selected item and its number of items have the names a DataGrid's have.
         .. new[] { "ListBox", "ComboBox" }.SelectMany(c => new[]
         {

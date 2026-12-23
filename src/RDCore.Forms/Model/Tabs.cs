@@ -7,7 +7,7 @@ namespace RDCore.Forms.Model;
 /// <see cref="Properties.Tabs"/>, which every change here sets anew, so that its view and its <c>PropertyChanged</c> follow.
 /// </summary>
 /// <remarks>
-/// The TabStrip's <c>Value</c> follows its selected tab as tabs are added and removed, as a MultiPage's follows its page
+/// The TabStrip's <c>SelectedIndex</c> follows its selected tab as tabs are added and removed, as a MultiPage's follows its page
 /// (<see cref="Pages"/>).
 /// </remarks>
 public sealed class Tabs : IReadOnlyList<Tab>
@@ -58,7 +58,7 @@ public sealed class Tabs : IReadOnlyList<Tab>
     public Tab this[string name] => this[IndexOf(name)];
 
     /// <summary>
-    /// The selected tab, or <see langword="null"/> when the TabStrip's <c>Value</c> selects none: the TabStrip's <c>SelectedItem</c>.
+    /// The selected tab, or <see langword="null"/> when the TabStrip's <c>SelectedIndex</c> selects none: the TabStrip's <c>SelectedItem</c>.
     /// </summary>
     public Tab? SelectedItem => TabStrip.Get(Properties.SelectedIndex) is var selected && selected >= 0 && selected < Count ? All[selected] : null;
 

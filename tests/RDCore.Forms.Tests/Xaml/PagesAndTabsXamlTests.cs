@@ -45,7 +45,8 @@ public sealed class PagesAndTabsXamlTests
         CollectionAssert.AreEqual(new[] { "&General", "More" }, back.Contents.Select(p => p.Get(P.Caption)).ToArray());
         Assert.IsFalse(back.Contents[1].Get(P.Enabled));
         Assert.AreEqual("Text1", back.Contents[1].Contents.Single().Name);
-        StringAssert.Contains(written, "Style=\"Buttons\"");
+        StringAssert.Contains(written, " TabStyle=\"Buttons\"");
+        StringAssert.Contains(written, " SelectedIndex=\"1\"");
     }
 
     [TestMethod]

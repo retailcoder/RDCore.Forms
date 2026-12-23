@@ -26,7 +26,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// draws.
 /// </para>
 /// <para>
-/// Its <c>Style</c> is read as it is made, and a later change is ignored. A Standard box does not draw its <c>Picture</c>. A Graphical
+/// Its <c>ButtonStyle</c> is read as it is made, and a later change is ignored. A Standard box does not draw its <c>Picture</c>. A Graphical
 /// box is a push button, drawn as a <see cref="ToggleButton"/>, with the face of a graphical
 /// <see cref="RDFormsCommandButton"/>; it is pushed in, and shows its <c>DownPicture</c>, while it is pressed or checked. A grayed box is
 /// drawn as a cleared one.

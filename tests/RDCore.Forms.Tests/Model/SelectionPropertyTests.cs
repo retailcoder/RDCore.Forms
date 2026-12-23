@@ -16,7 +16,7 @@ public sealed class SelectionPropertyTests
         return box;
     }
 
-    private static ComponentInstance Combo(ComboBoxStyle style) => new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.ComboBoxStyle, style);
+    private static ComponentInstance Combo(DropDownStyle style) => new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.DropDownStyle, style);
 
     [TestMethod]
     public void TheRunTimeOnlyProperties_AreTheSelections() =>
@@ -38,8 +38,8 @@ public sealed class SelectionPropertyTests
     [TestMethod]
     public void ADropdownList_HasNoSelection_ToReadOrSet()
     {
-        var list = Combo(ComboBoxStyle.DropdownList);
-        var combo = Combo(ComboBoxStyle.DropdownCombo);
+        var list = Combo(DropDownStyle.DropdownList);
+        var combo = Combo(DropDownStyle.DropdownCombo);
 
         Assert.IsFalse(list.TryGet(P.SelStart, out _));
         Assert.IsFalse(list.TrySet(P.SelLength, 0));

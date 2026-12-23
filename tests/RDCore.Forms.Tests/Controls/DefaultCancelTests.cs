@@ -212,7 +212,7 @@ public sealed class DefaultCancelTests
         var (raised, open) = UI.Run(() =>
         {
             var root = Root();
-            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1", 8).Set(P.Height, 21d).Set(P.ComboBoxStyle, ComboBoxStyle.DropdownList)
+            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1", 8).Set(P.Height, 21d).Set(P.DropDownStyle, DropDownStyle.DropdownList)
                 .Set(P.List, ["alpha", "beta"]);
             Add(root, ComponentClasses.CommandButton, "Command1", 96).Set(P.Default, buttons);
             Add(root, ComponentClasses.CommandButton, "Command2", 160).Set(P.Cancel, buttons);

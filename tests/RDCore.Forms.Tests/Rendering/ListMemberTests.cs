@@ -24,13 +24,13 @@ public sealed class ListMemberTests
     private static (RDFormsFormWindow Window, ComponentInstance List, RecordingSink Sink) Open(string type, params string[] items) =>
         Open(ComponentClasses.All.Single(c => c.TypeName == type), null, items);
 
-    private static (RDFormsFormWindow Window, ComponentInstance List, RecordingSink Sink) Open(ComponentClass type, ComboBoxStyle? style, string[] items)
+    private static (RDFormsFormWindow Window, ComponentInstance List, RecordingSink Sink) Open(ComponentClass type, DropDownStyle? style, string[] items)
     {
         var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
         var list = new ComponentInstance(type, "List1").Set(P.Left, 8d).Set(P.Top, 8d).Set(P.Width, 120d).Set(P.Height, 90d)
             .Set(P.List, items);
         if (style is { } chosen)
-            list.Set(P.ComboBoxStyle, chosen);
+            list.Set(P.DropDownStyle, chosen);
         list.SetContainer(root);
         var sink = new RecordingSink();
         var window = new RDFormsFormWindow(new FormDefinition(root));
@@ -272,18 +272,18 @@ public sealed class ListMemberTests
     {
         var (dropdown, list) = UI.Run(() =>
         {
-            string TextAfter(ComboBoxStyle style)
+            string TextAfter(DropDownStyle style)
             {
                 var (window, combo, _) = Open(ComponentClasses.ComboBox, style, ["one", "two"]);
                 window.Assign(combo, M.SelectedIndex, [], I(1));
                 window.Assign(combo, M.List, [I(1)], S("TWO"));
                 var text = $"{Get(window, combo, M.ListText).AsString()} | {Get(window, combo, M.SelectedIndex).AsLong()}"
-                    + (style == ComboBoxStyle.DropdownCombo ? $" | {combo.Get(P.Text)}" : "");
+                    + (style == DropDownStyle.DropdownCombo ? $" | {combo.Get(P.Text)}" : "");
                 window.Close();
                 return text;
             }
 
-            return (TextAfter(ComboBoxStyle.DropdownCombo), TextAfter(ComboBoxStyle.DropdownList));
+            return (TextAfter(DropDownStyle.DropdownCombo), TextAfter(DropDownStyle.DropdownList));
         });
 
         Assert.AreEqual("TWO | 1 | TWO", dropdown);
@@ -345,7 +345,7 @@ public sealed class ListMemberTests
             var listResult = $"{Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListText).AsString()}";
             window.Close();
 
-            var (comboWindow, dropdown, _) = Open(ComponentClasses.ComboBox, ComboBoxStyle.DropdownCombo, ["Human", "Merciless AI"]);
+            var (comboWindow, dropdown, _) = Open(ComponentClasses.ComboBox, DropDownStyle.DropdownCombo, ["Human", "Merciless AI"]);
             comboWindow.Assign(dropdown, M.ListText, [], S("Someone"));
             var comboResult = $"{Get(comboWindow, dropdown, M.SelectedIndex).AsLong()} | {Get(comboWindow, dropdown, M.ListText).AsString()} | {dropdown.Get(P.Text)}";
             comboWindow.Close();
@@ -384,7 +384,7 @@ public sealed class ListMemberTests
     {
         var lines = UI.Run(() =>
         {
-            var (window, list, _) = Open(ComponentClasses.ComboBox, ComboBoxStyle.DropdownList, ["Human", "Merciless AI"]);
+            var (window, list, _) = Open(ComponentClasses.ComboBox, DropDownStyle.DropdownList, ["Human", "Merciless AI"]);
             window.Assign(list, M.SelectedIndex, [], I(1));
             List<string> result = [Get(window, list, M.ListText).AsString()];
             window.Assign(list, M.ListText, [], S("human"));

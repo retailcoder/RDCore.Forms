@@ -74,6 +74,15 @@ A control that writes no `Font`, on a form that writes one, takes a copy of the 
 |`Click()` of any other control, a DirListBox included|`Click()`.|
 |`Check1_Change()`, `Option1_Change()` and `List1_Change()`|No RDForms event: VB6 gives a CheckBox, an OptionButton and a ListBox no Change, so the handler never runs.|
 
+## Renamed properties
+
+A VB6 form that is not ported keeps VB6's names. RDForms' own names, which the reader reads these properties into, have the same values.
+
+|VB6|RDForms|
+|---|---|
+|A ComboBox's `Style`|`DropDownStyle`.|
+|A CommandButton's, a CheckBox's and an OptionButton's `Style`|`ButtonStyle`.|
+
 ## Differences from VB6
 
 The fixtures in the tests were built and run under VB6, and the tests assert what VB6 read from them.

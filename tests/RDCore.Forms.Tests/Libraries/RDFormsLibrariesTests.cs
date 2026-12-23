@@ -50,8 +50,9 @@ public sealed class RDFormsLibrariesTests
         "UserControl.ToolboxBitmap", "UserControl.Windowless", "UserControl.Left", "UserControl.Top", "PropertyPage.Left", "PropertyPage.Top",
     ];
 
-    // The names RDForms gives members of VB6.OLB that the model's window answers to.
-    private static readonly string[] RDFormsNames = ["ListBox.SelectedIndex", "ListBox.ItemCount", "ComboBox.SelectedIndex", "ComboBox.ItemCount"];
+    // The names RDForms gives members of VB6.OLB.
+    private static readonly string[] RDFormsNames = ["ListBox.SelectedIndex", "ListBox.ItemCount", "ComboBox.SelectedIndex", "ComboBox.ItemCount",
+        "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle"];
 
     private static LibraryDescription VB()
     {
@@ -202,6 +203,38 @@ public sealed class RDFormsLibrariesTests
         Assert.IsTrue(Has(vb, "ListCount"));
         Assert.IsFalse(Has(vb, "SelectedIndex"));
         Assert.IsFalse(Has(vb, "ItemCount"));
+    }
+
+    // RDForms names a Style for what it styles: its class has the new name only, with VB's type, and VB's class keeps Style and gains nothing.
+    [TestMethod]
+    [DataRow("ComboBox", "DropDownStyle")]
+    [DataRow("CommandButton", "ButtonStyle")]
+    [DataRow("CheckBox", "ButtonStyle")]
+    [DataRow("OptionButton", "ButtonStyle")]
+    public void AStylesNewName_IsRDFormsOnly_AndVBKeepsStyle(string className, string name)
+    {
+        var own = Own(className);
+        var vb = VB().Classes.Single(declared => declared.Name == className);
+
+        Assert.AreEqual("Integer", own.Members.Single(candidate => candidate.Name == name && candidate.Kind == MemberKind.PropertyGet).Type);
+        Assert.IsFalse(Has(own, "Style"));
+        Assert.IsTrue(Has(vb, "Style"));
+        Assert.IsFalse(Has(vb, name));
+    }
+
+    [TestMethod]
+    [DataRow("MultiPage")]
+    [DataRow("TabStrip")]
+    public void ATabControls_StyleAndValue_AreTabStyleAndSelectedIndex(string className)
+    {
+        var own = Own(className);
+        (MemberKind, string?)[] Accessors(string member) => [.. own.Members.Where(candidate => candidate.Name == member)
+            .Select(candidate => (candidate.Kind, candidate.Kind == MemberKind.PropertyGet ? candidate.Type : candidate.Parameters.Single().Type))];
+
+        CollectionAssert.AreEqual(new (MemberKind, string?)[] { (MemberKind.PropertyGet, "Long"), (MemberKind.PropertyLet, "Long") }, Accessors("SelectedIndex"));
+        CollectionAssert.AreEqual(new (MemberKind, string?)[] { (MemberKind.PropertyGet, "fmTabStyle"), (MemberKind.PropertyLet, "fmTabStyle") }, Accessors("TabStyle"));
+        Assert.IsFalse(Has(own, "Value"));
+        Assert.IsFalse(Has(own, "Style"));
     }
 
     // The step test: a member a running program reaches on a modelled class is in the description, an addition where VB6.OLB lacks it.
@@ -476,7 +509,7 @@ public sealed class RDFormsLibrariesTests
     [DataRow("Frame", "ScrollBars", "Integer")]
     [DataRow("ListBox", "IntegralHeight", "Boolean")]
     [DataRow("ListBox", "MultiSelect", "Integer")]
-    [DataRow("ComboBox", "Style", "Integer")]
+    [DataRow("ComboBox", "DropDownStyle", "Integer")]
     public void AMemberWritableInEitherLibrary_IsWritable_OfVBsType(string className, string member, string type)
     {
         var accessors = Own(className).Members.Where(candidate => candidate.Name == member).ToList();

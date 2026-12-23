@@ -25,7 +25,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Its items are the component's <c>List</c>. At a <c>Style</c> of Dropdown Combo, the component's <c>Text</c> is the edit box's:
+/// Its items are the component's <c>List</c>. At a <c>DropDownStyle</c> of Dropdown Combo, the component's <c>Text</c> is the edit box's:
 /// typing sets it, code's <c>Text</c> selects no item, and choosing an item puts its text in the box. At Dropdown List it has no
 /// edit box, and <see cref="Text"/> is its selected item's.
 /// </para>
@@ -88,7 +88,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     private static readonly Binding noItemMatches = new(".") { Converter = new FuncValueConverter<object?, string>(_ => noItemText) };
 
     private readonly ComponentInstance instance;
-    private ComboBoxStyle style;
+    private DropDownStyle style;
     // The rows of its list, at every style: VB6's are a line of text high.
     private readonly Style rows = new(x => x.OfType<ComboBoxItem>())
     {
@@ -135,9 +135,9 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     /// <exception cref="ArgumentNullException"><paramref name="instance"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="instance"/> is not a ComboBox.</exception>
     /// <remarks>
-    /// It follows its <c>Style</c> set later, from code, as a combo made with the new value: it keeps its items and its selection, and
+    /// It follows its <c>DropDownStyle</c> set later, from code, as a combo made with the new value: it keeps its items and its selection, and
     /// its text where it has an edit box before and after. A Dropdown List's edit box, where it gains one, takes the selected item's
-    /// text, or "" with none. Changing the <c>Style</c> raises no event.
+    /// text, or "" with none. Changing the <c>DropDownStyle</c> raises no event.
     /// </remarks>
     public RDFormsComboBox(ComponentInstance instance)
     {
@@ -147,7 +147,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         Padding = new Thickness(2, 0);
         VerticalContentAlignment = VerticalAlignment.Center;
         Styles.Add(rows);
-        ShowStyle(instance?.Get(P.ComboBoxStyle) ?? ComboBoxStyle.DropdownCombo, built: false);
+        ShowStyle(instance?.Get(P.DropDownStyle) ?? DropDownStyle.DropdownCombo, built: false);
         // On the way down, so that the edit box does not take them first.
         AddHandler(KeyDownEvent, TakeKey, RoutingStrategies.Tunnel);
         // The highlighted match is drawn in the highlight's colours, in the box's variant.
@@ -158,7 +158,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         };
         // The list scrolls as VB6's does, by its TopIndex, and not to every item selected.
         AutoScrollToSelectedItem = false;
-        top = new ListTop(this, () => ItemCount, () => style == ComboBoxStyle.SimpleCombo
+        top = new ListTop(this, () => ItemCount, () => style == DropDownStyle.SimpleCombo
             ? (int)Math.Floor(((double.IsNaN(Height) ? Bounds.Height : Height) - EditHeight - ListBorder) / Row)
             : DropDownRows, () => Row);
         top.FollowKeys(() => SelectedIndex, typed: false);
@@ -300,7 +300,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     // completion panel, and an edit box at every style except Dropdown List. Each sets up its own and undoes the others', so that the combo is as one
     // made with the style. The items and the selection stay. An edit box gained takes the selected item's text, and once the combo is
     // built the component's Text takes it too, quietly.
-    private void ShowStyle(ComboBoxStyle value, bool built)
+    private void ShowStyle(DropDownStyle value, bool built)
     {
         var focused = built && IsKeyboardFocusWithin;
         style = value;
@@ -310,7 +310,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         word = "";
         RemoveHandler(PointerPressedEvent, PressList);
         RemoveHandler(PointerReleasedEvent, ReleaseList);
-        if (value == ComboBoxStyle.SimpleCombo)
+        if (value == DropDownStyle.SimpleCombo)
         {
             Template = SimpleTemplate;
             // On the way down, so that the press is the list's before an item takes it.
@@ -319,14 +319,14 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         }
         else
             ClearValue(TemplateProperty);
-        if (value == ComboBoxStyle.DropdownCombo)
+        if (value == DropDownStyle.DropdownCombo)
             ItemsPanel = new FuncTemplate<Panel?>(() => panel = new CompletionPanel(this));
         else
         {
             ClearValue(ItemsPanelProperty);
             panel = null;
         }
-        if (value == ComboBoxStyle.DropdownList)
+        if (value == DropDownStyle.DropdownList)
         {
             TextSearch.SetTextBinding(this, null);
             IsEditable = false;
@@ -403,7 +403,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     /// <summary>
     /// The combo's text: a Dropdown List's selected item, or "" with none; the edit box's otherwise.
     /// </summary>
-    public new string Text => style == ComboBoxStyle.DropdownList
+    public new string Text => style == DropDownStyle.DropdownList
         ? SelectedIndex >= 0 && SelectedIndex < ItemCount ? Items[SelectedIndex] as string ?? "" : ""
         : base.Text ?? "";
 
@@ -423,7 +423,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     public void SetText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        if (style == ComboBoxStyle.DropdownList)
+        if (style == DropDownStyle.DropdownList)
         {
             var index = -1;
             for (var i = 0; i < ItemCount && index < 0; i++)
@@ -701,11 +701,11 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         // The edit box is one line, at a combo's height, too short for a TextBox's own padding.
         editBox = e.NameScope.Find<TextBox>("PART_EditableTextBox");
         listBorder = e.NameScope.Find<Border>("PART_List");
-        popup = style == ComboBoxStyle.SimpleCombo ? null : e.NameScope.Find<Popup>("PART_Popup");
+        popup = style == DropDownStyle.SimpleCombo ? null : e.NameScope.Find<Popup>("PART_Popup");
         dropped = (popup?.Child as Border)?.Child as ScrollViewer;
         // The list is scrolled to the top: a Simple Combo's always, a dropping list's while it is open and not narrowed. A closed
         // popup's viewer keeps the extent it last had, which says nothing of the top.
-        top.Attach(style == ComboBoxStyle.SimpleCombo ? listBorder?.Child as ScrollViewer : isDropped && narrowed is null ? dropped : null);
+        top.Attach(style == DropDownStyle.SimpleCombo ? listBorder?.Child as ScrollViewer : isDropped && narrowed is null ? dropped : null);
         if (editBox is not { } box)
             return;
         box.PropertyChanged += TakeSelection;
@@ -771,7 +771,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
             }
             if (editBox is { } box)
                 TakeSelection(box);
-            if (style == ComboBoxStyle.DropdownCombo && editBox?.IsKeyboardFocusWithin == true)
+            if (style == DropDownStyle.DropdownCombo && editBox?.IsKeyboardFocusWithin == true)
                 Narrow(base.Text ?? "");
             return;
         }
@@ -779,7 +779,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         if (change.Property == IsDropDownOpenProperty)
         {
             // A Simple Combo's list is always shown: it has nothing to drop, and raises no DropDown. A Locked combo's list does not drop.
-            if (change.GetNewValue<bool>() && (style == ComboBoxStyle.SimpleCombo || locked))
+            if (change.GetNewValue<bool>() && (style == DropDownStyle.SimpleCombo || locked))
                 SetCurrentValue(IsDropDownOpenProperty, false);
             else if (change.GetNewValue<bool>())
             {
@@ -790,7 +790,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
                 // Scroll where none is selected and its top moves. A list opened by typing is narrowed, and shows its matches instead.
                 if (narrowed is null)
                 {
-                    top.MoveTo(Math.Max(SelectedIndex, 0), raise: style == ComboBoxStyle.DropdownCombo && SelectedIndex < 0);
+                    top.MoveTo(Math.Max(SelectedIndex, 0), raise: style == DropDownStyle.DropdownCombo && SelectedIndex < 0);
                     top.Attach(dropped);
                 }
             }
@@ -841,7 +841,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     // A Dropdown List's box shows the selected item's icon. A new template each time, so that the box is drawn again: two items of the
     // same text are the same box item.
     private void ShowSelectedIcon() =>
-        SelectionBoxItemTemplate = style == ComboBoxStyle.DropdownList && icons.Any
+        SelectionBoxItemTemplate = style == DropDownStyle.DropdownList && icons.Any
             ? new FuncDataTemplate<object?>((item, _) => new ItemView(item as string ?? "", icons.At(SelectedIndex)))
             : null;
 
@@ -861,7 +861,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     protected override void OnTextInput(TextInputEventArgs e)
     {
         // A Dropdown List completes the word its characters add up; Avalonia's own search would match them as a prefix only.
-        if (style != ComboBoxStyle.DropdownList)
+        if (style != DropDownStyle.DropdownList)
         {
             base.OnTextInput(e);
             return;
@@ -1062,7 +1062,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     // selection, and Click alone where it did not.
     private void Picked(bool moved)
     {
-        if (style == ComboBoxStyle.SimpleCombo && editBox is { IsFocused: false } box)
+        if (style == DropDownStyle.SimpleCombo && editBox is { IsFocused: false } box)
             box.Focus(NavigationMethod.Pointer);
         if (IsEditable)
             editBox?.SelectAll();
@@ -1166,28 +1166,28 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
             icons.ShowAll(this);
             ShowSelectedIcon();
         }
-        else if (ReferenceEquals(e.Property, P.ComboBoxStyle))
+        else if (ReferenceEquals(e.Property, P.DropDownStyle))
         {
-            if ((ComboBoxStyle)e.After! == style)
+            if ((DropDownStyle)e.After! == style)
                 return;
-            ShowStyle((ComboBoxStyle)e.After!, built: true);
+            ShowStyle((DropDownStyle)e.After!, built: true);
             // A Simple Combo's height is snapped to its rows; another's is the component's.
-            if (style == ComboBoxStyle.SimpleCombo)
+            if (style == DropDownStyle.SimpleCombo)
                 Snap(instance.Get(P.Height), null);
             else
                 ComponentBinding.ApplyCommon(this, P.Height, instance.Get(P.Height));
         }
-        else if (style == ComboBoxStyle.SimpleCombo && ReferenceEquals(e.Property, P.Height))
+        else if (style == DropDownStyle.SimpleCombo && ReferenceEquals(e.Property, P.Height))
         {
             if (!snapping)
                 Snap((double)e.After!, Equals(e.Before, e.After) ? null : (double)e.Before!);
         }
-        else if (style == ComboBoxStyle.SimpleCombo && ReferenceEquals(e.Property, P.IntegralHeight) && !Equals(e.Before, e.After))
+        else if (style == DropDownStyle.SimpleCombo && ReferenceEquals(e.Property, P.IntegralHeight) && !Equals(e.Before, e.After))
             Snap(instance.Get(P.Height), null);
         else if (ReferenceEquals(e.Property, P.Font) && !Equals(e.Before, e.After))
         {
             ComponentBinding.ApplyCommon(this, e.Property, e.After);
-            if (style == ComboBoxStyle.SimpleCombo)
+            if (style == DropDownStyle.SimpleCombo)
                 Refont((FormFont)e.Before!);
             else
                 ShowRows();

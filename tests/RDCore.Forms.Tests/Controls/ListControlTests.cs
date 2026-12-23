@@ -219,7 +219,7 @@ public sealed class ListControlTests
     {
         var (index, raised, error) = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.List, ["Red", "Green"]).Set(P.ComboBoxStyle, ComboBoxStyle.DropdownList);
+            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.List, ["Red", "Green"]).Set(P.DropDownStyle, DropDownStyle.DropdownList);
             var combo = new RDFormsComboBox(instance);
             var (window, sink) = ControlHost.Show(combo);
             combo.SetText("green");

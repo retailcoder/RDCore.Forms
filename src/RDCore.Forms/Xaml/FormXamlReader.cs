@@ -18,6 +18,22 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
     // The document's FormatVersion, or 0 where it has none that can be read.
     public int Version { get; private set; }
 
+    // Names RDForms gave properties before, which a file saved by an older version holds: the class and the name written, the property
+    // now, and the new name of each value that was renamed. RDForms' own old names, so not the port map's.
+    private sealed record FormerName(ComponentClass Class, string Name, PropertyDefinition Property, IReadOnlyDictionary<string, string>? Values = null);
+
+    private static readonly FormerName[] FormerNames =
+    [
+        new(ComponentClasses.ComboBox, "Style", P.DropDownStyle),
+        new(ComponentClasses.CommandButton, "Style", P.ButtonStyle),
+        new(ComponentClasses.CheckBox, "Style", P.ButtonStyle),
+        new(ComponentClasses.OptionButton, "Style", P.ButtonStyle),
+        new(ComponentClasses.MultiPage, "Style", P.TabStyle),
+        new(ComponentClasses.MultiPage, "Value", P.SelectedIndex),
+        new(ComponentClasses.TabStrip, "Style", P.TabStyle),
+        new(ComponentClasses.TabStrip, "Value", P.SelectedIndex),
+    ];
+
     public FormDefinition? Read(XElement root)
     {
         var rootClass = root.Name.Namespace == Ns ? ClassOf(root.Name.LocalName) : null;
@@ -107,13 +123,25 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
     {
         // A property only a running program sets is not the form's.
         var property = instance.Class.Property(name);
+        var value = text;
+        // What is kept as text keeps the name the file wrote for a former one.
+        var kept = property?.Name ?? name;
+        if (property is null && Array.Find(FormerNames, f => f.Class == instance.Class && f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } former)
+        {
+            // Where the file has the new name too, it wins: read later, it overwrites this one; read earlier, it is set already.
+            if (instance.IsSet(former.Property))
+                return;
+            property = former.Property;
+            value = former.Values?.GetValueOrDefault(text) ?? text;
+        }
+
         if (property is null or { RunTimeOnly: true })
         {
             diagnostics.Add(K.UnknownProperty, LineOf(at), instance.Name, name);
             instance.UnmodelledProperties.Add(new UnmodelledProperty(name, text));
         }
-        else if (!FormXamlValues.TryParse(property.ValueType, text, out var value) || !instance.TryRead(property, value))
-            Invalid(instance, property.Name, text, at);
+        else if (!FormXamlValues.TryParse(property.ValueType, value, out var parsed) || !instance.TryRead(property, parsed))
+            Invalid(instance, kept, text, at);
     }
 
     private void Invalid(ComponentInstance instance, string property, string text, XObject at)

@@ -107,6 +107,14 @@ internal static class MSFormsPortData
         Member("TextBox", "Value", "Text"),
         Member("ComboBox", "Value", "Text"),
 
+        // A Style is named for what it styles, and the index of the selected page or tab as a list's selected item is.
+        Member("ComboBox", "Style", "DropDownStyle"),
+        .. new[] { "MultiPage", "TabStrip" }.SelectMany(c => new[]
+        {
+            Member(c, "Style", "TabStyle"),
+            Member(c, "Value", "SelectedIndex"),
+        }),
+
         // A list's selected item and its number of items have the names a DataGrid's have.
         .. new[] { "ListBox", "ComboBox" }.SelectMany(c => new[]
         {

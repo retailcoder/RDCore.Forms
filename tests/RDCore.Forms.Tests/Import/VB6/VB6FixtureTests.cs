@@ -167,7 +167,7 @@ public sealed class VB6FixtureTests
 
         CollectionAssert.AreEqual(new[] { "One", "Two" }, combo.Get(Properties.List).ToArray());
         CollectionAssert.AreEqual(new[] { 7, 8 }, combo.Get(Properties.ItemData).ToArray());
-        Assert.AreEqual(ComboBoxStyle.DropdownList, combo.Get(Properties.ComboBoxStyle));
+        Assert.AreEqual(DropDownStyle.DropdownList, combo.Get(Properties.DropDownStyle));
     }
 
     [TestMethod]

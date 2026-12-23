@@ -15,7 +15,6 @@ public sealed class RDFormsLibraryUnionTests
     private static readonly Pair[] KnownExceptions =
     [
         new("ListBox", "Value", "Text", "the selection, named Value in MSForms and Text in VB"),
-        new("MultiPage", "Value", "SelectedItem", "the current page, as an index and as the page"),
     ];
 
     private static IEnumerable<string> ClassesOf(FormsPortMap map, string legacyClass) =>

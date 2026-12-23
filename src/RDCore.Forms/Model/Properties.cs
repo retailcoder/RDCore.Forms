@@ -742,8 +742,8 @@ public static class Properties
     /// <summary>
     /// How a ComboBox is drawn and behaves.
     /// </summary>
-    public static readonly PropertyDefinition<ComboBoxStyle> ComboBoxStyle =
-        new("Style", PropertyCategory.Behavior, Model.ComboBoxStyle.DropdownCombo) { ReadOnlyAtRunTime = true };
+    public static readonly PropertyDefinition<DropDownStyle> DropDownStyle =
+        new("DropDownStyle", PropertyCategory.Behavior, Model.DropDownStyle.DropdownCombo) { ReadOnlyAtRunTime = true };
 
     /// <summary>
     /// Whether a ListBox's or a Simple Combo's height is snapped to whole rows of its list. True by default.
@@ -760,7 +760,7 @@ public static class Properties
     /// How a CommandButton, CheckBox or OptionButton is drawn.
     /// </summary>
     public static readonly PropertyDefinition<ButtonStyle> ButtonStyle =
-        new("Style", PropertyCategory.Appearance, Model.ButtonStyle.Standard) { ReadOnlyAtRunTime = true };
+        new("ButtonStyle", PropertyCategory.Appearance, Model.ButtonStyle.Standard) { ReadOnlyAtRunTime = true };
 
     /// <summary>
     /// Where a form opens on the screen.
@@ -949,9 +949,9 @@ public static class Properties
     public static readonly PropertyDefinition<bool> MultiRow = new("MultiRow", PropertyCategory.Appearance);
 
     /// <summary>
-    /// How a MultiPage or a TabStrip shows its tabs: as tabs, the default, as buttons, or not at all. Its <c>Style</c>.
+    /// How a MultiPage or a TabStrip shows its tabs: as tabs, the default, as buttons, or not at all. MSForms' <c>Style</c>.
     /// </summary>
-    public static readonly PropertyDefinition<TabStyle> TabStyle = new("Style", PropertyCategory.Appearance, Model.TabStyle.Tabs)
+    public static readonly PropertyDefinition<TabStyle> TabStyle = new("TabStyle", PropertyCategory.Appearance, Model.TabStyle.Tabs)
     {
         Valid = Enum.IsDefined,
     };
@@ -974,10 +974,10 @@ public static class Properties
 
     /// <summary>
     /// The index of a MultiPage's selected page, or of a TabStrip's selected tab, from 0; -1 when it has none. Setting it selects that
-    /// page or tab. Its <c>Value</c>. As in MSForms, a program can set it to -1, or to the index of one of the control's pages or
+    /// page or tab. MSForms' <c>Value</c>. As in MSForms, a program can set it to -1, or to the index of one of the control's pages or
     /// tabs; any other value is error 380, and the selection stays.
     /// </summary>
-    public static readonly PropertyDefinition<int> SelectedIndex = new("Value", PropertyCategory.Behavior)
+    public static readonly PropertyDefinition<int> SelectedIndex = new("SelectedIndex", PropertyCategory.Behavior)
     {
         Valid = i => i >= -1,
         ValidOn = (component, i) => i < SelectedIndexes.Count(component),
@@ -1047,7 +1047,7 @@ public static class Properties
 
     // A Dropdown List shows its item where a ComboBox of another style has its edit box.
     private static bool HasEditBox(ComponentInstance component) =>
-        !component.Class.Has(ComboBoxStyle) || component.Get(ComboBoxStyle) != Model.ComboBoxStyle.DropdownList;
+        !component.Class.Has(DropDownStyle) || component.Get(DropDownStyle) != Model.DropDownStyle.DropdownList;
 
     // The selection within the text: a text a designer resets can be shorter than the selection.
     private static (int Start, int Length) Selection(ComponentInstance component, string text)

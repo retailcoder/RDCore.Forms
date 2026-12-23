@@ -248,7 +248,7 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
-    public void AVBListBoxsStyle_IsCheckBoxes_AndAComboBoxsStyleIsKept()
+    public void AVBListBoxsStyle_IsCheckBoxes()
     {
         var port = VB6.MemberOf("ListBox", "Style");
         Assert.AreEqual("CheckBoxes", port?.RDFormsName);
@@ -256,7 +256,6 @@ public sealed class FormsPortMapTests
         Assert.AreEqual(true, port?.Value?.Convert(1).Value);
         Assert.IsFalse(port!.Value!.Convert(2).IsConvertible);
         Assert.AreEqual("True", port.Value.Constants["vbListBoxCheckbox"]);
-        Assert.IsNull(VB6.MemberOf("ComboBox", "Style"));
     }
 
     [TestMethod]
@@ -396,7 +395,6 @@ public sealed class FormsPortMapTests
     [DataRow("Enabled")]
     [DataRow("List")]
     [DataRow("MousePointer")]
-    [DataRow("Style")]
     [DataRow("BorderStyle")]
     [DataRow("SpecialEffect")]
     [DataRow("PictureSizeMode")]
@@ -404,6 +402,23 @@ public sealed class FormsPortMapTests
     {
         Assert.IsNull(MSForms.MemberOf("ComboBox", member));
         Assert.IsNull(VB6.MemberOf("ComboBox", member));
+    }
+
+    [TestMethod]
+    [DataRow("VB", "ComboBox", "Style", "DropDownStyle")]
+    [DataRow("VB", "CommandButton", "Style", "ButtonStyle")]
+    [DataRow("VB", "CheckBox", "Style", "ButtonStyle")]
+    [DataRow("VB", "OptionButton", "Style", "ButtonStyle")]
+    [DataRow("MSForms", "ComboBox", "Style", "DropDownStyle")]
+    [DataRow("MSForms", "MultiPage", "Style", "TabStyle")]
+    [DataRow("MSForms", "TabStrip", "Style", "TabStyle")]
+    [DataRow("MSForms", "MultiPage", "Value", "SelectedIndex")]
+    [DataRow("MSForms", "TabStrip", "Value", "SelectedIndex")]
+    public void AStyle_AndATabControlsValue_AreRenamed_WithTheirValuesUnchanged(string library, string legacyClass, string member, string name)
+    {
+        var port = (library == "VB" ? VB6 : MSForms).MemberOf(legacyClass, member);
+
+        Assert.AreEqual((name, PortUnit.None, null, null), (port?.RDFormsName, port?.Unit, port?.Value, port?.Diagnostic));
     }
 
     [TestMethod]

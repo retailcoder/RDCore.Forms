@@ -74,6 +74,15 @@ Un contrôle qui n'écrit aucune `Font`, sur un formulaire qui en écrit une, re
 |`Click()` de tout autre contrôle, y compris une DirListBox|`Click()`.|
 |`Check1_Change()`, `Option1_Change()` et `List1_Change()`|Aucun événement RDForms : VB6 ne donne aucun Change à une CheckBox, à une OptionButton ni à une ListBox, de sorte que le gestionnaire ne s'exécute jamais.|
 
+## Propriétés renommées
+
+Un formulaire VB6 qui n'est pas porté garde les noms de VB6. Les noms propres à RDForms, dans lesquels le lecteur lit ces propriétés, ont les mêmes valeurs.
+
+|VB6|RDForms|
+|---|---|
+|Le `Style` d'une ComboBox|`DropDownStyle`.|
+|Le `Style` d'un CommandButton, d'une CheckBox et d'une OptionButton|`ButtonStyle`.|
+
 ## Différences avec VB6
 
 Les fichiers de test ont été compilés et exécutés sous VB6, et les tests vérifient ce que VB6 en a lu.

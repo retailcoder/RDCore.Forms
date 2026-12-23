@@ -321,14 +321,14 @@ public sealed class ControlKeyTests
     }
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo, "Combo1.Changed|Combo1.DropDown")]
-    [DataRow(ComboBoxStyle.DropdownList, "Combo1.Changed|Combo1.SelectionChanged|Combo1.Click")]
-    public void ALetterInAComboBox_RaisesItsChangeOrClick_BetweenItsKeyPressAndKeyUp(ComboBoxStyle style, string between)
+    [DataRow(DropDownStyle.DropdownCombo, "Combo1.Changed|Combo1.DropDown")]
+    [DataRow(DropDownStyle.DropdownList, "Combo1.Changed|Combo1.SelectionChanged|Combo1.Click")]
+    public void ALetterInAComboBox_RaisesItsChangeOrClick_BetweenItsKeyPressAndKeyUp(DropDownStyle style, string between)
     {
         var raised = UI.Run(() =>
         {
             var root = Root();
-            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.ComboBoxStyle, style)
+            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.DropDownStyle, style)
                 .Set(P.List, ["alpha", "kappa"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);
@@ -351,7 +351,7 @@ public sealed class ControlKeyTests
         var (picked, clicks) = UI.Run(() =>
         {
             var root = Root();
-            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.ComboBoxStyle, ComboBoxStyle.DropdownList)
+            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.DropDownStyle, DropDownStyle.DropdownList)
                 .Set(P.List, ["kiwi", "banana", "Kumquat", "apple"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);
@@ -386,7 +386,7 @@ public sealed class ControlKeyTests
         var (picked, clicks) = UI.Run(() =>
         {
             var root = Root();
-            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.ComboBoxStyle, ComboBoxStyle.DropdownList)
+            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.DropDownStyle, DropDownStyle.DropdownList)
                 .Set(P.List, ["MultiPlayer", "banana", "Mango", "MPeg", "kiwi"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);
@@ -507,7 +507,7 @@ public sealed class ControlKeyTests
         var raised = UI.Run(() =>
         {
             var root = Root();
-            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.ComboBoxStyle, ComboBoxStyle.DropdownList)
+            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1").Set(P.Height, 21d).Set(P.DropDownStyle, DropDownStyle.DropdownList)
                 .Set(P.List, ["alpha", "beta"]);
             var sink = new RecordingSink();
             var window = Open(root, combo1, sink);

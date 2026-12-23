@@ -128,7 +128,7 @@ public sealed class ItemIconTests
         var pixel = UI.Run(() =>
         {
             var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.List, ["plain", "red"])
-                .Set(P.ComboBoxStyle, ComboBoxStyle.DropdownList).Set(P.ItemIcon, [null, RedIcon()]);
+                .Set(P.DropDownStyle, DropDownStyle.DropdownList).Set(P.ItemIcon, [null, RedIcon()]);
             var combo = new RDFormsComboBox(instance);
             var (window, _) = ControlHost.Show(combo);
             combo.ListIndex = 1;

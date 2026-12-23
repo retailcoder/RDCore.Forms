@@ -35,9 +35,9 @@ public sealed class PagesAndTabsTests
             Assert.IsFalse(type.DefaultOf(P.MultiRow), type.TypeName);
             Assert.AreEqual(0d, type.DefaultOf(P.TabFixedWidth), type.TypeName);
             Assert.AreEqual(0d, type.DefaultOf(P.TabFixedHeight), type.TypeName);
-            Assert.AreEqual("Value", type.DefaultMember, type.TypeName);
-            Assert.AreSame(P.SelectedIndex, type.Property("Value"), type.TypeName);
-            Assert.AreSame(P.TabStyle, type.Property("Style"), type.TypeName);
+            Assert.AreEqual("SelectedIndex", type.DefaultMember, type.TypeName);
+            Assert.AreSame(P.SelectedIndex, type.Property("SelectedIndex"), type.TypeName);
+            Assert.AreSame(P.TabStyle, type.Property("TabStyle"), type.TypeName);
         }
     }
 

@@ -54,8 +54,8 @@ public static class ComponentClasses
         ["RDForms.Menu"] = "Enabled",
         ["RDForms.ToggleButton"] = "Value",
         ["RDForms.SpinButton"] = "Value",
-        ["RDForms.MultiPage"] = "Value",
-        ["RDForms.TabStrip"] = "Value",
+        ["RDForms.MultiPage"] = "SelectedIndex",
+        ["RDForms.TabStrip"] = "SelectedIndex",
     };
 
     /// <summary>
@@ -199,7 +199,7 @@ public static class ComponentClasses
     /// (<see cref="ListBox"/>), except <c>Selected</c> and <c>SelCount</c>.
     /// </summary>
     public static readonly ComponentClass ComboBox = Control("RDForms.ComboBox", "Combo",
-        [P.Text, P.Enabled, P.Font, P.ForeColor, P.BackColor, P.List, P.ItemData, P.ItemIcon, P.Locked, P.ComboBoxStyle, P.IntegralHeight,
+        [P.Text, P.Enabled, P.Font, P.ForeColor, P.BackColor, P.List, P.ItemData, P.ItemIcon, P.Locked, P.DropDownStyle, P.IntegralHeight,
          P.Sorted, P.MousePointer, P.MouseIcon, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.SelStart, P.SelLength, P.SelText,
          P.CausesValidation, P.ControlSource, P.RowSource],
         [Changed, SelectionChanged, DblClick, DropDown, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Scroll, Validate, Validated,
@@ -207,7 +207,7 @@ public static class ComponentClasses
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
         methods: [M.AddItem, M.RemoveItem, M.Clear, M.List, M.ItemData, M.ItemIcon, M.SelectedIndex, M.ItemCount, M.NewIndex, M.ListText,
             M.TopIndex],
-        writableOnAnRDFormsForm: [P.ComboBoxStyle]);
+        writableOnAnRDFormsForm: [P.DropDownStyle]);
 
     /// <summary>
     /// <c>RDForms.DriveListBox</c>: the drives, one of which is its <c>Drive</c>. It raises no Click and no mouse events. Its colours
@@ -363,7 +363,7 @@ public static class ComponentClasses
 
     /// <summary>
     /// <c>RDForms.MultiPage</c>: pages, one shown at a time, chosen by their tabs. It holds only <see cref="Page"/>s, and a page holds the
-    /// controls shown while it is selected. Its <c>Value</c> is the selected page's index, and a program reaches its pages through
+    /// controls shown while it is selected. Its <c>SelectedIndex</c> is the selected page's index, and a program reaches its pages through
     /// <see cref="Pages"/>. Its events name the page they are about first.
     /// </summary>
     public static readonly ComponentClass MultiPage = Control("RDForms.MultiPage", "MultiPage",
@@ -382,7 +382,7 @@ public static class ComponentClasses
 
     /// <summary>
     /// <c>RDForms.TabStrip</c>: a row of tabs, one selected, which holds no controls: a program shows what the selected tab stands for.
-    /// Its tabs are its <c>Tabs</c>, which a program reaches through <see cref="Model.Tabs"/>, and its <c>Value</c> is the selected tab's
+    /// Its tabs are its <c>Tabs</c>, which a program reaches through <see cref="Model.Tabs"/>, and its <c>SelectedIndex</c> is the selected tab's
     /// index. Its events name the tab they are about first.
     /// </summary>
     public static readonly ComponentClass TabStrip = Control("RDForms.TabStrip", "TabStrip",

@@ -139,7 +139,7 @@ public sealed class ValueChangeTests
         var (raised, list, combo) = UI.Run(() =>
         {
             var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.List, ["one", "two"]));
-            var combo = new RDFormsComboBox(new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.ComboBoxStyle, ComboBoxStyle.DropdownList)
+            var combo = new RDFormsComboBox(new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, DropDownStyle.DropdownList)
                 .Set(P.List, ["one", "two"]));
             var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 120, 80)), (combo, new Rect(10, 100, 120, 21)));
             list.ListIndex = combo.ListIndex = 1;
@@ -155,9 +155,9 @@ public sealed class ValueChangeTests
         Assert.AreEqual((1, 1), (list, combo));
     }
 
-    private static string Combo(ComboBoxStyle style, Action<RDFormsComboBox, global::Avalonia.Controls.Window> act, int selected = -1) => UI.Run(() =>
+    private static string Combo(DropDownStyle style, Action<RDFormsComboBox, global::Avalonia.Controls.Window> act, int selected = -1) => UI.Run(() =>
     {
-        var combo = new RDFormsComboBox(new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.ComboBoxStyle, style).Set(P.List, ["one", "two", "three"]));
+        var combo = new RDFormsComboBox(new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, style).Set(P.List, ["one", "two", "three"]));
         var (window, sink) = ControlHost.Show((combo, new Rect(10, 5, 120, 100)));
         combo.ListIndex = selected;
         combo.Focus();
@@ -171,10 +171,10 @@ public sealed class ValueChangeTests
     });
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.SimpleCombo)]
-    [DataRow(ComboBoxStyle.DropdownList)]
-    public void AComboBoxsChoice_RaisesOneChange_ThenClick(ComboBoxStyle style)
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.SimpleCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    public void AComboBoxsChoice_RaisesOneChange_ThenClick(DropDownStyle style)
     {
         Assert.AreEqual("Combo.Changed Combo.Click", Combo(style, (combo, _) => combo.ListIndex = 1), "ListIndex");
         Assert.AreEqual("", Combo(style, (combo, _) => combo.ListIndex = 1, selected: 1), "the same ListIndex");
@@ -185,9 +185,9 @@ public sealed class ValueChangeTests
     }
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.DropdownList)]
-    public void AnItemPickedWithTheMouse_RaisesChangeWhereItIsAnother_ThenClick(ComboBoxStyle style)
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    public void AnItemPickedWithTheMouse_RaisesChangeWhereItIsAnother_ThenClick(DropDownStyle style)
     {
         static void Pick(RDFormsComboBox combo, int index)
         {
@@ -207,11 +207,11 @@ public sealed class ValueChangeTests
     [TestMethod]
     public void AComboBoxsText_RaisesOneChange_WithAClickWhereItChoosesAnItem()
     {
-        Assert.AreEqual("Combo.Changed", Combo(ComboBoxStyle.DropdownCombo, (combo, _) => combo.SetText("two"), selected: 0), "an edit box's");
-        Assert.AreEqual("Combo.Changed Combo.Click", Combo(ComboBoxStyle.DropdownList, (combo, _) => combo.SetText("two"), selected: 0), "a Dropdown List's");
-        Assert.AreEqual("Combo.Click", Combo(ComboBoxStyle.DropdownList, (combo, _) => combo.SetText("two"), selected: 1), "the same one");
-        Assert.AreEqual("Combo.Changed", Combo(ComboBoxStyle.DropdownList, (combo, _) => combo.Clear(), selected: 1), "Clear");
-        Assert.AreEqual("Combo.Changed", Combo(ComboBoxStyle.DropdownList, (combo, _) => combo.RemoveItem(1), selected: 1), "RemoveItem");
+        Assert.AreEqual("Combo.Changed", Combo(DropDownStyle.DropdownCombo, (combo, _) => combo.SetText("two"), selected: 0), "an edit box's");
+        Assert.AreEqual("Combo.Changed Combo.Click", Combo(DropDownStyle.DropdownList, (combo, _) => combo.SetText("two"), selected: 0), "a Dropdown List's");
+        Assert.AreEqual("Combo.Click", Combo(DropDownStyle.DropdownList, (combo, _) => combo.SetText("two"), selected: 1), "the same one");
+        Assert.AreEqual("Combo.Changed", Combo(DropDownStyle.DropdownList, (combo, _) => combo.Clear(), selected: 1), "Clear");
+        Assert.AreEqual("Combo.Changed", Combo(DropDownStyle.DropdownList, (combo, _) => combo.RemoveItem(1), selected: 1), "RemoveItem");
     }
 
     // A handler's own assignment is a change of its own.

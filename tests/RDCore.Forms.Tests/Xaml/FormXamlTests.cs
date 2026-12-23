@@ -21,6 +21,59 @@ public sealed class FormXamlTests
 
     private static string[] Kinds(FormXamlRead read) => [.. read.Diagnostics.Select(d => $"{d.Kind} {d.Severity}")];
 
+    // A file saved before RDForms renamed a property, as an attribute or as a property element.
+    [TestMethod]
+    [DataRow("ComboBox", "Style", "DropDownStyle", "DropdownList")]
+    [DataRow("CommandButton", "Style", "ButtonStyle", "Graphical")]
+    [DataRow("CheckBox", "Style", "ButtonStyle", "Graphical")]
+    [DataRow("OptionButton", "Style", "ButtonStyle", "Graphical")]
+    [DataRow("MultiPage", "Style", "TabStyle", "Buttons")]
+    [DataRow("MultiPage", "Value", "SelectedIndex", "1")]
+    [DataRow("TabStrip", "Style", "TabStyle", "Buttons")]
+    [DataRow("TabStrip", "Value", "SelectedIndex", "1")]
+    public void AFormerName_IsReadIntoItsProperty_WithNothingReported_AndWrittenByItsNewName(string className, string former, string name,
+        string text)
+    {
+        foreach (var body in new[]
+        {
+            $"<{className} Name=\"Control1\" {former}=\"{text}\" />",
+            $"<{className} Name=\"Control1\"><{className}.{former}>{text}</{className}.{former}></{className}>",
+        })
+        {
+            var read = Read(body);
+
+            Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
+            var control = read.Form!.Root.Contents.Single();
+            Assert.IsEmpty(control.UnmodelledProperties);
+            Assert.AreEqual(text, control.GetBoxed(control.Class.Property(name)!)!.ToString());
+            var written = FormXaml.Write(read.Form!);
+            StringAssert.Contains(written, $" {name}=\"{text}\"");
+            Assert.DoesNotContain($" {former}=", written);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("<ComboBox Name=\"Combo1\" Style=\"SimpleCombo\" DropDownStyle=\"DropdownList\" />")]
+    [DataRow("<ComboBox Name=\"Combo1\" DropDownStyle=\"DropdownList\" Style=\"SimpleCombo\" />")]
+    [DataRow("<ComboBox Name=\"Combo1\" DropDownStyle=\"DropdownList\"><ComboBox.Style>SimpleCombo</ComboBox.Style></ComboBox>")]
+    [DataRow("<ComboBox Name=\"Combo1\" Style=\"SimpleCombo\"><ComboBox.DropDownStyle>DropdownList</ComboBox.DropDownStyle></ComboBox>")]
+    public void WhereAFileHasAFormerNameAndTheNewOne_TheNewOneWins(string body)
+    {
+        var read = Read(body);
+
+        Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
+        Assert.AreEqual(DropDownStyle.DropdownList, read.Form!.Root.Contents.Single().Get(P.DropDownStyle));
+    }
+
+    [TestMethod]
+    public void AFormerNamesValueThatCannotBeRead_IsKeptAsTextUnderTheNameWritten()
+    {
+        var read = Read("<ComboBox Name=\"Combo1\" Style=\"Sideways\" />");
+
+        CollectionAssert.AreEqual(new[] { "InvalidValue Warning" }, Kinds(read));
+        Assert.AreEqual(new UnmodelledProperty("Style", "Sideways"), read.Form!.Root.Contents.Single().UnmodelledProperties.Single());
+    }
+
     [TestMethod]
     [DataRow("Intrinsics.frm")]
     [DataRow("Misplaced.frm")]
