@@ -100,12 +100,12 @@ public static class Methods
     public static readonly MethodDefinition ItemsSource = new("ItemsSource") { Value = new MethodParameter("ItemsSource", "Variant") };
 
     /// <summary>
-    /// <c>SelectedIndex</c>, a property: the selected item of a list, or the selected row of a grid, from 0, or -1 for none.
+    /// <c>SelectedIndex</c>, a property: the selected row of a DataGrid, from 0, or -1 for none.
     /// </summary>
     public static readonly MethodDefinition SelectedIndex = new("SelectedIndex") { Value = new MethodParameter("SelectedIndex", "Long") };
 
     /// <summary>
-    /// <c>ItemCount</c>, a read-only property: the number of items of a list, or of rows of a grid.
+    /// <c>ItemCount</c>, a read-only property: the number of rows of a DataGrid.
     /// </summary>
     public static readonly MethodDefinition ItemCount = new("ItemCount") { Value = new MethodParameter("ItemCount", "Long"), IsReadOnly = true };
 
