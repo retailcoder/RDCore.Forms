@@ -44,7 +44,7 @@ Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de 
 |Un MultiPage|Un `RDForms.MultiPage`. Chacune de ses pages est un `RDForms.Page`, avec le `Caption` de son onglet et les contrôles qu'elle contient; une page remplit son MultiPage, donc sa propre taille n'est pas gardée.|
 |Un TabStrip|Un `RDForms.TabStrip`, avec ses `Tabs` dans leur ordre : le nom de chaque onglet, son `Caption` avec son `Accelerator`, son `ControlTipText` comme `ToolTipText`, son `Tag`, son `Enabled` et son `Visible`.|
 |`Caption` et `Accelerator`|`Caption`, chaque `&` littéral étant doublé et un `&` étant placé devant la première lettre qui correspond à `Accelerator`. La légende d'un formulaire est gardée telle quelle.|
-|`SpecialEffect`|Plat et enfoncé sont les valeurs Flat et 3D d'`Appearance`. Un Frame est dessiné gravé.|
+|`SpecialEffect`|`Appearance` : plat (0) devient 0, et enfoncé (2) devient 1 (3D). Les effets Raised, Etched et Bump n'ont pas d'équivalent. Un Frame est dessiné gravé.|
 |Le `PictureSizeMode` d'une Image|Gardé : Clip, Stretch et Zoom.|
 |`Picture`, `MouseIcon`|Les octets de l'image. Un CommandButton qui a une image est graphique (`ButtonStyle` 1), puisque MSForms montre toujours son image.|
 |`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` et les membres du même nom|Copiés.|

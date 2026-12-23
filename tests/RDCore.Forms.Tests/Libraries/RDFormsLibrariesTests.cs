@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using RDCore.Forms.Libraries;
 using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
@@ -518,12 +519,14 @@ public sealed class RDFormsLibrariesTests
         => CollectionAssert.AreEqual(new[] { "VB", "DAO", "MSDATASRC", "StdFormat", "stdole", "VBRUN", "MSForms" },
             RDForms().DependsOn.Select(dependency => dependency.Name).ToArray());
 
+    // fmPicPosition is FM20's other list of picture positions, which no member takes.
     [TestMethod]
-    public void RDForms_DeclaresMSFormsEnumerations_AsFM20DeclaresThem()
+    public void RDForms_DeclaresMSFormsEnumerations_AsFM20DeclaresThem_ButFmPicPosition()
     {
         var written = LibraryJson.Write(new LibraryDescription { Name = "L", Enums = RDForms().Enums });
 
-        Assert.AreEqual(LibraryJson.Write(new LibraryDescription { Name = "L", Enums = MSForms().Enums }), written);
+        var expected = MSForms().Enums.Where(declared => declared.Name != "fmPicPosition").ToImmutableArray();
+        Assert.AreEqual(LibraryJson.Write(new LibraryDescription { Name = "L", Enums = expected }), written);
         var scrollAction = RDForms().Enums.Single(declared => declared.Name == "fmScrollAction");
         Assert.AreEqual(0L, scrollAction.Members.Single(member => member.Name == "fmScrollActionNoChange").Value);
     }
@@ -749,14 +752,25 @@ public sealed class RDFormsLibrariesTests
     [DataRow("Label", "Caption", "String")]
     [DataRow("ToggleButton", "Font", "Font")]
     [DataRow("MultiPage", "SelectedItem", "Page")]
-    [DataRow("Frame", "SpecialEffect", "fmSpecialEffect")]
     [DataRow("SpinButton", "Orientation", "fmOrientation")]
     public void AMembersType_IsRDFormsOwn_OrQualifiedWithItsLibrary(string className, string member, string type)
         => Assert.AreEqual(type, Own(className).Members.First(candidate => candidate.Name == member).Type);
 
-    // one concept, one type: every class that has PictureSizeMode types it as the MSForms enum whose values the model's has.
+    // One edge property: Appearance, with VB's Integer. A ToggleButton has no Appearance, and keeps MSForms' SpecialEffect.
+    [TestMethod]
+    public void SpecialEffect_IsNoMemberButAToggleButtons_AndAppearanceIsAnInteger()
+    {
+        CollectionAssert.AreEqual(new[] { "ToggleButton" },
+            RDForms().Classes.Where(declared => Has(declared, "SpecialEffect")).Select(declared => declared.Name).ToArray());
+        foreach (var className in new[] { "Form", "Frame", "Image", "TextBox" })
+            Assert.AreEqual("Integer", Own(className).Members.Single(candidate => candidate.Name == "Appearance"
+                && candidate.Kind == MemberKind.PropertyGet).Type, className);
+    }
+
+    // one concept, one type: every class that has such a member types it as the MSForms enum whose values the model's has.
     [TestMethod]
     [DataRow("PictureSizeMode", "fmPictureSizeMode")]
+    [DataRow("PicturePosition", "fmPicturePosition")]
     public void EveryClassesMemberOfAnFmConcept_HasTheOneType(string member, string type)
     {
         var typed = RDForms().Classes.SelectMany(declared => declared.Members.Where(candidate => candidate.Name == member
@@ -769,6 +783,7 @@ public sealed class RDFormsLibrariesTests
     // the model's enum holds every value of the fm enum it is typed as, so that assigning a constant of the library's never raises error 380.
     [TestMethod]
     [DataRow(typeof(PictureSizeMode), "fmPictureSizeMode")]
+    [DataRow(typeof(PicturePosition), "fmPicturePosition")]
     public void AModelEnum_HoldsEveryValueOfItsFmEnum(Type model, string fmEnum)
     {
         var declared = RDForms().Enums.Single(candidate => candidate.Name == fmEnum).Members.Select(member => Convert.ToInt64(member.Value)).Order();

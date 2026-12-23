@@ -11,6 +11,9 @@ internal static class MSFormsPortData
     private const string Library = "MSForms";
     private const string Extender = FormsPortMap.ExtenderClass;
 
+    // FM20's other list of picture positions, which no member of its classes takes: RDForms has fmPicturePosition only.
+    internal const string UndeclaredEnumeration = "fmPicPosition";
+
     // The classes of the same name in RDForms. UserForm is RDForms.Form, NewFont RDForms.Font.
     private static readonly string[] SameNamedClasses =
         [Extender, "CommandButton", "Label", "TextBox", "ComboBox", "ListBox", "CheckBox", "OptionButton", "Frame", "Image", "ToggleButton",
@@ -36,7 +39,7 @@ internal static class MSFormsPortData
             .. CreatableControls.Select(c => ("Forms." + c + ".1", "RDForms." + c)),
         ],
         handlerObjects: [("UserForm", "Form")],
-        // RDForms declares MSForms' enumerations, so their constants port unchanged.
+        // RDForms declares the enumerations MSForms' members take, so their constants port unchanged.
         constants: [],
         formWindowClass: "ThunderDFrame");
 
@@ -50,9 +53,11 @@ internal static class MSFormsPortData
         .. Enumerations().Select(name => new TypePort(Library, name, "RDForms." + name, TypePortKind.Enum)),
     ];
 
-    // The enumerations of FM20's type library, which RDForms declares by their names.
+    // The enumerations of FM20's type library that RDForms declares, by their names.
     private static IEnumerable<string> Enumerations() =>
-        RDFormsLibraries.Instance.TryGet(RDFormsLibraries.MSForms, out var fm20) ? fm20.Enums.Select(declared => declared.Name) : [];
+        RDFormsLibraries.Instance.TryGet(RDFormsLibraries.MSForms, out var fm20)
+            ? fm20.Enums.Select(declared => declared.Name).Where(name => name != UndeclaredEnumeration)
+            : [];
 
     private static MemberPort[] Members() =>
     [
@@ -89,6 +94,14 @@ internal static class MSFormsPortData
             "Alignment", c.Item2, value: new ValuePort(
                 new Dictionary<object, object> { [0] = 1, [1] = 0 },
                 new Dictionary<string, string> { ["fmAlignmentLeft"] = "1", ["fmAlignmentRight"] = "0" }))),
+
+        // SpecialEffect's flat and sunken are Appearance's two values; raised, etched and bump have no equivalent. A CheckBox and an OptionButton
+        // name theirs fmButtonEffect. A ToggleButton has no Appearance.
+        .. new[] { "UserForm", "Frame", "Label", "TextBox", "ListBox", "ComboBox", "Image" }.Select(c => (Class: c, Constant: "fmSpecialEffect"))
+            .Concat(new[] { "CheckBox", "OptionButton" }.Select(c => (Class: c, Constant: "fmButtonEffect")))
+            .Select(c => Member(c.Class, "SpecialEffect", "Appearance", value: new ValuePort(
+                new Dictionary<object, object> { [0] = 0, [2] = 1 },
+                new Dictionary<string, string> { [c.Constant + "Flat"] = "0", [c.Constant + "Sunken"] = "1" }))),
 
         // A ListBox shows check boxes where ListStyle is fmListStyleOption: RDForms' CheckBoxes, a Boolean.
         Member("ListBox", "ListStyle", "CheckBoxes", value: new ValuePort(
