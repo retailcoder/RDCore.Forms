@@ -34,7 +34,8 @@ Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de 
 |`Left`, `Top`, `Width`, `Height`, en points|Les mêmes, en pixels (1/96 de pouce, 0,75 point). La taille du formulaire est celle de sa zone cliente, d'après les `ClientWidth` et `ClientHeight` du fichier `.frm` en twips (15 par pixel); son code lit celle de la fenêtre entière.|
 |`ControlTipText`|`ToolTipText`.|
 |`TextAlign`|`Alignment`, avec les valeurs de VB : gauche 0, droite 1, centre 2.|
-|Le `Value` d'un TextBox, le `Value` d'un ComboBox|`Text`.|
+|Le `Text` d'un TextBox|`Value`. Le `Value` d'un TextBox garde son nom.|
+|Le `Value` d'un ComboBox|`Text`.|
 |Le `Style` d'un ComboBox|`DropDownStyle`.|
 |Le `Alignment` d'un CheckBox et d'un OptionButton|`CheckAlign` : `fmAlignmentLeft` (0) vaut 1, et `fmAlignmentRight` (1) vaut 0.|
 |Le `Style` et le `Value` d'un MultiPage et d'un TabStrip|`TabStyle` et `SelectedIndex`.|

@@ -80,6 +80,7 @@ A VB6 form that is not ported keeps VB6's names. RDForms' own names, which the r
 
 |VB6|RDForms|
 |---|---|
+|A TextBox's `Text`|`Value`.|
 |A ComboBox's `Style`|`DropDownStyle`.|
 |A CommandButton's, a CheckBox's and an OptionButton's `Style`|`ButtonStyle`.|
 |A CheckBox's and an OptionButton's `Alignment`|`CheckAlign`.|
