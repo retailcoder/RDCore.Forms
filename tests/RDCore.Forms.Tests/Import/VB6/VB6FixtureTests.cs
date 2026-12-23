@@ -157,7 +157,7 @@ public sealed class VB6FixtureTests
 
         CollectionAssert.AreEqual(new[] { "Alpha", "Beta", "Gamma" }, list.Get(Properties.List).ToArray());
         CollectionAssert.AreEqual(new[] { 1, 20, -300 }, list.Get(Properties.ItemData).ToArray());
-        Assert.AreEqual(ListBoxMultiSelect.Extended, list.Get(Properties.MultiSelect));
+        Assert.AreEqual(SelectionMode.Extended, list.Get(Properties.SelectionMode));
     }
 
     [TestMethod]
@@ -232,13 +232,13 @@ public sealed class VB6FixtureTests
 
         Assert.AreEqual(ShapeType.RoundedRectangle, shape.Get(Properties.Shape));
         Assert.AreEqual("&H000000FF&", shape.Get(Properties.BorderColor).ToString());
-        Assert.AreEqual(3, shape.Get(Properties.BorderWidth));
+        Assert.AreEqual(3, shape.Get(Properties.LineWidth));
         Assert.AreEqual("&H0000FFFF&", shape.Get(Properties.FillColor).ToString());
         Assert.AreEqual(FillStyle.Solid, shape.Get(Properties.FillStyle));
         Assert.AreEqual((120d, 4200d, 3120d, 5400d),
             (line.Get(Properties.X1), line.Get(Properties.Y1), line.Get(Properties.X2), line.Get(Properties.Y2)));
         Assert.AreEqual("&H00FF0000&", line.Get(Properties.BorderColor).ToString());
-        Assert.AreEqual(2, line.Get(Properties.BorderWidth));
+        Assert.AreEqual(2, line.Get(Properties.LineWidth));
     }
 
     [TestMethod]

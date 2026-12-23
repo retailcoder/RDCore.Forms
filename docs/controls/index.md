@@ -19,7 +19,7 @@
 |`RDForms.DriveListBox`|[`RDFormsDriveListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDriveListBox.yml)|Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Validate, Validated|[File system lists](file-lists.md)|
 |`RDForms.DirListBox`|[`RDFormsDirListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDirListBox.yml)|Changed, Click, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, Validate, Validated|[File system lists](file-lists.md)|
 |`RDForms.FileListBox`|[`RDFormsFileListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsFileListBox.yml)|Click, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, PathChange, PatternChange, Validate|[File system lists](file-lists.md)|
-|`RDForms.Frame`|[`RDFormsFrame`](../api/RDCore.Forms.Avalonia.Controls.RDFormsFrame.yml)|Click, DblClick, GotFocus, MouseDown, MouseMove, MouseUp, Scroll, Validate|[Containers and pictures](containers.md)|
+|`RDForms.Frame`|[`RDFormsFrame`](../api/RDCore.Forms.Avalonia.Controls.RDFormsFrame.yml)|Click, DblClick, GotFocus, MouseDown, MouseMove, MouseUp, ViewScroll, Validate|[Containers and pictures](containers.md)|
 |`RDForms.PictureBox`|[`RDFormsPictureBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsPictureBox.yml)|Changed, Click, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, Paint, Resize, Validate|[Containers and pictures](containers.md)|
 |`RDForms.Image`|[`RDFormsImage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsImage.yml)|Click, DblClick, MouseDown, MouseMove, MouseUp|[Containers and pictures](containers.md)|
 |`RDForms.Timer`|[`RDFormsTimer`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTimer.yml)|Timer|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
@@ -243,10 +243,10 @@ Some properties are set only by a designer and a form's file. A running VB6 prog
 
 |Access from code|Properties|
 |---|---|
-|Read only|Form and MDIForm: `StartUpPosition`. Form: `ShowInTaskbar`, `MaxButton`, `MinButton`. CommandButton, CheckBox and OptionButton: `ButtonStyle`. ComboBox: `DropDownStyle`. TextBox: `MultiLine`, `ScrollBars`. ListBox and FileListBox: `MultiSelect`. ListBox: `CheckBoxes`. ListBox and ComboBox: `IntegralHeight`. Menu: `WindowList`.|
+|Read only|Form and MDIForm: `StartUpPosition`. Form: `ShowInTaskbar`, `MaxButton`, `MinButton`. CommandButton, CheckBox and OptionButton: `ButtonStyle`. ComboBox: `DropDownStyle`. TextBox: `MultiLine`, `ScrollBars`. ListBox and FileListBox: `SelectionMode`. ListBox: `CheckBoxes`. ListBox and ComboBox: `IntegralHeight`. Menu: `WindowList`.|
 |Neither read nor set|Menu: `Shortcut`. Timer and ImageList: `Left`, `Top`. Data: `Negotiate`. DataGrid: `Columns`, which is RDForms' own rule.|
 
-On an RDForms form, a program sets the ones Microsoft Forms 2.0 lets it set: a TextBox's `MultiLine` and `ScrollBars`, a ListBox's `MultiSelect`, `CheckBoxes` and `IntegralHeight`, and a ComboBox's `DropDownStyle`. A Visual Basic 6.0 form, which RDForms renders as its file describes it, keeps VB6's rule for all of them, and its name `Style` for `ButtonStyle` and `DropDownStyle`.
+On an RDForms form, a program sets the ones Microsoft Forms 2.0 lets it set: a TextBox's `MultiLine` and `ScrollBars`, a ListBox's `SelectionMode`, `CheckBoxes` and `IntegralHeight`, and a ComboBox's `DropDownStyle`. A Visual Basic 6.0 form, which RDForms renders as its file describes it, keeps VB6's rule for all of them, and its names `Style` for `ButtonStyle` and `DropDownStyle`, and `MultiSelect` for `SelectionMode`.
 
 The model answers for each class with [`ComponentClass.IsReadOnlyAtRunTime`](../api/RDCore.Forms.Model.ComponentClass.yml) on an RDForms form, `IsReadOnlyAtRunTimeOnAVisualBasic6Form` on a Visual Basic 6.0 form, and `IsNotAvailableAtRunTime`. The `Left` and `Top` of a Timer and an ImageList are the same definitions as other controls', and only these two classes make them unavailable. The runtime that runs the program refuses an assignment with 382 and a read with 393, by the rule of the form's kind.
 

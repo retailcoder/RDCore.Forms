@@ -56,6 +56,16 @@ internal static class VB6PortData
         Member("ComboBox", "Style", "DropDownStyle", None),
         .. new[] { "CommandButton", "CheckBox", "OptionButton" }.Select(c => Member(c, "Style", "ButtonStyle", None)),
 
+        // A Shape's border and a Line have a line, whose width has the name of the width a surface draws its lines in. A PropertyPage keeps
+        // DrawWidth: its RDForms class models no line width.
+        .. new[] { "Shape", "Line" }.SelectMany(c => new[]
+        {
+            Member(c, "BorderStyle", "LineStyle", None),
+            Member(c, "BorderWidth", "LineWidth", None),
+        }),
+        .. new[] { "Form", "PictureBox", "UserControl" }.Select(c => Member(c, "DrawWidth", "LineWidth", None)),
+        .. new[] { "ListBox", "FileListBox" }.Select(c => Member(c, "MultiSelect", "SelectionMode", None)),
+
         // A list's selected item and its number of items have the names a DataGrid's have.
         .. new[] { "ListBox", "ComboBox" }.SelectMany(c => new[]
         {

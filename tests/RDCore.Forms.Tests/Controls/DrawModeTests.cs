@@ -99,7 +99,7 @@ public sealed class DrawModeTests
     {
         var (box, circle) = UI.Run(() =>
         {
-            var component = Box().Set(P.DrawMode, (short)7).Set(P.DrawWidth, (short)width).Set(P.FillStyle, FillStyle.Solid).Set(P.FillColor, Yellow);
+            var component = Box().Set(P.DrawMode, (short)7).Set(P.LineWidth, (short)width).Set(P.FillStyle, FillStyle.Solid).Set(P.FillColor, Yellow);
             var surface = Surface(component);
             surface.Line(new GraphicsPoint(60, 10), new GraphicsPoint(75, 25), Pen, LineBox.Box);
             surface.Circle(new GraphicsPoint(70, 70), 10, Pen);

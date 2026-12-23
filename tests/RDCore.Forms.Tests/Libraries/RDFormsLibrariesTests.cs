@@ -52,7 +52,9 @@ public sealed class RDFormsLibrariesTests
 
     // The names RDForms gives members of VB6.OLB.
     private static readonly string[] RDFormsNames = ["ListBox.SelectedIndex", "ListBox.ItemCount", "ComboBox.SelectedIndex", "ComboBox.ItemCount",
-        "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle"];
+        "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle",
+        "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
+        "ListBox.SelectionMode", "FileListBox.SelectionMode"];
 
     private static LibraryDescription VB()
     {
@@ -220,6 +222,39 @@ public sealed class RDFormsLibrariesTests
         Assert.IsFalse(Has(own, "Style"));
         Assert.IsTrue(Has(vb, "Style"));
         Assert.IsFalse(Has(vb, name));
+    }
+
+    // A line's style and width and a list's selection mode, as AStylesNewName has a Style.
+    [TestMethod]
+    [DataRow("Shape", "BorderStyle", "LineStyle")]
+    [DataRow("Shape", "BorderWidth", "LineWidth")]
+    [DataRow("Line", "BorderStyle", "LineStyle")]
+    [DataRow("Line", "BorderWidth", "LineWidth")]
+    [DataRow("Form", "DrawWidth", "LineWidth")]
+    [DataRow("PictureBox", "DrawWidth", "LineWidth")]
+    [DataRow("UserControl", "DrawWidth", "LineWidth")]
+    [DataRow("ListBox", "MultiSelect", "SelectionMode")]
+    [DataRow("FileListBox", "MultiSelect", "SelectionMode")]
+    public void ALinesAndAListsNewName_IsRDFormsOnly_AndVBKeepsItsOwn(string className, string former, string name)
+    {
+        var own = Own(className);
+        var vb = VB().Classes.Single(declared => declared.Name == className);
+
+        Assert.AreEqual("Integer", own.Members.Single(candidate => candidate.Name == name && candidate.Kind == MemberKind.PropertyGet).Type);
+        Assert.IsFalse(Has(own, former));
+        Assert.IsTrue(Has(vb, former));
+        Assert.IsFalse(Has(vb, name));
+    }
+
+    [TestMethod]
+    [DataRow("Form")]
+    [DataRow("Frame")]
+    public void AContainersScroll_IsViewScroll(string className)
+    {
+        var events = Own(className).Events.Select(raised => raised.Name).ToList();
+
+        CollectionAssert.Contains(events, "ViewScroll");
+        CollectionAssert.DoesNotContain(events, "Scroll");
     }
 
     [TestMethod]
@@ -484,9 +519,9 @@ public sealed class RDFormsLibrariesTests
     {
         var described = VB().Classes.Single(declared => declared.Name == name);
         var own = Own(name);
-        // A member the port renames (VB's Appearance) is declared once, under its RDForms name, and so is not among VB's own.
-        var members = described.Members.Where(member => FormsPortMap.VB6.MemberOf(name, member.Name) is not { IsRenamed: true })
-            .Select(member => member.Name).Distinct().ToArray();
+        // A member the port renames (VB's DrawWidth, RDForms' LineWidth) is declared where VB has it, under its RDForms name.
+        var members = described.Members.Select(member => FormsPortMap.VB6.MemberOf(name, member.Name) is { IsRenamed: true } port ? port.RDFormsName : member.Name)
+            .Distinct().ToArray();
 
         CollectionAssert.AreEqual(members, own.Members.Select(member => member.Name).Distinct().Take(members.Length).ToArray());
         // The events RDForms replaced are not among the first: Change by Changed, BeforeUpdate and AfterUpdate by Validated, and a Click the class has none of.
@@ -508,7 +543,7 @@ public sealed class RDFormsLibrariesTests
     [DataRow("Form", "ScrollBars", "Integer")]
     [DataRow("Frame", "ScrollBars", "Integer")]
     [DataRow("ListBox", "IntegralHeight", "Boolean")]
-    [DataRow("ListBox", "MultiSelect", "Integer")]
+    [DataRow("ListBox", "SelectionMode", "Integer")]
     [DataRow("ComboBox", "DropDownStyle", "Integer")]
     public void AMemberWritableInEitherLibrary_IsWritable_OfVBsType(string className, string member, string type)
     {

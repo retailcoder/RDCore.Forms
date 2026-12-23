@@ -82,6 +82,9 @@ Un formulaire VB6 qui n'est pas porté garde les noms de VB6. Les noms propres �
 |---|---|
 |Le `Style` d'une ComboBox|`DropDownStyle`.|
 |Le `Style` d'un CommandButton, d'une CheckBox et d'une OptionButton|`ButtonStyle`.|
+|Le `BorderStyle` et le `BorderWidth` d'un Shape et d'une Line|`LineStyle` et `LineWidth`.|
+|Le `DrawWidth` d'une Form, d'une PictureBox et d'un UserControl|`LineWidth`.|
+|Le `MultiSelect` d'une ListBox et d'une FileListBox|`SelectionMode` : Single, Multiple et Extended valent 0, 1 et 2.|
 
 ## Différences avec VB6
 

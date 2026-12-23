@@ -19,8 +19,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// The figure is drawn in three layers: its <c>BackColor</c> where <c>BackStyle</c> is Opaque, then its <c>FillColor</c> as its
-/// <c>FillStyle</c> fills it (solid, or lines eight pixels apart), then its border in <c>BorderColor</c>, <c>BorderWidth</c> pixels
-/// wide, inside the control. A border one pixel wide is dashed as its <c>BorderStyle</c> says; a wider one is solid, as a GDI pen
+/// <c>FillStyle</c> fills it (solid, or lines eight pixels apart), then its border in <c>BorderColor</c>, <c>LineWidth</c> pixels
+/// wide, inside the control. A border one pixel wide is dashed as its <c>LineStyle</c> says; a wider one is solid, as a GDI pen
 /// is. Inside Solid draws as Solid, and Transparent draws no border.
 /// </para>
 /// <para>
@@ -35,8 +35,8 @@ public sealed class RDFormsShape : Control
     private IBrush fill = Brushes.Black;
     private FillStyle fillStyle = FillStyle.Transparent;
     private IBrush border = Brushes.Black;
-    private ShapeBorderStyle borderStyle = ShapeBorderStyle.Solid;
-    private int borderWidth = 1;
+    private LineStyle lineStyle = LineStyle.Solid;
+    private int lineWidth = 1;
 
     /// <summary>
     /// Creates a control that draws a Shape.
@@ -60,9 +60,9 @@ public sealed class RDFormsShape : Control
             bounds = new Rect((bounds.Width - side) / 2, (bounds.Height - side) / 2, side, side);
         }
 
-        var pen = GdiDrawing.Pen(border, borderWidth, borderStyle);
+        var pen = GdiDrawing.Pen(border, lineWidth, lineStyle);
         // A pen is centred on its path, so the path is set in by half the pen to keep the border inside the control.
-        var path = pen is not null ? bounds.Deflate(borderWidth / 2.0) : bounds;
+        var path = pen is not null ? bounds.Deflate(lineWidth / 2.0) : bounds;
         if (path.Width < 0 || path.Height < 0)
             return;
         var radius = figure is ShapeType.RoundedRectangle or ShapeType.RoundedSquare ? Math.Min(path.Width, path.Height) / 10 : 0;
@@ -116,12 +116,11 @@ public sealed class RDFormsShape : Control
             case nameof(P.BorderColor):
                 border = ComponentBinding.Brush(this, e.After);
                 break;
-            // A Shape's BorderStyle is the ShapeBorderStyle property, named BorderStyle as in VB.
-            case nameof(P.BorderStyle):
-                borderStyle = (ShapeBorderStyle)e.After!;
+            case nameof(P.LineStyle):
+                lineStyle = (LineStyle)e.After!;
                 break;
-            case nameof(P.BorderWidth):
-                borderWidth = (short)e.After!;
+            case nameof(P.LineWidth):
+                lineWidth = (short)e.After!;
                 break;
             default:
                 ComponentBinding.ApplyCommon(this, e.Property, e.After);

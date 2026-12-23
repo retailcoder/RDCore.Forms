@@ -163,7 +163,7 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
         var brush = BrushOf(color);
         var (px1, py1) = ToPixel(x1, y1);
         var (px2, py2) = ToPixel(x2, y2);
-        var (width, style) = (DrawWidth, BorderStyle);
+        var (width, style) = (LineWidth, LineStyle);
         var area = Around(Math.Min(px1, px2), Math.Min(py1, py2), Math.Max(px1, px2), Math.Max(py1, py2), width);
         if (box == LineBox.None)
         {
@@ -195,7 +195,7 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
         var ratio = Math.Abs(aspect ?? 1);
         var (rx, ry) = ratio < 1 ? (r, r * ratio) : (r / ratio, r);
         var brush = BrushOf(color);
-        var pen = GdiDrawing.Pen(brush, DrawWidth, BorderStyle);
+        var pen = GdiDrawing.Pen(brush, LineWidth, LineStyle);
 
         Geometry figure;
         var closed = true;
@@ -224,7 +224,7 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
             figure = geometry;
         }
 
-        var reach = DrawWidth + 2;
+        var reach = LineWidth + 2;
         var area = Around((int)Math.Floor(centrePoint.X - rx), (int)Math.Floor(centrePoint.Y - ry), (int)Math.Ceiling(centrePoint.X + rx),
             (int)Math.Ceiling(centrePoint.Y + ry), reach);
         Draw(area, closed ? FillOf(figure) : null, pen is null ? null : context => context.DrawGeometry(null, pen, figure));
@@ -238,7 +238,7 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
         CurrentY = y;
         var (px, py) = ToPixel(x, y);
         var brush = BrushOf(color);
-        var width = DrawWidth;
+        var width = LineWidth;
         Draw(Around(px, py, px, py, width), null, context =>
         {
             if (width <= 1)
@@ -589,10 +589,10 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
         }, DispatcherPriority.Background);
     }
 
-    private int DrawWidth => Component.Class.Has(P.DrawWidth) ? Component.Get(P.DrawWidth) : 1;
+    private int LineWidth => Component.Class.Has(P.LineWidth) ? Component.Get(P.LineWidth) : 1;
 
-    private ShapeBorderStyle BorderStyle =>
-        GdiDrawing.AsBorderStyle(Component.Class.Has(P.DrawStyle) ? Component.Get(P.DrawStyle) : DrawStyle.Solid);
+    private LineStyle LineStyle =>
+        GdiDrawing.AsLineStyle(Component.Class.Has(P.DrawStyle) ? Component.Get(P.DrawStyle) : DrawStyle.Solid);
 
     private IBrush BrushOf(FormColor? color) => ComponentBinding.Brush(this, color ?? Component.Get(P.ForeColor));
 
@@ -606,10 +606,10 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
     }
 
     // A box's pen is centred on its outermost pixels, and Inside Solid's within them.
-    private static Rect PenPath(Rect pixels, int width, ShapeBorderStyle style)
+    private static Rect PenPath(Rect pixels, int width, LineStyle style)
     {
         var path = new Rect(pixels.X + 0.5, pixels.Y + 0.5, Math.Max(0, pixels.Width - 1), Math.Max(0, pixels.Height - 1));
-        return style == ShapeBorderStyle.InsideSolid && width > 1 ? path.Deflate((width - 1) / 2.0) : path;
+        return style == LineStyle.InsideSolid && width > 1 ? path.Deflate((width - 1) / 2.0) : path;
     }
 
     // What fills a figure with the component's FillColor in its FillStyle; null where it is Transparent.

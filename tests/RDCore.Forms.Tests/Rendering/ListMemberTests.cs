@@ -297,7 +297,7 @@ public sealed class ListMemberTests
         {
             var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
             var list = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.Left, 8d).Set(P.Top, 8d).Set(P.Width, 120d).Set(P.Height, 90d)
-                .Set(P.List, ["a", "b", "c"]).Set(P.MultiSelect, ListBoxMultiSelect.Simple);
+                .Set(P.List, ["a", "b", "c"]).Set(P.SelectionMode, SelectionMode.Multiple);
             list.SetContainer(root);
             var window = new RDFormsFormWindow(new FormDefinition(root));
             RDFormsControl.SetEventSink(window, new RecordingSink());

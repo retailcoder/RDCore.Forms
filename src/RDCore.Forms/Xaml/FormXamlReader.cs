@@ -22,6 +22,14 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
     // now, and the new name of each value that was renamed. RDForms' own old names, so not the port map's.
     private sealed record FormerName(ComponentClass Class, string Name, PropertyDefinition Property, IReadOnlyDictionary<string, string>? Values = null);
 
+    // MultiSelect's members by the names a file holds, read as an enumeration's are: without regard to case. A number stays as it is.
+    // Declared before FormerNames, which holds it.
+    private static readonly Dictionary<string, string> FormerSelectionModes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["None"] = "Single",
+        ["Simple"] = "Multiple",
+    };
+
     private static readonly FormerName[] FormerNames =
     [
         new(ComponentClasses.ComboBox, "Style", P.DropDownStyle),
@@ -32,6 +40,15 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         new(ComponentClasses.MultiPage, "Value", P.SelectedIndex),
         new(ComponentClasses.TabStrip, "Style", P.TabStyle),
         new(ComponentClasses.TabStrip, "Value", P.SelectedIndex),
+        new(ComponentClasses.Shape, "BorderStyle", P.LineStyle),
+        new(ComponentClasses.Shape, "BorderWidth", P.LineWidth),
+        new(ComponentClasses.Line, "BorderStyle", P.LineStyle),
+        new(ComponentClasses.Line, "BorderWidth", P.LineWidth),
+        new(ComponentClasses.Form, "DrawWidth", P.LineWidth),
+        new(ComponentClasses.PictureBox, "DrawWidth", P.LineWidth),
+        new(ComponentClasses.UserControl, "DrawWidth", P.LineWidth),
+        new(ComponentClasses.ListBox, "MultiSelect", P.SelectionMode, FormerSelectionModes),
+        new(ComponentClasses.FileListBox, "MultiSelect", P.SelectionMode, FormerSelectionModes),
     ];
 
     public FormDefinition? Read(XElement root)
@@ -132,7 +149,7 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
             if (instance.IsSet(former.Property))
                 return;
             property = former.Property;
-            value = former.Values?.GetValueOrDefault(text) ?? text;
+            value = former.Values?.GetValueOrDefault(text.Trim()) ?? text;
         }
 
         if (property is null or { RunTimeOnly: true })

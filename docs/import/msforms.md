@@ -37,6 +37,7 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 |A TextBox's `Value`, a ComboBox's `Value`|`Text`.|
 |A ComboBox's `Style`|`DropDownStyle`.|
 |A MultiPage's and a TabStrip's `Style` and `Value`|`TabStyle` and `SelectedIndex`.|
+|A ListBox's `MultiSelect`|`SelectionMode`, with the same values.|
 |A ToggleButton|An `RDForms.ToggleButton`. Its `Value` is True where the form stores 1, and False where it stores 0 or nothing.|
 |A SpinButton|An `RDForms.SpinButton`, with its `Value`, `Min`, `Max`, `SmallChange`, `Orientation` and `Delay`.|
 |A MultiPage|An `RDForms.MultiPage`. Each of its pages is an `RDForms.Page`, with its tab's `Caption` and the controls it holds; a page fills its MultiPage, so its own size is not kept.|

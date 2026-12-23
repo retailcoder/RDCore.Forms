@@ -37,6 +37,7 @@ Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de 
 |Le `Value` d'un TextBox, le `Value` d'un ComboBox|`Text`.|
 |Le `Style` d'un ComboBox|`DropDownStyle`.|
 |Le `Style` et le `Value` d'un MultiPage et d'un TabStrip|`TabStyle` et `SelectedIndex`.|
+|Le `MultiSelect` d'une ListBox|`SelectionMode`, avec les mêmes valeurs.|
 |Un ToggleButton|Un `RDForms.ToggleButton`. Son `Value` vaut True quand le formulaire enregistre 1, et False quand il enregistre 0 ou rien.|
 |Un SpinButton|Un `RDForms.SpinButton`, avec ses `Value`, `Min`, `Max`, `SmallChange`, `Orientation` et `Delay`.|
 |Un MultiPage|Un `RDForms.MultiPage`. Chacune de ses pages est un `RDForms.Page`, avec le `Caption` de son onglet et les contrôles qu'elle contient; une page remplit son MultiPage, donc sa propre taille n'est pas gardée.|

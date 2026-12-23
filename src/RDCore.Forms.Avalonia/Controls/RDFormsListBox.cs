@@ -41,8 +41,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// that Click as VB6 raises it, and no Changed or SelectionChanged.
 /// </para>
 /// <para>
-/// With a <c>MultiSelect</c> of Simple or Extended, <see cref="ListIndex"/> is the item with the focus, 0 from the start, and the
-/// selection is a set of items apart from it. Simple toggles the item pressed, whatever the modifiers; its arrow keys move only the
+/// With a <c>SelectionMode</c> of Multiple or Extended, <see cref="ListIndex"/> is the item with the focus, 0 from the start, and the
+/// selection is a set of items apart from it. Multiple toggles the item pressed, whatever the modifiers; its arrow keys move only the
 /// focus, and Space toggles. Extended selects the item pressed alone, toggles it with Ctrl, and with Shift selects from the anchor,
 /// the last item pressed or reached without Shift. A drag moves the focus, and on an Extended list selects from the anchor too.
 /// Every key such a list takes raises Click, whether or not anything changed.
@@ -50,7 +50,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// It raises DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp and Scroll (see
 /// <see cref="TopIndex"/>). A key's Click comes after its KeyDown, and its KeyPress where it types a character, and before its KeyUp.
-/// Where its <c>MultiSelect</c> is None, a character typed selects the next item that starts with it, after the selected one and from
+/// Where its <c>SelectionMode</c> is Single, a character typed selects the next item that starts with it, after the selected one and from
 /// the top again past the last, compared without regard to case, and raises Click where the selection moved.
 /// </para>
 /// <para>
@@ -61,7 +61,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList, IRDFormsList
 {
     private readonly ComponentInstance instance;
-    // A multi-select list's selection; none where its MultiSelect is None.
+    // A multi-select list's selection; none where its SelectionMode is Single.
     private MultiSelection? multi;
     // Set while the list writes its own items to the component.
     private bool writingList;
@@ -89,14 +89,14 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// <exception cref="ArgumentNullException"><paramref name="instance"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="instance"/> is not a ListBox.</exception>
     /// <remarks>
-    /// It follows its <c>MultiSelect</c> set later, from code, as a list made with the new value: it keeps its items, and the item at
-    /// <see cref="ListIndex"/> stays selected where it was. To None, no other item stays selected; to Simple or Extended from None,
+    /// It follows its <c>SelectionMode</c> set later, from code, as a list made with the new value: it keeps its items, and the item at
+    /// <see cref="ListIndex"/> stays selected where it was. To Single, no other item stays selected; to Multiple or Extended from Single,
     /// the selected item takes the focus, the first item where none is selected.
     /// </remarks>
     public RDFormsListBox(ComponentInstance instance)
     {
         this.instance = instance;
-        multi = MultiSelection.Follow(this, null, instance?.Get(P.MultiSelect) ?? ListBoxMultiSelect.None);
+        multi = MultiSelection.Follow(this, null, instance?.Get(P.SelectionMode) ?? Model.SelectionMode.Single);
         // VB6's border, so that whole rows fill it, and rows a line of text high.
         BorderThickness = new Thickness(1);
         Padding = new Thickness(1);
@@ -485,11 +485,11 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         }
         else if (ReferenceEquals(e.Property, P.IntegralHeight))
             Snap(instance.Get(P.Height));
-        else if (ReferenceEquals(e.Property, P.MultiSelect))
+        else if (ReferenceEquals(e.Property, P.SelectionMode))
         {
-            // To None, the items that don't stay selected are a change; a list that gains a mode keeps its selection.
+            // To Single, the items that don't stay selected are a change; a list that gains a mode keeps its selection.
             var selected = SelCount;
-            Quietly(() => multi = MultiSelection.Follow(this, multi, (ListBoxMultiSelect)e.After!));
+            Quietly(() => multi = MultiSelection.Follow(this, multi, (Model.SelectionMode)e.After!));
             if (SelCount != selected)
                 Selected();
         }

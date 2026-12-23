@@ -10,12 +10,12 @@ namespace RDCore.Forms.Tests.Model;
 public sealed class RunTimeAccessTests
 {
     private static readonly string[] WritableOnAnRDFormsForm =
-        ["ComboBox.DropDownStyle", "ListBox.IntegralHeight", "TextBox.MultiLine", "TextBox.ScrollBars", "ListBox.MultiSelect", "ListBox.CheckBoxes"];
+        ["ComboBox.DropDownStyle", "ListBox.IntegralHeight", "TextBox.MultiLine", "TextBox.ScrollBars", "ListBox.SelectionMode", "ListBox.CheckBoxes"];
 
     private static readonly string[] ReadOnly =
     [
         "Form.StartUpPosition", "Form.ShowInTaskbar", "Form.MaxButton", "Form.MinButton", "MDIForm.StartUpPosition",
-        "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle", "ComboBox.IntegralHeight", "FileListBox.MultiSelect",
+        "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle", "ComboBox.IntegralHeight", "FileListBox.SelectionMode",
         "ListBox.Sorted", "ComboBox.Sorted",
         "Menu.WindowList", "Menu.Shortcut", "Menu.NegotiatePosition", "Timer.Left", "Timer.Top", "Data.Negotiate",
         "ImageList.Left", "ImageList.Top", "DataGrid.Columns",
@@ -47,7 +47,7 @@ public sealed class RunTimeAccessTests
         RunTime.Assign(box, P.MultiLine, true, onAVisualBasic6Form: false);
         Assert.IsTrue(box.Get(P.MultiLine));
         Assert.ThrowsExactly<FormErrorException>(() =>
-            RunTime.Assign(new ComponentInstance(ComponentClasses.FileListBox, "File1"), P.MultiSelect, ListBoxMultiSelect.Simple, onAVisualBasic6Form: false));
+            RunTime.Assign(new ComponentInstance(ComponentClasses.FileListBox, "File1"), P.SelectionMode, SelectionMode.Multiple, onAVisualBasic6Form: false));
     }
 
     [TestMethod]

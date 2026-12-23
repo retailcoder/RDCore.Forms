@@ -31,6 +31,13 @@ public sealed class FormXamlTests
     [DataRow("MultiPage", "Value", "SelectedIndex", "1")]
     [DataRow("TabStrip", "Style", "TabStyle", "Buttons")]
     [DataRow("TabStrip", "Value", "SelectedIndex", "1")]
+    [DataRow("Shape", "BorderStyle", "LineStyle", "Dash")]
+    [DataRow("Shape", "BorderWidth", "LineWidth", "3")]
+    [DataRow("Line", "BorderStyle", "LineStyle", "Dot")]
+    [DataRow("Line", "BorderWidth", "LineWidth", "3")]
+    [DataRow("PictureBox", "DrawWidth", "LineWidth", "3")]
+    [DataRow("ListBox", "MultiSelect", "SelectionMode", "Extended")]
+    [DataRow("FileListBox", "MultiSelect", "SelectionMode", "Extended")]
     public void AFormerName_IsReadIntoItsProperty_WithNothingReported_AndWrittenByItsNewName(string className, string former, string name,
         string text)
     {
@@ -50,6 +57,41 @@ public sealed class FormXamlTests
             StringAssert.Contains(written, $" {name}=\"{text}\"");
             Assert.DoesNotContain($" {former}=", written);
         }
+    }
+
+    // A list's selection mode was named as VB names it: None and Simple are Single and Multiple.
+    [TestMethod]
+    [DataRow("ListBox", "None", SelectionMode.Single)]
+    [DataRow("ListBox", "Simple", SelectionMode.Multiple)]
+    [DataRow("ListBox", "simple", SelectionMode.Multiple)]
+    [DataRow("FileListBox", "Simple", SelectionMode.Multiple)]
+    [DataRow("FileListBox", "2", SelectionMode.Extended)]
+    public void AFormerSelectionMode_IsReadAsItsNewName(string className, string text, SelectionMode mode)
+    {
+        foreach (var body in new[]
+        {
+            $"<{className} Name=\"Control1\" MultiSelect=\"{text}\" />",
+            $"<{className} Name=\"Control1\"><{className}.MultiSelect>{text}</{className}.MultiSelect></{className}>",
+        })
+        {
+            var read = Read(body);
+
+            Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
+            var control = read.Form!.Root.Contents.Single();
+            Assert.IsEmpty(control.UnmodelledProperties);
+            Assert.AreEqual(mode, control.Get(P.SelectionMode));
+        }
+    }
+
+    [TestMethod]
+    [DataRow("Form")]
+    [DataRow("UserControl")]
+    public void ARootsFormerDrawWidth_IsItsLineWidth(string rootClass)
+    {
+        var read = FormXaml.Read($"<{rootClass} xmlns=\"{Ns}\" FormatVersion=\"1\" Name=\"Root1\" DrawWidth=\"3\" />");
+
+        Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
+        Assert.AreEqual((short)3, read.Form!.Root.Get(P.LineWidth));
     }
 
     [TestMethod]
@@ -197,7 +239,7 @@ public sealed class FormXamlTests
         var option = new ComponentInstance(ComponentClasses.OptionButton, "Option1", 2).Set(P.OptionButtonValue, true);
         option.SetContainer(root);
         var list = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.List, ["a", "b"]).Set(P.ItemData, [7]).Set(P.ItemIcon, [null, Gif1x1])
-            .Set(P.MultiSelect, ListBoxMultiSelect.Extended);
+            .Set(P.SelectionMode, SelectionMode.Extended);
         list.SetContainer(root);
         root.UnmodelledContents.Add(new UnmodelledComponent("MSComctlLib.ListViewCtrl", "ListView1", 1, "Begin MSComctlLib.ListView ListView1\r\nEnd"));
 
@@ -214,7 +256,7 @@ public sealed class FormXamlTests
               <UnmodelledComponent TypeName="MSComctlLib.ListViewCtrl" Name="ListView1">Begin MSComctlLib.ListView ListView1&#xD;
             End</UnmodelledComponent>
               <OptionButton Name="Option1" Index="2" Value="True" />
-              <ListBox Name="List1" MultiSelect="Extended">
+              <ListBox Name="List1" SelectionMode="Extended">
                 <ListBox.List>
                   <Item Text="a" ItemData="7" />
                   <Item Text="b" ItemIcon="{Convert.ToBase64String(Gif1x1)}" />

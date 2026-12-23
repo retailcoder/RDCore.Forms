@@ -824,7 +824,7 @@ public sealed class FormEventOrderTests
         var raised = UI.Run(() =>
         {
             var (window, sink, value, other) = WithValue("RDForms.ListBox");
-            value.Set(P.MultiSelect, ListBoxMultiSelect.Simple);
+            value.Set(P.SelectionMode, SelectionMode.Multiple);
             ((RDFormsListBox)window.View.ControlOf(value)!).SetSelected(1, true);
             Dispatcher.UIThread.RunJobs();
             window.Invoke(other, M.SetFocus, []);

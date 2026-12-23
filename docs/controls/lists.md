@@ -109,25 +109,25 @@ list.SetItemIcon(0, File.ReadAllBytes("open.png"));
 |---|---|
 |A left press on an item|Selects it at once; the selection follows the pointer over the items while the button is held. Click is raised at the release, before MouseUp, whether or not the selection changed and wherever the release lands.|
 |A press below the items, a right or middle press|Selects nothing and raises no Click.|
-|Navigation keys|Up and Left move one item back, Down and Right one item on, Home and End to the first and the last item. PageUp and PageDown move as many items as the list shows whole, less one, so that PageDown from the top reaches the last item shown whole. The same for every `MultiSelect`.|
+|Navigation keys|Up and Left move one item back, Down and Right one item on, Home and End to the first and the last item. PageUp and PageDown move as many items as the list shows whole, less one, so that PageDown from the top reaches the last item shown whole. The same for every `SelectionMode`.|
 |Changed|Raised as the selection changes, whatever changes it: at the press, at each item a drag reaches, before the Click of a key or of code, and where the selected item goes. `RemoveItem` of it raises Click too, as Excel's does, and `Clear` doesn't. VB6's ListBox has none.|
 |SelectionChanged|After each Changed: a list's value is its selection.|
 |A key or code that moves the selection|Raises Changed, with `SelectedIndex` already the new value. Setting it again, a key that can go no further, and another change to the items raise none. A key's Click comes before its KeyUp: see [A control's key events](form-events.md#a-controls-key-events).|
-|A character typed|Where `MultiSelect` is None, selects the next item that starts with it, after the selected one and from the top again past the last, without regard to case.|
+|A character typed|Where `SelectionMode` is Single, selects the next item that starts with it, after the selected one and from the top again past the last, without regard to case.|
 |`GetSelected`, `SetSelected`|Read and set an item's selection; 381 for an index outside the items. `SetSelected` raises Changed when it changes something.|
 |`SelCount`|The number of items selected.|
 |`Text`|The text of the item at `SelectedIndex`, or "". `SetText` selects the first item whose whole text it is, without regard to case. It raises Changed where the selection moves, and Click always; on a multi-select list it raises Click and changes nothing.|
 |Scroll|Raised where the list scrolls: see [TopIndex](#topindex).|
 
-### MultiSelect
+### SelectionMode
 
-With a `MultiSelect` of Simple or Extended, `SelectedIndex` is the item with the focus, 0 from the start, and the selection is a set of items apart from it.
+With a `SelectionMode` of Multiple or Extended, `SelectedIndex` is the item with the focus, 0 from the start, and the selection is a set of items apart from it.
 
-On an RDForms form, a program can set `MultiSelect` (see [Properties set only at design time](index.md#properties-set-only-at-design-time)). The list then selects as one made with the new value, and keeps its items. The item at `SelectedIndex` stays selected where it was. To None, no other item stays selected. From None, the selected item takes the focus, or the first item where none is selected.
+On an RDForms form, a program can set `SelectionMode` (see [Properties set only at design time](index.md#properties-set-only-at-design-time)). The list then selects as one made with the new value, and keeps its items. The item at `SelectedIndex` stays selected where it was. To Single, no other item stays selected. From Single, the selected item takes the focus, or the first item where none is selected.
 
-|MultiSelect|Mouse|Keys|
+|SelectionMode|Mouse|Keys|
 |---|---|---|
-|Simple|A press toggles the item, whatever the modifiers.|The navigation keys move only the focus; Space toggles.|
+|Multiple|A press toggles the item, whatever the modifiers.|The navigation keys move only the focus; Space toggles.|
 |Extended|A press selects the item alone, Ctrl+press toggles it, and Shift+press selects from the anchor (the last item pressed or reached without Shift). A drag selects from the anchor.|A navigation key selects the item it reaches alone; with Shift, from the anchor (RDForms' own for the keys other than Up and Down). Space changes nothing.|
 
 Every key such a list takes raises Click, whether or not anything changed: at the first or the last item too. The other keys change nothing and raise no Click (RDForms' own).
@@ -274,6 +274,7 @@ The names an MSForms ListBox and ComboBox take in RDForms (see [Converting from 
 |A ListBox's `ListStyle`, `fmListStylePlain` (0) and `fmListStyleOption` (1)|`CheckBoxes`, False and True.|
 |A ComboBox's `Value`|`Text`.|
 |A ComboBox's `Style`|`DropDownStyle`, with the same values.|
+|A ListBox's `MultiSelect`|`SelectionMode`, with the same values: 0 is Single, 1 Multiple and 2 Extended.|
 |A ListBox's `Value`|None: an RDForms ListBox has no member for it.|
 |`ListIndex`|`SelectedIndex`, a Long.|
 |`ListCount`|`ItemCount`, a Long.|

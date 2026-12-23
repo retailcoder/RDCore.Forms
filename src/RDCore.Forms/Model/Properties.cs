@@ -230,9 +230,10 @@ public static class Properties
     public static readonly PropertyDefinition<bool> FontTransparent = new("FontTransparent", PropertyCategory.Appearance, true);
 
     /// <summary>
-    /// The width in pixels of the lines a form's or a PictureBox's drawing methods draw.
+    /// The width in pixels of a Line, of a Shape's border, and of the lines the drawing methods of a form, a PictureBox or a
+    /// UserControl draw: VB's <c>BorderWidth</c> and <c>DrawWidth</c>.
     /// </summary>
-    public static readonly PropertyDefinition<short> DrawWidth = new("DrawWidth", PropertyCategory.Appearance, 1);
+    public static readonly PropertyDefinition<short> LineWidth = new("LineWidth", PropertyCategory.Appearance, 1);
 
     /// <summary>
     /// How a form's or a PictureBox's drawing methods draw their lines.
@@ -635,14 +636,9 @@ public static class Properties
     public static readonly PropertyDefinition<FormColor> BorderColor = new("BorderColor", PropertyCategory.Appearance, FormColor.Black);
 
     /// <summary>
-    /// How a Shape's border or a Line is drawn.
+    /// How a Shape's border or a Line is drawn: VB's <c>BorderStyle</c> of the two.
     /// </summary>
-    public static readonly PropertyDefinition<ShapeBorderStyle> ShapeBorderStyle = new("BorderStyle", PropertyCategory.Appearance, Model.ShapeBorderStyle.Solid);
-
-    /// <summary>
-    /// The width of a Shape's border or of a Line, in pixels.
-    /// </summary>
-    public static readonly PropertyDefinition<short> BorderWidth = new("BorderWidth", PropertyCategory.Appearance, 1);
+    public static readonly PropertyDefinition<LineStyle> LineStyle = new("LineStyle", PropertyCategory.Appearance, Model.LineStyle.Solid);
 
     /// <summary>
     /// The colour a figure is filled with.
@@ -731,8 +727,8 @@ public static class Properties
     /// <summary>
     /// Whether a ListBox selects more than one item, and how.
     /// </summary>
-    public static readonly PropertyDefinition<ListBoxMultiSelect> MultiSelect =
-        new("MultiSelect", PropertyCategory.Behavior, ListBoxMultiSelect.None) { ReadOnlyAtRunTime = true };
+    public static readonly PropertyDefinition<SelectionMode> SelectionMode =
+        new("SelectionMode", PropertyCategory.Behavior, Model.SelectionMode.Single) { ReadOnlyAtRunTime = true };
 
     /// <summary>
     /// Whether a ListBox shows a check box before each item, which is checked where the item is selected.
@@ -920,13 +916,13 @@ public static class Properties
 
     /// <summary>
     /// How far a form or a Frame is scrolled across, in pixels: the left edge of the area it shows. Setting it scrolls the view, no
-    /// further than the area's end, and raises <see cref="Events.ContainerScroll"/> where the view moves; the user's scroll sets it.
+    /// further than the area's end, and raises <see cref="Events.ViewScroll"/> where the view moves; the user's scroll sets it.
     /// </summary>
     public static readonly PropertyDefinition<double> ScrollLeft = new("ScrollLeft", PropertyCategory.Position);
 
     /// <summary>
     /// How far a form or a Frame is scrolled down, in pixels: the top edge of the area it shows. Setting it scrolls the view, no
-    /// further than the area's end, and raises <see cref="Events.ContainerScroll"/> where the view moves; the user's scroll sets it.
+    /// further than the area's end, and raises <see cref="Events.ViewScroll"/> where the view moves; the user's scroll sets it.
     /// </summary>
     public static readonly PropertyDefinition<double> ScrollTop = new("ScrollTop", PropertyCategory.Position);
 

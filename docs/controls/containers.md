@@ -24,7 +24,7 @@ A form and a Frame scroll the controls they hold. The members are MSForms', in p
 
 The mouse wheel scrolls a form or a Frame that has more to scroll than it shows, with or without a bar. A Frame's bars are at the edges of the whole Frame, over its edge.
 
-Each scroll that moves the inside raises `Scroll(ActionX, ActionY, RequestDx, RequestDy, ActualDx, ActualDy)`: what scrolled it across and down, the distance asked, and the distance it scrolled, in pixels, to the right and down. A program's `ScrollLeft` or `ScrollTop` raises it at once; the user's scroll raises it once the scroll is done, with the distance asked the same as the distance scrolled.
+Each scroll that moves the inside raises `ViewScroll(ActionX, ActionY, RequestDx, RequestDy, ActualDx, ActualDy)`: what scrolled it across and down, the distance asked, and the distance it scrolled, in pixels, to the right and down. A program's `ScrollLeft` or `ScrollTop` raises it at once; the user's scroll raises it once the scroll is done, with the distance asked the same as the distance scrolled.
 
 |What scrolled it|Action|
 |---|---|
@@ -194,7 +194,9 @@ The names an MSForms Frame, MultiPage, Page and TabStrip take in RDForms (see [C
 |`TabFixedWidth` and `TabFixedHeight` of a MultiPage or a TabStrip, in points|The same, in pixels.|
 |`ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` of a TabStrip, in points|The same, in pixels.|
 |`Accelerator` of a Page or a Tab|A `&` before the access key's letter in `Caption`. An assignment of `Accelerator` from code is RDC40001.|
-|Scroll, AddControl and RemoveControl of a form or a Frame|The same. Scroll's `ActionX` and `ActionY` are `RDForms.ScrollAction`, and its `ActualDx` and `ActualDy` ByRef `Single`. A MultiPage's take the page's `Index` first.|
+|`Scroll` of a form or a Frame, in points|`ViewScroll`, with the distances in pixels.|
+|AddControl and RemoveControl of a form or a Frame, and a MultiPage's Scroll, AddControl and RemoveControl|The same.|
+|A form's, a Frame's or a MultiPage's scroll parameters|`ActionX` and `ActionY` are `RDForms.ScrollAction`, and its `ActualDx` and `ActualDy` ByRef `Single`. A MultiPage's take the page's `Index` first.|
 
 > [!NOTE]
 > **Not implemented.** A Frame and a Page have no `Zoom` and no clipboard and undo members (`Copy`, `Cut`, `Paste`, `UndoAction`, `RedoAction`, `CanPaste`, `CanUndo` and `CanRedo`), and a Frame and a MultiPage raise no Zoom event. The BeforeDragOver, BeforeDropOrPaste and Error of a Frame, a MultiPage, a TabStrip and an Image are declared and never raised.

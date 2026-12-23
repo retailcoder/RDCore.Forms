@@ -22,8 +22,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// A line one pixel wide is GDI's: every pixel from the first end up to the second, the second left out, stepping as a midpoint line
-/// does, and dashed by its <c>BorderStyle</c> counting pixels from the first end. A wider line is solid whatever its
-/// <c>BorderStyle</c> and covers both ends; across, it covers <c>BorderWidth</c> rows centred on the end's row, the extra one above
+/// does, and dashed by its <c>LineStyle</c> counting pixels from the first end. A wider line is solid whatever its
+/// <c>LineStyle</c> and covers both ends; across, it covers <c>LineWidth</c> rows centred on the end's row, the extra one above
 /// where the width is even, and a vertical line the same in columns, the extra one to the left. Inside Solid draws as Solid, and
 /// Transparent draws nothing. Every <c>DrawMode</c> draws as Copy Pen, 13.
 /// </para>
@@ -37,7 +37,7 @@ public sealed class RDFormsLine : Control
     private readonly double[] twips = new double[4];
     private ComponentInstance? followed;
     private IBrush brush = Brushes.Black;
-    private ShapeBorderStyle style = ShapeBorderStyle.Solid;
+    private LineStyle style = LineStyle.Solid;
     private int width = 1;
 
     /// <summary>
@@ -100,7 +100,7 @@ public sealed class RDFormsLine : Control
             case nameof(P.X1) or nameof(P.Y1) or nameof(P.X2) or nameof(P.Y2):
                 Place();
                 break;
-            case nameof(P.BorderWidth):
+            case nameof(P.LineWidth):
                 width = (short)e.After!;
                 Place();
                 break;
@@ -108,9 +108,8 @@ public sealed class RDFormsLine : Control
                 brush = ComponentBinding.Brush(this, e.After);
                 InvalidateVisual();
                 break;
-            // A Line's BorderStyle is the ShapeBorderStyle property, named BorderStyle as in VB.
-            case nameof(P.BorderStyle):
-                style = (ShapeBorderStyle)e.After!;
+            case nameof(P.LineStyle):
+                style = (LineStyle)e.After!;
                 InvalidateVisual();
                 break;
             case nameof(P.DrawMode):

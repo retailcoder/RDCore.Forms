@@ -115,6 +115,8 @@ internal static class MSFormsPortData
             Member(c, "Value", "SelectedIndex"),
         }),
 
+        Member("ListBox", "MultiSelect", "SelectionMode"),
+
         // A list's selected item and its number of items have the names a DataGrid's have.
         .. new[] { "ListBox", "ComboBox" }.SelectMany(c => new[]
         {
@@ -182,7 +184,8 @@ internal static class MSFormsPortData
             {
                 Event(c, "BeforeDragOver", ContainerDragOver, coordinates: true),
                 Event(c, "BeforeDropOrPaste", ContainerDropOrPaste, coordinates: true),
-                Event(c, "Scroll", Scroll),
+                // Its distances are points there and pixels here: a handler of it is not moved to the new name.
+                Event(c, "Scroll", Scroll, coordinates: true, rdformsName: "ViewScroll"),
                 Event(c, "AddControl", "Control As MSForms.Control"),
                 Event(c, "RemoveControl", "Control As MSForms.Control"),
             }),

@@ -63,9 +63,9 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass Form = Root("RDForms.Form", "Form",
         [P.Caption, P.BackColor, P.Enabled, P.ForeColor, P.Icon, P.Picture, P.MousePointer, P.MouseIcon, P.ShowInTaskbar, P.Font, P.FontTransparent,
-         P.StartUpPosition, P.KeyPreview, P.MaxButton, P.MinButton, P.Visible, P.AutoRedraw, P.DrawMode, P.DrawStyle, P.DrawWidth, P.FillColor,
+         P.StartUpPosition, P.KeyPreview, P.MaxButton, P.MinButton, P.Visible, P.AutoRedraw, P.DrawMode, P.DrawStyle, P.LineWidth, P.FillColor,
          P.FillStyle, P.ContextMenu, .. ScrollingProperties],
-        [.. KeyAndMouse, Initialize, Load, Resize, Activate, Deactivate, GotFocus, LostFocus, Paint, QueryUnload, Unload, Terminate, ContainerScroll,
+        [.. KeyAndMouse, Initialize, Load, Resize, Activate, Deactivate, GotFocus, LostFocus, Paint, QueryUnload, Unload, Terminate, ViewScroll,
          ContainerBeforeDragOver, ContainerBeforeDropOrPaste, Error],
         [M.Move, M.Refresh, M.SetFocus]);
 
@@ -88,7 +88,7 @@ public static class ComponentClasses
     public static readonly ComponentClass UserControl = Root("RDForms.UserControl", "UserControl",
         [P.AccessKeys, P.Alignable, P.Appearance, P.AutoRedraw, P.BackColor, P.BackStyle, P.BorderStyle, P.CanGetFocus, P.ClipBehavior,
          P.ClipControls, P.ControlContainer, P.DataBindingBehavior, P.DataSourceBehavior, P.DefaultCancel, P.DrawMode, P.DrawStyle,
-         P.DrawWidth, P.EditAtDesignTime, P.Enabled, P.FillColor, P.FillStyle, P.Font, P.FontTransparent, P.ForeColor, P.ForwardFocus, P.HasDC,
+         P.LineWidth, P.EditAtDesignTime, P.Enabled, P.FillColor, P.FillStyle, P.Font, P.FontTransparent, P.ForeColor, P.ForwardFocus, P.HasDC,
          P.HitBehavior,
          P.InvisibleAtRuntime, P.KeyPreview, P.MaskColor, P.MaskPicture, P.MouseIcon, P.MousePointer, P.OLEDropMode, P.Palette,
          P.PaletteMode, P.Picture, P.Public, P.RightToLeft, P.ToolboxBitmap, P.Windowless],
@@ -175,7 +175,7 @@ public static class ComponentClasses
     public static readonly ComponentClass Frame = Control("RDForms.Frame", "Frame",
         [P.Caption, P.Enabled, P.BackColor, P.ForeColor, P.Font, P.MousePointer, P.MouseIcon, P.TabIndex, P.ToolTipText, P.CausesValidation,
          .. ScrollingProperties],
-        [Click, DblClick, GotFocus, Validate, MouseDown, MouseMove, MouseUp, ContainerScroll, ContainerBeforeDragOver, ContainerBeforeDropOrPaste,
+        [Click, DblClick, GotFocus, Validate, MouseDown, MouseMove, MouseUp, ViewScroll, ContainerBeforeDragOver, ContainerBeforeDropOrPaste,
          Error], isContainer: true);
 
     /// <summary>
@@ -184,7 +184,7 @@ public static class ComponentClasses
     /// <c>SelectedIndex</c>, <c>ItemCount</c>, <c>NewIndex</c>, <c>SelCount</c>, <c>Text</c> and <c>TopIndex</c>.
     /// </summary>
     public static readonly ComponentClass ListBox = Control("RDForms.ListBox", "List",
-        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.List, P.ItemData, P.ItemIcon, P.MultiSelect, P.CheckBoxes, P.IntegralHeight, P.Sorted,
+        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.List, P.ItemData, P.ItemIcon, P.SelectionMode, P.CheckBoxes, P.IntegralHeight, P.Sorted,
          P.DragIcon, P.MousePointer, P.MouseIcon, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation,
          P.ControlSource, P.RowSource],
         [Changed, SelectionChanged, Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Scroll,
@@ -192,7 +192,7 @@ public static class ComponentClasses
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
         methods: [M.AddItem, M.RemoveItem, M.Clear, M.List, M.ItemData, M.ItemIcon, M.Selected, M.SelectedIndex, M.ItemCount, M.NewIndex, M.SelCount,
             M.ListText, M.TopIndex],
-        writableOnAnRDFormsForm: [P.MultiSelect, P.CheckBoxes, P.IntegralHeight]);
+        writableOnAnRDFormsForm: [P.SelectionMode, P.CheckBoxes, P.IntegralHeight]);
 
     /// <summary>
     /// <c>RDForms.ComboBox</c>. Its colors default to the window's. A program reaches its items through the list members of a ListBox
@@ -234,7 +234,7 @@ public static class ComponentClasses
     /// Its colours default to the window's.
     /// </summary>
     public static readonly ComponentClass FileListBox = Control("RDForms.FileListBox", "File",
-        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Pattern, P.Archive, P.Hidden, P.Normal, P.ReadOnly, P.SystemFiles, P.MultiSelect,
+        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Pattern, P.Archive, P.Hidden, P.Normal, P.ReadOnly, P.SystemFiles, P.SelectionMode,
          P.DragIcon, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
         [Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, PathChange, PatternChange,
          Validate],
@@ -246,7 +246,7 @@ public static class ComponentClasses
     public static readonly ComponentClass PictureBox = Control("RDForms.PictureBox", "Picture",
         [P.Align, P.Appearance, P.AutoRedraw, P.AutoSize, P.BackColor, P.BorderStyle, P.CausesValidation, P.Enabled, P.FillColor, P.FillStyle,
          P.Font, P.FontTransparent, P.ForeColor, P.MousePointer, P.MouseIcon, P.TabIndex, P.TabStop, P.ToolTipText, P.Picture, P.DrawMode,
-         P.DrawStyle, P.DrawWidth,
+         P.DrawStyle, P.LineWidth,
          .. ScaleProperties],
         [Changed, Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Paint, Resize, Validate],
         Defaults((P.BorderStyle, BorderStyle.FixedSingle)), isContainer: true);
@@ -303,7 +303,7 @@ public static class ComponentClasses
     /// <c>RDForms.Shape</c>, windowless. It raises no events.
     /// </summary>
     public static readonly ComponentClass Shape = Control("RDForms.Shape", "Shape",
-        [P.BackColor, P.BackStyle, P.Shape, P.BorderWidth, P.FillColor, P.BorderColor, P.ShapeBorderStyle, P.FillStyle], [],
+        [P.BackColor, P.BackStyle, P.Shape, P.LineWidth, P.FillColor, P.BorderColor, P.LineStyle, P.FillStyle], [],
         isWindowless: true);
 
     /// <summary>
@@ -311,7 +311,7 @@ public static class ComponentClasses
     /// <c>Width</c> or <c>Height</c>. It raises no events, and its colour defaults to the window's text colour.
     /// </summary>
     public static readonly ComponentClass Line = new("RDForms.Line", "Line", ComponentKind.Control,
-        [P.BorderColor, P.ShapeBorderStyle, P.BorderWidth, P.DrawMode, P.X1, P.X2, P.Y1, P.Y2, P.Visible, P.Opacity, P.Tag], [],
+        [P.BorderColor, P.LineStyle, P.LineWidth, P.DrawMode, P.X1, P.X2, P.Y1, P.Y2, P.Visible, P.Opacity, P.Tag], [],
         Defaults((P.BorderColor, WindowForeground)), isWindowless: true, methods: [M.Refresh, M.ZOrder],
         defaultMember: DefaultMembers["RDForms.Line"]);
 

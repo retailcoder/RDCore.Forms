@@ -38,7 +38,7 @@ public enum PictureSizeMode
 }
 
 /// <summary>
-/// The border of a VB control: its <c>BorderStyle</c>. A Shape's and a Line's are <see cref="ShapeBorderStyle"/>.
+/// The border of a VB control: its <c>BorderStyle</c>. A Shape's and a Line's are <see cref="LineStyle"/>.
 /// </summary>
 public enum BorderStyle
 {
@@ -490,18 +490,19 @@ public enum OLEDropMode
 }
 
 /// <summary>
-/// Whether a VB ListBox selects more than one item, and how: its <c>MultiSelect</c>, set at design time and read-only to a program.
+/// Whether a ListBox or a FileListBox selects more than one item, and how: its <c>SelectionMode</c>, VB's <c>MultiSelect</c>, with
+/// VB's values.
 /// </summary>
-public enum ListBoxMultiSelect
+public enum SelectionMode
 {
     /// <summary>
     /// One item at a time, the default.
     /// </summary>
-    None = 0,
+    Single = 0,
     /// <summary>
     /// A click or the space bar selects or deselects an item.
     /// </summary>
-    Simple = 1,
+    Multiple = 1,
     /// <summary>
     /// Shift extends the selection, and Ctrl adds an item to it.
     /// </summary>
@@ -572,9 +573,9 @@ public enum FillStyle
 }
 
 /// <summary>
-/// How a VB Shape's border or a Line is drawn: its <c>BorderStyle</c>.
+/// How a Shape's border or a Line is drawn: its <c>LineStyle</c>, VB's <c>BorderStyle</c> of the two, with VB's values.
 /// </summary>
-public enum ShapeBorderStyle
+public enum LineStyle
 {
     /// <summary>
     /// Not drawn.

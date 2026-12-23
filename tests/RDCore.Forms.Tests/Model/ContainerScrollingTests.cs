@@ -5,7 +5,7 @@ using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Tests.Model;
 
-// A form's and a Frame's scroll bars, the area they scroll, and their Scroll event.
+// A form's and a Frame's scroll bars, the area they scroll, and their ViewScroll event.
 [TestClass]
 public sealed class ContainerScrollingTests
 {
@@ -58,18 +58,21 @@ public sealed class ContainerScrollingTests
     }
 
     [TestMethod]
-    public void AFormAndAFrame_RaiseScroll_WithTheParametersOfThePortedHandler()
+    public void AFormAndAFrame_RaiseViewScroll_WithTheParametersOfThePortedHandler()
     {
         foreach (var type in Scrolling)
-            Assert.IsTrue(type.Events.Contains(Events.ContainerScroll), type.TypeName);
+            Assert.IsTrue(type.Events.Contains(Events.ViewScroll), type.TypeName);
         Assert.IsFalse(ComponentClasses.Frame.Events.Contains(Events.Scroll));
 
         var ported = FormsPortMap.MSForms.EventOf("UserForm", "Scroll");
         Assert.IsNotNull(ported);
-        Assert.AreEqual("Scroll", Events.ContainerScroll.Name);
+        Assert.AreEqual("ViewScroll", Events.ViewScroll.Name);
+        Assert.AreEqual("ViewScroll", ported.RDFormsName);
+        // the legacy distances are points, so a handler of it is not moved to the new name.
+        Assert.IsTrue(ported.CoordinatesInLegacyUnit);
         Assert.AreEqual(
             string.Join(", ", ported.Parameters.Select(p => $"{p.Name} As {p.RDFormsType}")),
-            string.Join(", ", Events.ContainerScroll.Parameters.Select(p => $"{p.Name} As {p.TypeName}")));
+            string.Join(", ", Events.ViewScroll.Parameters.Select(p => $"{p.Name} As {p.TypeName}")));
     }
 
     [TestMethod]

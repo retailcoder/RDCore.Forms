@@ -31,9 +31,9 @@ public sealed class ValueChangeTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static string List(ListBoxMultiSelect mode, Action<RDFormsListBox, global::Avalonia.Controls.Window> act, int selected = -1) => UI.Run(() =>
+    private static string List(SelectionMode mode, Action<RDFormsListBox, global::Avalonia.Controls.Window> act, int selected = -1) => UI.Run(() =>
     {
-        var instance = new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.MultiSelect, mode).Set(P.List, ["one", "two", "three"]);
+        var instance = new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.SelectionMode, mode).Set(P.List, ["one", "two", "three"]);
         var list = new RDFormsListBox(instance);
         var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 120, 80)));
         if (selected >= 0)
@@ -50,7 +50,7 @@ public sealed class ValueChangeTests
     [TestMethod]
     public void ASingleSelectListsSelection_ChangedByCode_RaisesOneChange()
     {
-        const ListBoxMultiSelect single = ListBoxMultiSelect.None;
+        const SelectionMode single = SelectionMode.Single;
 
         Assert.AreEqual("List.Changed List.Click", List(single, (list, _) => list.ListIndex = 1), "ListIndex");
         Assert.AreEqual("List.Changed List.Click", List(single, (list, _) => list.ListIndex = -1, selected: 1), "ListIndex -1");
@@ -63,7 +63,7 @@ public sealed class ValueChangeTests
     [TestMethod]
     public void AListsSelection_ChangedByItsItems_RaisesChangeOnlyWhereASelectedItemGoes()
     {
-        foreach (var mode in Enum.GetValues<ListBoxMultiSelect>())
+        foreach (var mode in Enum.GetValues<SelectionMode>())
         {
             Assert.AreEqual("List.Changed List.Click", List(mode, (list, _) => list.RemoveItem(1), selected: 1), $"{mode}: RemoveItem of the selected item");
             Assert.AreEqual("", List(mode, (list, _) => list.RemoveItem(0), selected: 1), $"{mode}: RemoveItem of another");
@@ -76,17 +76,17 @@ public sealed class ValueChangeTests
     }
 
     [TestMethod]
-    [DataRow(ListBoxMultiSelect.Simple)]
-    [DataRow(ListBoxMultiSelect.Extended)]
-    public void AMultiSelectList_RaisesChangeForItsSelection_AndNoneForItsFocus(ListBoxMultiSelect mode)
+    [DataRow(SelectionMode.Multiple)]
+    [DataRow(SelectionMode.Extended)]
+    public void AMultiSelectList_RaisesChangeForItsSelection_AndNoneForItsFocus(SelectionMode mode)
     {
         Assert.AreEqual("List.Click", List(mode, (list, _) => list.ListIndex = 1), "ListIndex moves the focus");
         Assert.AreEqual("List.Changed List.Click", List(mode, (list, _) => list.SetSelected(1, true)), "Selected");
         Assert.AreEqual("List.Changed List.Click", List(mode, (list, _) => list.SetSelected(1, false), selected: 1), "Selected False");
         Assert.AreEqual("", List(mode, (list, _) => list.SetSelected(1, true), selected: 1), "the same Selected");
-        Assert.AreEqual(mode == ListBoxMultiSelect.Extended ? "List.Changed List.Click" : "List.Click",
+        Assert.AreEqual(mode == SelectionMode.Extended ? "List.Changed List.Click" : "List.Click",
             List(mode, (_, window) => Press(window, Key.Down, PhysicalKey.ArrowDown)), "Down");
-        Assert.AreEqual(mode == ListBoxMultiSelect.Simple ? "List.Changed List.Click" : "List.Click",
+        Assert.AreEqual(mode == SelectionMode.Multiple ? "List.Changed List.Click" : "List.Click",
             List(mode, (_, window) => Press(window, Key.Space, PhysicalKey.Space)), "Space");
         Assert.AreEqual("List.Click", List(mode, (_, window) => Press(window, Key.Up, PhysicalKey.ArrowUp), selected: 0), "a key that selects the same item");
     }
@@ -94,10 +94,10 @@ public sealed class ValueChangeTests
     [TestMethod]
     public void AListsMultiSelectSetToNone_RaisesChange_WhereAnItemIsNoLongerSelected()
     {
-        static void None(RDFormsListBox list) => RDFormsControl.GetInstance(list)!.Set(P.MultiSelect, ListBoxMultiSelect.None);
+        static void None(RDFormsListBox list) => RDFormsControl.GetInstance(list)!.Set(P.SelectionMode, SelectionMode.Single);
 
-        Assert.AreEqual("", List(ListBoxMultiSelect.Simple, (list, _) => None(list), selected: 1));
-        Assert.AreEqual("List.Changed List.Click List.Changed", List(ListBoxMultiSelect.Simple, (list, _) =>
+        Assert.AreEqual("", List(SelectionMode.Multiple, (list, _) => None(list), selected: 1));
+        Assert.AreEqual("List.Changed List.Click List.Changed", List(SelectionMode.Multiple, (list, _) =>
         {
             list.SetSelected(2, true);
             None(list);
@@ -107,7 +107,7 @@ public sealed class ValueChangeTests
     [TestMethod]
     public void AUsersSelectionInAList_RaisesChangeAtThePress_AndClickAtTheRelease()
     {
-        Assert.AreEqual("List.Changed List.Click", List(ListBoxMultiSelect.None, (_, window) => Press(window, Key.Down, PhysicalKey.ArrowDown)));
+        Assert.AreEqual("List.Changed List.Click", List(SelectionMode.Single, (_, window) => Press(window, Key.Down, PhysicalKey.ArrowDown)));
 
         var (press, release, again) = UI.Run(() =>
         {

@@ -101,7 +101,7 @@ public sealed class ShapeControlTests
         {
             var root = Root();
             Shape(root, ShapeType.Rectangle, 10, 10, 50, 40).Set(P.FillStyle, FillStyle.HorizontalLine)
-                .Set(P.ShapeBorderStyle, ShapeBorderStyle.Transparent);
+                .Set(P.LineStyle, LineStyle.Transparent);
             return Render(root, new(30, 18), new(30, 19), new(30, 26), new(30, 22));
         });
 
@@ -136,7 +136,7 @@ public sealed class ShapeControlTests
         var colours = UI.Run(() =>
         {
             var root = Root();
-            Line(root, 0, 300, 1500, 300).Set(P.ShapeBorderStyle, ShapeBorderStyle.Dash);
+            Line(root, 0, 300, 1500, 300).Set(P.LineStyle, LineStyle.Dash);
             return Render(root, Row(20, 0, 30));
         });
 
@@ -150,8 +150,8 @@ public sealed class ShapeControlTests
         var (two, three) = UI.Run(() =>
         {
             var root = Root();
-            Line(root, 150, 300, 600, 300).Set(P.BorderWidth, (short)2).Set(P.ShapeBorderStyle, ShapeBorderStyle.Dot);
-            Line(root, 150, 900, 600, 900).Set(P.BorderWidth, (short)3);
+            Line(root, 150, 300, 600, 300).Set(P.LineWidth, (short)2).Set(P.LineStyle, LineStyle.Dot);
+            Line(root, 150, 900, 600, 900).Set(P.LineWidth, (short)3);
             var colours = Render(root, new(25, 18), new(25, 19), new(25, 20), new(25, 21), new(40, 20),
                 new(25, 58), new(25, 59), new(25, 60), new(25, 61), new(25, 62));
             return (colours[..5], colours[5..]);

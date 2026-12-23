@@ -200,7 +200,7 @@ public sealed class ListControlTests
     {
         var (count, index, raised) = UI.Run(() =>
         {
-            var list = new RDFormsListBox(List("List1", "a", "b", "c").Set(P.MultiSelect, ListBoxMultiSelect.Simple));
+            var list = new RDFormsListBox(List("List1", "a", "b", "c").Set(P.SelectionMode, SelectionMode.Multiple));
             var (window, sink) = ControlHost.Show(list);
             list.SetSelected(2, true);
             list.SetSelected(0, true);

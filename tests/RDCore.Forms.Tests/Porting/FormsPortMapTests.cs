@@ -422,6 +422,29 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
+    [DataRow("VB", "Shape", "BorderStyle", "LineStyle")]
+    [DataRow("VB", "Shape", "BorderWidth", "LineWidth")]
+    [DataRow("VB", "Line", "BorderStyle", "LineStyle")]
+    [DataRow("VB", "Line", "BorderWidth", "LineWidth")]
+    [DataRow("VB", "Form", "DrawWidth", "LineWidth")]
+    [DataRow("VB", "PictureBox", "DrawWidth", "LineWidth")]
+    [DataRow("VB", "UserControl", "DrawWidth", "LineWidth")]
+    [DataRow("VB", "ListBox", "MultiSelect", "SelectionMode")]
+    [DataRow("VB", "FileListBox", "MultiSelect", "SelectionMode")]
+    [DataRow("MSForms", "ListBox", "MultiSelect", "SelectionMode")]
+    public void ALinesStyleAndWidth_AndAListsSelectionMode_AreRenamed_WithTheirValuesUnchanged(string library, string legacyClass, string member,
+        string name)
+    {
+        var port = (library == "VB" ? VB6 : MSForms).MemberOf(legacyClass, member);
+
+        Assert.AreEqual((name, PortUnit.None, null, null), (port?.RDFormsName, port?.Unit, port?.Value, port?.Diagnostic));
+    }
+
+    // RDForms' PropertyPage models no line width, so that its DrawWidth is still VB's.
+    [TestMethod]
+    public void APropertyPagesDrawWidth_PortsUnchanged() => Assert.IsNull(VB6.MemberOf("PropertyPage", "DrawWidth"));
+
+    [TestMethod]
     [DataRow("ListBox", "ListIndex", "SelectedIndex")]
     [DataRow("ListBox", "ListCount", "ItemCount")]
     [DataRow("ComboBox", "ListIndex", "SelectedIndex")]
@@ -807,8 +830,8 @@ public sealed class FormsPortMapTests
     public void NeverRaisedWhenMultiSelect_HoldsOfAComponentWhoseMultiSelectIsNotNone_AndOfNoOther()
     {
         var single = new ComponentInstance(ComponentClasses.ListBox, "List1");
-        var simple = new ComponentInstance(ComponentClasses.ListBox, "List2").Set(P.MultiSelect, ListBoxMultiSelect.Simple);
-        var extended = new ComponentInstance(ComponentClasses.ListBox, "List3").Set(P.MultiSelect, ListBoxMultiSelect.Extended);
+        var simple = new ComponentInstance(ComponentClasses.ListBox, "List2").Set(P.SelectionMode, SelectionMode.Multiple);
+        var extended = new ComponentInstance(ComponentClasses.ListBox, "List3").Set(P.SelectionMode, SelectionMode.Extended);
         var text = new ComponentInstance(ComponentClasses.TextBox, "Text1");
 
         Assert.IsFalse(EventSuppression.MultiSelect.Holds(single));
@@ -922,7 +945,7 @@ public sealed class FormsPortMapTests
     [DataRow("RDForms.Frame", "GotFocus")]
     [DataRow("RDForms.Frame", "Validate")]
     [DataRow("RDForms.CommandButton", "Validate")]
-    [DataRow("RDForms.Form", "Scroll")]
+    [DataRow("RDForms.Form", "ViewScroll")]
     public void LegacyNameOf_AnEventVB6DoesNotDeclareOnTheClass_IsNone(string typeName, string eventName)
     {
         var definition = ComponentClasses.ByTypeName(typeName)!.Events.Single(raised => raised.Name == eventName);

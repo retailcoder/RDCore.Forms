@@ -10,7 +10,7 @@ namespace RDCore.Forms.Drawing;
 /// <para>
 /// Coordinates are in the component's scale, its <c>ScaleMode</c> with its <c>ScaleLeft</c> and <c>ScaleTop</c>, as
 /// <see cref="DrawingScale"/> converts them. A colour that is <see langword="null"/> is the component's <c>ForeColor</c>. Lines are
-/// drawn <c>DrawWidth</c> pixels wide in its <c>DrawStyle</c>, and figures are filled with its <c>FillColor</c> in its
+/// drawn <c>LineWidth</c> pixels wide in its <c>DrawStyle</c>, and figures are filled with its <c>FillColor</c> in its
 /// <c>FillStyle</c>. Its <c>DrawMode</c> combines each pixel of a point, a line and a fill with the pixel under it.
 /// </para>
 /// <para>
@@ -70,7 +70,7 @@ public interface IDrawingSurface
     void Circle(GraphicsPoint centre, double radius, FormColor? color = null, double? start = null, double? end = null, double? aspect = null);
 
     /// <summary>
-    /// Draws a point: VB's <c>PSet</c> statement. A <c>DrawWidth</c> above 1 draws a dot that wide, centred on the point.
+    /// Draws a point: VB's <c>PSet</c> statement. A <c>LineWidth</c> above 1 draws a dot that wide, centred on the point.
     /// </summary>
     /// <param name="point">The point.</param>
     /// <param name="color">The colour, or <see langword="null"/> for the component's <c>ForeColor</c>.</param>
