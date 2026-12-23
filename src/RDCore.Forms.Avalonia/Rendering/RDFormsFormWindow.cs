@@ -460,14 +460,14 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// A ListBox's and a ComboBox's list members are as <see cref="RDFormsListBox"/> and <see cref="RDFormsComboBox"/> run them: <c>AddItem</c>,
     /// <c>RemoveItem</c> and <c>Clear</c> return none, and a property that <see cref="MethodDefinition.IsProperty"/> returns its value
     /// (<see cref="Assign"/> assigns it). An index is an Integer, rounded half to even, and Null is error 94. <c>AddItem</c> is error 5
-    /// for an index outside 0 to <c>ListCount</c>, and <c>RemoveItem</c> for one outside the items; <c>ItemData</c>, <c>ItemIcon</c> and
-    /// <c>Selected</c> are error 381 for an index outside the items, and <c>List</c> is "" there; <c>ListIndex</c> is error 380 for a
-    /// value outside -1 to <c>ListCount</c> - 1, and <c>TopIndex</c> for one outside 0 to <c>ListCount</c> - 1 (see
+    /// for an index outside 0 to <c>ItemCount</c>, and <c>RemoveItem</c> for one outside the items; <c>ItemData</c>, <c>ItemIcon</c> and
+    /// <c>Selected</c> are error 381 for an index outside the items, and <c>List</c> is "" there; <c>SelectedIndex</c> is error 380 for a
+    /// value outside -1 to <c>ItemCount</c> - 1, and <c>TopIndex</c> for one outside 0 to <c>ItemCount</c> - 1 (see
     /// <see cref="RDFormsListBox.TopIndex"/> and <see cref="RDFormsComboBox.TopIndex"/>). <c>ItemIcon</c>, an RD-VBA addition, is an
     /// object (<see cref="FormValue.FromObject"/>): the bytes of the item's picture file, or <c>Nothing</c>. It is assigned one too:
     /// anything else is error 13, and a picture
-    /// <see cref="FormPictures.Inspect"/> refuses is error 481. <c>ListIndex</c>, <c>ListCount</c>, <c>NewIndex</c>, <c>SelCount</c> and
-    /// <c>TopIndex</c> are Integers. Past 32767, a count or an index is a Long: RDForms sets this rule.
+    /// <see cref="FormPictures.Inspect"/> refuses is error 481. <c>SelectedIndex</c> and <c>ItemCount</c> are Longs. <c>NewIndex</c>, <c>SelCount</c>
+    /// and <c>TopIndex</c> are Integers, and past 32767 each is a Long: RDForms sets this rule.
     /// </para>
     /// <para>
     /// A DataGrid's members are as <see cref="RDFormsDataGrid"/> has them. <c>ItemsSource</c> is <see cref="FormValue.Empty"/> or an object
@@ -554,8 +554,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         if (property.IsReadOnly)
         {
-            // The value is coerced first: a value of the wrong type is 13, as measured with VB6.
-            _ = MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+            // The value is coerced first, to the property's type: a value of the wrong type is 13, as measured with VB6.
+            _ = property.Value!.TypeName == "Long" ? MethodArguments.Long(value) : MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
             throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
         }
         if (ReferenceEquals(property, Methods.List))
@@ -566,8 +566,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             list.SetItemIcon(Index(given[0]!.Value), PictureOf(value));
         else if (ReferenceEquals(property, Methods.Selected) && list is RDFormsListBox selecting)
             selecting.SetSelected(Index(given[0]!.Value), MethodArguments.Boolean(value));
-        else if (ReferenceEquals(property, Methods.ListIndex))
-            list.ListIndex = MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+        else if (ReferenceEquals(property, Methods.SelectedIndex))
+            list.ListIndex = MethodArguments.Long(value);
         else if (ReferenceEquals(property, Methods.ListText))
             list.SetText(MethodArguments.String(value));
         else if (ReferenceEquals(property, Methods.TopIndex))
@@ -621,10 +621,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             return FormValue.FromObject(list.GetItemIcon(Index(given[0]!.Value)));
         else if (ReferenceEquals(method, Methods.Selected) && list is RDFormsListBox selected)
             return FormValue.FromBoolean(selected.GetSelected(Index(given[0]!.Value)));
-        else if (ReferenceEquals(method, Methods.ListIndex))
-            return Integer(list.ListIndex);
-        else if (ReferenceEquals(method, Methods.ListCount))
-            return Integer(list.ListCount);
+        else if (ReferenceEquals(method, Methods.SelectedIndex))
+            return FormValue.FromLong(list.ListIndex);
+        else if (ReferenceEquals(method, Methods.ItemCount))
+            return FormValue.FromLong(list.ListCount);
         else if (ReferenceEquals(method, Methods.NewIndex))
             return Integer(list.NewIndex);
         else if (ReferenceEquals(method, Methods.SelCount) && list is RDFormsListBox counted)

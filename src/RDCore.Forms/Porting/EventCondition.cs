@@ -6,9 +6,9 @@ namespace RDCore.Forms.Porting;
 /// that land on one RDForms event, as a VB6 ComboBox's Change and Click do on <c>Changed</c> and <c>SelectionChanged</c>.
 /// </summary>
 /// <remarks>
-/// Each condition reads one member of the control that raised the event: <c>Value</c>, <c>ListIndex</c> or <c>Modified</c>. A tool
-/// that writes the test takes the member's RDForms name from <see cref="FormsPortMap.MemberOf(string, string)"/> of the control's
-/// legacy class, so that the test follows a rename of the member.
+/// Each condition reads one member of the control that raised the event, named here as the legacy libraries name it: <c>Value</c>,
+/// <c>ListIndex</c> or <c>Modified</c>. A tool that writes the test takes the member's RDForms name from
+/// <see cref="FormsPortMap.MemberOf(string, string)"/> of the control's legacy class, so that the test follows a rename of the member.
 /// </remarks>
 /// <seealso cref="EventPort.When"/>
 public enum EventCondition

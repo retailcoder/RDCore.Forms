@@ -10,7 +10,7 @@
 /// <c>RDFormsFormWindow.Invoke</c> in RDCore.Forms.Avalonia).
 /// </para>
 /// <para>
-/// A property here is one whose value the window's control holds, such as a ListBox's <c>ListIndex</c>, or one that
+/// A property here is one whose value the window's control holds, such as a ListBox's <c>SelectedIndex</c>, or one that
 /// takes arguments, such as its <c>List(Index)</c>. <see cref="Value"/> gives its type. The window reads it with <c>Invoke</c>, and
 /// assigns it with <c>Assign</c> unless it <see cref="IsReadOnly"/>. Where the class has a model property of the same name, such as a
 /// ListBox's <c>List</c>, a running program reaches this one, and a designer the model's.

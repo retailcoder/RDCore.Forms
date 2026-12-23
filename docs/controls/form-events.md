@@ -52,8 +52,8 @@ A ListBox, a ComboBox, a DataGrid, a MultiPage and a TabStrip also raise Selecti
 
 A VB6 form that is not ported hears the events VB6 raises, under VB6's names, from the same controls, and no other:
 
-- A choice is a Click alone: an item of a ListBox or a ComboBox, by the user or by `ListIndex`, a CheckBox's `Value`, an OptionButton selected. A press dragged over a list's items is one Click, at the release.
-- Change is raised for a TextBox's text, for a ComboBox's text typed or set by `Text` or `SelText`, which leave `ListIndex` at -1, where its style has an edit box, and for a scroll bar's `Value`, a DriveListBox's `Drive`, a DirListBox's `Path`, a Label's `Caption` and a PictureBox's `Picture`.
+- A choice is a Click alone: an item of a ListBox or a ComboBox, by the user or by `SelectedIndex`, a CheckBox's `Value`, an OptionButton selected. A press dragged over a list's items is one Click, at the release.
+- Change is raised for a TextBox's text, for a ComboBox's text typed or set by `Text` or `SelText`, which leave `SelectedIndex` at -1, where its style has an edit box, and for a scroll bar's `Value`, a DriveListBox's `Drive`, a DirListBox's `Path`, a Label's `Caption` and a PictureBox's `Picture`.
 - A CheckBox, an OptionButton and a ListBox raise no Change, as in VB6: a `Check1_Change` sub never runs.
 - Validated and SelectionChanged, which VB6's controls do not have, are not raised, nor a Frame's GotFocus and Validate, a CommandButton's Validate or a form's Scroll.
 
@@ -165,7 +165,7 @@ The handlers of an MSForms form and its controls take these names and parameters
 |`Change()` of a TextBox, a ListBox, a ComboBox, a CheckBox, an OptionButton, a ToggleButton, a scroll bar, a SpinButton, a MultiPage or a TabStrip|`Changed()`: one for each change of the value, from the user or from code. A ComboBox's and a ListBox's raise it for a pick too.|
 |`Click()` of a CheckBox or a ToggleButton|`Changed()`, which comes once for each change of the value, as Click does.|
 |`Click()` of an OptionButton|`Changed()`, where `Value` is True: the button that the selection clears raises Change and no Click.|
-|`Click()` of a ListBox or a ComboBox|`SelectionChanged()`, where `ListIndex` is not -1: a `ListIndex` of -1 raises Change and no Click. A ListBox whose `MultiSelect` is not None raises no Click in Excel, so its handler never ran. The map marks the row (`EventPort.NeverRaisedWhen`) so that a handler of it is not run for `SelectionChanged`.|
+|`Click()` of a ListBox or a ComboBox|`SelectionChanged()`, where `SelectedIndex` is not -1: a `SelectedIndex` of -1 raises Change and no Click. A ListBox whose `MultiSelect` is not None raises no Click in Excel, so its handler never ran. The map marks the row (`EventPort.NeverRaisedWhen`) so that a handler of it is not run for `SelectionChanged`.|
 |`BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)`|`Validate(Cancel As Boolean)`, where `Modified` is True.|
 |`AfterUpdate()` of a TextBox or a ComboBox|`Validated()`: it comes as the focus leaves, after a change that `Validate` allowed.|
 |`AfterUpdate()` of another control|`Changed()`, which comes right after the change.|

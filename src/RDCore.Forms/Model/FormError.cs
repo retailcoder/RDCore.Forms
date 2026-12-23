@@ -134,7 +134,7 @@ public readonly record struct FormError(int Number, string Description)
 
     /// <summary>
     /// Error 383, "'<paramref name="name"/>' property is read-only": the description VB6 gives an assignment to a control's read-only
-    /// property, such as a ListBox's <c>ListCount</c>.
+    /// property, such as a ListBox's <c>ItemCount</c>.
     /// </summary>
     /// <param name="name">The property's name.</param>
     /// <returns>The error.</returns>

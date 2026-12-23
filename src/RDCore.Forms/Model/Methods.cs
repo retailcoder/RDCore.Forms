@@ -88,11 +88,6 @@ public static class Methods
     };
 
     /// <summary>
-    /// <c>ListIndex</c>, a property: the selected item of a ListBox or ComboBox, -1 for none.
-    /// </summary>
-    public static readonly MethodDefinition ListIndex = new("ListIndex") { Value = new MethodParameter("ListIndex", "Integer") };
-
-    /// <summary>
     /// <c>ItemsSource</c>, a property: the rows of a DataGrid. A program assigns an array of two dimensions, the rows, then the columns, and
     /// <c>Nothing</c> or <c>Empty</c> for no rows. The window takes and gives the array as an object (<see cref="FormValue.FromObject"/>): a
     /// <see cref="string"/> array of the cells' texts, which the host makes from the program's values.
@@ -100,12 +95,12 @@ public static class Methods
     public static readonly MethodDefinition ItemsSource = new("ItemsSource") { Value = new MethodParameter("ItemsSource", "Variant") };
 
     /// <summary>
-    /// <c>SelectedIndex</c>, a property: the selected item of a list, or the selected row of a grid, from 0, or -1 for none.
+    /// <c>SelectedIndex</c>, a property: the selected item of a ListBox or ComboBox, or the selected row of a DataGrid, from 0, or -1 for none.
     /// </summary>
     public static readonly MethodDefinition SelectedIndex = new("SelectedIndex") { Value = new MethodParameter("SelectedIndex", "Long") };
 
     /// <summary>
-    /// <c>ItemCount</c>, a read-only property: the number of items of a list, or of rows of a grid.
+    /// <c>ItemCount</c>, a read-only property: the number of items of a ListBox or ComboBox, or of rows of a DataGrid.
     /// </summary>
     public static readonly MethodDefinition ItemCount = new("ItemCount") { Value = new MethodParameter("ItemCount", "Long"), IsReadOnly = true };
 
@@ -113,11 +108,6 @@ public static class Methods
     /// <c>TopIndex</c>, a property: the item in the top row of a ListBox's or ComboBox's list, from 0.
     /// </summary>
     public static readonly MethodDefinition TopIndex = new("TopIndex") { Value = new MethodParameter("TopIndex", "Integer") };
-
-    /// <summary>
-    /// <c>ListCount</c>, a read-only property: the number of items of a ListBox or ComboBox.
-    /// </summary>
-    public static readonly MethodDefinition ListCount = new("ListCount") { Value = new MethodParameter("ListCount", "Integer"), IsReadOnly = true };
 
     /// <summary>
     /// <c>NewIndex</c>, a read-only property: the index of the item a ListBox's or ComboBox's last <c>AddItem</c> added.

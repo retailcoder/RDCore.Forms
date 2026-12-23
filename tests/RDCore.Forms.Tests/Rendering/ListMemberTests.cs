@@ -12,7 +12,7 @@ using UI = RDCore.Forms.Tests.Headless.Headless;
 namespace RDCore.Forms.Tests.Rendering;
 
 // A ListBox's and a ComboBox's list members, as a program's code calls them on the form's window: AddItem, RemoveItem, Clear, List,
-// ItemData, ItemIcon, Selected, ListIndex, ListCount, NewIndex, SelCount and Text. The errors are VB6's, as lists.md gives them; List
+// ItemData, ItemIcon, Selected, SelectedIndex, ItemCount, NewIndex, SelCount and Text. The errors are VB6's, as lists.md gives them; List
 // outside the items and List assigned are RDForms' rules, and ItemIcon is an RD-VBA addition.
 [TestClass]
 public sealed class ListMemberTests
@@ -51,10 +51,10 @@ public sealed class ListMemberTests
     private static void Call(RDFormsFormWindow window, ComponentInstance list, MethodDefinition member, params FormValue?[] arguments) =>
         window.Invoke(list, member, arguments, CodeUnit.VB6);
 
-    // The items as List(0) to List(ListCount - 1) read them.
+    // The items as List(0) to List(ItemCount - 1) read them.
     private static string Items(RDFormsFormWindow window, ComponentInstance list)
     {
-        var count = Get(window, list, M.ListCount).AsInteger();
+        var count = Get(window, list, M.ItemCount).AsLong();
         return string.Join(", ", Enumerable.Range(0, count).Select(i => Get(window, list, M.List, I(i)).AsString()));
     }
 
@@ -108,7 +108,7 @@ public sealed class ListMemberTests
             List<string> result = [$"{Items(window, list)} | {Get(window, list, M.NewIndex).AsInteger()}"];
             Call(window, list, M.AddItem, S("d"));
             Call(window, list, M.Clear);
-            result.Add($"{Get(window, list, M.ListCount).AsInteger()} | {Get(window, list, M.NewIndex).AsInteger()} | {list.Get(P.List).Count}");
+            result.Add($"{Get(window, list, M.ItemCount).AsLong()} | {Get(window, list, M.NewIndex).AsInteger()} | {list.Get(P.List).Count}");
             window.Close();
             return result;
         });
@@ -161,9 +161,9 @@ public sealed class ListMemberTests
         Assert.AreEqual("0, 100000", lines);
     }
 
-    // What ItemIcon(0) to ItemIcon(ListCount - 1) read: "gif" for the picture, "-" for Nothing.
+    // What ItemIcon(0) to ItemIcon(ItemCount - 1) read: "gif" for the picture, "-" for Nothing.
     private static string Icons(RDFormsFormWindow window, ComponentInstance list, byte[] gif) =>
-        string.Join(", ", Enumerable.Range(0, Get(window, list, M.ListCount).AsInteger()).Select(i => Get(window, list, M.ItemIcon, I(i)) switch
+        string.Join(", ", Enumerable.Range(0, Get(window, list, M.ItemCount).AsLong()).Select(i => Get(window, list, M.ItemIcon, I(i)) switch
         {
             { Kind: FormValueKind.Object, ClrValue: null } => "-",
             { Kind: FormValueKind.Object, ClrValue: var picture } when ReferenceEquals(picture, gif) => "gif",
@@ -231,10 +231,10 @@ public sealed class ListMemberTests
         {
             var (window, list, sink) = Open(type, "one", "two");
             window.Assign(list, M.ItemData, [I(1)], FormValue.FromLong(42));
-            window.Assign(list, M.ListIndex, [], I(1));
+            window.Assign(list, M.SelectedIndex, [], I(1));
             sink.Raised.Clear();
             window.Assign(list, M.List, [I(1)], S("TWO"));
-            var result = $"{Items(window, list)} | {Get(window, list, M.ItemData, I(1)).AsLong()} | {Get(window, list, M.ListIndex).AsInteger()} | "
+            var result = $"{Items(window, list)} | {Get(window, list, M.ItemData, I(1)).AsLong()} | {Get(window, list, M.SelectedIndex).AsLong()} | "
                 + string.Join(", ", list.Get(P.List));
             var outside = ErrorOf(() => window.Assign(list, M.List, [I(2)], S("three"))).Number;
             window.Close();
@@ -275,9 +275,9 @@ public sealed class ListMemberTests
             string TextAfter(ComboBoxStyle style)
             {
                 var (window, combo, _) = Open(ComponentClasses.ComboBox, style, ["one", "two"]);
-                window.Assign(combo, M.ListIndex, [], I(1));
+                window.Assign(combo, M.SelectedIndex, [], I(1));
                 window.Assign(combo, M.List, [I(1)], S("TWO"));
-                var text = $"{Get(window, combo, M.ListText).AsString()} | {Get(window, combo, M.ListIndex).AsInteger()}"
+                var text = $"{Get(window, combo, M.ListText).AsString()} | {Get(window, combo, M.SelectedIndex).AsLong()}"
                     + (style == ComboBoxStyle.DropdownCombo ? $" | {combo.Get(P.Text)}" : "");
                 window.Close();
                 return text;
@@ -305,11 +305,11 @@ public sealed class ListMemberTests
             Dispatcher.UIThread.RunJobs();
             window.Assign(list, M.Selected, [I(0)], FormValue.FromBoolean(true));
             window.Assign(list, M.Selected, [I(2)], FormValue.FromBoolean(true));
-            window.Assign(list, M.ListIndex, [], I(1));
+            window.Assign(list, M.SelectedIndex, [], I(1));
             window.Assign(list, M.List, [I(2)], S("C"));
             window.Assign(list, M.List, [I(1)], S("B"));
             var result = $"{Items(window, list)} | {string.Join(", ", Enumerable.Range(0, 3).Select(i => Get(window, list, M.Selected, I(i)).AsBoolean()))} | "
-                + $"{Get(window, list, M.SelCount).AsInteger()} | {Get(window, list, M.ListIndex).AsInteger()}";
+                + $"{Get(window, list, M.SelCount).AsInteger()} | {Get(window, list, M.SelectedIndex).AsLong()}";
             window.Close();
             return result;
         });
@@ -342,12 +342,12 @@ public sealed class ListMemberTests
         {
             var (window, list, _) = Open(ListBox, "Human", "Merciless AI");
             window.Assign(list, M.ListText, [], S("merciless ai"));
-            var listResult = $"{Get(window, list, M.ListIndex).AsInteger()} | {Get(window, list, M.ListText).AsString()}";
+            var listResult = $"{Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListText).AsString()}";
             window.Close();
 
             var (comboWindow, dropdown, _) = Open(ComponentClasses.ComboBox, ComboBoxStyle.DropdownCombo, ["Human", "Merciless AI"]);
             comboWindow.Assign(dropdown, M.ListText, [], S("Someone"));
-            var comboResult = $"{Get(comboWindow, dropdown, M.ListIndex).AsInteger()} | {Get(comboWindow, dropdown, M.ListText).AsString()} | {dropdown.Get(P.Text)}";
+            var comboResult = $"{Get(comboWindow, dropdown, M.SelectedIndex).AsLong()} | {Get(comboWindow, dropdown, M.ListText).AsString()} | {dropdown.Get(P.Text)}";
             comboWindow.Close();
             return (listResult, comboResult);
         });
@@ -359,18 +359,18 @@ public sealed class ListMemberTests
     [TestMethod]
     [DataRow(ListBox)]
     [DataRow(ComboBox)]
-    public void ListIndex_SelectsAnItem_RaisingClickWhenItMoves_And380OutsideMinus1ToListCountMinus1(string type)
+    public void SelectedIndex_SelectsAnItem_RaisingClickWhenItMoves_And380OutsideMinus1ToItemCountMinus1(string type)
     {
         var (lines, raised) = UI.Run(() =>
         {
             var (window, list, sink) = Open(type, "Human", "Merciless AI");
-            List<string> result = [$"{Get(window, list, M.ListIndex).AsInteger()}"];
-            window.Assign(list, M.ListIndex, [], I(1));
-            window.Assign(list, M.ListIndex, [], I(1));
-            result.Add($"{Get(window, list, M.ListIndex).AsInteger()} | {Get(window, list, M.ListText).AsString()}");
-            result.Add($"{ErrorOf(() => window.Assign(list, M.ListIndex, [], I(2))).Number}, {ErrorOf(() => window.Assign(list, M.ListIndex, [], I(-2))).Number}");
-            window.Assign(list, M.ListIndex, [], I(-1));
-            result.Add($"{Get(window, list, M.ListIndex).AsInteger()}");
+            List<string> result = [$"{Get(window, list, M.SelectedIndex).AsLong()}"];
+            window.Assign(list, M.SelectedIndex, [], I(1));
+            window.Assign(list, M.SelectedIndex, [], I(1));
+            result.Add($"{Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListText).AsString()}");
+            result.Add($"{ErrorOf(() => window.Assign(list, M.SelectedIndex, [], I(2))).Number}, {ErrorOf(() => window.Assign(list, M.SelectedIndex, [], I(-2))).Number}");
+            window.Assign(list, M.SelectedIndex, [], I(-1));
+            result.Add($"{Get(window, list, M.SelectedIndex).AsLong()}");
             window.Close();
             return (result, sink.Raised.Where(e => e.EndsWith(".Click", StringComparison.Ordinal)).ToList());
         });
@@ -385,10 +385,10 @@ public sealed class ListMemberTests
         var lines = UI.Run(() =>
         {
             var (window, list, _) = Open(ComponentClasses.ComboBox, ComboBoxStyle.DropdownList, ["Human", "Merciless AI"]);
-            window.Assign(list, M.ListIndex, [], I(1));
+            window.Assign(list, M.SelectedIndex, [], I(1));
             List<string> result = [Get(window, list, M.ListText).AsString()];
             window.Assign(list, M.ListText, [], S("human"));
-            result.Add($"{Get(window, list, M.ListIndex).AsInteger()} | {Get(window, list, M.ListText).AsString()}");
+            result.Add($"{Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListText).AsString()}");
             var (number, description) = ErrorOf(() => window.Assign(list, M.ListText, [], S("nobody")));
             result.Add($"{number} {description}");
             window.Close();
@@ -399,10 +399,10 @@ public sealed class ListMemberTests
     }
 
     [TestMethod]
-    [DataRow(ListBox, "ListCount")]
+    [DataRow(ListBox, "ItemCount")]
     [DataRow(ListBox, "NewIndex")]
     [DataRow(ListBox, "SelCount")]
-    [DataRow(ComboBox, "ListCount")]
+    [DataRow(ComboBox, "ItemCount")]
     [DataRow(ComboBox, "NewIndex")]
     public void AReadOnlyListProperty_Is383WithItsName_AndAValueOfTheWrongType13First(string type, string name)
     {
@@ -419,6 +419,25 @@ public sealed class ListMemberTests
         Assert.AreEqual(13, wrongType);
     }
 
+    // Past an Integer's range, a Long property is still refused as read-only, and an Integer one as too large.
+    [TestMethod]
+    [DataRow(ListBox, "ItemCount", 383)]
+    [DataRow(ComboBox, "ItemCount", 383)]
+    [DataRow(ListBox, "NewIndex", 6)]
+    [DataRow(ListBox, "SelCount", 6)]
+    public void AReadOnlyListProperty_CoercesTheValueToItsOwnType(string type, string name, int error)
+    {
+        var assigned = UI.Run(() =>
+        {
+            var (window, list, _) = Open(type, "one");
+            var number = ErrorOf(() => window.Assign(list, list.Class.Method(name)!, [], FormValue.FromLong(40000))).Number;
+            window.Close();
+            return number;
+        });
+
+        Assert.AreEqual(error, assigned);
+    }
+
     [TestMethod]
     public void AListBoxsSelected_ReadsAndSetsAnItemsSelection_AndSelCountCountsThem()
     {
@@ -427,7 +446,7 @@ public sealed class ListMemberTests
             var (window, list, _) = Open(ListBox, "one", "two");
             List<string> result = [$"{Get(window, list, M.Selected, I(1)).AsBoolean()} | {Get(window, list, M.SelCount).AsInteger()}"];
             window.Assign(list, M.Selected, [I(1)], FormValue.FromBoolean(true));
-            result.Add($"{Get(window, list, M.Selected, I(1)).AsBoolean()} | {Get(window, list, M.SelCount).AsInteger()} | {Get(window, list, M.ListIndex).AsInteger()}");
+            result.Add($"{Get(window, list, M.Selected, I(1)).AsBoolean()} | {Get(window, list, M.SelCount).AsInteger()} | {Get(window, list, M.SelectedIndex).AsLong()}");
             result.Add($"{ErrorOf(() => Get(window, list, M.Selected, I(2))).Number}");
             window.Close();
             return result;
@@ -446,7 +465,7 @@ public sealed class ListMemberTests
         Assert.IsNull(ComponentClasses.ListBox.Property("Column"));
     }
 
-    // As measured with VB6: TopIndex takes 0 to ListCount - 1, an Integer.
+    // As measured with VB6: TopIndex takes 0 to ItemCount - 1, an Integer.
     [TestMethod]
     [DataRow(ListBox)]
     [DataRow(ComboBox)]
@@ -519,12 +538,35 @@ public sealed class ListMemberTests
             Dispatcher.UIThread.RunJobs();
             Call(window, list, M.AddItem, S("Human"));
             Call(window, list, M.AddItem, S("Merciless AI"));
-            window.Assign(list, M.ListIndex, [], I(1));
-            var result = $"{Get(window, list, M.ListCount).AsInteger()} | {Get(window, list, M.ListIndex).AsInteger()} | {Get(window, list, M.ListText).AsString()}";
+            window.Assign(list, M.SelectedIndex, [], I(1));
+            var result = $"{Get(window, list, M.ItemCount).AsLong()} | {Get(window, list, M.SelectedIndex).AsLong()} | {Get(window, list, M.ListText).AsString()}";
             window.Close();
             return result;
         });
 
         Assert.AreEqual("2 | 1 | Merciless AI", lines);
+    }
+
+    [TestMethod]
+    [DataRow(ListBox)]
+    [DataRow(ComboBox)]
+    public void AListsSelectedIndexAndItemCount_AreLongs_AndListIndexAndListCountAreNoMember(string type)
+    {
+        var (kinds, old, past, ofNull) = UI.Run(() =>
+        {
+            var (window, list, _) = Open(type, "one");
+            var result = ((Get(window, list, M.SelectedIndex).Kind, Get(window, list, M.ItemCount).Kind),
+                (list.Class.Method("ListIndex"), list.Class.Method("ListCount")),
+                // past an Integer's range, and still the index's own error
+                ErrorOf(() => window.Assign(list, M.SelectedIndex, [], FormValue.FromLong(40000))).Number,
+                ErrorOf(() => window.Assign(list, M.SelectedIndex, [], FormValue.Null)).Number);
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual((FormValueKind.Long, FormValueKind.Long), kinds);
+        Assert.AreEqual((null, null), old);
+        Assert.AreEqual(380, past);
+        Assert.AreEqual(94, ofNull);
     }
 }

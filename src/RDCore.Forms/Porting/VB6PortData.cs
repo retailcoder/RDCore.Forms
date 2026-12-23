@@ -51,6 +51,13 @@ internal static class VB6PortData
         Member("ListBox", "Style", "CheckBoxes", None, new ValuePort(
             new Dictionary<object, object> { [0] = false, [1] = true },
             new Dictionary<string, string> { ["vbListBoxStandard"] = "False", ["vbListBoxCheckbox"] = "True" })),
+
+        // A list's selected item and its number of items have the names a DataGrid's have.
+        .. new[] { "ListBox", "ComboBox" }.SelectMany(c => new[]
+        {
+            Member(c, "ListIndex", "SelectedIndex", None),
+            Member(c, "ListCount", "ItemCount", None),
+        }),
     ];
 
     // The events whose X and Y are in the container's scale, DblClick, whose RDForms handler takes Cancel, as an MSForms one does, and
