@@ -64,6 +64,10 @@ public sealed class ComponentInstance
     // no Change (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's controls set it for the Changed they raise.
     internal bool ChangedBySelection { get; set; }
 
+    // Whether the Click being raised is a list's for a RemoveItem of its selected item. VB6 raises none, so a VB6 form that is not ported
+    // does not hear it (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's controls set it for each event they raise.
+    internal bool ClickByRemoval { get; set; }
+
     // Whether a component that has an Orientation, a ScrollBar or a SpinButton, is horizontal: by its Orientation and, where it is Auto, by its shape.
     internal bool IsHorizontal => Get(Properties.Orientation) switch
     {

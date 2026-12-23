@@ -65,7 +65,7 @@ public sealed class ValueChangeTests
     {
         foreach (var mode in Enum.GetValues<SelectionMode>())
         {
-            Assert.AreEqual("List.Changed", List(mode, (list, _) => list.RemoveItem(1), selected: 1), $"{mode}: RemoveItem of the selected item");
+            Assert.AreEqual("List.Changed List.Click", List(mode, (list, _) => list.RemoveItem(1), selected: 1), $"{mode}: RemoveItem of the selected item");
             Assert.AreEqual("", List(mode, (list, _) => list.RemoveItem(0), selected: 1), $"{mode}: RemoveItem of another");
             Assert.AreEqual("", List(mode, (list, _) => list.AddItem("zero", 0), selected: 1), $"{mode}: AddItem before it");
             Assert.AreEqual("", List(mode, (list, _) => list.SetList(1, "TWO"), selected: 1), $"{mode}: its text");
@@ -135,7 +135,7 @@ public sealed class ValueChangeTests
     // What an RDForms form and a VB6 form that is not ported each hear of the value's events, for what a program does to a list or a combo
     // that has its second item selected. Text is the control's afterwards.
     private static (string RDForms, string VB6, string Text) Heard(ComponentInstance instance, Func<global::Avalonia.Controls.Control> create,
-        Action<IRDFormsList> act) => UI.Run(() =>
+        Action<IRDFormsList> act, Action<IRDFormsList>? onFirstClick = null) => UI.Run(() =>
     {
         var control = create();
         var list = (IRDFormsList)control;
@@ -154,6 +154,11 @@ public sealed class ValueChangeTests
                 own.Add(definition.Name);
             if (FormsPortMap.VB6.LegacyNameOf(source, definition) is { } name)
                 legacy.Add(name);
+            if (definition.Name == "Click" && onFirstClick is { } handler)
+            {
+                onFirstClick = null;
+                handler(list);
+            }
         };
         act(list);
         Dispatcher.UIThread.RunJobs();
@@ -167,18 +172,22 @@ public sealed class ValueChangeTests
     [DataRow(SelectionMode.Single)]
     [DataRow(SelectionMode.Multiple)]
     [DataRow(SelectionMode.Extended)]
-    public void AListsSelectedItemTakenAway_IsChangedThenSelectionChanged_AndNothingForAVisualBasicForm(SelectionMode mode)
+    public void AListsSelectedItemTakenAway_RaisesItsEvents_AndNoneForAVisualBasicForm(SelectionMode mode)
     {
-        (string, string, string) List(Action<RDFormsListBox> act)
+        (string, string, string) List(Action<RDFormsListBox> act, Action<IRDFormsList>? onFirstClick = null)
         {
             var instance = new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.SelectionMode, mode).Set(P.List, ["one", "two", "three"]);
-            return Heard(instance, () => new RDFormsListBox(instance), list => act((RDFormsListBox)list));
+            return Heard(instance, () => new RDFormsListBox(instance), list => act((RDFormsListBox)list), onFirstClick);
         }
 
         var (own, legacy, _) = List(list => list.RemoveItem(1));
-        Assert.AreEqual(("Changed SelectionChanged", ""), (own, legacy), "RemoveItem");
+        Assert.AreEqual(("Changed SelectionChanged Click", ""), (own, legacy), "RemoveItem");
         (own, legacy, _) = List(list => list.Clear());
         Assert.AreEqual(("Changed SelectionChanged", ""), (own, legacy), "Clear");
+        // A Click that the handler of the removal's Click causes is heard: a multi-select list's ListIndex moves the focus, with Click alone.
+        (own, legacy, _) = List(list => list.RemoveItem(1), onFirstClick: list => list.ListIndex = 0);
+        var caused = mode == SelectionMode.Single ? "Changed SelectionChanged Click" : "Click";
+        Assert.AreEqual(($"Changed SelectionChanged Click {caused}", "Click"), (own, legacy), "a handler's Click");
     }
 
     [TestMethod]

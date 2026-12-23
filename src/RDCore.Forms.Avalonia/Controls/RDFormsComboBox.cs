@@ -1101,10 +1101,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         {
             // A text that went with the selected item is the selection's change, as a list's is: VB6 raises nothing for it.
             if (selected && SelectedIndex < 0)
-            {
-                itemSelected = false;
-                ValueEvents.Selected(this);
-            }
+                ValueEvents.Unselected(this);
             else
                 ValueEvents.Changed(this);
         }

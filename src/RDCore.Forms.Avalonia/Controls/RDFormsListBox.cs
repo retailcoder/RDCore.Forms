@@ -35,7 +35,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// It raises Changed, then SelectionChanged, which are RDForms' own, as its selection changes, whatever changed it: at the press, at
-/// each item a drag reaches, and before the Click of a key or of code. Removing the selected item raises them too, and no Click. Click
+/// each item a drag reaches, and before the Click of a key or of code. Removing the selected item raises them too, then Click. Click
 /// comes after the Changed and the SelectionChanged that its press, key or code caused, so that its handler reads the new
 /// <see cref="ListIndex"/>; a click on the item already selected raises Click alone. A Visual Basic 6.0 form that is not ported hears
 /// that Click as VB6 raises it, and no Changed or SelectionChanged: it hears nothing for <see cref="RemoveItem"/> or <see cref="Clear"/>.
@@ -344,7 +344,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     }
 
     /// <summary>
-    /// Removes an item, and raises Changed, then SelectionChanged, where it was selected.
+    /// Removes an item, and raises Changed, SelectionChanged, then Click where it was selected.
     /// </summary>
     /// <param name="index">The item's index, from 0.</param>
     /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 5, Invalid procedure call or argument.</exception>
@@ -359,7 +359,10 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         ListItems.Removed(instance, ItemCount + 1, index);
         newIndex = -1;
         if (selected)
+        {
             Selected();
+            RDFormsControl.RaiseRemovalClick(this);
+        }
     }
 
     /// <summary>
