@@ -18,6 +18,10 @@
     <PackageReference Include="RDCore.SDK" Version="$(RDCoreSdkVersion)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="RDCore.Forms.Tests" />
+  </ItemGroup>
+
   <!-- the model ships inside this package as its own assembly, so it is not a package dependency: its assembly, xmldoc and fr resources
        go in lib/, and its symbols in the .snupkg. -->
   <ItemGroup>
