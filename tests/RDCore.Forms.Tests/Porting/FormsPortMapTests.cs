@@ -101,6 +101,22 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
+    public void AnRDFormsClassName_FindsTheLegacyClassThatPortsToIt()
+    {
+        var classes = VB6.Types.Where(type => type.Kind == TypePortKind.Class).ToList();
+        Assert.IsNotEmpty(classes);
+        foreach (var port in classes)
+            Assert.AreSame(port, VB6.LegacyTypeOf(port.RDFormsName), port.RDFormsName);
+        Assert.AreSame(VB6.TypeOf("Label"), VB6.LegacyTypeOf("rdforms.label"));
+        // NewFont and Font both port to RDForms.Font: the first in Types.
+        Assert.AreSame(MSForms.TypeOf("NewFont"), MSForms.LegacyTypeOf("RDForms.Font"));
+        Assert.IsNull(VB6.LegacyTypeOf("RDForms.Nope"));
+        // an enum and a return wrapper port to these names, and neither is a class.
+        Assert.IsNull(MSForms.LegacyTypeOf("RDForms.fmTextAlign"));
+        Assert.IsNull(MSForms.LegacyTypeOf("Integer"));
+    }
+
+    [TestMethod]
     public void EveryMSFormsControlClass_PortsToTheRDFormsClassOfItsName()
     {
         foreach (var name in MSFormsControls.Append("Control").Append("Tab").Append("Controls").Append("Pages").Append("Tabs"))

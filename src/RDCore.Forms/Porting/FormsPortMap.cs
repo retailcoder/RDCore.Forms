@@ -10,7 +10,8 @@ namespace RDCore.Forms.Porting;
 /// <remarks>
 /// <para>
 /// The map holds data only. Each lookup compares names without regard to case, as VBA does, and takes a name with or without its
-/// library, so <c>TextBox</c> and <c>MSForms.TextBox</c> find the same entry.
+/// library, so <c>TextBox</c> and <c>MSForms.TextBox</c> find the same entry. <see cref="LegacyTypeOf"/> looks the other way, and takes
+/// an RDForms class name with its library.
 /// </para>
 /// <para>
 /// A lookup that finds nothing means the legacy name ports unchanged: RDForms has a type, member or event of that name and meaning.
@@ -31,6 +32,7 @@ public sealed class FormsPortMap
     public const string ExtenderClass = "Control";
 
     private readonly Dictionary<string, TypePort> types;
+    private readonly ILookup<string, TypePort> legacyClasses;
     private readonly Dictionary<string, MemberPort> members;
     private readonly Dictionary<string, EventPort> events;
     private readonly Dictionary<string, string> progIds;
@@ -49,6 +51,7 @@ public sealed class FormsPortMap
         Members = members;
         Events = events;
         this.types = types.ToDictionary(t => t.LegacyName, StringComparer.OrdinalIgnoreCase);
+        legacyClasses = types.Where(t => t.Kind == TypePortKind.Class).ToLookup(t => t.RDFormsName, StringComparer.OrdinalIgnoreCase);
         this.members = members.ToDictionary(m => Key(m.LegacyClass, m.LegacyName), StringComparer.OrdinalIgnoreCase);
         this.events = events.ToDictionary(e => Key(e.LegacyClass, e.LegacyName), StringComparer.OrdinalIgnoreCase);
         this.progIds = progIds.ToDictionary(p => p.ProgId, p => p.RDFormsName, StringComparer.OrdinalIgnoreCase);
@@ -116,6 +119,16 @@ public sealed class FormsPortMap
     public TypePort? TypeOf(string legacyName) => types.GetValueOrDefault(Unqualified(legacyName));
 
     /// <summary>
+    /// The legacy class that ports to an RDForms class: what a host of a form that is not ported names a component's class by.
+    /// </summary>
+    /// <param name="rdFormsName">The class's name with its library, as <see cref="ComponentClass.TypeName"/> has it: <c>RDForms.TextBox</c>.</param>
+    /// <returns>
+    /// The entry of the legacy class, of kind <see cref="TypePortKind.Class"/>, and the first in <see cref="Types"/> where several port to
+    /// the RDForms class; <see langword="null"/> when no class of the legacy library does.
+    /// </returns>
+    public TypePort? LegacyTypeOf(string rdFormsName) => legacyClasses[rdFormsName].FirstOrDefault();
+
+    /// <summary>
     /// How a legacy member of a class ports.
     /// </summary>
     /// <param name="legacyClass">The class the member is used on, such as <c>TextBox</c> or <c>MSForms.TextBox</c>.</param>
@@ -170,9 +183,8 @@ public sealed class FormsPortMap
         if (changed && source.ChangedBySelection)
             return null;
         var name = changed ? "Change" : definition.Name;
-        var ported = Types.Where(type => type.Kind == TypePortKind.Class
-            && string.Equals(type.RDFormsName, source.Class.TypeName, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (ported.Count == 0)
+        var ported = legacyClasses[source.Class.TypeName];
+        if (!ported.Any())
             return changed ? null : name;
         return ported.Any(type => RDFormsLibraries.DeclaresEvent(Library, type.LegacyName, name)) ? name : null;
     }
