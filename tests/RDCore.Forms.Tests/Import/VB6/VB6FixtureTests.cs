@@ -130,7 +130,7 @@ public sealed class VB6FixtureTests
     {
         var text = Component("txtNotes");
 
-        Assert.AreEqual("First line\r\nSecond line", text.Get(Properties.Text));
+        Assert.AreEqual("First line\r\nSecond line", text.Get(Properties.TextValue));
         Assert.AreEqual(SystemColor.InfoBackground, text.Get(Properties.BackColor).SystemColor);
         Assert.AreEqual("&H000000FF&", text.Get(Properties.ForeColor).ToString());
         Assert.IsTrue(text.Get(Properties.Locked));

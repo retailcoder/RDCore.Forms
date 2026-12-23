@@ -28,7 +28,7 @@ public sealed class PagesAndTabsXamlTests
         Placed(multiPage, new ComponentInstance(ComponentClasses.Page, "Page1").Set(P.Caption, "&General"));
         var page2 = Placed(multiPage, new ComponentInstance(ComponentClasses.Page, "Page2").Set(P.Caption, "More").Set(P.ToolTipText, "The rest")
             .Set(P.Enabled, false));
-        Placed(page2, new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.Left, 4d).Set(P.Text, "x"));
+        Placed(page2, new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.Left, 4d).Set(P.TextValue, "x"));
         var written = FormXaml.Write(new FormDefinition(root));
 
         var read = FormXaml.Read(written);

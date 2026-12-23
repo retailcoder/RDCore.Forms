@@ -234,7 +234,7 @@ public sealed class ControlKeyTests
             var window = Open(root, text1, sink);
             var log = Log(sink, root);
             Type(window, Key.Space, PhysicalKey.Space, " ");
-            var result = (log.ToList(), text1.Get(P.Text));
+            var result = (log.ToList(), text1.Get(P.TextValue));
             window.Close();
             return result;
         });

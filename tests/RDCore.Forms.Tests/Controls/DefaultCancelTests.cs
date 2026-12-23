@@ -120,7 +120,7 @@ public sealed class DefaultCancelTests
             Press(window, Key.Enter, RawInputModifiers.Control);
             var result = Raised(sink).Where(line => !line.Contains(".Key")).ToList();
             window.Close();
-            return (result, control.Get(P.Text));
+            return (result, control.Get(P.TextValue));
         });
 
         Expect.Lines(["Command1.Click", "Control1.Changed"], raised);

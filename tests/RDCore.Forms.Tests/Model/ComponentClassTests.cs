@@ -46,7 +46,7 @@ public sealed class ComponentClassTests
     [DataRow("RDForms.CheckBox", "Value")]
     [DataRow("RDForms.OptionButton", "Value")]
     [DataRow("RDForms.ScrollBar", "Value")]
-    [DataRow("RDForms.TextBox", "Text")]
+    [DataRow("RDForms.TextBox", "Value")]
     [DataRow("RDForms.ComboBox", "Text")]
     [DataRow("RDForms.ListBox", "Text")]
     [DataRow("RDForms.Label", "Caption")]
@@ -78,6 +78,10 @@ public sealed class ComponentClassTests
                 ComponentClasses.DataGrid,
             },
             ComponentClasses.All.Where(c => c.DefaultMember is null).ToArray());
+
+    // The stem of a new control's name, Text1, is not the property's old name.
+    [TestMethod]
+    public void ANewTextBox_IsStillNamedFromText() => Assert.AreEqual("Text", ComponentClasses.TextBox.DefaultName);
 
     [TestMethod]
     [DataRow("")]

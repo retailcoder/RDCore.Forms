@@ -303,6 +303,12 @@ public sealed class RDFormsLibraries : ILibrarySource
                 FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name) is { IsRenamed: true } port && declared.Contains(port.RDFormsName));
         }
 
+        // VB's hidden default member of a String is the member RDForms names Value: code that writes the access out in full names it.
+        if (modelled?.DefaultMember == P.TextValue.Name)
+            for (var at = 0; at < members.Count; at++)
+                if (members[at] is { DispId: 0, IsHidden: true } hidden && TypeOf(hidden) == "String")
+                    members[at] = hidden with { WrittenAs = new RDCore.SDK.Semantics.DefaultMemberNames(null, modelled.DefaultMember) };
+
         // MSForms' Name Let, which renames only a control a program added (FormDefinition.RenameControl).
         for (var at = 0; at < members.Count; at++)
             if (members[at] is { Kind: MemberKind.PropertyLet } let && string.Equals(let.Name, NameMember, StringComparison.OrdinalIgnoreCase))

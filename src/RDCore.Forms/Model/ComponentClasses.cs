@@ -36,7 +36,7 @@ public static class ComponentClasses
         ["RDForms.CheckBox"] = "Value",
         ["RDForms.OptionButton"] = "Value",
         ["RDForms.ScrollBar"] = "Value",
-        ["RDForms.TextBox"] = "Text",
+        ["RDForms.TextBox"] = "Value",
         ["RDForms.ComboBox"] = "Text",
         ["RDForms.ListBox"] = "Text",
         ["RDForms.Label"] = "Caption",
@@ -126,7 +126,7 @@ public static class ComponentClasses
     /// button's (<c>ButtonFace</c>, <c>ButtonText</c>), and it has a single-line border by default.
     /// </summary>
     public static readonly ComponentClass TextBox = Control("RDForms.TextBox", "Text",
-        [P.Text, P.Enabled, P.BackColor, P.ForeColor, P.Font, P.TabStop, P.MousePointer, P.MouseIcon, P.TabIndex, P.ToolTipText, P.Locked,
+        [P.TextValue, P.Enabled, P.BackColor, P.ForeColor, P.Font, P.TabStop, P.MousePointer, P.MouseIcon, P.TabIndex, P.ToolTipText, P.Locked,
          P.Alignment,
          P.Appearance, P.BorderStyle, P.MultiLine, P.ScrollBars, P.PasswordChar, P.MaxLength, P.SelStart, P.SelLength, P.SelText,
          P.CausesValidation, P.ControlSource],

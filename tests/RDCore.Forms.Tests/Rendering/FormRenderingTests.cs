@@ -214,7 +214,7 @@ public sealed class FormRenderingTests
             var text = Add(frame, ComponentClasses.TextBox, "Text1", 8, 16, 80, 19);
             var (window, sink) = Show(root);
             var box = window.View.ControlOf(text)!;
-            text.Set(P.Text, "set by code");
+            text.Set(P.TextValue, "set by code");
             var result = (text.Get(P.Visible), box.IsEffectivelyVisible, box.Focus(), sink.Raised.ToList());
             window.Close();
             return result;

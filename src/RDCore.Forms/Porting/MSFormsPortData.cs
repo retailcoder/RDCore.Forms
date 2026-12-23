@@ -112,8 +112,9 @@ internal static class MSFormsPortData
         .. new[] { "Label", "CommandButton", "CheckBox", "OptionButton", "ToggleButton", "Page", "Tab" }
             .Select(c => new MemberPort(c, "Accelerator", "Caption", None, null, Accelerator)),
 
-        // A TextBox and a ComboBox keep their text as their Value; RDForms' have Text, their default member, and no Value.
-        Member("TextBox", "Value", "Text"),
+        // A TextBox and a ComboBox keep their text as their Value. RDForms' TextBox has Value, its default member, and no Text; its
+        // ComboBox has Text, and no Value.
+        Member("TextBox", "Text", "Value"),
         Member("ComboBox", "Value", "Text"),
 
         // A Style is named for what it styles, and the index of the selected page or tab as a list's selected item is.

@@ -450,7 +450,7 @@ public sealed class VB6FormReaderTests
         Assert.IsTrue(text1.Get(Properties.MultiLine));
         Assert.AreEqual("*", text1.Get(Properties.PasswordChar));
         Assert.AreEqual(ScrollBars.Vertical, text1.Get(Properties.ScrollBars));
-        Assert.AreEqual("abcdef", text1.Get(Properties.Text));
+        Assert.AreEqual("abcdef", text1.Get(Properties.TextValue));
         Assert.IsEmpty(text1.UnmodelledProperties);
         Assert.AreEqual(VB6ImportDiagnosticKind.InvalidValue, import.Diagnostics.Single().Kind);
         Assert.AreEqual(new UnmodelledProperty("MaxLength", "70000"), text2.UnmodelledProperties.Single());

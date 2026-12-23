@@ -52,13 +52,13 @@ public sealed class GoldenRoundTripTests
     {
         var (form, _) = FormWith(ComponentClasses.TextBox);
         var copy = form.Copy();
-        copy.Find("Sample1")!.Set(P.Text, "changed");
+        copy.Find("Sample1")!.Set(P.TextValue, "changed");
 
         var differences = FormModelAssert.Differences(form, copy);
 
-        CollectionAssert.AreEqual(new[] { "Form1/Sample1.Text: expected \"\", was \"changed\"" }, differences.ToArray());
+        CollectionAssert.AreEqual(new[] { "Form1/Sample1.Value: expected \"\", was \"changed\"" }, differences.ToArray());
         var failure = Assert.ThrowsExactly<AssertFailedException>(() => FormModelAssert.SameDocument(form, copy));
-        StringAssert.Contains(failure.Message, "Form1/Sample1.Text");
+        StringAssert.Contains(failure.Message, "Form1/Sample1.Value");
     }
 
     [TestMethod]

@@ -435,17 +435,17 @@ public sealed class ValueChangeTests
     {
         var (seen, same) = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text").Set(P.Text, "abc");
+            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text").Set(P.TextValue, "abc");
             var (window, sink) = ControlHost.Show(new RDFormsTextBox(instance));
             var heard = new List<string>();
             sink.Handler = (_, definition, _) =>
             {
                 if (definition.Name == "Changed")
-                    heard.Add(instance.Get(P.Text));
+                    heard.Add(instance.Get(P.TextValue));
             };
-            instance.Set(P.Text, "abcd");
-            instance.Set(P.Text, "abcd");
-            instance.Set(P.Text, "x");
+            instance.Set(P.TextValue, "abcd");
+            instance.Set(P.TextValue, "abcd");
+            instance.Set(P.TextValue, "x");
             window.Close();
             return (heard, heard.Count);
         });
@@ -464,7 +464,7 @@ public sealed class ValueChangeTests
     {
         var raised = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text").Set(P.Text, text);
+            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text").Set(P.TextValue, text);
             var (window, sink) = ControlHost.Show(new RDFormsTextBox(instance));
             instance.Set(P.SelStart, start).Set(P.SelLength, length);
             sink.Raised.Clear();

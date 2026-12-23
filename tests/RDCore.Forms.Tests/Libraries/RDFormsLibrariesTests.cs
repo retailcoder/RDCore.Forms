@@ -56,7 +56,7 @@ public sealed class RDFormsLibrariesTests
         "ListBox.Items", "ListBox.SelectedItem", "ComboBox.Items", "ComboBox.SelectedItem",
         "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle",
         "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
-        "ListBox.SelectionMode", "FileListBox.SelectionMode",
+        "ListBox.SelectionMode", "FileListBox.SelectionMode", "TextBox.Value",
         "HScrollBar.Orientation", "VScrollBar.Orientation"];
 
     private static LibraryDescription VB()
@@ -503,6 +503,31 @@ public sealed class RDFormsLibrariesTests
     }
 
     [TestMethod]
+    public void ATextBoxsText_IsItsValue_OnRDFormsClass_AndVBsKeepsItsText()
+    {
+        var vb = VB().Classes.Single(declared => declared.Name == "TextBox");
+
+        Assert.IsTrue(Has(Own("TextBox"), "Value"));
+        Assert.IsFalse(Has(Own("TextBox"), "Text"));
+        Assert.IsTrue(Has(vb, "Text"));
+        Assert.IsFalse(Has(vb, "Value"));
+    }
+
+    // VB's hidden default member says the member it stands for only where it is a String and RDForms' class names it Value: not on a CommandButton,
+    // whose default member is a Boolean, nor on a Label, whose String is its Caption, nor on VB's own class.
+    [TestMethod]
+    public void ATextBoxsHiddenDefaultMember_IsWrittenAsValue_AndNoOtherHere()
+    {
+        static string?[] Written(ClassDescription declared) =>
+            [.. declared.Members.Where(member => member.Name == "_Default").Select(member => member.WrittenAs?.WithoutArguments)];
+
+        CollectionAssert.AreEqual(new[] { "Value", "Value" }, Written(Own("TextBox")));
+        CollectionAssert.AreEqual(new string?[] { null, null }, Written(Own("CommandButton")));
+        CollectionAssert.AreEqual(new string?[] { null, null }, Written(Own("Label")));
+        CollectionAssert.AreEqual(new string?[] { null, null }, Written(VB().Classes.Single(declared => declared.Name == "TextBox")));
+    }
+
+    [TestMethod]
     public void AListBoxs_CheckBoxes_ReplacesVBsStyleAndMSFormsListStyle()
     {
         var own = Own("ListBox");
@@ -765,7 +790,7 @@ public sealed class RDFormsLibrariesTests
     [DataRow("TextBox", "Parent", "Object")]
     [DataRow("Image", "Parent", "Object")]
     [DataRow("Form", "Controls", "Object")]
-    [DataRow("TextBox", "Text", "String")]
+    [DataRow("TextBox", "Value", "String")]
     [DataRow("TextBox", "BorderStyle", "Integer")]
     [DataRow("ListBox", "SelectedIndex", "Long")]
     [DataRow("ComboBox", "SelectedIndex", "Long")]

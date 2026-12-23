@@ -81,7 +81,7 @@ public sealed class VB6CorpusTests
         var form = Read("updown", "Form1.frm").Form!;
 
         CollectionAssert.AreEqual(new[] { "Text1", "Text2" }, form.Root.Contents.Select(c => c.Name).ToArray());
-        Assert.AreEqual("Text2", form.Find("Text2")!.Get(Properties.Text));
+        Assert.AreEqual("Text2", form.Find("Text2")!.Get(Properties.TextValue));
         CollectionAssert.AreEqual(new[] { ("UpDown4", 0), ("UpDown1", 1), ("UpDown2", 1), ("UpDown3", 2) },
             form.Root.UnmodelledContents.Select(c => (c.Name, c.Position)).ToArray());
     }

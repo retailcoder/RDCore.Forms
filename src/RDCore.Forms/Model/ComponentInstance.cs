@@ -250,7 +250,7 @@ public sealed class ComponentInstance
     /// <paramref name="value"/> is <see langword="null"/> for a property whose assignment sets others, such as <c>SelText</c>.
     /// </exception>
     /// <remarks>
-    /// An assignment can set other properties with it: a TextBox's <c>SelText</c> sets its <c>Text</c>, <c>SelStart</c> and
+    /// An assignment can set other properties with it: a TextBox's <c>SelText</c> sets its <c>Value</c>, <c>SelStart</c> and
     /// <c>SelLength</c>. <see cref="PropertyChanged"/> is raised for each, once every value of the step is stored, with
     /// <paramref name="property"/> as <see cref="ComponentPropertyChangedEventArgs.AssignedProperty"/>.
     /// </remarks>
@@ -366,7 +366,7 @@ public sealed class ComponentPropertyChangedEventArgs(PropertyDefinition propert
 
     /// <summary>
     /// The property whose assignment made the change: <see cref="Property"/> itself, or another that sets it, such as a TextBox's
-    /// <c>SelText</c> for the <c>Text</c> it replaces.
+    /// <c>SelText</c> for the <c>Value</c> it replaces.
     /// </summary>
     public PropertyDefinition AssignedProperty { get; } = assigned ?? property;
 

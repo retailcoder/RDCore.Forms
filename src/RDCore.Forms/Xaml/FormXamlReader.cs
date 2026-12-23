@@ -32,6 +32,7 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
 
     private static readonly FormerName[] FormerNames =
     [
+        new(ComponentClasses.TextBox, "Text", P.TextValue),
         new(ComponentClasses.ComboBox, "Style", P.DropDownStyle),
         new(ComponentClasses.CommandButton, "Style", P.ButtonStyle),
         new(ComponentClasses.CheckBox, "Style", P.ButtonStyle),

@@ -23,6 +23,7 @@ public sealed class FormXamlTests
 
     // A file saved before RDForms renamed a property, as an attribute or as a property element.
     [TestMethod]
+    [DataRow("TextBox", "Text", "Value", "Oak")]
     [DataRow("ComboBox", "Style", "DropDownStyle", "DropdownList")]
     [DataRow("CommandButton", "Style", "ButtonStyle", "Graphical")]
     [DataRow("CheckBox", "Style", "ButtonStyle", "Graphical")]
@@ -120,6 +121,17 @@ public sealed class FormXamlTests
 
         Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
         Assert.AreEqual(DropDownStyle.DropdownList, read.Form!.Root.Contents.Single().Get(P.DropDownStyle));
+    }
+
+    [TestMethod]
+    [DataRow("<TextBox Name=\"Text1\" Text=\"old\" Value=\"new\" />")]
+    [DataRow("<TextBox Name=\"Text1\" Value=\"new\" Text=\"old\" />")]
+    public void WhereATextBoxHasTextAndValue_TheValueWins(string body)
+    {
+        var read = Read(body);
+
+        Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
+        Assert.AreEqual("new", read.Form!.Root.Contents.Single().Get(P.TextValue));
     }
 
     // A file saved when a scroll bar was one of two classes, with a property as an attribute and as a property element.
@@ -258,8 +270,8 @@ public sealed class FormXamlTests
         var again = FormXaml.Read(FormXaml.Write(read.Form!)).Form!.Components.Single(c => c.Name == "Text1");
 
         Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
-        Assert.AreEqual("abcdef", box.Get(P.Text));
-        Assert.AreEqual("abcdef", again.Get(P.Text));
+        Assert.AreEqual("abcdef", box.Get(P.TextValue));
+        Assert.AreEqual("abcdef", again.Get(P.TextValue));
         Assert.AreEqual(3, again.Get(P.MaxLength));
     }
 

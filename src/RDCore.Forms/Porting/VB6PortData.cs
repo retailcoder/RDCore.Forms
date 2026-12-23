@@ -72,6 +72,9 @@ internal static class VB6PortData
 
         // A Shape's border and a Line have a line, whose width has the name of the width a surface draws its lines in. A PropertyPage keeps
         // DrawWidth: its RDForms class models no line width.
+        // A TextBox's text is its Value, as what the user edits is on every other control.
+        Member("TextBox", "Text", "Value", None),
+
         .. new[] { "Shape", "Line" }.SelectMany(c => new[]
         {
             Member(c, "BorderStyle", "LineStyle", None),

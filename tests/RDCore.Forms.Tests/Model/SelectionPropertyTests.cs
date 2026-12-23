@@ -12,7 +12,7 @@ public sealed class SelectionPropertyTests
     private static ComponentInstance Box(string text)
     {
         var box = new ComponentInstance(ComponentClasses.TextBox, "Text1");
-        box.Let(P.Text, text);
+        box.Let(P.TextValue, text);
         return box;
     }
 
@@ -59,13 +59,13 @@ public sealed class SelectionPropertyTests
         box.Let(P.SelLength, 3);
         var raised = new List<string>();
         box.PropertyChanged += (_, e) =>
-            raised.Add($"{e.Property.Name} by {e.AssignedProperty.Name}: {box.Get(P.Text)}@{box.Get(P.SelStart)}+{box.Get(P.SelLength)}");
+            raised.Add($"{e.Property.Name} by {e.AssignedProperty.Name}: {box.Get(P.TextValue)}@{box.Get(P.SelStart)}+{box.Get(P.SelLength)}");
 
         box.Let(P.SelText, "XY");
 
         CollectionAssert.AreEqual(new[]
         {
-            "Text by SelText: HeXY world@4+0", "SelStart by SelText: HeXY world@4+0", "SelLength by SelText: HeXY world@4+0",
+            "Value by SelText: HeXY world@4+0", "SelStart by SelText: HeXY world@4+0", "SelLength by SelText: HeXY world@4+0",
         }, raised);
     }
 
@@ -78,13 +78,38 @@ public sealed class SelectionPropertyTests
         var raised = new List<string>();
         box.PropertyChanged += (_, e) => raised.Add($"{e.Property.Name} by {e.AssignedProperty.Name}");
 
-        box.Let(P.Text, "Hello world");
+        box.Let(P.TextValue, "Hello world");
         var kept = (box.Get(P.SelStart), box.Get(P.SelLength));
-        box.Let(P.Text, "abc");
+        box.Let(P.TextValue, "abc");
 
         Assert.AreEqual((2, 3), kept);
         Assert.AreEqual((0, 0), (box.Get(P.SelStart), box.Get(P.SelLength)));
-        CollectionAssert.AreEqual(new[] { "Text by Text", "Text by Text", "SelStart by Text", "SelLength by Text" }, raised);
+        CollectionAssert.AreEqual(new[] { "Value by Value", "Value by Value", "SelStart by Value", "SelLength by Value" }, raised);
+    }
+
+    // A TextBox's text is its Value and a ComboBox's its Text: each rule reads and writes the one the class has.
+    [TestMethod]
+    [DataRow("RDForms.TextBox", "Value")]
+    [DataRow("RDForms.ComboBox", "Text")]
+    public void TheSelectionRules_UseTheTextOfTheControlsClass(string typeName, string textName)
+    {
+        var type = ComponentClasses.ByTypeName(typeName)!;
+        var property = (PropertyDefinition<string>)type.Property(textName)!;
+        var box = new ComponentInstance(type, "Control1");
+        box.Let(property, "Hello");
+
+        box.Let(P.SelStart, 9);
+        var start = box.Get(P.SelStart);
+        box.Let(P.SelStart, 1);
+        box.Let(P.SelLength, 9);
+        var (length, selected) = (box.Get(P.SelLength), box.Get(P.SelText));
+        box.Let(P.SelText, "i");
+        var replaced = (box.Get(property), box.Get(P.SelStart));
+        box.Let(property, "x");
+
+        Assert.AreEqual((5, 4, "ello"), (start, length, selected));
+        Assert.AreEqual(("Hi", 2), replaced);
+        Assert.AreEqual(0, box.Get(P.SelStart));
     }
 
     [TestMethod]
@@ -98,7 +123,7 @@ public sealed class SelectionPropertyTests
         box.Let(P.SelStart, 6);
         box.Let(P.SelLength, 5);
 
-        box.Reset(P.Text);
+        box.Reset(P.TextValue);
 
         Assert.AreEqual("", box.Get(P.SelText));
     }

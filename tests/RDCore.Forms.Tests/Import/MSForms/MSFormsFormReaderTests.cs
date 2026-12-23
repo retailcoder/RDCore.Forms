@@ -413,7 +413,7 @@ public sealed class MSFormsFormReaderTests
         var import = AllControls(control => control.Name == name ? control with { Properties = checkBox.Properties } : control);
 
         var instance = Find(import, name);
-        Assert.AreEqual("0", instance.Get(P.Text));
+        Assert.AreEqual("0", instance.Get(instance.Class.Has(P.TextValue) ? P.TextValue : P.Text));
         Assert.IsFalse(instance.UnmodelledProperties.Any(p => p.Name == "Value"));
     }
 

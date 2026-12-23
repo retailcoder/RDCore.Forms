@@ -385,9 +385,11 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
-    public void AnMSFormsTextBoxsAndAComboBoxsValue_IsItsText_AndAListBoxsIsKept()
+    public void ATextBoxsText_IsItsValue_AndAnMSFormsComboBoxsValue_IsItsText_AndAListBoxsIsKept()
     {
-        Assert.AreEqual("Text", MSForms.MemberOf("MSForms.TextBox", "Value")?.RDFormsName);
+        Assert.AreEqual("Value", VB6.MemberOf("TextBox", "Text")?.RDFormsName);
+        Assert.AreEqual("Value", MSForms.MemberOf("MSForms.TextBox", "Text")?.RDFormsName);
+        Assert.IsNull(MSForms.MemberOf("MSForms.TextBox", "Value"));
         Assert.AreEqual("Text", MSForms.MemberOf("MSForms.ComboBox", "Value")?.RDFormsName);
         Assert.AreEqual("Text", MSForms.MemberOf("ComboBox", "value")?.RDFormsName);
         Assert.IsNull(MSForms.MemberOf("ListBox", "Value"));
