@@ -734,6 +734,18 @@ public sealed class RDFormsLibrariesTests
             "only the font is a stdole.StdFont");
     }
 
+    // The rows are assigned with a Let, and Nothing with a Set; a form's file alone has the columns.
+    [TestMethod]
+    public void ADataGridsItemsSource_IsAVariantReadLetAndSet_AndItsColumnsAreNoMember()
+    {
+        var members = Own("DataGrid").Members;
+        var accessors = members.Where(member => member.Name == "ItemsSource").ToList();
+
+        CollectionAssert.AreEqual(new[] { MemberKind.PropertyGet, MemberKind.PropertyLet, MemberKind.PropertySet }, accessors.Select(member => member.Kind).ToArray());
+        Assert.AreEqual("Variant Variant Variant", string.Join(" ", accessors.Select(member => member.Type ?? member.Parameters.Single().Type)));
+        Assert.IsFalse(members.Any(member => member.Name == "Columns"));
+    }
+
     // Every type a member or an event of RDForms names: an intrinsic type, a type of RDForms, a type of VB or of MSForms qualified with its
     // library, or a type of another library they depend on, qualified with it.
     [TestMethod]

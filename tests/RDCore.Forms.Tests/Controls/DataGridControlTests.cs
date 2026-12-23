@@ -15,21 +15,21 @@ using UI = RDCore.Forms.Tests.Headless.Headless;
 namespace RDCore.Forms.Tests.Controls;
 
 [TestClass]
-public sealed class ListViewControlTests
+public sealed class DataGridControlTests
 {
     private static readonly Color Green = Color.FromRgb(0, 255, 0);
 
     // The control is at (10, 5), 100 by 80 pixels.
     private static readonly Rect Placed = new(10, 5, 100, 80);
 
-    internal static ComponentInstance ListView() => new(ComponentClasses.ListView, "ListView1");
+    internal static ComponentInstance DataGrid() => new(ComponentClasses.DataGrid, "DataGrid1");
 
     private static Color System(SystemColor color) => FormPalette.ToColor(FormColor.FromSystem(color), ThemeVariant.Light);
 
-    // The colours of the window's pixels, once a ListView has been drawn in it.
-    private static Color[] Draw(ComponentInstance listView, params PixelPoint[] points)
+    // The colours of the window's pixels, once a DataGrid has been drawn in it.
+    private static Color[] Draw(ComponentInstance grid, params PixelPoint[] points)
     {
-        var (window, _) = ControlHost.Show((new RDFormsListView(listView), Placed));
+        var (window, _) = ControlHost.Show((new RDFormsDataGrid(grid), Placed));
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         var colours = PixelsAt(window, points);
         window.Close();
@@ -37,17 +37,17 @@ public sealed class ListViewControlTests
     }
 
     [TestMethod]
-    public void TheFactory_MakesAListViewControl()
+    public void TheFactory_MakesADataGridControl()
     {
-        var control = UI.Run(() => RDFormsControls.Create(ListView()));
+        var control = UI.Run(() => RDFormsControls.Create(DataGrid()));
 
-        Assert.IsInstanceOfType<RDFormsListView>(control);
+        Assert.IsInstanceOfType<RDFormsDataGrid>(control);
     }
 
     [TestMethod]
-    public void ADefaultListView_IsAWindowColouredBody_InASunkenEdge()
+    public void ADefaultDataGrid_IsAWindowColouredBody_InASunkenEdge()
     {
-        var colours = UI.Run(() => Draw(ListView(), new(10, 5), new(11, 6), new(12, 7), new(50, 40)));
+        var colours = UI.Run(() => Draw(DataGrid(), new(10, 5), new(11, 6), new(12, 7), new(50, 40)));
 
         // The 3-D single border is two pixels deep, the button shadow, then the dark shadow, around a window-coloured body.
         CollectionAssert.AreEqual(
@@ -56,9 +56,9 @@ public sealed class ListViewControlTests
     }
 
     [TestMethod]
-    public void AFlatListView_HasAOnePixelBorder()
+    public void AFlatDataGrid_HasAOnePixelBorder()
     {
-        var colours = UI.Run(() => Draw(ListView().Set(P.Appearance, Appearance.Flat), new(10, 5), new(11, 6)));
+        var colours = UI.Run(() => Draw(DataGrid().Set(P.Appearance, Appearance.Flat), new(10, 5), new(11, 6)));
 
         CollectionAssert.AreEqual(new[] { System(SystemColor.WindowFrame), System(SystemColor.Window) }, colours);
     }
@@ -66,7 +66,7 @@ public sealed class ListViewControlTests
     [TestMethod]
     public void ABorderStyleOfNone_DrawsNoBorder()
     {
-        var colours = UI.Run(() => Draw(ListView().Set(P.BorderStyle, BorderStyle.None), new(10, 5), new(109, 84)));
+        var colours = UI.Run(() => Draw(DataGrid().Set(P.BorderStyle, BorderStyle.None), new(10, 5), new(109, 84)));
 
         CollectionAssert.AreEqual(new[] { System(SystemColor.Window), System(SystemColor.Window) }, colours);
     }
@@ -76,11 +76,11 @@ public sealed class ListViewControlTests
     {
         var (before, after) = UI.Run(() =>
         {
-            var listView = ListView().Set(P.BackColor, FormColor.FromRgb(255, 0, 0));
-            var (window, _) = ControlHost.Show((new RDFormsListView(listView), Placed));
+            var grid = DataGrid().Set(P.BackColor, FormColor.FromRgb(255, 0, 0));
+            var (window, _) = ControlHost.Show((new RDFormsDataGrid(grid), Placed));
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             var red = PixelsAt(window, new PixelPoint(50, 40))[0];
-            listView.Set(P.BackColor, FormColor.FromRgb(0, 255, 0));
+            grid.Set(P.BackColor, FormColor.FromRgb(0, 255, 0));
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             var green = PixelsAt(window, new PixelPoint(50, 40))[0];
@@ -93,23 +93,11 @@ public sealed class ListViewControlTests
     }
 
     [TestMethod]
-    [DataRow(ListViewMode.Icon)]
-    [DataRow(ListViewMode.SmallIcon)]
-    [DataRow(ListViewMode.List)]
-    [DataRow(ListViewMode.Report)]
-    public void EveryView_ShowsAnEmptyBody(ListViewMode view)
-    {
-        var colours = UI.Run(() => Draw(ListView().Set(P.View, view), new(14, 12), new(14, 40), new(60, 12), new(60, 40), new(100, 78)));
-
-        CollectionAssert.AreEqual(Enumerable.Repeat(System(SystemColor.Window), 5).ToArray(), colours);
-    }
-
-    [TestMethod]
     public void TheForeColorAndTheFont_AreTheTextItsContentDrawsIn()
     {
         var (foreground, size, family) = UI.Run(() =>
         {
-            var control = new RDFormsListView(ListView().Set(P.ForeColor, FormColor.FromRgb(255, 0, 0)).Set(P.Font, new FormFont("Courier New", 12)));
+            var control = new RDFormsDataGrid(DataGrid().Set(P.ForeColor, FormColor.FromRgb(255, 0, 0)).Set(P.Font, new FormFont("Courier New", 12)));
             return (((ISolidColorBrush)TextElement.GetForeground(control)!).Color, TextElement.GetFontSize(control),
                 TextElement.GetFontFamily(control).Name);
         });
@@ -124,7 +112,7 @@ public sealed class ListViewControlTests
     {
         var (enabled, cursor) = UI.Run(() =>
         {
-            var control = new RDFormsListView(ListView().Set(P.Enabled, false).Set(P.MousePointer, MousePointer.Cross));
+            var control = new RDFormsDataGrid(DataGrid().Set(P.Enabled, false).Set(P.MousePointer, MousePointer.Cross));
             return (control.IsEnabled, control.Cursor);
         });
 
@@ -133,8 +121,8 @@ public sealed class ListViewControlTests
     }
 
     [TestMethod]
-    public void AListViewOfAnotherClass_IsRefused()
+    public void ADataGridOfAnotherClass_IsRefused()
     {
-        UI.Run(() => Assert.ThrowsExactly<ArgumentException>(() => new RDFormsListView(new ComponentInstance(ComponentClasses.Label, "Label1"))));
+        UI.Run(() => Assert.ThrowsExactly<ArgumentException>(() => new RDFormsDataGrid(new ComponentInstance(ComponentClasses.Label, "Label1"))));
     }
 }

@@ -212,8 +212,8 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
             case "ListImages" when instance.Class.Has(P.ListImages):
                 ReadListImages(element, instance);
                 return;
-            case "ColumnHeaders" when instance.Class.Has(P.ColumnHeaders):
-                ReadColumnHeaders(element, instance);
+            case "Columns" when instance.Class.Has(P.Columns):
+                ReadColumns(element, instance);
                 return;
             case "UnmodelledProperties":
                 foreach (var property in element.Elements())
@@ -373,45 +373,46 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         instance.Set(P.ListImages, [.. images]);
     }
 
-    // One ColumnHeader for each header, with its Caption, and its Alignment, Width, Key, Tag and Icon where it has them. A header with no
-    // Caption is kept as text, and a value that is not one is reported and left at its default.
-    private void ReadColumnHeaders(XElement element, ComponentInstance instance)
+    // One DataGridColumn for each column, with its Caption, and its Name, Alignment, Width and Tag where it has them. A column with no
+    // Caption, or with another column's name, is kept as text, and a value that is not one is reported and left at its default.
+    private void ReadColumns(XElement element, ComponentInstance instance)
     {
-        var headers = new List<ColumnHeader>();
+        var columns = new List<DataGridColumn>();
         foreach (var item in element.Elements())
         {
-            if (item.Name != Ns + "ColumnHeader" || (string?)item.Attribute("Caption") is not { } text)
+            var name = (string?)item.Attribute("Name") ?? "";
+            if (item.Name != Ns + "DataGridColumn" || (string?)item.Attribute("Caption") is not { } text
+                || name.Length > 0 && columns.Any(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
                 Unmodelled(item, instance);
                 continue;
             }
 
-            var index = headers.Count;
+            var index = columns.Count;
             var alignment = TextAlignment.LeftJustify;
             var width = 0d;
             if (!Optional(item, "Alignment", ref alignment) || !Enum.IsDefined(alignment))
             {
-                Invalid(instance, $"ColumnHeaders({index}).Alignment", (string?)item.Attribute("Alignment") ?? "", item);
+                Invalid(instance, $"Columns({index}).Alignment", (string?)item.Attribute("Alignment") ?? "", item);
                 alignment = TextAlignment.LeftJustify;
             }
 
             if (!Optional(item, "Width", ref width) || width < 0)
             {
-                Invalid(instance, $"ColumnHeaders({index}).Width", (string?)item.Attribute("Width") ?? "", item);
+                Invalid(instance, $"Columns({index}).Width", (string?)item.Attribute("Width") ?? "", item);
                 width = 0;
             }
 
-            headers.Add(new ColumnHeader(text)
+            columns.Add(new DataGridColumn(text)
             {
+                Name = name,
                 Alignment = alignment,
                 Width = width,
-                Key = (string?)item.Attribute("Key") ?? "",
                 Tag = (string?)item.Attribute("Tag") ?? "",
-                Icon = (string?)item.Attribute("Icon") ?? "",
             });
         }
 
-        instance.Set(P.ColumnHeaders, [.. headers]);
+        instance.Set(P.Columns, [.. columns]);
     }
 
     private void ReadControlLibraries(XElement element, ComponentInstance instance)

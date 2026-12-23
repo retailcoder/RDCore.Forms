@@ -1,6 +1,6 @@
 # Lists
 
-ListBox and ComboBox. Their items are the component's `List`, with an `ItemData` value and an `ItemIcon` picture for each item. The behaviour below was measured with VB6, except for item icons and a combo's completion, which VB6 does not have.
+ListBox, ComboBox and [DataGrid](#datagrid). A ListBox's and a ComboBox's items are the component's `List`, with an `ItemData` value and an `ItemIcon` picture for each item. The behaviour below was measured with VB6, except for item icons, a combo's completion and the DataGrid, which are RDForms' own.
 
 A ComboBox of an RDForms form has no Click: a choice raises Changed, then SelectionChanged, once. A ListBox raises Click as well, on every click on an item, the selected one included, after the Changed and the SelectionChanged that the click causes, so that a Click handler reads the new `ListIndex`. Each ComboBox Click below is the one a VB6 form that is not ported hears, from the same control, in the order given. Such a form hears a choice as that Click alone, with no Change, and a ListBox's Click once for each click.
 
@@ -220,6 +220,45 @@ An item matched by its start is a better match than one matched by its humps; be
 |Dropdown Combo|Opens the list on the items the text matches, best first, and highlights the best. Up and Down move the highlight; Enter chooses the highlighted item, as a click does, and raises Click. Until then the text stays what was typed, and no item is selected. Where no item matches, the list closes.|
 |Dropdown List|The characters typed add up into a word, which selects its best match and raises Click. A character that no item matches with the word starts a new word, which selects the next item it matches after the selected one, as a ListBox's character does. The word starts again after any other change of the selection.|
 |Simple Combo|No completion: the text stays what was typed, and the list shows every item.|
+
+## DataGrid
+
+[`RDFormsDataGrid`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDataGrid.yml)
+
+**RD-VBA addition.** A table of texts. A program assigns its rows to `ItemsSource`, and the form's file gives its columns:
+
+```xml
+<DataGrid Name="Grid1" Width="240" Height="120" GridLines="True">
+  <DataGrid.Columns>
+    <DataGridColumn Name="colWood" Caption="Wood" Width="120" />
+    <DataGridColumn Name="colPrice" Caption="Price" Alignment="RightJustify" Width="80" />
+  </DataGrid.Columns>
+</DataGrid>
+```
+
+|Member|Behaviour|Error|
+|---|---|---|
+|`ItemsSource`|The rows: a two-dimensional array, its rows, then its columns, with any lower bounds. `Nothing` or `Empty` clears the grid. Assigning it replaces every row and selects none.|380 for any other value, which leaves the rows as they are.|
+|`SelectedIndex` As Long|The selected row, from 0, or -1 for none. Setting it brings the row into view.|380 outside -1 to `ItemCount` - 1.|
+|`ItemCount` As Long|The number of rows, read-only.|383 when assigned.|
+|`Columns`|The columns, set in the form's file only. A name is optional, and two columns can't share one.||
+|`GridLines`|Draws a line at the right edge of each column.||
+|`HideColumnHeaders`|Hides the row of captions along the top.||
+
+A host gives and takes `ItemsSource` through [the form's window](#a-programs-calls) as an object, a .NET `string[,]` of the cells' texts:
+
+```csharp
+window.Assign(grid, Methods.ItemsSource, [], FormValue.FromObject(new[,] { { "Oak", "12.5" }, { "Pine", "7" } }));
+```
+
+|Case|Behaviour|
+|---|---|
+|Columns|Each shows the source's column at the same position, `Width` DIP wide (1/96 inch). With no `Width`, a column is 0 wide and not seen. A column past the source's is empty, and a source's column past the last one is not shown.|
+|No `Columns`|Every column of the source is shown, all of equal width, with no header.|
+|A left press on a row|Selects it. A right or middle press selects nothing.|
+|Up, Down, Home, End, PageUp, PageDown|Move the selection, as in a [ListBox](#listbox).|
+|Left, Right|Scroll sideways, and leave the selection.|
+|Changed, then SelectionChanged|Raised once each time the selected row changes, by the user or by code, and when `ItemsSource` is assigned while a row is selected. Selecting the same row again raises none. There is no Click.|
 
 ## Converting from MSForms
 

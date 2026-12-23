@@ -38,13 +38,13 @@ public sealed class FormsPortMapTests
     private static readonly ComponentClass[] MSFormsOnly =
         [ComponentClasses.ToggleButton, ComponentClasses.SpinButton, ComponentClasses.MultiPage, ComponentClasses.Page, ComponentClasses.TabStrip];
 
-    // The classes of MSComctlLib (MSCOMCTL.OCX): VB's library has none of them.
-    private static readonly ComponentClass[] CommonControls = [ComponentClasses.ImageList, ComponentClasses.ListView];
+    // MSComctlLib's ImageList (MSCOMCTL.OCX), and RDForms' own DataGrid: VB's library has neither.
+    private static readonly ComponentClass[] NotOfVB = [ComponentClasses.ImageList, ComponentClasses.DataGrid];
 
     [TestMethod]
-    public void EveryClassOfTheModel_IsTheRDFormsClassItsVBClassPortsTo_ButThoseOnlyMSFormsOrMSComctlLibHas()
+    public void EveryClassOfTheModel_IsTheRDFormsClassItsVBClassPortsTo_ButThoseVBDoesNotHave()
     {
-        foreach (var rdFormsClass in ComponentClasses.All.Except(MSFormsOnly).Except(CommonControls))
+        foreach (var rdFormsClass in ComponentClasses.All.Except(MSFormsOnly).Except(NotOfVB))
         {
             var name = rdFormsClass.TypeName["RDForms.".Length..];
             var port = VB6.TypeOf("VB." + name);
