@@ -419,6 +419,25 @@ public sealed class ListMemberTests
         Assert.AreEqual(13, wrongType);
     }
 
+    // Past an Integer's range, a Long property is still refused as read-only, and an Integer one as too large.
+    [TestMethod]
+    [DataRow(ListBox, "ItemCount", 383)]
+    [DataRow(ComboBox, "ItemCount", 383)]
+    [DataRow(ListBox, "NewIndex", 6)]
+    [DataRow(ListBox, "SelCount", 6)]
+    public void AReadOnlyListProperty_CoercesTheValueToItsOwnType(string type, string name, int error)
+    {
+        var assigned = UI.Run(() =>
+        {
+            var (window, list, _) = Open(type, "one");
+            var number = ErrorOf(() => window.Assign(list, list.Class.Method(name)!, [], FormValue.FromLong(40000))).Number;
+            window.Close();
+            return number;
+        });
+
+        Assert.AreEqual(error, assigned);
+    }
+
     [TestMethod]
     public void AListBoxsSelected_ReadsAndSetsAnItemsSelection_AndSelCountCountsThem()
     {
