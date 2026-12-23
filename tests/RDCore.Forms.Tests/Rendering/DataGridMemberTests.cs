@@ -43,7 +43,7 @@ public sealed class DataGridMemberTests
         var results = With((get, let) =>
         {
             let(M.ItemsSource, FormValue.FromObject(Wood));
-            return new[] { -2, -1, 1, 2 }.Select(index => $"{index}: {let(M.SelectedIndex, FormValue.FromLong(index))}, {get(M.SelectedIndex)}").ToArray();
+            return new[] { -2, -1, 1, 2 }.Select(index => $"{index}: {let(M.SelectedIndex, FormValue.FromLong(index))}, {get(M.SelectedIndex).AsLong()}").ToArray();
         });
 
         Assert.AreEqual("-2: 380, -1; -1: 0, -1; 1: 0, 1; 2: 380, 1", string.Join("; ", results));

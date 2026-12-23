@@ -55,7 +55,8 @@ internal sealed class DataGridColumns : Panel
         {
             var cell = WidthOf(columns, i, Children.Count, availableSize.Width);
             Children[i].Measure(new Size(cell, double.PositiveInfinity));
-            width += cell;
+            // A list measures a row it scrolls to in no width of its own: a column that shares the width is then as wide as its text.
+            width += double.IsInfinity(cell) ? Children[i].DesiredSize.Width : cell;
             height = Math.Max(height, Children[i].DesiredSize.Height);
         }
         return new Size(width, height);
