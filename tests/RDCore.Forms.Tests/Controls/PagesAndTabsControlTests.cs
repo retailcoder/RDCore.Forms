@@ -281,4 +281,31 @@ public sealed class PagesAndTabsControlTests
 
         CollectionAssert.AreEqual(new[] { "Tab2", "Third" }, captions);
     }
+
+    // A program's TabStrip1.Tabs and TabStrip1.SelectedItem, which the form's window answers.
+    [TestMethod]
+    public void ATabStripsTabsAndSelectedItem_AreObjects_AndCannotBeAssigned()
+    {
+        var (tabs, selected, none, errors) = UI.Run(() =>
+        {
+            var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
+            var instance = TabStrip().Set(P.SelectedIndex, 1);
+            instance.SetContainer(root);
+            var window = new RDFormsFormWindow(new FormDefinition(root));
+            object? Read(string member) => window.Invoke(instance, instance.Class.Method(member)!, []).AsObject();
+            int Error(string member) => Assert.ThrowsExactly<FormErrorException>(
+                () => window.Assign(instance, instance.Class.Method(member)!, [], FormValue.Nothing)).Error.Number;
+
+            var tabs = ((Tabs)Read("Tabs")!).Component;
+            var selected = Read("SelectedItem");
+            var errors = $"{Error("Tabs")} {Error("SelectedItem")}";
+            Tabs.Of(instance).Clear();
+            return (ReferenceEquals(tabs, instance), (selected as Tab)?.Name, Read("SelectedItem"), errors);
+        });
+
+        Assert.IsTrue(tabs);
+        Assert.AreEqual("Tab2", selected);
+        Assert.IsNull(none);
+        Assert.AreEqual("383 383", errors);
+    }
 }

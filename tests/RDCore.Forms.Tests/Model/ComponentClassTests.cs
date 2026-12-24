@@ -39,6 +39,25 @@ public sealed class ComponentClassTests
         Assert.IsEmpty(change.Parameters);
     }
 
+    [TestMethod]
+    public void ATextBox_DeclaresClick() =>
+        Assert.IsTrue(ComponentClasses.TextBox.Event("Click") is { IsRaised: true });
+
+    // The Data control declares events that nothing raises, its mouse events among them, which other controls raise.
+    [TestMethod]
+    public void TheDataControl_RaisesItsResizeAlone_AndKeepsItsContextMenu()
+    {
+        Assert.AreEqual("Resize", string.Join(", ", ComponentClasses.Data.Events.Where(e => e.IsRaised).Select(e => e.Name)));
+        Assert.IsTrue(ComponentClasses.Data.Has(Properties.ContextMenu));
+    }
+
+    // Their MouseUp takes the tab's Index, and they have no context menu.
+    [TestMethod]
+    [DataRow("RDForms.MultiPage")]
+    [DataRow("RDForms.TabStrip")]
+    public void ATabControl_HasNoContextMenu(string typeName) =>
+        Assert.IsFalse(ComponentClasses.ByTypeName(typeName)!.Has(Properties.ContextMenu));
+
     // The member each VB class's default member stands for, as VB6 reads and assigns it through the instance.
     [TestMethod]
     [DataRow("RDForms.Form", "Controls")]

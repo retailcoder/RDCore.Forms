@@ -39,8 +39,10 @@ namespace RDCore.Forms.Libraries;
 /// <c>RDForms.DataObject</c>. It has the objects a ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
 /// <c>RDForms.ListItem</c>, those of a StatusBar's, <c>RDForms.StatusBarItems</c> and <c>RDForms.StatusBarItem</c>, those of a TreeView's,
 /// <c>RDForms.TreeItems</c> and <c>RDForms.TreeItem</c>, and those an ImageList's <c>ListImages</c> gives, <c>RDForms.ListImages</c> and
-/// <c>RDForms.ListImage</c>, which no legacy class ports to, and a module, <c>RDForms.Globals</c>, whose <c>Clipboard</c> is the
-/// system's clipboard, an <c>RDForms.DataObject</c>. Every other class has, in this order and each only where a member of its name is not there already:
+/// <c>RDForms.ListImage</c>, which no legacy class ports to, and a TabStrip's <c>RDForms.Tabs</c> and <c>RDForms.Tab</c>. The model describes
+/// all of these classes of items and collections (<see cref="ItemClass"/>). The library also has a module,
+/// <c>RDForms.Globals</c>, whose <c>Clipboard</c> is the system's clipboard, an <c>RDForms.DataObject</c>, and whose <c>Screen</c> is VB6's,
+/// a <c>VB.Screen</c>. Every other class has, in this order and each only where a member of its name is not there already:
 /// </para>
 /// <list type="bullet">
 /// <item>the members and events of the class of <c>VB</c> that VB6's port map ports to it, as <c>VB</c> describes them, its additions
@@ -174,9 +176,9 @@ public sealed class RDFormsLibraries : ILibrarySource
         var classNames = ComponentClasses.All.Select(modelled => modelled.ClassName)
             .Concat(new[] { FormsPortMap.VB6, FormsPortMap.MSForms }.SelectMany(map => map.Types)
                 .Where(port => port.Kind == TypePortKind.Class).Select(port => Unqualified(port.RDFormsName)))
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            .Except(ItemClass.All.SelectMany(items => new[] { items.Name, items.CollectionName }), StringComparer.OrdinalIgnoreCase).ToList();
         var enums = msforms.Enums.Where(declared => declared.Name != MSFormsPortData.UndeclaredEnumeration).ToList();
-        var itemClasses = ItemClasses(exported);
+        var itemClasses = ItemClasses(exported).ToList();
         var own = classNames.Concat(itemClasses.Select(declared => declared.Name)).Concat(enums.Select(declared => declared.Name))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         // A legacy type whose name RDForms does not declare, by its library: VB's where both have one.
@@ -221,120 +223,54 @@ public sealed class RDFormsLibraries : ILibrarySource
             new MemberDescription
             {
                 Name = "Clipboard",
+                Kind = MemberKind.PropertyGet,
                 Type = "DataObject",
                 Description = "The system's clipboard.",
+            },
+            new MemberDescription
+            {
+                Name = "Screen",
+                Kind = MemberKind.PropertyGet,
+                Type = "VB.Screen",
+                Description = "The primary screen, as VB6's Screen object.",
             },
         ],
     };
 
-    // The items of a ListBox or ComboBox and one of them (Model.ListItems, Model.ListItem), a StatusBar's (Model.StatusBarItems,
-    // Model.StatusBarItem), a TreeView's (Model.TreeItems, Model.TreeItem) and an ImageList's (Model.ListImages, Model.ListImage). An item's
-    // Icon or Picture is read, let and set as VB6's Picture is.
-    private static ClassDescription[] ItemClasses(LibraryDescription exported)
+    // The model's classes of items (ItemClass), each after its collection's.
+    private static IEnumerable<ClassDescription> ItemClasses(LibraryDescription exported)
     {
         static MemberDescription Get(string name, string type) => new() { Name = name, Kind = MemberKind.PropertyGet, Type = type };
-        static MemberDescription[] GetAndLet(string name, string type) =>
-            [Get(name, type), new MemberDescription { Name = name, Kind = MemberKind.PropertyLet, Parameters = [Parameter("Value", type, byVal: true)] }];
         static MemberDescription Method(string name, params ParameterDescription[] parameters) =>
             new() { Name = name, Kind = MemberKind.Method, Parameters = [.. parameters] };
-        MemberDescription[] icon = [.. SharedAccessors("Picture", exported)!.Select(accessor => accessor with { Name = "Icon", DispId = null, Description = null })];
-        static MemberDescription[] Item(params MemberDescription[] own) =>
-            [.. GetAndLet("Name", "String"), .. GetAndLet("Tag", "String"), .. own, Get("Index", "Long")];
-        static MemberDescription[] Collection(string itemClass) =>
+        static MemberDescription[] AddRemoveAndClear(MethodDefinition add) =>
         [
-            Get("Count", "Long"),
-            Get("Item", itemClass) with { DispId = 0, Parameters = [Parameter("Index", "Variant", byVal: true)] },
-            Get("_NewEnum", "Object") with { DispId = -4, IsHidden = true },
-        ];
-        static MemberDescription[] AddRemoveAndClear(string itemClass, string shown) =>
-        [
-            Method("Add", Parameter("Name", "Variant", byVal: true, optional: true), Parameter(shown, "Variant", byVal: true, optional: true),
-                Parameter("Index", "Variant", byVal: true, optional: true)) with { Type = itemClass },
+            Method("Add", [.. add.Parameters.Select(parameter => Parameter(parameter.Name, "Variant", byVal: true, optional: parameter.IsOptional))])
+                with { Type = add.ReturnType },
             Method("Remove", Parameter("Index", "Variant", byVal: true)),
             Method("Clear"),
         ];
-        return
-        [
-            new ClassDescription
+        foreach (var items in ItemClass.All)
+        {
+            yield return new ClassDescription
             {
-                Name = "ListItems",
-                Description = "The items of a ListBox or ComboBox.",
-                Members = [.. Collection("ListItem")],
-            },
-            new ClassDescription
-            {
-                Name = "ListItem",
-                Description = "An item of a ListBox or ComboBox.",
+                Name = items.CollectionName,
+                Description = items.CollectionDescription,
                 Members =
                 [
-                    Get("Text", "String"),
-                    .. GetAndLet("Value", "Variant"),
-                    .. Item(icon),
+                    Get("Count", "Long"),
+                    Get("Item", items.Name) with { DispId = 0, Parameters = [Parameter("Index", "Variant", byVal: true)] },
+                    Get("_NewEnum", "Object") with { DispId = -4, IsHidden = true },
+                    .. items.Add is { } add ? AddRemoveAndClear(add) : [],
                 ],
-            },
-            new ClassDescription
+            };
+            yield return new ClassDescription
             {
-                Name = "StatusBarItems",
-                Description = "The items of a StatusBar.",
-                Members = [.. Collection("StatusBarItem"), .. AddRemoveAndClear("StatusBarItem", "Caption")],
-            },
-            new ClassDescription
-            {
-                Name = "StatusBarItem",
-                Description = "An item of a StatusBar.",
-                Members =
-                [
-                    .. Item(
-                    [
-                        .. GetAndLet("Caption", "String"),
-                        .. GetAndLet("ToolTipText", "String"),
-                        .. GetAndLet("Enabled", "Boolean"),
-                        .. GetAndLet("Visible", "Boolean"),
-                        .. GetAndLet("Width", "Double"),
-                        .. GetAndLet("AutoSize", "Boolean"),
-                        .. GetAndLet("Spring", "Boolean"),
-                        .. GetAndLet("Alignment", "Integer"),
-                        .. icon,
-                    ]),
-                ],
-            },
-            new ClassDescription
-            {
-                Name = "TreeItems",
-                Description = "The items of a TreeView, or those under one of its items.",
-                Members = [.. Collection("TreeItem"), .. AddRemoveAndClear("TreeItem", "Text")],
-            },
-            new ClassDescription
-            {
-                Name = "TreeItem",
-                Description = "An item of a TreeView.",
-                Members =
-                [
-                    .. Item(
-                    [
-                        .. GetAndLet("Text", "String"),
-                        .. GetAndLet("Value", "Variant"),
-                        .. GetAndLet("Expanded", "Boolean"),
-                        Get("Items", "TreeItems"),
-                        Get("Parent", "TreeItem"),
-                        Get("FullPath", "String"),
-                        Method("EnsureVisible"),
-                    ]),
-                ],
-            },
-            new ClassDescription
-            {
-                Name = "ListImages",
-                Description = "The pictures of an ImageList.",
-                Members = [.. Collection("ListImage"), .. AddRemoveAndClear("ListImage", "Picture")],
-            },
-            new ClassDescription
-            {
-                Name = "ListImage",
-                Description = "A picture of an ImageList.",
-                Members = [.. Item([.. icon.Select(accessor => accessor with { Name = "Picture" })])],
-            },
-        ];
+                Name = items.Name,
+                Description = items.Description,
+                Members = [.. items.Members.SelectMany(member => MethodMembers(member.Definition, exported))],
+            };
+        }
     }
 
     // The members whose values are lengths in pixels, which the model holds as Doubles; Move's are its arguments.

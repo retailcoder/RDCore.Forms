@@ -27,11 +27,26 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 |ListBox, ComboBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, and the list members: see [Lists](lists.md#a-programs-calls)|
 |StatusBar|`Move`, `Refresh`, `ZOrder`, `Items`: see [StatusBar](status-bar.md#items)|
 |TreeView|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Items`, `FindItem`, `SelectedItem`, `SelectedValue`: see [TreeView](tree-view.md#the-tree)|
+|TabStrip|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Tabs`, `SelectedItem`: see [TabStrip](containers.md#tabstrip)|
 |ImageList|`ListImages`: see [ImageList](image-list.md#listimages)|
 |CommonDialog|`ShowOpen`, `ShowSave`, `ShowPrinter`, `FileTitle`: see [CommonDialog](common-dialog.md)|
 |Timer, Menu, Page|None|
 
 Every control, a page and a menu item also have [`Parent`](#parent). A placed UserControl does not.
+
+## Items
+
+The items of a list, a StatusBar, a TreeView, an ImageList and a TabStrip are data, and a host serves them all to a program with the same calls. `Invoke` gives `Items`, `ListImages` or `Tabs` as an [`ItemCollection`](../api/RDCore.Forms.Model.ItemCollection.yml), and `SelectedItem`, `FindItem` or an event's `Item` as a [`ComponentItem`](../api/RDCore.Forms.Model.ComponentItem.yml).
+
+|A program|A host|
+|---|---|
+|Counts, finds, adds and removes items|`Count`, the item at an index or of a name, `Add`, `Remove` and `Clear` of the `ItemCollection`. `Add` takes one argument for each parameter of the `Add` of the items' [`ItemClass`](../api/RDCore.Forms.Model.ItemClass.yml), `null` for one left out. A ListBox's and a ComboBox's items are added and removed by the control's own `AddItem`, `RemoveItem` and `Clear`: these three are error 438 on its `Items`.|
+|Names a member of an item|`ItemClass.Of(item).Member(name)`: an [`ItemMember`](../api/RDCore.Forms.Model.ItemMember.yml), or none (error 438). Its `Value` has the type to coerce a program's value to, and is `null` for a method.|
+|Reads or assigns a property of an item|`Read(component, item)` and `Assign(component, item, value)` of the `ItemMember`. A read-only property is error 383. Assigning a tab's `Index` moves the tab.|
+|Calls a method of an item, `EnsureVisible`|`InvokeItem(component, item, member)` of the form's window.|
+|Compares two items, or two collections, with `Is`|The `Identity` of each, by reference. An item keeps its own when it is changed or moved.|
+
+An item that was removed keeps its values, and its `Index` is -1. Assigning a property of it that is not read-only is error 381, or 5 for a tab.
 
 ## Move
 

@@ -24,7 +24,7 @@ public abstract record ComponentItem
     /// What makes the item itself among its component's, compared by reference: a copy made by a <see langword="with"/> expression has the
     /// same one, so an item that is changed, or moved, is still the same item.
     /// </summary>
-    public object Identity { get; internal init; } = new();
+    public object Identity { get; internal init; } = new ItemIdentity();
 
     /// <summary>
     /// Whether another item is of the same class, with the same name and the same tag. The classes of items compare their own values too.
@@ -36,4 +36,10 @@ public abstract record ComponentItem
 
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(EqualityContract, Name, Tag);
+}
+
+// An item's Identity. It remembers where the item was last among those it is with, so that finding it again looks there first.
+internal sealed class ItemIdentity
+{
+    public int LastIndex { get; set; }
 }

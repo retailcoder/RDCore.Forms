@@ -8,7 +8,7 @@ using P = RDCore.Forms.Model.Properties;
 namespace RDCore.Forms.Tests.Controls;
 
 // The events a test's controls raise, as "Name.Event(arguments)", in order. A test may answer an event as a handler would, by writing
-// its arguments.
+// its arguments. An event that the source's class marks as not raised fails the test.
 public sealed class RecordingSink : IComponentEventSink
 {
     public List<string> Raised { get; } = [];
@@ -17,6 +17,7 @@ public sealed class RecordingSink : IComponentEventSink
 
     public void Raise(ComponentInstance source, EventDefinition definition, FormValue[] arguments)
     {
+        Assert.IsTrue(source.Class.Event(definition.Name)?.IsRaised ?? true, $"{source.Class.TypeName} marks {definition.Name} as not raised");
         Raised.Add(arguments.Length == 0
             ? $"{source.Name}.{definition.Name}"
             : $"{source.Name}.{definition.Name}({string.Join(", ", arguments.Select(a => a.ToString()))})");

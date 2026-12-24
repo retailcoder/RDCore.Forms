@@ -13,7 +13,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 // comes wherever the release lands.
 internal enum ClickRelease
 {
-    // Anywhere: a TextBox and a ListBox raise Click on any release of a press on them.
+    // Anywhere: a TextBox raises Click wherever the release of a press on it lands, but none for a right click, whose release is handled
+    // before.
     Anywhere,
     // Over the control again, whether or not the pointer left it: a Label, an Image, a Frame and a PictureBox.
     OverTheControl,

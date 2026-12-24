@@ -165,6 +165,18 @@ public static class Methods
     public static readonly MethodDefinition ListImages = new("ListImages") { Value = new MethodParameter("ListImages", "ListImages"), IsReadOnly = true };
 
     /// <summary>
+    /// <c>Tabs</c>, a read-only property: the tabs of a TabStrip. The window gives it as an object (<see cref="FormValue.FromObject"/>): the
+    /// component's <see cref="Model.Tabs"/>.
+    /// </summary>
+    public static readonly MethodDefinition Tabs = new("Tabs") { Value = new MethodParameter("Tabs", "Tabs"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>SelectedItem</c>, a read-only property: the tab of a TabStrip at its <c>SelectedIndex</c>, or <c>Nothing</c> where that is -1. The window
+    /// gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="Tab"/>.
+    /// </summary>
+    public static readonly MethodDefinition SelectedTab = new("SelectedItem") { Value = new MethodParameter("SelectedItem", "Tab"), IsReadOnly = true };
+
+    /// <summary>
     /// <c>SelectedItem</c>, a read-only property, an RD-VBA addition: the item of a ListBox or ComboBox at its <c>SelectedIndex</c>, or
     /// <c>Nothing</c> where that is -1. The window gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="ListItem"/>.
     /// </summary>

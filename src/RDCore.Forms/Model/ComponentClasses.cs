@@ -132,7 +132,7 @@ public static class ComponentClasses
          P.Alignment,
          P.Appearance, P.BorderStyle, P.MultiLine, P.ScrollBars, P.PasswordChar, P.MaxLength, P.SelStart, P.SelLength, P.SelText,
          P.CausesValidation, P.ControlSource],
-        [KeyDown, KeyPress, KeyUp, Changed, DblClick, GotFocus, LostFocus, MouseDown, MouseMove, MouseUp, Validate, Validated,
+        [KeyDown, KeyPress, KeyUp, Changed, Click, DblClick, GotFocus, LostFocus, MouseDown, MouseMove, MouseUp, Validate, Validated,
          BeforeDragOver, BeforeDropOrPaste, Error],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.BorderStyle, BorderStyle.FixedSingle)),
         writableOnAnRDFormsForm: [P.MultiLine, P.ScrollBars]);
@@ -347,9 +347,8 @@ public static class ComponentClasses
         [P.Caption, P.Align, P.Appearance, P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MousePointer, P.MouseIcon, P.DragIcon, P.RightToLeft,
          P.ToolTipText, P.WhatsThisHelpID, P.Connect, P.DatabaseName, P.RecordSource, P.RecordsetType, P.DefaultType, P.DefaultCursorType,
          P.BOFAction, P.EOFAction, P.Exclusive, P.ReadOnly, P.Options, P.Negotiate],
-        [DataValidate, DataError, Reposition, Resize, DragDrop, DragOver, MouseDown, MouseMove, MouseUp, OLECompleteDrag, OLEDragDrop,
-         OLEDragOver,
-         OLEGiveFeedback, OLESetData, OLEStartDrag],
+        [DataValidate, DataError, Reposition, Resize, DragDrop, DragOver, NotRaised(MouseDown), NotRaised(MouseMove), NotRaised(MouseUp),
+         OLECompleteDrag, OLEDragDrop, OLEDragOver, OLEGiveFeedback, OLESetData, OLEStartDrag],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.ReadOnly, false)),
         methods: [M.UpdateRecord, M.UpdateControls]);
 
@@ -413,7 +412,7 @@ public static class ComponentClasses
         [P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MouseIcon, P.MousePointer, P.MultiRow, P.TabStyle, P.TabOrientation, P.Tabs, P.SelectedIndex,
          P.TabFixedWidth, P.TabFixedHeight, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
         [Changed, SelectionChanged, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp,
-         Validate, Validated, TabBeforeDragOver, TabBeforeDropOrPaste, Error]);
+         Validate, Validated, TabBeforeDragOver, TabBeforeDropOrPaste, Error], methods: [M.Tabs, M.SelectedTab]);
 
     /// <summary>
     /// <c>RDForms.StatusBar</c>: a bar of items, docked to the bottom of its form by default. A program reaches its items through its
@@ -481,6 +480,13 @@ public static class ComponentClasses
         new(typeName, defaultName, ComponentKind.Root, [.. properties, P.Left, P.Top, P.Width, P.Height, .. ScaleProperties, P.Tag], events,
             defaults, isContainer: true, methods: methods, defaultMember: DefaultMembers.GetValueOrDefault(typeName));
 
+    // An event the class declares and never raises, where other classes raise it.
+    private static EventDefinition NotRaised(EventDefinition definition) => new(definition.Name, definition.Parameters) { IsRaised = false };
+
+    // MouseUp or a class's own copy of it, by its signature: a tab control's MouseUp takes the tab's Index too.
+    private static bool IsMouseUp(EventDefinition definition) =>
+        definition.Name == MouseUp.Name && definition.Parameters.SequenceEqual(MouseUp.Parameters);
+
     // A control that takes the mouse also has the ContextMenu of RD-VBA. One that can take the focus, and so raises LostFocus (a Frame
     // raises GotFocus as the focus enters it, and takes none), has SetFocus. A class's own
     // methods follow the ones every control has.
@@ -489,7 +495,7 @@ public static class ComponentClasses
         MethodDefinition[]? methods = null, PropertyDefinition[]? writableOnAnRDFormsForm = null) =>
         new(typeName, defaultName, ComponentKind.Control,
             [.. properties, P.Left, P.Top, P.Width, P.Height, P.Visible, P.Opacity, P.Tag,
-             .. events.Contains(MouseUp) ? [P.ContextMenu] : Array.Empty<PropertyDefinition>()],
+             .. events.Any(IsMouseUp) ? [P.ContextMenu] : Array.Empty<PropertyDefinition>()],
             events, defaults, isContainer, isWindowless,
             methods: [M.Move, M.Refresh, .. events.Contains(LostFocus) ? [M.SetFocus] : Array.Empty<MethodDefinition>(),
                       M.ZOrder, M.Parent, .. events.Contains(Validated) ? [M.Modified] : Array.Empty<MethodDefinition>(), .. methods ?? []],

@@ -1,14 +1,13 @@
 ﻿using System.Globalization;
-using RDCore.Forms.Model;
 
-namespace RDCore.Forms.Avalonia.Rendering;
+namespace RDCore.Forms.Model;
 
-// The arguments of a method call, checked as VB6 checks them and coerced as a VB6 control coerces a Variant it is given.
+// The arguments of a method call, checked as VB6 checks them and coerced as a VB6 control coerces a Variant it is given, and the values a program
+// gives an item's members.
 internal static class MethodArguments
 {
-    // One argument per parameter, null where one is left out. Too many is 450 and a required one left out 449. One left out before one
-    // given is 448, as VB6's Move 600, , 4800 is, but for ScaleX and ScaleY, each of whose scales has a default of its own.
-    internal static FormValue?[] Of(MethodDefinition method, IReadOnlyList<FormValue?> arguments)
+    // One argument per parameter, null where one is left out. Too many is 450 and a required one left out 449.
+    internal static FormValue?[] Given(MethodDefinition method, IReadOnlyList<FormValue?> arguments)
     {
         if (arguments.Count > method.Parameters.Count)
             throw new FormErrorException(FormError.WrongNumberOfArguments);
@@ -20,6 +19,14 @@ internal static class MethodArguments
             if (given[i] is null)
                 throw new FormErrorException(FormError.ArgumentNotOptional);
         }
+        return given;
+    }
+
+    // The arguments, where one left out before one given is 448, as VB6's Move 600, , 4800 is, but for ScaleX and ScaleY, each of whose scales has
+    // a default of its own.
+    internal static FormValue?[] Of(MethodDefinition method, IReadOnlyList<FormValue?> arguments)
+    {
+        var given = Given(method, arguments);
         if (ReferenceEquals(method, Methods.ScaleX) || ReferenceEquals(method, Methods.ScaleY))
             return given;
         var last = Array.FindLastIndex(given, argument => argument is not null);
@@ -40,6 +47,9 @@ internal static class MethodArguments
         return (float)number;
     }
 
+    // A Double: a value with no number is 13, and Null 94.
+    internal static double Double(FormValue value) => Number(value, FormError.InvalidUseOfNull);
+
     // An Integer, rounded half to even: a value with no number 13, Null what the caller says, and one past an Integer's range 6.
     internal static short Integer(FormValue value, FormError ofNull)
     {
@@ -58,6 +68,9 @@ internal static class MethodArguments
         return (int)number;
     }
 
+    // A Long that a program may leave out.
+    internal static int? LongOrNone(FormValue? value) => value is { } given ? Long(given) : null;
+
     // A Boolean: True for a number other than 0, and for the string "True" without regard to case, False for "False" (MS-VBAL §5.5.1.2.2).
     // Null is 94, and another value with no number 13.
     internal static bool Boolean(FormValue value) => value switch
@@ -73,6 +86,17 @@ internal static class MethodArguments
         FormValueKind.String => value.AsString(),
         FormValueKind.Empty => "",
         FormValueKind.Null => throw new FormErrorException(FormError.InvalidUseOfNull),
+        _ => throw new FormErrorException(FormError.TypeMismatch),
+    };
+
+    // A String that a program may leave out.
+    internal static string? StringOrNone(FormValue? value) => value is { } given ? String(given) : null;
+
+    // An item's picture: the bytes of a picture's file, or Nothing for none. Anything else is 13.
+    internal static byte[]? Picture(FormValue value) => value switch
+    {
+        { Kind: FormValueKind.Object, ClrValue: null } => null,
+        { Kind: FormValueKind.Object, ClrValue: byte[] picture } => picture,
         _ => throw new FormErrorException(FormError.TypeMismatch),
     };
 

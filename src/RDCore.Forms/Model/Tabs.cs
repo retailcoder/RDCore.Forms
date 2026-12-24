@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace RDCore.Forms.Model;
 
 /// <summary>
@@ -10,6 +12,9 @@ namespace RDCore.Forms.Model;
 /// </remarks>
 public sealed class Tabs : ItemCollection<Tab>
 {
+    // The tabs of a TabStrip that has been given none: its own, for no other to have an item of the same identity.
+    private static readonly ConditionalWeakTable<ComponentInstance, IReadOnlyList<Tab>> defaults = [];
+
     private Tabs(ComponentInstance tabStrip) : base(tabStrip, Properties.Tabs, FormError.InvalidProcedureCall)
     {
     }
@@ -54,32 +59,44 @@ public sealed class Tabs : ItemCollection<Tab>
         return tab;
     }
 
-    /// <summary>
-    /// Removes the tab at an index, as the TabStrip's <c>Tabs.Remove</c> does.
-    /// </summary>
-    /// <param name="index">The tab's index.</param>
-    /// <exception cref="FormErrorException">No tab has the index: 5, Invalid procedure call or argument.</exception>
-    public void Remove(int index)
+    /// <inheritdoc/>
+    public override ComponentItem Add(IReadOnlyList<FormValue?> arguments)
     {
-        RemoveAt(index);
+        var given = Given(arguments);
+        return Add(MethodArguments.StringOrNone(given[0]), MethodArguments.StringOrNone(given[1]), MethodArguments.LongOrNone(given[2]));
+    }
+
+    /// <inheritdoc/>
+    public override void Remove(int index)
+    {
+        base.Remove(index);
         SelectedIndexes.Removed(Component, index, Count);
     }
 
-    /// <summary>
-    /// Removes the tab of a name, compared without regard to case, as <see cref="Remove(int)"/> removes one at an index.
-    /// </summary>
-    /// <param name="name">The tab's name.</param>
-    /// <exception cref="FormErrorException">No tab has the name: 5, Invalid procedure call or argument.</exception>
-    public void Remove(string name) => Remove(IndexOf(name));
-
-    /// <summary>
-    /// Removes every tab, as the TabStrip's <c>Tabs.Clear</c> does; the TabStrip then has none selected.
-    /// </summary>
-    public void Clear()
+    /// <inheritdoc/>
+    public override void Clear()
     {
-        Component.Set(Properties.Tabs, []);
+        base.Clear();
         Component.Set(Properties.SelectedIndex, -1);
     }
+
+    // Moves a tab to the index of one of the tabs. The others keep their order, and the selected tab stays selected.
+    internal Tab Move(Tab tab, int index)
+    {
+        if (index < 0 || index >= Count)
+            throw new FormErrorException(FormError.InvalidPropertyValue);
+        var from = IndexOf(tab);
+        if (index == from)
+            return tab;
+        var selected = SelectedItem;
+        Store(Kept.RemoveAt(from).Insert(index, tab), tab, null);
+        if (selected is not null && IndexOf(selected) is >= 0 and var at && at != Component.Get(Properties.SelectedIndex))
+            Component.Set(Properties.SelectedIndex, at);
+        return tab;
+    }
+
+    private protected override IReadOnlyList<Tab> All => Component.IsSet(Properties.Tabs) ? base.All
+        : defaults.GetValue(Component, static tabStrip => Copied(tabStrip.Class.DefaultOf(Properties.Tabs)));
 
     // A tab named "" is found by it.
     private protected override bool IsName(string name) => true;

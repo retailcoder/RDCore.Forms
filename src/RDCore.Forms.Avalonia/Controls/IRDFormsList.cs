@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
+using ItemCollection = Avalonia.Controls.ItemCollection;
 
 namespace RDCore.Forms.Avalonia.Controls;
 

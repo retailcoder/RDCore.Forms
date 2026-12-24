@@ -68,7 +68,7 @@ A Label's `Picture` and `PicturePosition` are an RD-VBA addition: VB6's Label ha
 |`Locked`|The text cannot be edited.|
 |`Alignment`|Aligns the text left, right or centre.|
 |`BorderStyle`|None draws no border.|
-|The mouse|MouseUp comes before Click.|
+|The mouse|MouseUp comes before Click. Each release of a press on the box raises Click, wherever it lands, except a double click's second and a right click's (the right click's is what RDForms does, not measured with VB6). No key and no code raises it: see [Click](form-events.md#click).|
 |`MultiLine`|A multi-line box types a new line, CR LF, for Enter and for Ctrl+Enter, after their KeyPress (13 and 10). A single-line box types nothing for either, and shows a CR LF its `Value` holds as it is.|
 |`ScrollBars`|A multi-line box wraps its lines unless it has a horizontal scroll bar. A single-line box has no scroll bar, whatever its `ScrollBars`.|
 |`MultiLine` and `ScrollBars` from code|On a Visual Basic 6.0 form, only a designer and a form's file set them: VB refuses a program's late-bound assignment with 382, and early-bound code that assigns them does not compile. On an RDForms form, a program sets them, as Microsoft Forms 2.0 lets it, and the box shows them as a box made with them does.|

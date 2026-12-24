@@ -42,24 +42,13 @@ public sealed class ListImages : ItemCollection<ListImage>
     public ListImage Add(string? name = null, byte[]? picture = null, int? index = null) =>
         Insert(new ListImage(PictureOf(picture, null)) { Name = name ?? "" }, index);
 
-    /// <summary>
-    /// Removes the item at an index, as the ImageList's <c>ListImages.Remove</c> does.
-    /// </summary>
-    /// <param name="index">The item's index.</param>
-    /// <exception cref="FormErrorException">No item has the index: 381, Invalid property array index.</exception>
-    public void Remove(int index) => RemoveAt(index);
-
-    /// <summary>
-    /// Removes the item of a name, compared without regard to case.
-    /// </summary>
-    /// <param name="name">The item's name.</param>
-    /// <exception cref="FormErrorException">No item has the name: 381, Invalid property array index.</exception>
-    public void Remove(string name) => RemoveAt(IndexOf(name));
-
-    /// <summary>
-    /// Removes every item, as the ImageList's <c>ListImages.Clear</c> does.
-    /// </summary>
-    public void Clear() => Component.Set(Properties.ListImages, []);
+    /// <inheritdoc/>
+    public override ComponentItem Add(IReadOnlyList<FormValue?> arguments)
+    {
+        var given = Given(arguments);
+        return Add(MethodArguments.StringOrNone(given[0]), given[1] is { } picture ? MethodArguments.Picture(picture) : null,
+            MethodArguments.LongOrNone(given[2]));
+    }
 
     private protected override ListImage Checked(ListImage item, ListImage current) =>
         item with { Picture = PictureOf(item.Picture, current.Picture) };

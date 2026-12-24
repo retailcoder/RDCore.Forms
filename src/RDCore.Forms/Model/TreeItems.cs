@@ -38,6 +38,9 @@ public sealed class TreeItems : ItemCollection<TreeItem>
     }
 
     /// <inheritdoc/>
+    public override object Identity => parent?.Identity ?? base.Identity;
+
+    /// <inheritdoc/>
     public override int IndexOf(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -64,29 +67,19 @@ public sealed class TreeItems : ItemCollection<TreeItem>
     public TreeItem Add(string? name = null, string? text = null, int? index = null) =>
         Insert(new TreeItem(text ?? name ?? "") { Name = name ?? "" }, index);
 
-    /// <summary>
-    /// Removes the item at an index, with all those under it.
-    /// </summary>
-    /// <param name="index">The item's index.</param>
-    /// <exception cref="FormErrorException">No item has the index: 381, Invalid property array index.</exception>
-    public void Remove(int index) => RemoveAt(index);
+    /// <inheritdoc/>
+    public override ComponentItem Add(IReadOnlyList<FormValue?> arguments)
+    {
+        var given = Given(arguments);
+        return Add(MethodArguments.StringOrNone(given[0]), MethodArguments.StringOrNone(given[1]), MethodArguments.LongOrNone(given[2]));
+    }
 
-    /// <summary>
-    /// Removes the item of a name, compared without regard to case, with all those under it.
-    /// </summary>
-    /// <param name="name">The item's name.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FormErrorException">None of these items has the name: 381, Invalid property array index.</exception>
-    public void Remove(string name) => RemoveAt(IndexOf(name));
-
-    /// <summary>
-    /// Removes every item, with all those under them.
-    /// </summary>
-    public void Clear()
+    /// <inheritdoc/>
+    public override void Clear()
     {
         foreach (var item in All)
             Index.Remove(item);
-        Store(ImmutableList<TreeItem>.Empty, null, null);
+        base.Clear();
     }
 
     /// <summary>
@@ -134,6 +127,12 @@ public sealed class TreeItems : ItemCollection<TreeItem>
     private protected override IReadOnlyList<TreeItem> All => parent is null ? Index.Top : Index.Find(parent.Identity)?.Item.Items ?? [];
 
     private protected override TreeItem? Named(string name) => Index.Named(name)?.Item;
+
+    private protected override IReadOnlyList<ComponentItem> Everything(ComponentItem item) =>
+        [.. TreeItem.Everything([(TreeItem)item]).Select(each => each.Item)];
+
+    private protected override ItemCollection? HolderOf(ComponentItem item) =>
+        Index.Find(item.Identity) is { } node ? new TreeItems(Component, node.Parent?.Item) : null;
 
     private protected override void Store(IReadOnlyList<TreeItem> items, TreeItem? added, TreeItem? removed)
     {

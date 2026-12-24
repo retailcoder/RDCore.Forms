@@ -23,9 +23,12 @@ public static class Events
     /// <summary>
     /// The user activated the component, by the mouse, a key, an access key, Enter or Esc: a CommandButton, a menu item, a Label, an
     /// Image, a Frame, a PictureBox or the form. Code never raises it on them. A control that has a value raises <see cref="Changed"/> in its
-    /// place, for the user and for code alike, except a ListBox and a FileListBox: they raise Click as well, on every click on an item, the
-    /// selected one included, and where a key or code moves the selection, after the <see cref="Changed"/> and the
-    /// <see cref="SelectionChanged"/> that it causes.
+    /// place, for the user and for code alike, except a TextBox and the lists below. A TextBox raises Click after its
+    /// <see cref="MouseUp"/>, on any release of a press on it, and neither a key nor code raises it. A double click's
+    /// second release raises none, nor does a right click. A ListBox and a FileListBox raise Click
+    /// as well, on every click on an item, the selected one included, and where a key or code moves the selection, after the
+    /// <see cref="Changed"/> and the <see cref="SelectionChanged"/> that it causes. A DirListBox raises it as a
+    /// ListBox does: on a press on an item, and where a key or code moves the selection.
     /// </summary>
     public static readonly EventDefinition Click = new("Click");
 
@@ -157,57 +160,57 @@ public static class Events
     /// <summary>
     /// The user pressed an access key of a UserControl.
     /// </summary>
-    public static readonly EventDefinition AccessKeyPress = new("AccessKeyPress", new EventParameter("KeyAscii", "Integer"));
+    public static readonly EventDefinition AccessKeyPress = new("AccessKeyPress", new EventParameter("KeyAscii", "Integer")) { IsRaised = false };
 
     /// <summary>
     /// An ambient property of a UserControl's container changed.
     /// </summary>
-    public static readonly EventDefinition AmbientChanged = new("AmbientChanged", new EventParameter("PropertyName", "String"));
+    public static readonly EventDefinition AmbientChanged = new("AmbientChanged", new EventParameter("PropertyName", "String")) { IsRaised = false };
 
     /// <summary>
     /// An asynchronous read of a UserControl finished.
     /// </summary>
-    public static readonly EventDefinition AsyncReadComplete = new("AsyncReadComplete", new EventParameter("AsyncProp", "AsyncProperty"));
+    public static readonly EventDefinition AsyncReadComplete = new("AsyncReadComplete", new EventParameter("AsyncProp", "AsyncProperty")) { IsRaised = false };
 
     /// <summary>
     /// An asynchronous read of a UserControl progressed.
     /// </summary>
-    public static readonly EventDefinition AsyncReadProgress = new("AsyncReadProgress", new EventParameter("AsyncProp", "AsyncProperty"));
+    public static readonly EventDefinition AsyncReadProgress = new("AsyncReadProgress", new EventParameter("AsyncProp", "AsyncProperty")) { IsRaised = false };
 
     /// <summary>
     /// A drag ended over the component.
     /// </summary>
-    public static readonly EventDefinition DragDrop = new("DragDrop", new EventParameter("Source", "Control"), X, Y);
+    public static readonly EventDefinition DragDrop = new("DragDrop", new EventParameter("Source", "Control"), X, Y) { IsRaised = false };
 
     /// <summary>
     /// A drag moved over the component.
     /// </summary>
-    public static readonly EventDefinition DragOver = new("DragOver", new EventParameter("Source", "Control"), X, Y, new EventParameter("State", "Integer"));
+    public static readonly EventDefinition DragOver = new("DragOver", new EventParameter("Source", "Control"), X, Y, new EventParameter("State", "Integer")) { IsRaised = false };
 
     /// <summary>
     /// The focus entered a UserControl or one of its controls.
     /// </summary>
-    public static readonly EventDefinition EnterFocus = new("EnterFocus");
+    public static readonly EventDefinition EnterFocus = new("EnterFocus") { IsRaised = false };
 
     /// <summary>
     /// The focus left a UserControl and its controls.
     /// </summary>
-    public static readonly EventDefinition ExitFocus = new("ExitFocus");
+    public static readonly EventDefinition ExitFocus = new("ExitFocus") { IsRaised = false };
 
     /// <summary>
     /// A data-source UserControl is asked for a data member.
     /// </summary>
-    public static readonly EventDefinition GetDataMember = new("GetDataMember", new EventParameter("DataMember", "String"), new EventParameter("Data", "Object"));
+    public static readonly EventDefinition GetDataMember = new("GetDataMember", new EventParameter("DataMember", "String"), new EventParameter("Data", "Object")) { IsRaised = false };
 
     /// <summary>
     /// A UserControl was hidden.
     /// </summary>
-    public static readonly EventDefinition Hide = new("Hide");
+    public static readonly EventDefinition Hide = new("Hide") { IsRaised = false };
 
     /// <summary>
     /// A windowless UserControl is asked whether a point hits it.
     /// </summary>
-    public static readonly EventDefinition HitTest = new("HitTest", X, Y, new EventParameter("HitResult", "Integer"));
+    public static readonly EventDefinition HitTest = new("HitTest", X, Y, new EventParameter("HitResult", "Integer")) { IsRaised = false };
 
     /// <summary>
     /// A form, a UserControl or a PropertyPage was created.
@@ -217,37 +220,37 @@ public static class Events
     /// <summary>
     /// A UserControl placed for the first time sets its properties' defaults.
     /// </summary>
-    public static readonly EventDefinition InitProperties = new("InitProperties");
+    public static readonly EventDefinition InitProperties = new("InitProperties") { IsRaised = false };
 
     /// <summary>
     /// An OLE drag from the component finished.
     /// </summary>
-    public static readonly EventDefinition OLECompleteDrag = new("OLECompleteDrag", new EventParameter("Effect", "Long"));
+    public static readonly EventDefinition OLECompleteDrag = new("OLECompleteDrag", new EventParameter("Effect", "Long")) { IsRaised = false };
 
     /// <summary>
     /// An OLE drag was dropped on the component.
     /// </summary>
-    public static readonly EventDefinition OLEDragDrop = new("OLEDragDrop", new EventParameter("Data", "DataObject"), new EventParameter("Effect", "Long"), Button, Shift, X, Y);
+    public static readonly EventDefinition OLEDragDrop = new("OLEDragDrop", new EventParameter("Data", "DataObject"), new EventParameter("Effect", "Long"), Button, Shift, X, Y) { IsRaised = false };
 
     /// <summary>
     /// An OLE drag moved over the component.
     /// </summary>
-    public static readonly EventDefinition OLEDragOver = new("OLEDragOver", new EventParameter("Data", "DataObject"), new EventParameter("Effect", "Long"), Button, Shift, X, Y, new EventParameter("State", "Integer"));
+    public static readonly EventDefinition OLEDragOver = new("OLEDragOver", new EventParameter("Data", "DataObject"), new EventParameter("Effect", "Long"), Button, Shift, X, Y, new EventParameter("State", "Integer")) { IsRaised = false };
 
     /// <summary>
     /// An OLE drag from the component asks which pointer to show.
     /// </summary>
-    public static readonly EventDefinition OLEGiveFeedback = new("OLEGiveFeedback", new EventParameter("Effect", "Long"), new EventParameter("DefaultCursors", "Boolean"));
+    public static readonly EventDefinition OLEGiveFeedback = new("OLEGiveFeedback", new EventParameter("Effect", "Long"), new EventParameter("DefaultCursors", "Boolean")) { IsRaised = false };
 
     /// <summary>
     /// An OLE drop target asks the component for data it did not supply when the drag started.
     /// </summary>
-    public static readonly EventDefinition OLESetData = new("OLESetData", new EventParameter("Data", "DataObject"), new EventParameter("DataFormat", "Integer"));
+    public static readonly EventDefinition OLESetData = new("OLESetData", new EventParameter("Data", "DataObject"), new EventParameter("DataFormat", "Integer")) { IsRaised = false };
 
     /// <summary>
     /// An OLE drag from the component started.
     /// </summary>
-    public static readonly EventDefinition OLEStartDrag = new("OLEStartDrag", new EventParameter("Data", "DataObject"), new EventParameter("AllowedEffects", "Long"));
+    public static readonly EventDefinition OLEStartDrag = new("OLEStartDrag", new EventParameter("Data", "DataObject"), new EventParameter("AllowedEffects", "Long")) { IsRaised = false };
 
     /// <summary>
     /// The component must be redrawn.
@@ -257,12 +260,12 @@ public static class Events
     /// <summary>
     /// A UserControl reads its saved properties.
     /// </summary>
-    public static readonly EventDefinition ReadProperties = new("ReadProperties", new EventParameter("PropBag", "PropertyBag"));
+    public static readonly EventDefinition ReadProperties = new("ReadProperties", new EventParameter("PropBag", "PropertyBag")) { IsRaised = false };
 
     /// <summary>
     /// A UserControl was shown.
     /// </summary>
-    public static readonly EventDefinition Show = new("Show");
+    public static readonly EventDefinition Show = new("Show") { IsRaised = false };
 
     /// <summary>
     /// A form, a UserControl or a PropertyPage is about to be destroyed.
@@ -272,17 +275,17 @@ public static class Events
     /// <summary>
     /// A UserControl saves its properties.
     /// </summary>
-    public static readonly EventDefinition WriteProperties = new("WriteProperties", new EventParameter("PropBag", "PropertyBag"));
+    public static readonly EventDefinition WriteProperties = new("WriteProperties", new EventParameter("PropBag", "PropertyBag")) { IsRaised = false };
 
     /// <summary>
     /// A PropertyPage applies its changes to the selected controls.
     /// </summary>
-    public static readonly EventDefinition ApplyChanges = new("ApplyChanges");
+    public static readonly EventDefinition ApplyChanges = new("ApplyChanges") { IsRaised = false };
 
     /// <summary>
     /// A PropertyPage is asked to edit one property.
     /// </summary>
-    public static readonly EventDefinition EditProperty = new("EditProperty", new EventParameter("PropertyName", "String"));
+    public static readonly EventDefinition EditProperty = new("EditProperty", new EventParameter("PropertyName", "String")) { IsRaised = false };
 
     /// <summary>
     /// The selection changed: the selected item of a ListBox or a ComboBox, by the user, from code or as the items change, or the
@@ -296,18 +299,18 @@ public static class Events
     /// A Data control is about to leave its current record, for the reason <c>Action</c> gives; <c>Save</c> says whether a bound
     /// control's data changed.
     /// </summary>
-    public static readonly EventDefinition DataValidate = new("Validate", new EventParameter("Action", "Integer"), new EventParameter("Save", "Integer"));
+    public static readonly EventDefinition DataValidate = new("Validate", new EventParameter("Action", "Integer"), new EventParameter("Save", "Integer")) { IsRaised = false };
 
     /// <summary>
     /// A Data control met a data access error while no code of the program was running. The handler's <c>Response</c> says whether
     /// the error's message is shown.
     /// </summary>
-    public static readonly EventDefinition DataError = new("Error", new EventParameter("DataErr", "Integer"), new EventParameter("Response", "Integer"));
+    public static readonly EventDefinition DataError = new("Error", new EventParameter("DataErr", "Integer"), new EventParameter("Response", "Integer")) { IsRaised = false };
 
     /// <summary>
     /// Another of a Data control's records became current.
     /// </summary>
-    public static readonly EventDefinition Reposition = new("Reposition");
+    public static readonly EventDefinition Reposition = new("Reposition") { IsRaised = false };
 
     // The page or tab a MultiPage's or a TabStrip's event is about, from 0; -1 where it is about none. Declared before the events that
     // take it, as the class's fields are set in their order.
@@ -344,17 +347,17 @@ public static class Events
     /// <summary>
     /// A page of a MultiPage changed size, or a control on it moved. <c>Index</c> is the page's.
     /// </summary>
-    public static readonly EventDefinition PageLayout = new("Layout", Index);
+    public static readonly EventDefinition PageLayout = new("Layout", Index) { IsRaised = false };
 
     /// <summary>
     /// A control was added to a page of a MultiPage. <c>Index</c> is the page's.
     /// </summary>
-    public static readonly EventDefinition PageAddControl = new("AddControl", Index, DroppedControl);
+    public static readonly EventDefinition PageAddControl = new("AddControl", Index, DroppedControl) { IsRaised = false };
 
     /// <summary>
     /// A control was taken off a page of a MultiPage. <c>Index</c> is the page's.
     /// </summary>
-    public static readonly EventDefinition PageRemoveControl = new("RemoveControl", Index, DroppedControl);
+    public static readonly EventDefinition PageRemoveControl = new("RemoveControl", Index, DroppedControl) { IsRaised = false };
 
     /// <summary>
     /// The user clicked a SpinButton's up or right arrow, or holds it down. The value moves toward its <c>Max</c> after the event,
@@ -396,26 +399,26 @@ public static class Events
     /// Something is dragged over a control. Declared and not raised: RDForms does not implement drag and drop.
     /// </summary>
     public static readonly EventDefinition BeforeDragOver = new("BeforeDragOver",
-        Cancel, Data, X, Y, new EventParameter("DragState", "RDForms.fmDragState"), Effect, Shift);
+        Cancel, Data, X, Y, new EventParameter("DragState", "RDForms.fmDragState"), Effect, Shift) { IsRaised = false };
 
     /// <summary>
     /// Something is dragged over a form, a Frame or a control in it, which <c>Control</c> names. Declared and not raised: RDForms does
     /// not implement drag and drop.
     /// </summary>
     public static readonly EventDefinition ContainerBeforeDragOver = new("BeforeDragOver",
-        Cancel, DroppedControl, Data, X, Y, new EventParameter("State", "RDForms.fmDragState"), Effect, Shift);
+        Cancel, DroppedControl, Data, X, Y, new EventParameter("State", "RDForms.fmDragState"), Effect, Shift) { IsRaised = false };
 
     /// <summary>
     /// Something is about to be dropped or pasted on a control. Declared and not raised: RDForms does not implement drag and drop.
     /// </summary>
-    public static readonly EventDefinition BeforeDropOrPaste = new("BeforeDropOrPaste", Cancel, Action, Data, X, Y, Effect, Shift);
+    public static readonly EventDefinition BeforeDropOrPaste = new("BeforeDropOrPaste", Cancel, Action, Data, X, Y, Effect, Shift) { IsRaised = false };
 
     /// <summary>
     /// Something is about to be dropped or pasted on a form, a Frame or a control in it, which <c>Control</c> names. Declared and not
     /// raised: RDForms does not implement drag and drop.
     /// </summary>
     public static readonly EventDefinition ContainerBeforeDropOrPaste = new("BeforeDropOrPaste",
-        Cancel, DroppedControl, Action, Data, X, Y, Effect, Shift);
+        Cancel, DroppedControl, Action, Data, X, Y, Effect, Shift) { IsRaised = false };
 
     /// <summary>
     /// A control met an error it cannot return to code, such as one while it draws. A handler that sets <c>CancelDisplay</c> to True
@@ -424,35 +427,35 @@ public static class Events
     public static readonly EventDefinition Error = new("Error",
         new EventParameter("Number", "Integer"), new EventParameter("Description", "String"), new EventParameter("SCode", "Long"),
         new EventParameter("Source", "String"), new EventParameter("HelpFile", "String"), new EventParameter("HelpContext", "Long"),
-        new EventParameter("CancelDisplay", "Boolean"));
+        new EventParameter("CancelDisplay", "Boolean")) { IsRaised = false };
 
     /// <summary>
     /// Something is dragged over a TabStrip. <c>Index</c> is the tab under the pointer's, or -1 over none. Declared and not raised:
     /// RDForms does not implement drag and drop.
     /// </summary>
-    public static readonly EventDefinition TabBeforeDragOver = new("BeforeDragOver", [Index, .. BeforeDragOver.Parameters]);
+    public static readonly EventDefinition TabBeforeDragOver = new("BeforeDragOver", [Index, .. BeforeDragOver.Parameters]) { IsRaised = false };
 
     /// <summary>
     /// Something is about to be dropped or pasted on a TabStrip. <c>Index</c> is the tab under the pointer's, or -1 over none. Declared
     /// and not raised: RDForms does not implement drag and drop.
     /// </summary>
-    public static readonly EventDefinition TabBeforeDropOrPaste = new("BeforeDropOrPaste", [Index, .. BeforeDropOrPaste.Parameters]);
+    public static readonly EventDefinition TabBeforeDropOrPaste = new("BeforeDropOrPaste", [Index, .. BeforeDropOrPaste.Parameters]) { IsRaised = false };
 
     /// <summary>
     /// Something is dragged over a page of a MultiPage or a control on it, which <c>Control</c> names. <c>Index</c> is the page's.
     /// Declared and not raised: RDForms does not implement drag and drop.
     /// </summary>
-    public static readonly EventDefinition PageBeforeDragOver = new("BeforeDragOver", [Index, .. ContainerBeforeDragOver.Parameters]);
+    public static readonly EventDefinition PageBeforeDragOver = new("BeforeDragOver", [Index, .. ContainerBeforeDragOver.Parameters]) { IsRaised = false };
 
     /// <summary>
     /// Something is about to be dropped or pasted on a page of a MultiPage or a control on it, which <c>Control</c> names. <c>Index</c>
     /// is the page's. Declared and not raised: RDForms does not implement drag and drop.
     /// </summary>
-    public static readonly EventDefinition PageBeforeDropOrPaste = new("BeforeDropOrPaste", [Index, .. ContainerBeforeDropOrPaste.Parameters]);
+    public static readonly EventDefinition PageBeforeDropOrPaste = new("BeforeDropOrPaste", [Index, .. ContainerBeforeDropOrPaste.Parameters]) { IsRaised = false };
 
     /// <summary>
     /// A MultiPage met an error it cannot return to code. <c>Index</c> is the page's; a handler that sets <c>CancelDisplay</c> to True
     /// keeps the error's message from being shown. Declared and not raised.
     /// </summary>
-    public static readonly EventDefinition PageError = new("Error", [Index, .. Error.Parameters]);
+    public static readonly EventDefinition PageError = new("Error", [Index, .. Error.Parameters]) { IsRaised = false };
 }

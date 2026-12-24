@@ -162,4 +162,74 @@ public sealed class TextControlTests
             "Label1.MouseUp(Integer 1, Integer 0, Single 4350, Single 2925)",
         }, raised);
     }
+
+    // A TextBox takes the focus on a press, which these leave out: the mouse events and Click alone.
+    [TestMethod]
+    public void ATextBox_RaisesClickAfterMouseUp_WhereverTheReleaseIs()
+    {
+        var raised = UI.Run(() =>
+        {
+            var (window, sink) = ControlHost.Show(new RDFormsTextBox(new ComponentInstance(ComponentClasses.TextBox, "Text1")));
+            window.MouseDown(new Point(20, 10), MouseButton.Left);
+            window.MouseUp(new Point(20, 10), MouseButton.Left);
+            // Far from the first press, to keep the two apart.
+            window.MouseDown(new Point(100, 25), MouseButton.Left);
+            window.MouseUp(new Point(300, 200), MouseButton.Left);
+            window.Close();
+            return sink.WithoutMoves.Where(line => !line.EndsWith("Focus", StringComparison.Ordinal)).ToList();
+        });
+
+        Expect.Lines(new[]
+        {
+            "Text1.MouseDown(Integer 1, Integer 0, Single 150, Single 75)",
+            "Text1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
+            "Text1.Click",
+            "Text1.MouseDown(Integer 1, Integer 0, Single 1350, Single 300)",
+            "Text1.MouseUp(Integer 1, Integer 0, Single 4350, Single 2925)",
+            "Text1.Click",
+        }, raised);
+    }
+
+    [TestMethod]
+    public void ATextBox_RaisesNoClick_ForADoubleClicksSecondRelease()
+    {
+        var raised = UI.Run(() =>
+        {
+            var (window, sink) = ControlHost.Show(new RDFormsTextBox(new ComponentInstance(ComponentClasses.TextBox, "Text1")));
+            window.MouseDown(new Point(20, 10), MouseButton.Left);
+            window.MouseUp(new Point(20, 10), MouseButton.Left);
+            window.MouseDown(new Point(20, 10), MouseButton.Left);
+            window.MouseUp(new Point(20, 10), MouseButton.Left);
+            window.Close();
+            return sink.WithoutMoves.Where(line => !line.EndsWith("Focus", StringComparison.Ordinal)).ToList();
+        });
+
+        Expect.Lines(new[]
+        {
+            "Text1.MouseDown(Integer 1, Integer 0, Single 150, Single 75)",
+            "Text1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
+            "Text1.Click",
+            "Text1.DblClick(Boolean False)",
+            "Text1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
+        }, raised);
+    }
+
+    [TestMethod]
+    public void ATextBox_RaisesNoClick_ForTheRightButton()
+    {
+        var raised = UI.Run(() =>
+        {
+            var (window, sink) = ControlHost.Show(new RDFormsTextBox(new ComponentInstance(ComponentClasses.TextBox, "Text1")));
+            window.MouseDown(new Point(20, 10), MouseButton.Right);
+            window.MouseUp(new Point(20, 10), MouseButton.Right);
+            window.Close();
+            return sink.WithoutMoves.Where(line => !line.EndsWith("Focus", StringComparison.Ordinal)).ToList();
+        });
+
+        Expect.Lines(new[]
+        {
+            "Text1.MouseDown(Integer 2, Integer 0, Single 150, Single 75)",
+            "Text1.MouseUp(Integer 2, Integer 0, Single 150, Single 75)",
+        }, raised);
+    }
 }

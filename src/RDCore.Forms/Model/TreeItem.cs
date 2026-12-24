@@ -58,7 +58,7 @@ public sealed record TreeItem(string Text) : TextItem(Text)
         var copies = new Stack<TreeItem>();
         ImmutableList<TreeItem> Take(int count) => [.. Enumerable.Range(0, count).Select(_ => copies.Pop())];
         foreach (var (item, _, _, _) in Everything(items).Reverse())
-            copies.Push(item with { Identity = new object(), Items = Take(item.Items.Count) });
+            copies.Push(item with { Identity = new ItemIdentity(), Items = Take(item.Items.Count) });
         return Take(items.Count);
     }
 }

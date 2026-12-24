@@ -253,6 +253,10 @@ public sealed class RDFormsLibrariesTests
         + "Icon PropertyGet stdole.StdPicture, Icon PropertyLet stdole.StdPicture, Icon PropertySet stdole.StdPicture, Index PropertyGet Long")]
     [DataRow("ListImage", "Name PropertyGet String, Name PropertyLet String, Tag PropertyGet String, Tag PropertyLet String, "
         + "Picture PropertyGet stdole.StdPicture, Picture PropertyLet stdole.StdPicture, Picture PropertySet stdole.StdPicture, Index PropertyGet Long")]
+    [DataRow("Tab", "Name PropertyGet String, Name PropertyLet String, Tag PropertyGet String, Tag PropertyLet String, "
+        + "Caption PropertyGet String, Caption PropertyLet String, ToolTipText PropertyGet String, ToolTipText PropertyLet String, "
+        + "Enabled PropertyGet Boolean, Enabled PropertyLet Boolean, Visible PropertyGet Boolean, Visible PropertyLet Boolean, "
+        + "Index PropertyGet Long, Index PropertyLet Long")]
     public void AnItemsClass_HasTheMembersAProgramReaches(string className, string expected)
         => Assert.AreEqual(expected, string.Join(", ", Own(className).Members.Select(member =>
             $"{member.Name} {member.Kind} {(member.Kind == MemberKind.PropertyGet ? member.Type : member.Parameters.Single().Type)}"
@@ -278,10 +282,12 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     [DataRow("TreeItems", "Count PropertyGet() Long, Item PropertyGet(Index) TreeItem, _NewEnum PropertyGet() Object, Add Method([Name] [Text] [Index]) TreeItem, "
         + "Remove Method(Index), Clear Method()")]
+    [DataRow("Tabs", "Count PropertyGet() Long, Item PropertyGet(Index) Tab, _NewEnum PropertyGet() Object, Add Method([Name] [Caption] [Index]) Tab, "
+        + "Remove Method(Index), Clear Method()")]
     [DataRow("TreeItem", "Name PropertyGet() String, Name PropertyLet(Value), Tag PropertyGet() String, Tag PropertyLet(Value), Text PropertyGet() String, Text PropertyLet(Value), "
         + "Value PropertyGet() Variant, Value PropertyLet(Value), Expanded PropertyGet() Boolean, Expanded PropertyLet(Value), Items PropertyGet() TreeItems, "
         + "Parent PropertyGet() TreeItem, FullPath PropertyGet() String, EnsureVisible Method(), Index PropertyGet() Long")]
-    public void ATreesItemsClass_HasTheMembersAProgramReaches(string className, string expected) =>
+    public void ATreesOrATabStripsItems_HaveTheMembersAProgramReaches(string className, string expected) =>
         Assert.AreEqual(expected, string.Join(", ", Own(className).Members.Select(Shape)));
 
     [TestMethod]
@@ -909,7 +915,7 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     [DataRow("DataObject", "Clear GetFormat GetText SetText PutInClipboard GetFromClipboard StartDrag")]
     [DataRow("ReturnEffect", "Value")]
-    [DataRow("Tab", "Caption ToolTipText Enabled Index Name Tag Visible")]
+    [DataRow("Tab", "Name Tag Caption ToolTipText Enabled Visible Index")]
     [DataRow("Font", "Name Size Bold Italic Underline Strikethrough Weight Charset")]
     public void AHelperClassOfMSForms_HasFM20sMembers(string className, string members)
         => Assert.AreEqual(members, string.Join(" ", Own(className).Members.Select(member => member.Name).Distinct()));
@@ -1022,16 +1028,21 @@ public sealed class RDFormsLibrariesTests
         Assert.IsFalse(written.Contains("\"isAddition\"", StringComparison.Ordinal));
     }
 
-    // RD-VBA code names Clipboard with nothing before it: it is a function of a module, whose key RDCore answers.
+    // RD-VBA code names Clipboard and Screen with nothing before them: each is a read-only property of a module, as VB's are of its
+    // Global, whose key RDCore answers.
     [TestMethod]
-    public void Clipboard_IsAFunctionOfAModule_ThatGivesADataObject()
+    [DataRow("Clipboard", "DataObject")]
+    [DataRow("Screen", "VB.Screen")]
+    public void AGlobalObject_IsAReadOnlyPropertyOfAModule(string name, string type)
     {
-        var clipboard = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms()]).OfType<VBFunctionMemberSymbol>()
-            .Single(declared => declared.Name == "Clipboard");
+        var declared = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms(), VB()]).OfType<VBPropertyGetMemberSymbol>()
+            .Single(member => member.GetProperty(SymbolProperties.ExternalTarget) == $"RDForms.Globals.{name}/get");
 
-        Assert.AreEqual("RDForms.Globals.Clipboard/method", clipboard.GetProperty(SymbolProperties.ExternalTarget));
-        Assert.AreEqual("DataObject", clipboard.ResolvedType.Name);
-        Assert.IsEmpty(clipboard.Parameters);
+        Assert.AreEqual(name, declared.Name);
+        Assert.IsNotInstanceOfType<RDCore.SDK.Model.Types.VBUnresolvedType>(declared.ResolvedType);
+        Assert.AreEqual(type.Split('.')[^1], declared.ResolvedType.Name);
+        Assert.IsEmpty(declared.Parameters);
+        Assert.AreEqual(type, RDForms().Modules.Single().Members.Single(member => member.Name == name).Type);
     }
 
     [TestMethod]

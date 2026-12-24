@@ -14,6 +14,7 @@ using RDCore.Forms.Avalonia.Dialogs;
 using RDCore.Forms.Drawing;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
+using ItemCollection = RDCore.Forms.Model.ItemCollection;
 using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Avalonia.Rendering;
@@ -34,10 +35,11 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// no key event, the root's included: a button that is hidden or disabled takes no key, and a combo's open list keeps both keys. The button Enter clicks has
 /// the default look, and no other (see <see cref="RDFormsCommandButton"/>). While it is open, the window is its root's
 /// <see cref="IMenuHost"/>, registered with <see cref="MenuHosts"/>, and a right release over a component whose <c>ContextMenu</c> names
-/// one of the form's menus pops it up at the pointer, after the component's MouseUp and Click. The window follows the root's <c>Caption</c>, <c>Icon</c>,
-/// <c>MaxButton</c>, <c>MinButton</c> and <c>ShowInTaskbar</c>. Its <c>StartUpPosition</c> chooses where it starts: CenterOwner and CenterScreen centre
-/// it, and Manual and Windows Default leave its place to the window system, whatever <c>Left</c> and <c>Top</c> the root was made with.
-/// Setting one of the two afterwards moves the window, shown or not, and a window that moves sets them.
+/// one of the form's menus pops it up at the pointer, after the component's MouseUp, and its Click where it raises one. The window
+/// follows the root's <c>Caption</c>, <c>Icon</c>, <c>MaxButton</c>, <c>MinButton</c> and <c>ShowInTaskbar</c>. Its
+/// <c>StartUpPosition</c> chooses where it starts: CenterOwner and CenterScreen centre it, and Manual and Windows Default leave its
+/// place to the window system, whatever <c>Left</c> and <c>Top</c> the root was made with. Setting one of the two afterwards moves the
+/// window, shown or not, and a window that moves sets them.
 /// </para>
 /// <para>
 /// The controls and the root raise their events to the sink set on the window with <see cref="RDFormsControl.SetEventSink"/>. A window
@@ -554,8 +556,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <c>SelectedIndex</c> is error 380 outside -1 to <c>ItemCount</c> - 1.
     /// </para>
     /// <para>
-    /// A StatusBar's <c>Items</c> is an object (<see cref="FormValue.FromObject"/>), its <see cref="StatusBarItems"/>, and so is an ImageList's
-    /// <c>ListImages</c>, its <see cref="ListImages"/>.
+    /// A StatusBar's <c>Items</c> is an object (<see cref="FormValue.FromObject"/>), its <see cref="StatusBarItems"/>, and so are an ImageList's
+    /// <c>ListImages</c>, its <see cref="ListImages"/>, and a TabStrip's <c>Tabs</c>, its <see cref="Tabs"/>. A TabStrip's <c>SelectedItem</c> is
+    /// the <see cref="Tab"/> at its <c>SelectedIndex</c>, or <c>Nothing</c> where that is -1.
     /// </para>
     /// <para>
     /// A TreeView's members are as <see cref="RDFormsTreeView"/> and <see cref="TreeItems"/> have them. <c>Items</c>, <c>SelectedItem</c> and what
@@ -580,7 +583,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             MethodArguments.Of(method, arguments);
             return ReferenceEquals(method, Methods.Count) ? Integer(View.Form.Controls.Count)
                 : ReferenceEquals(method, Methods.FileTitle) ? FormValue.FromString(Path.GetFileName(component.Get(P.FileName)))
-                : FormValue.FromObject(ReferenceEquals(method, Methods.ListImages) ? ListImages.Of(component)
+                : FormValue.FromObject(ItemsOf(component, method) is { } items ? items
+                    : ReferenceEquals(method, Methods.SelectedTab) ? Tabs.Of(component).SelectedItem
                     : ReferenceEquals(method, Methods.ActiveControl) ? ActiveControl
                     : unit == CodeUnit.VB6 ? Root : component.Container);
         }
@@ -619,8 +623,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             return read;
         else if (control is IFileSystemList files && FileSystemMember(files, method, given) is { } held)
             return held;
-        else if (ReferenceEquals(method, Methods.StatusBarItems))
-            return FormValue.FromObject(StatusBarItems.Of(component));
         else if (control is RDFormsTreeView tree && TreeMember(component, tree, method, given) is { } answer)
             return answer;
         else
@@ -628,11 +630,15 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         return FormValue.Empty;
     }
 
+    // The items of a component, where the property is the one that gives them: Items, Tabs or ListImages.
+    private static ItemCollection? ItemsOf(ComponentInstance component, MethodDefinition property) =>
+        ItemClass.ItemsOf(component) is { } items && property.Value?.TypeName == items.Class.CollectionName ? items : null;
+
     // Whether the form itself answers a property of a component of it, one with no control among them: a Timer's Parent, an ImageList's
     // ListImages. All are read-only.
     private bool IsAnsweredByTheForm(ComponentInstance component, MethodDefinition method) =>
         (ReferenceEquals(method, Methods.Parent) || ReferenceEquals(method, Methods.ActiveControl) || ReferenceEquals(method, Methods.Count)
-            || ReferenceEquals(method, Methods.ListImages) || ReferenceEquals(method, Methods.FileTitle))
+            || ReferenceEquals(method, Methods.SelectedTab) || ReferenceEquals(method, Methods.FileTitle) || ItemsOf(component, method) is not null)
         && ReferenceEquals(component.Class.Method(method.Name), method) && IsOfTheForm(component);
 
     private bool IsOfTheForm(ComponentInstance component)
@@ -641,6 +647,34 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         while (outermost.Container is { } container)
             outermost = container;
         return ReferenceEquals(outermost, Root);
+    }
+
+    /// <summary>
+    /// Runs a method of one of a component's items, as a program's code calls it: a TreeView's item's <c>EnsureVisible</c>. An item's properties
+    /// need no window (<see cref="ItemMember.Read"/>, <see cref="ItemMember.Assign"/>). Call it on the UI thread.
+    /// </summary>
+    /// <param name="component">The component that has the item.</param>
+    /// <param name="item">The item, as it is or as it was before it was changed or moved.</param>
+    /// <param name="member">The method: a member of the item's class (<see cref="ItemClass.Member"/>) with no <see cref="ItemMember.Value"/>.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="component"/>, <paramref name="item"/> or <paramref name="member"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException"><paramref name="component"/> is not shown on the form.</exception>
+    /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
+    /// <exception cref="FormErrorException">
+    /// The component has the item no more: 381, Invalid property array index. The item has no such method: 438, Object doesn't support this
+    /// property or method.
+    /// </exception>
+    public void InvokeItem(ComponentInstance component, ComponentItem item, ItemMember member)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(member);
+        Dispatcher.UIThread.VerifyAccess();
+        var control = View.ControlOf(component) ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
+        if (control is not RDFormsTreeView tree || item is not TreeItem branch || !ReferenceEquals(member, ItemClass.EnsureVisible))
+            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
+        tree.EnsureVisible(branch);
     }
 
     /// <summary>
@@ -724,8 +758,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="FormErrorException">
     /// The assignment is refused with VB's error, and changes nothing: the errors of <see cref="Invoke"/> for the arguments and for the
     /// value, then 383 for a read-only property, and those of the list members, a DataGrid's, a TreeView's and a file system list's
-    /// (see <see cref="Invoke"/>). <c>Items</c>, <c>ListImages</c>, a list's <c>SelectedItem</c>, <c>ActiveControl</c>, <c>Parent</c> and
-    /// <c>FileTitle</c> are 383 whatever the value.
+    /// (see <see cref="Invoke"/>). <c>Items</c>, <c>ListImages</c>, <c>Tabs</c>, a list's or a TabStrip's <c>SelectedItem</c>,
+    /// <c>ActiveControl</c>, <c>Parent</c> and <c>FileTitle</c> are 383 whatever the value.
     /// </exception>
     public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value)
     {
@@ -749,7 +783,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             AssignGrid(grid, property, value);
             return;
         }
-        if (control is not (IRDFormsList or IFileSystemList or RDFormsStatusBar or RDFormsTreeView))
+        if (control is not (IRDFormsList or IFileSystemList or RDFormsTreeView))
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         if (property.IsReadOnly)
         {
@@ -777,7 +811,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         else if (ReferenceEquals(property, Methods.ItemData))
             list.SetItemData(Index(given[0]!.Value), MethodArguments.Long(value));
         else if (ReferenceEquals(property, Methods.ItemIcon))
-            list.SetItemIcon(Index(given[0]!.Value), PictureOf(value));
+            list.SetItemIcon(Index(given[0]!.Value), MethodArguments.Picture(value));
         else if (ReferenceEquals(property, Methods.Selected) && list is RDFormsListBox selecting)
             selecting.SetSelected(Index(given[0]!.Value), MethodArguments.Boolean(value));
         else if (ReferenceEquals(property, Methods.SelectedIndex))
@@ -823,8 +857,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     // A TreeView's own member, or null for a method that is not one.
     private static FormValue? TreeMember(ComponentInstance component, RDFormsTreeView tree, MethodDefinition method, FormValue?[] given)
     {
-        if (ReferenceEquals(method, Methods.TreeItems))
-            return FormValue.FromObject(TreeItems.Of(component));
         if (ReferenceEquals(method, Methods.FindItem))
             return FormValue.FromObject(TreeItems.Of(component).FindItem(MethodArguments.String(given[0]!.Value)));
         if (ReferenceEquals(method, Methods.SelectedTreeItem))
@@ -898,8 +930,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             return FormValue.FromLong(list.GetItemData(Index(given[0]!.Value)));
         else if (ReferenceEquals(method, Methods.ItemIcon))
             return FormValue.FromObject(list.GetItemIcon(Index(given[0]!.Value)));
-        else if (ReferenceEquals(method, Methods.Items))
-            return FormValue.FromObject(ListItems.Of(component));
         else if (ReferenceEquals(method, Methods.SelectedItem))
         {
             // An empty multi-select list's focus is at 0, where it has no item.
@@ -927,14 +957,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             return null;
         return FormValue.Empty;
     }
-
-    // An item's icon, as ItemIcon is assigned it: the bytes of a picture's file, or Nothing for none. Anything else is 13.
-    private static byte[]? PictureOf(FormValue value) => value switch
-    {
-        { Kind: FormValueKind.Object, ClrValue: null } => null,
-        { Kind: FormValueKind.Object, ClrValue: byte[] picture } => picture,
-        _ => throw new FormErrorException(FormError.TypeMismatch),
-    };
 
     // An item's index, an Integer: Null is 94.
     private static short Index(FormValue index) => MethodArguments.Integer(index, ofNull: FormError.InvalidUseOfNull);
@@ -1733,7 +1755,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     }
 
     // A right release over a component whose ContextMenu names one of the form's menus pops it up, at the pointer, after the
-    // component's own MouseUp and Click.
+    // component's own MouseUp, and its Click where it raises one.
     private void OnPointerReleasedOverForm(object? sender, PointerReleasedEventArgs e)
     {
         if (e.InitialPressMouseButton != MouseButton.Right || !View.IsEffectivelyEnabled || ComponentUnder(e.Source) is not { } component

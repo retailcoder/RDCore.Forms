@@ -6,6 +6,8 @@
     <IsPackable>false</IsPackable>
     <!-- tests document themselves by their names. -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- RaisedEventsTests reads an assembly's metadata in memory, which Assembly.TryGetRawMetadata gives as a pointer. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- a test method that does not await what it asserts passes without asserting it: an async method with no await, and a call whose task is dropped. -->
     <WarningsAsErrors>$(WarningsAsErrors);CS1998;CS4014</WarningsAsErrors>
   </PropertyGroup>

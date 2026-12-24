@@ -317,6 +317,8 @@ public sealed class TreeViewTests
         Assert.AreEqual("none none", none);
     }
 
+    private static ItemMember EnsureVisible => ItemClass.Of(new TreeItem("")).Member("EnsureVisible")!;
+
     [TestMethod]
     public void AMemberAssignedWhatItCannotTake_IsAnError_AndTheSelectionStays()
     {
@@ -329,12 +331,13 @@ public sealed class TreeViewTests
             var errors = string.Join(" ", Error(M.SelectedTreeItem, FormValue.FromLong(1)), Error(M.SelectedTreeItem, FormValue.FromObject(new object())),
                 Error(M.SelectedTreeItem, removed), Error(M.SelectedValue, FormValue.FromString("b")), Error(M.SelectedValue, FormValue.Nothing),
                 Error(M.TreeItems, FormValue.Nothing), CodeOf(() => shown.Window.Invoke(shown.Tree, M.FindItem, [FormValue.FromString("b")])),
-                CodeOf(() => shown.View.EnsureVisible((TreeItem)removed.AsObject()!)));
+                CodeOf(() => shown.Window.InvokeItem(shown.Tree, (TreeItem)removed.AsObject()!, EnsureVisible)),
+                CodeOf(() => shown.Window.InvokeItem(shown.Tree, shown.Items[0], ItemClass.Of(shown.Items[0]).Member("Text")!)));
             var items = (TreeItems)shown.Window.Invoke(shown.Tree, M.TreeItems, []).AsObject()!;
             return (errors, shown.Selection.Split(' ')[0], ReferenceEquals(items.Component, shown.Tree));
         });
 
-        Assert.AreEqual("13 13 380 380 13 383 381 381", errors);
+        Assert.AreEqual("13 13 380 380 13 383 381 381 438", errors);
         Assert.AreEqual("a", selection);
         Assert.IsTrue(isTree);
     }
@@ -369,7 +372,7 @@ public sealed class TreeViewTests
         var (before, after, events) = Show([Item("a", [.. Enumerable.Range(0, 100).Select(i => Item($"n{i}"))])], shown =>
         {
             var before = shown.Texts;
-            shown.View.EnsureVisible(shown.Items.FindItem("n99"));
+            shown.Window.InvokeItem(shown.Tree, shown.Items.FindItem("n99"), EnsureVisible);
             Shown.Settle();
             var row = shown.Rows.ContainerFromIndex(100);
             return (before, row is not null && row.TranslatePoint(default, shown.View)!.Value.Y is >= 0 and < 160, shown.Events);
@@ -410,6 +413,28 @@ public sealed class TreeViewTests
         Assert.AreEqual(("b b", true), selected);
         // b selected, then a in its place as it is hidden.
         Assert.AreEqual("Changed SelectionChanged Changed SelectionChanged", events);
+    }
+
+    // Collapsing the item above the selected one selects it, and the handler of that adds an item before it.
+    [TestMethod]
+    public void AnItemCollapsedAboveTheSelectedOne_IsWhatItsAssignmentGives_WhereAHandlerAddsOneBeforeIt()
+    {
+        var (same, expanded, items) = Show([Open("a", Item("b"))], shown =>
+        {
+            shown.View.SelectedItem = shown.Items.FindItem("b");
+            shown.Sink.Handler = (_, raised, _) =>
+            {
+                if (raised.Name == "SelectionChanged")
+                    shown.Items.Add("new", index: 0);
+            };
+            var held = shown.Items[0];
+            var assigned = (TreeItem)ItemClass.Of(held).Member("Expanded")!.Assign(shown.Tree, held, FormValue.FromBoolean(false));
+            return (ReferenceEquals(held.Identity, assigned.Identity), assigned.Expanded, string.Join(" ", shown.Items.Select(item => item.Name)));
+        });
+
+        Assert.AreEqual("new a", items);
+        Assert.IsTrue(same);
+        Assert.IsFalse(expanded);
     }
 
     // A program fills the tree in a loop: the rows are made after it, and only those in view have a control.

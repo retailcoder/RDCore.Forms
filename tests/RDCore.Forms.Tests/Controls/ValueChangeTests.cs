@@ -348,10 +348,10 @@ public sealed class ValueChangeTests
         Expect.Lines(["Option.Changed"], raised);
     }
 
-    // Each class with a value has Changed, and none of the old names or of the Click a user's choice raised. A ListBox is the exception: it
-    // keeps Click, which every click on an item raises (see AListBoxAndAFileListBox_DeclareClick_AndAComboBoxDoesNot).
+    // Each class with a value has Changed, and none of the old names or of the Click a user's choice raised. A ListBox is one exception: it
+    // keeps Click, which every click on an item raises (see AListBoxAndAFileListBox_DeclareClick_AndAComboBoxDoesNot). A TextBox is another:
+    // it has the Click of a press on it (see ComponentClassTests).
     [TestMethod]
-    [DataRow("RDForms.TextBox")]
     [DataRow("RDForms.ComboBox")]
     [DataRow("RDForms.CheckBox")]
     [DataRow("RDForms.OptionButton")]

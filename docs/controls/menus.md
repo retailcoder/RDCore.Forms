@@ -120,7 +120,7 @@ The menu raises its Click as it opens, as it does on the bar, and an item chosen
 |`Shortcut`|Any key of the names above, with any modifiers. A VB6 menu's shortcut is one its Menu Editor lists, and is set only in the designer.|
 |`CheckOnClick`|True ticks or unticks the item as it is chosen, before its Click. False, the default, leaves `Checked` to the program, as a VB6 menu does.|
 |`Picture`|A picture shown beside the item's caption, as the bytes of its image file. One the decoder refuses is not drawn.|
-|`ContextMenu`|On the form and on each control that raises mouse events: the name of one of the form's menus, compared without regard to case. A right release over the component pops it up at the pointer, after the component's MouseUp and Click. Empty, the default, or a name that is no menu of the form's pops up none.|
+|`ContextMenu`|On the form and on each control that raises mouse events: the name of one of the form's menus, compared without regard to case. A right release over the component pops it up at the pointer, after the component's MouseUp, and its Click where it raises one. Empty, the default, or a name that is not a menu of the form's pops up none.|
 
 > [!NOTE]
 > **Not implemented.** The `WindowList` of an MDI form's menu, which the model keeps as written.

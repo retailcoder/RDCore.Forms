@@ -97,6 +97,23 @@ A handler that sets `Cancel` to a value other than 0, in QueryUnload or in Unloa
 
 A host whose program raises QueryUnload and Unload itself sets the window's `UnloadRequestHandler`. The user's close then raises nothing and leaves the window open: the handler gets the `UnloadMode`, and the host closes the window with `Close` once the program has unloaded the form.
 
+## Click
+
+|RDForms control|Click|Why|
+|---|---|---|
+|Form, CommandButton, Menu|Yes|Activating it does a thing.|
+|Label, Image, Frame, PictureBox|Yes|A Caption or a Picture is not a value that the user sets.|
+|TextBox|Yes|On the release of a press on the box, after MouseUp, but not for the right button.|
+|ListBox, FileListBox, DirListBox|Yes|The user clicks an item of the list.|
+|DriveListBox, ComboBox|No|A choice raises Changed, and a ComboBox's SelectionChanged.|
+|CheckBox, OptionButton, ToggleButton|No|A choice raises Changed.|
+|MultiPage, TabStrip, DataGrid|No|A choice raises Changed and SelectionChanged.|
+|ScrollBar, SpinButton, ProgressBar|No|A new value raises Changed.|
+|TreeView, StatusBar|No|A click on an item raises ItemClick.|
+|Page, Data, Timer, ImageList, CommonDialog, Shape, Line|No|Nothing to click, or no such event in VB6 or Microsoft Forms.|
+
+A VB6 form that is not ported hears the Click that VB6 raises, from a CheckBox, an OptionButton or a ComboBox too: see [Changed](#changed).
+
 ## Mouse
 
 A press on none of the form's controls is the root's.

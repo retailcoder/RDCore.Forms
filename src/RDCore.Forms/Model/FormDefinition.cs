@@ -124,7 +124,7 @@ public sealed class FormDefinition
         {
             var copy = new ComponentInstance(component.Class, component.Name, component.Index);
             foreach (var (property, value) in component.SetValues)
-                copy.TryRead(property, ListItem.ForCopy(value));
+                copy.TryRead(property, ItemCollection.ForCopy(value));
             copy.UnmodelledProperties.AddRange(component.UnmodelledProperties);
             copy.UnmodelledContents.AddRange(component.UnmodelledContents);
             if (component.Container is { } container)
@@ -258,7 +258,7 @@ public sealed class FormDefinition
         foreach (var (property, value) in source.SetValues)
         {
             if (property != Properties.Visible && property != Properties.TabIndex)
-                element.TryRead(property, ListItem.ForCopy(value));
+                element.TryRead(property, ItemCollection.ForCopy(value));
         }
 
         if (element.Class.Has(Properties.Visible))
