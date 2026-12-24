@@ -373,15 +373,15 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         instance.Set(P.ListImages, [.. images]);
     }
 
-    // One DataGridColumn for each column, with its Caption, and its Name, Alignment, Width and Tag where it has them. A column with no
+    // One Column for each column, with its Caption, and its Name, Alignment, Width and Tag where it has them. A column with no
     // Caption, or with another column's name, is kept as text, and a value that is not one is reported and left at its default.
     private void ReadColumns(XElement element, ComponentInstance instance)
     {
-        var columns = new List<DataGridColumn>();
+        var columns = new List<Column>();
         foreach (var item in element.Elements())
         {
             var name = (string?)item.Attribute("Name") ?? "";
-            if (item.Name != Ns + "DataGridColumn" || (string?)item.Attribute("Caption") is not { } text
+            if (item.Name != Ns + "Column" || (string?)item.Attribute("Caption") is not { } text
                 || name.Length > 0 && columns.Any(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
                 Unmodelled(item, instance);
@@ -403,7 +403,7 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
                 width = 0;
             }
 
-            columns.Add(new DataGridColumn(text)
+            columns.Add(new Column(text)
             {
                 Name = name,
                 Alignment = alignment,

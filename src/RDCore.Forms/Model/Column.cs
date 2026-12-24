@@ -5,7 +5,7 @@ namespace RDCore.Forms.Model;
 /// program assigns to <see cref="Methods.ItemsSource"/>. Two are equal where all their members are.
 /// </summary>
 /// <param name="Caption">The text the column's header shows.</param>
-public sealed record DataGridColumn(string Caption)
+public sealed record Column(string Caption)
 {
     /// <summary>
     /// The column's name; none where it is empty. No two columns of a grid have the same name, compared without regard to case.

@@ -30,7 +30,7 @@ public sealed class DataGridModelTests
     [TestMethod]
     public void TwoColumns_AreEqualWhereTheirCaptionAndEveryMemberAre()
     {
-        var column = new DataGridColumn("Size") { Name = "n", Alignment = TextAlignment.RightJustify, Width = 60, Tag = "t" };
+        var column = new Column("Size") { Name = "n", Alignment = TextAlignment.RightJustify, Width = 60, Tag = "t" };
 
         Assert.AreEqual(column, column with { });
         foreach (var other in new[]

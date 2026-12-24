@@ -16,7 +16,7 @@ public sealed class DataGridXamlTests
     public void ADataGridsColumns_AreWrittenAndReadBack_AsTheSameModel()
     {
         var root = new ComponentInstance(ComponentClasses.Form, "Form1");
-        DataGridColumn[] columns =
+        Column[] columns =
         [
             new("Name") { Name = "colName", Width = 120.5, Tag = "first" },
             new("Size") { Alignment = TextAlignment.RightJustify, Width = 60 },
@@ -35,10 +35,10 @@ public sealed class DataGridXamlTests
         Assert.IsTrue(back.Get(P.GridLines));
         Assert.AreEqual(written, FormXaml.Write(read.Form));
         StringAssert.Contains(written, "<DataGrid.Columns>");
-        StringAssert.Contains(written, "<DataGridColumn Name=\"colName\" Caption=\"Name\" Width=\"120.5\" Tag=\"first\" />");
-        StringAssert.Contains(written, "<DataGridColumn Caption=\"Size\" Alignment=\"RightJustify\" Width=\"60\" />");
-        StringAssert.Contains(written, "<DataGridColumn Caption=\"Kind\" Alignment=\"Center\" />");
-        StringAssert.Contains(written, "<DataGridColumn Caption=\"\" />");
+        StringAssert.Contains(written, "<Column Name=\"colName\" Caption=\"Name\" Width=\"120.5\" Tag=\"first\" />");
+        StringAssert.Contains(written, "<Column Caption=\"Size\" Alignment=\"RightJustify\" Width=\"60\" />");
+        StringAssert.Contains(written, "<Column Caption=\"Kind\" Alignment=\"Center\" />");
+        StringAssert.Contains(written, "<Column Caption=\"\" />");
     }
 
     [TestMethod]
@@ -56,12 +56,12 @@ public sealed class DataGridXamlTests
     }
 
     [TestMethod]
-    [DataRow("<DataGridColumn Name=\"k\" />", DisplayName = "No Caption")]
+    [DataRow("<Column Name=\"k\" />", DisplayName = "No Caption")]
     [DataRow("<Tab Text=\"t\" />", DisplayName = "Another element")]
-    [DataRow("<DataGridColumn Name=\"KEPT\" Caption=\"again\" />", DisplayName = "Another column's name")]
+    [DataRow("<Column Name=\"KEPT\" Caption=\"again\" />", DisplayName = "Another column's name")]
     public void AColumnThatIsNotOne_IsKeptAsText_AndTheOthersAreRead(string item)
     {
-        var read = Read($"<DataGrid Name=\"DataGrid1\"><DataGrid.Columns><DataGridColumn Name=\"kept\" Caption=\"kept\" />{item}</DataGrid.Columns></DataGrid>");
+        var read = Read($"<DataGrid Name=\"DataGrid1\"><DataGrid.Columns><Column Name=\"kept\" Caption=\"kept\" />{item}</DataGrid.Columns></DataGrid>");
         var grid = read.Form!.Root.Contents.Single();
 
         Assert.AreEqual(K.UnmodelledElement, read.Diagnostics.Single().Kind);
@@ -76,10 +76,10 @@ public sealed class DataGridXamlTests
     [DataRow("Width=\"-1\"", "Columns(0).Width", DisplayName = "A negative width")]
     public void AColumnValueThatIsNotOne_IsReported_AndLeftAtItsDefault(string attribute, string property)
     {
-        var read = Read($"<DataGrid Name=\"DataGrid1\"><DataGrid.Columns><DataGridColumn Caption=\"a\" {attribute} /></DataGrid.Columns></DataGrid>");
+        var read = Read($"<DataGrid Name=\"DataGrid1\"><DataGrid.Columns><Column Caption=\"a\" {attribute} /></DataGrid.Columns></DataGrid>");
 
         var header = read.Form!.Root.Contents.Single().Get(P.Columns).Single();
-        Assert.AreEqual(new DataGridColumn("a"), header);
+        Assert.AreEqual(new Column("a"), header);
         Assert.AreEqual(K.InvalidValue, read.Diagnostics.Single().Kind);
         StringAssert.Contains(read.Diagnostics.Single().Message, property);
     }

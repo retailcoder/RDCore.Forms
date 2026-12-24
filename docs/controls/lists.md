@@ -230,8 +230,8 @@ An item matched by its start is a better match than one matched by its humps; be
 ```xml
 <DataGrid Name="Grid1" Width="240" Height="120" GridLines="True">
   <DataGrid.Columns>
-    <DataGridColumn Name="colWood" Caption="Wood" Width="120" />
-    <DataGridColumn Name="colPrice" Caption="Price" Alignment="RightJustify" Width="80" />
+    <Column Name="colWood" Caption="Wood" Width="120" />
+    <Column Name="colPrice" Caption="Price" Alignment="RightJustify" Width="80" />
   </DataGrid.Columns>
 </DataGrid>
 ```

@@ -200,13 +200,13 @@ internal static class FormXamlWriter
         writer.WriteEndElement();
     }
 
-    // One DataGridColumn for each column, with its Caption, and its other members where they are not a column's defaults.
+    // One Column for each column, with its Caption, and its other members where they are not a column's defaults.
     private static void WriteColumns(XmlWriter writer, ComponentInstance component, string owner)
     {
         writer.WriteStartElement($"{owner}.Columns", Ns);
         foreach (var column in component.Get(P.Columns))
         {
-            writer.WriteStartElement("DataGridColumn", Ns);
+            writer.WriteStartElement("Column", Ns);
             if (column.Name.Length > 0)
                 writer.WriteAttributeString("Name", column.Name);
             writer.WriteAttributeString("Caption", column.Caption);

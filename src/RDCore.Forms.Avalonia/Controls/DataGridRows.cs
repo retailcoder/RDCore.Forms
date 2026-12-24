@@ -12,7 +12,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 // The focus and the keys are the grid's, so neither the list nor its rows take the focus.
 internal sealed class DataGridRows : ListBox
 {
-    private IReadOnlyList<DataGridColumn> columns = [];
+    private IReadOnlyList<Column> columns = [];
     // The lines between the columns; none where the grid shows none.
     private IBrush? lines;
 
@@ -42,7 +42,7 @@ internal sealed class DataGridRows : ListBox
         InvalidateVisual();
     }
 
-    public void ShowColumns(IReadOnlyList<DataGridColumn> columns, IBrush? lines)
+    public void ShowColumns(IReadOnlyList<Column> columns, IBrush? lines)
     {
         this.columns = columns;
         this.lines = lines;

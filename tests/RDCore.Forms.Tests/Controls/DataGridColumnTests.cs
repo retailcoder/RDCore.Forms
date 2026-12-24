@@ -17,7 +17,7 @@ namespace RDCore.Forms.Tests.Controls;
 [TestClass]
 public sealed class DataGridColumnTests
 {
-    private static readonly DataGridColumn[] Columns =
+    private static readonly Column[] Columns =
     [
         new("Name") { Width = 30 },
         new("Size") { Width = 40, Alignment = RDCore.Forms.Model.TextAlignment.RightJustify },
@@ -65,7 +65,7 @@ public sealed class DataGridColumnTests
         {
             var control = new RDFormsDataGrid(grid);
             var (window, _) = ControlHost.Show((control, new Rect(10, 5, 100, 80)));
-            grid.Set(P.Columns, [new DataGridColumn("Other") { Width = 20 }]);
+            grid.Set(P.Columns, [new Column("Other") { Width = 20 }]);
             var texts = control.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToArray();
             window.Close();
             return texts;

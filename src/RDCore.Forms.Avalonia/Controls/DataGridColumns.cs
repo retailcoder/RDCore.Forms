@@ -10,9 +10,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 // grid with no Columns shares the width it has equally between the columns of its source.
 internal sealed class DataGridColumns : Panel
 {
-    private IReadOnlyList<DataGridColumn> columns = [];
+    private IReadOnlyList<Column> columns = [];
 
-    public void Show(IReadOnlyList<DataGridColumn> columns, IEnumerable<Control> cells)
+    public void Show(IReadOnlyList<Column> columns, IEnumerable<Control> cells)
     {
         this.columns = columns;
         Children.Clear();
@@ -20,11 +20,11 @@ internal sealed class DataGridColumns : Panel
     }
 
     // The width of the column at an index, of a grid that shows the count of columns in a total width.
-    public static double WidthOf(IReadOnlyList<DataGridColumn> columns, int index, int count, double total) =>
+    public static double WidthOf(IReadOnlyList<Column> columns, int index, int count, double total) =>
         columns.Count > 0 ? columns[index].Width : total / count;
 
     // The column's header, in the colours of the owner's theme.
-    public static Border Header(Control owner, DataGridColumn column)
+    public static Border Header(Control owner, Column column)
     {
         var text = Text(column.Caption, column.Alignment);
         text.Foreground = ComponentBinding.Brush(owner, SystemColor.ButtonText);

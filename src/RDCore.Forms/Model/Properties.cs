@@ -1005,7 +1005,7 @@ public static class Properties
     /// A DataGrid's columns, in their order: none by default, which shows every column of its rows. No two have the same name, compared
     /// without regard to case. A form's file sets them, and a program can neither read nor set them.
     /// </summary>
-    public static readonly PropertyDefinition<IReadOnlyList<DataGridColumn>> Columns = new("Columns", PropertyCategory.List, [])
+    public static readonly PropertyDefinition<IReadOnlyList<Column>> Columns = new("Columns", PropertyCategory.List, [])
     {
         NotAvailableAtRunTime = true,
         Valid = columns => columns.All(c => c is not null)

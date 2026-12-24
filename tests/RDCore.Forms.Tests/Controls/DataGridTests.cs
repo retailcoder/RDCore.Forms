@@ -19,7 +19,7 @@ public sealed class DataGridTests
 {
     private static readonly string[,] Wood = { { "Oak", "12.5" }, { "Pine", "7" } };
 
-    private static readonly DataGridColumn[] NameAndPrice = [new("Name") { Width = 60 }, new("Price") { Width = 50 }];
+    private static readonly Column[] NameAndPrice = [new("Name") { Width = 60 }, new("Price") { Width = 50 }];
 
     private sealed record Shown(Window Window, RecordingSink Sink, RDFormsDataGrid Grid)
     {
@@ -65,7 +65,7 @@ public sealed class DataGridTests
     }
 
     // Shows a grid of 200 by 120 pixels, runs the test on it, and closes its window.
-    private static T With<T>(string[,]? rows, DataGridColumn[] columns, Func<Shown, T> test) => UI.Run(() =>
+    private static T With<T>(string[,]? rows, Column[] columns, Func<Shown, T> test) => UI.Run(() =>
     {
         var grid = new RDFormsDataGrid(new ComponentInstance(ComponentClasses.DataGrid, "Grid1").Set(P.Columns, columns)) { ItemsSource = rows };
         var (window, sink) = ControlHost.Show((grid, new Rect(10, 5, 200, 120)));
@@ -108,7 +108,7 @@ public sealed class DataGridTests
     [DataRow(0, "Oak|12.5", "Pine|7", DisplayName = "No columns")]
     public void AColumn_ShowsTheSourcesAtItsPosition(int columns, string first, string second)
     {
-        var texts = With(Wood, [.. Enumerable.Range(0, columns).Select(i => new DataGridColumn($"C{i}") { Width = 40 })], shown => shown.Texts());
+        var texts = With(Wood, [.. Enumerable.Range(0, columns).Select(i => new Column($"C{i}") { Width = 40 })], shown => shown.Texts());
 
         Expect.Lines([first, second], texts);
     }
