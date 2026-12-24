@@ -39,31 +39,31 @@ internal static class GdiDrawing
     }
 
     // The runs of pixels on and off a one-pixel GDI pen draws for a style, from where it starts (measured with VB6's Line).
-    public static double[]? Dashes(ShapeBorderStyle style) => style switch
+    public static double[]? Dashes(LineStyle style) => style switch
     {
-        ShapeBorderStyle.Dash => [18, 6],
-        ShapeBorderStyle.Dot => [3, 3],
-        ShapeBorderStyle.DashDot => [9, 6, 3, 6],
-        ShapeBorderStyle.DashDotDot => [9, 3, 3, 3, 3, 3],
+        LineStyle.Dash => [18, 6],
+        LineStyle.Dot => [3, 3],
+        LineStyle.DashDot => [9, 6, 3, 6],
+        LineStyle.DashDotDot => [9, 3, 3, 3, 3, 3],
         _ => null,
     };
 
-    // A DrawStyle's pen, as the ShapeBorderStyle of the same name.
-    public static ShapeBorderStyle AsBorderStyle(DrawStyle style) => style switch
+    // A DrawStyle's pen, as the LineStyle of the same name.
+    public static LineStyle AsLineStyle(DrawStyle style) => style switch
     {
-        DrawStyle.Dash => ShapeBorderStyle.Dash,
-        DrawStyle.Dot => ShapeBorderStyle.Dot,
-        DrawStyle.DashDot => ShapeBorderStyle.DashDot,
-        DrawStyle.DashDotDot => ShapeBorderStyle.DashDotDot,
-        DrawStyle.Transparent => ShapeBorderStyle.Transparent,
-        DrawStyle.InsideSolid => ShapeBorderStyle.InsideSolid,
-        _ => ShapeBorderStyle.Solid,
+        DrawStyle.Dash => LineStyle.Dash,
+        DrawStyle.Dot => LineStyle.Dot,
+        DrawStyle.DashDot => LineStyle.DashDot,
+        DrawStyle.DashDotDot => LineStyle.DashDotDot,
+        DrawStyle.Transparent => LineStyle.Transparent,
+        DrawStyle.InsideSolid => LineStyle.InsideSolid,
+        _ => LineStyle.Solid,
     };
 
     // A pen width wide in a style: dashed only where it is one pixel wide, as a GDI pen is; null where the style draws nothing.
-    public static IPen? Pen(IBrush brush, int width, ShapeBorderStyle style)
+    public static IPen? Pen(IBrush brush, int width, LineStyle style)
     {
-        if (style == ShapeBorderStyle.Transparent || width <= 0)
+        if (style == LineStyle.Transparent || width <= 0)
             return null;
         var dashes = width == 1 ? Dashes(style) : null;
         return new Pen(brush, width, dashes is null ? null : new DashStyle(dashes, 0));
@@ -88,9 +88,9 @@ internal static class GdiDrawing
     //    dashed by its style counting pixels from the first end.
     //  - Wider: solid whatever its style, and covering both ends; across, width rows centred on the end's, the extra one above where
     //    the width is even, and a vertical line the same in columns, the extra one to the left.
-    public static void Line(DrawingContext context, IBrush brush, int x1, int y1, int x2, int y2, int width, ShapeBorderStyle style)
+    public static void Line(DrawingContext context, IBrush brush, int x1, int y1, int x2, int y2, int width, LineStyle style)
     {
-        if (style == ShapeBorderStyle.Transparent || width <= 0 || x1 == x2 && y1 == y2)
+        if (style == LineStyle.Transparent || width <= 0 || x1 == x2 && y1 == y2)
             return;
         int dx = Math.Abs(x2 - x1), dy = Math.Abs(y2 - y1);
         var major = Math.Max(dx, dy);

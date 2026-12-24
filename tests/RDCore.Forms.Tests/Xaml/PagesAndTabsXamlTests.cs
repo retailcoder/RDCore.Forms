@@ -28,7 +28,7 @@ public sealed class PagesAndTabsXamlTests
         Placed(multiPage, new ComponentInstance(ComponentClasses.Page, "Page1").Set(P.Caption, "&General"));
         var page2 = Placed(multiPage, new ComponentInstance(ComponentClasses.Page, "Page2").Set(P.Caption, "More").Set(P.ToolTipText, "The rest")
             .Set(P.Enabled, false));
-        Placed(page2, new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.Left, 4d).Set(P.Text, "x"));
+        Placed(page2, new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.Left, 4d).Set(P.TextValue, "x"));
         var written = FormXaml.Write(new FormDefinition(root));
 
         var read = FormXaml.Read(written);
@@ -45,7 +45,8 @@ public sealed class PagesAndTabsXamlTests
         CollectionAssert.AreEqual(new[] { "&General", "More" }, back.Contents.Select(p => p.Get(P.Caption)).ToArray());
         Assert.IsFalse(back.Contents[1].Get(P.Enabled));
         Assert.AreEqual("Text1", back.Contents[1].Contents.Single().Name);
-        StringAssert.Contains(written, "Style=\"Buttons\"");
+        StringAssert.Contains(written, " TabStyle=\"Buttons\"");
+        StringAssert.Contains(written, " SelectedIndex=\"1\"");
     }
 
     [TestMethod]

@@ -13,7 +13,7 @@ public sealed class FormEventDefinitionsTests
 
     private static readonly ComponentClass[] WithAValue =
         [ComponentClasses.TextBox, ComponentClasses.ComboBox, ComponentClasses.ListBox, ComponentClasses.CheckBox, ComponentClasses.OptionButton,
-         ComponentClasses.HScrollBar, ComponentClasses.VScrollBar];
+         ComponentClasses.ScrollBar];
 
     private static readonly ComponentClass[] Controls =
         [ComponentClasses.CommandButton, ComponentClasses.Label, ComponentClasses.Image, .. WithAValue];

@@ -31,9 +31,12 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// whatever part of it the theme draws.
 /// </para>
 /// <para>
-/// Its <c>Style</c> is read as it is made, and a later change is ignored. A Standard button does not draw its <c>Picture</c>. A
+/// Its <c>ButtonStyle</c> is read as it is made, and a later change is ignored. A Standard button does not draw its <c>Picture</c>. A
 /// Graphical button is a push button, drawn as a <see cref="ToggleButton"/>, with the face of a graphical <see cref="RDFormsCommandButton"/>;
 /// it is pushed in, and shows its <c>DownPicture</c>, while it is pressed or selected.
+/// </para>
+/// <para>
+/// Its <c>CheckAlign</c> puts a Standard button's circle on the left of the caption or on the right. A Graphical button ignores it.
 /// </para>
 /// </remarks>
 public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKeyEvents
@@ -92,6 +95,13 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
         if (instance.Get(P.ButtonStyle) == ButtonStyle.Graphical)
             GraphicalFace.ShowIn(this, face = new GraphicalFace());
         ComponentBinding.Bind(this, instance, ComponentClasses.OptionButton, Apply);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        base.OnApplyTemplate(e);
+        CheckSide.Place(this, instance.Get(P.CheckAlign));
     }
 
     /// <inheritdoc/>
@@ -162,6 +172,8 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
             if (!selected || !clickAfterFocus)
                 ValueEvents.Changed(this, e, click: selected);
         }
+        else if (ReferenceEquals(e.Property, P.CheckAlign))
+            CheckSide.Place(this, (CheckAlign)e.After!);
         else if (ReferenceEquals(e.Property, P.Caption))
             GraphicalFace.ShowCaption(this, face, (string)e.After!);
         else if (GraphicalFace.IsDrawnByFace(e.Property))

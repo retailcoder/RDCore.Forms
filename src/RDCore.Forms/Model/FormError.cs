@@ -134,7 +134,7 @@ public readonly record struct FormError(int Number, string Description)
 
     /// <summary>
     /// Error 383, "'<paramref name="name"/>' property is read-only": the description VB6 gives an assignment to a control's read-only
-    /// property, such as a ListBox's <c>ListCount</c>.
+    /// property, such as a ListBox's <c>ItemCount</c>.
     /// </summary>
     /// <param name="name">The property's name.</param>
     /// <returns>The error.</returns>
@@ -174,6 +174,11 @@ public readonly record struct FormError(int Number, string Description)
     public static FormError ObjectDoesntSupportPropertyOrMethod => Standard(438);
 
     /// <summary>
+    /// Error 445, "Object doesn't support this action": such as a CommonDialog where the system has no dialog to choose a file.
+    /// </summary>
+    public static FormError ObjectDoesntSupportThisAction => Standard(445);
+
+    /// <summary>
     /// Error 448, "Named argument not found".
     /// </summary>
     public static FormError NamedArgumentNotFound => Standard(448);
@@ -197,6 +202,11 @@ public readonly record struct FormError(int Number, string Description)
     /// Error 481, "Invalid picture".
     /// </summary>
     public static FormError InvalidPicture => Standard(481);
+
+    /// <summary>
+    /// Error 482, "Printer error": a CommonDialog's <c>ShowPrinter</c>.
+    /// </summary>
+    public static FormError PrinterError => Standard(482);
 
     /// <summary>
     /// Error 711, "Invalid class string. Looking for object with ProgID: <paramref name="progId"/>": a class that
@@ -260,6 +270,11 @@ public readonly record struct FormError(int Number, string Description)
     /// <param name="name">The name of the control placed at design time.</param>
     /// <returns>The error.</returns>
     public static FormError ContainerHoldsADesignTimeControl(string name) => Formatted(740, name);
+
+    /// <summary>
+    /// Error 32755, "Cancel was selected.": a dialog the user cancelled, of a CommonDialog whose <c>CancelError</c> is True.
+    /// </summary>
+    public static FormError CancelWasSelected => Standard(32755);
 
     /// <summary>
     /// Error -2147467262 (&amp;H80004002), "System Error &amp;H80004002 (-2147467262). No such interface supported": the object is not of

@@ -14,10 +14,10 @@ In a project, a form is two files of one base name in one folder: its code, `For
     <OptionButton Name="optShip" Index="1" Caption="&amp;Sea" Left="8" Top="40" Width="120" Height="20" />
   </Frame>
   <ListBox Name="lstItems" Left="176" Top="8" Width="134" Height="80">
-    <ListBox.List>
-      <Item Text="Alpha" ItemData="1" />
-      <Item Text="Beta" ItemData="20" ItemIcon="R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" />
-    </ListBox.List>
+    <ListBox.Items>
+      <ListItem Text="Alpha" Name="alpha" Value="1" />
+      <ListItem Text="Beta" Value="20" Icon="R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" />
+    </ListBox.Items>
   </ListBox>
   <CommandButton Name="cmdOK" Caption="OK" Left="232" Top="192" Width="81" Height="33" />
 </Form>
@@ -59,13 +59,16 @@ Positions and sizes are as in the model: a control's `Left`, `Top`, `Width` and 
 
 ## Property elements
 
-A property element is named for its component's element and the property, such as `ListBox.List`.
+A property element is named for its component's element and the property, such as `ListBox.Items`.
 
 |Element|Holds|
 |---|---|
 |`<Class>.Font`|One `Font` element: `Name` and `Size`, and where they differ from the default, `Weight` (400 normal, 700 bold), `Italic`, `Underline`, `Strikethrough` and `Charset`.|
-|`<Class>.List`|One `Item` for each item of a ListBox or ComboBox: its `Text`, and its `ItemData` and `ItemIcon` where it has them. An item with no `ItemData` has 0, and one with no `ItemIcon` has none.|
+|`<Class>.Items`|One `ListItem` for each item of a ListBox or ComboBox: its `Text`, and its `Name`, `Tag`, `Value` and `Icon` where it has them. A `Value` written exactly as a Long is one, such as `12`, and any other is a String, such as `007`. An item with no `Value` has its `Text` for one, and an item with no `Icon` has none. A `Name` another item has, without regard to case, is kept as text, and the item has none.|
+|`StatusBar.Items`|One `StatusBarItem` for each item of a StatusBar: its `Caption`, and its `Name`, `ToolTipText`, `Tag`, `Icon`, `Enabled`, `Visible`, `Width`, `AutoSize`, `Spring` and `Alignment` where they differ from an item's default. A `Name` another item has, without regard to case, is kept as text, and the item has none.|
+|`TreeView.Items`|One `TreeItem` for each item of a TreeView, and in it one for each item under it, up to 2,500 deep: its `Text`, and its `Name`, `Tag`, `Value` and `Expanded` where they differ from an item's default. Its `Value` is written as a ListItem's is. A `Name` another item of the tree has, without regard to case, is kept as text, and the item has none.|
 |`<Class>.Tabs`|One `Tab` for each tab of a TabStrip: its `Name` and `Caption`, and its `ToolTipText`, `Enabled`, `Visible` and `Tag` where they differ from a tab's default. A TabStrip with no `Tabs` element has the two default tabs, and an empty one has none.|
+|`ImageList.ListImages`|One `ListImage` for each picture of an ImageList: its `Picture`, and its `Name` and `Tag` where it has them. A `ListImage` with no picture is kept as text. A `Name` another one has, without regard to case, is kept as text, and the picture has none.|
 |`<Class>.Columns`|One `Column` for each column of a DataGrid: its `Caption`, and its `Name`, `Alignment`, `Width` and `Tag` where it has them. A column with no `Caption`, or with another column's `Name`, is kept as text.|
 |`<Root>.ControlLibraries`|One `ControlLibrary` for each control library the form lists: its `Id`, `Version` and `FileName`.|
 |`<Class>.UnmodelledProperties`|One `UnmodelledProperty` for each property the model does not have: its `Name` and `Text`.|
@@ -95,11 +98,33 @@ A document's own XML is read safely: a DTD is refused, and nothing outside the d
 
 ## Writing
 
-`FormXaml.Write` returns a form's document, indented; `WriteFile` writes it to a file as UTF-8 with an XML declaration. A document written and read again holds the same form, except for the `ItemData` and `ItemIcon` values past a list's last item, which are not written. Line breaks and tabs in a string are written so that they are read back as they were. A character XML 1.0 does not allow, such as a NUL, is written as a character reference, which `Read` reads back and another XML reader may refuse.
+`FormXaml.Write` returns a form's document, indented; `WriteFile` writes it to a file as UTF-8 with an XML declaration. A document written and read again holds the same form, except for the type of the `Value` of a list's or a tree's item: it is written as text, and read back as a Long where that text is exactly a Long's, and as a String otherwise. Line breaks and tabs in a string are written so that they are read back as they were. A character XML 1.0 does not allow, such as a NUL, is written as a character reference, which `Read` reads back and another XML reader may refuse.
 
 ## Versions
 
 The format's version is 1. A document of a later version is read anyway, with a `NewerFormatVersion` report, and what this version does not know is reported as it is met.
+
+A document RDCore.Forms 0.2 wrote has a list's items as `<ListBox.List>`, one `Item` each with `Text`, `ItemData` and `ItemIcon`. It is read as the same items, with nothing reported, and is written with `<ListBox.Items>`. RDCore.Forms 0.2 does not read a list's items in a document written with `<ListBox.Items>`.
+
+An `ItemData` in a document that RDCore.Forms 0.3 or earlier wrote is read as the item's `Value`, with nothing reported, and is written as `Value`. Such a document leaves out an `ItemData` of 0: where one item of the list has another number, the items with none have the `Value` 0.
+
+A TextBox's or a ComboBox's `Text` in a document that RDCore.Forms 0.3 or earlier wrote is read as its `Value`, with nothing reported, and is written as `Value`.
+
+The `Key` of a `ListImage` in a document that RDCore.Forms 0.3 or earlier wrote is read as its `Name`, with nothing reported, and is written as `Name`. RDCore.Forms 0.3 does not read a `ListImage`'s `Name`.
+
+A document that RDCore.Forms 0.3 or earlier wrote can use the former names below. Each is read as the current one, with nothing reported, and is written with the current name. Where an element has both, the current name wins.
+
+|Element|Former name|Current name|
+|---|---|---|
+|`ComboBox`|`Style`|`DropDownStyle`|
+|`CommandButton`, `CheckBox`, `OptionButton`|`Style`|`ButtonStyle`|
+|`CheckBox`, `OptionButton`|`Alignment`|`CheckAlign`|
+|`MultiPage`, `TabStrip`|`Style`, `Value`|`TabStyle`, `SelectedIndex`|
+|`Shape`, `Line`|`BorderStyle`, `BorderWidth`|`LineStyle`, `LineWidth`|
+|`Form`, `PictureBox`, `UserControl`|`DrawWidth`|`LineWidth`|
+|`ListBox`, `FileListBox`|`MultiSelect`: `None`, `Simple`, `Extended`|`SelectionMode`: `Single`, `Multiple`, `Extended`|
+
+An `HScrollBar` or a `VScrollBar` element of such a document is read as a `ScrollBar` with a horizontal or a vertical `Orientation`.
 
 ## Implementation
 

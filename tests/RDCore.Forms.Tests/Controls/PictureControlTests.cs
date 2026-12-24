@@ -36,6 +36,11 @@ public sealed class PictureControlTests
     internal static Color[] PixelsAt(Window window, params PixelPoint[] points)
     {
         using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("no frame was rendered");
+        return PixelsOf(frame, points);
+    }
+
+    internal static Color[] PixelsOf(WriteableBitmap frame, params PixelPoint[] points)
+    {
         using var buffer = frame.Lock();
         return [.. points.Select(point =>
         {

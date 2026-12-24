@@ -57,4 +57,7 @@
   <data name="UnresolvedDataSource" xml:space="preserve">
     <value>La propriété {1} de {0} est conservée sous forme de texte. {2}</value>
   </data>
+  <data name="UnmodelledProperty" xml:space="preserve">
+    <value>La propriété {1} de {0}, {2}, n'existe pas dans RDForms, donc elle est conservée sous forme de texte et n'a aucun effet.</value>
+  </data>
 </root>

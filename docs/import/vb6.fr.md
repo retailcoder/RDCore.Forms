@@ -12,9 +12,11 @@
 
 `ReadFile` lit un fichier selon sa marque d'ordre des octets, ou en UTF-8 quand ses octets sont du UTF-8 valide. Tout autre fichier, et le texte d'un fichier associé, est en Windows-1252, sauf si [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) indique un autre encodage.
 
-Une classe de la bibliothèque `VB` de VB6 est lue comme la classe RDForms du même nom : `Begin VB.TextBox Text1` est un `RDForms.TextBox`.
+Une classe de la bibliothèque `VB` de VB6 est lue comme la classe RDForms du même nom : `Begin VB.TextBox Text1` est un `RDForms.TextBox`. Un `HScrollBar` et un `VScrollBar` sont un `RDForms.ScrollBar`, avec une `Orientation` de 1 (horizontale) et de 0 (verticale).
 
-L'ImageList de MSComctlLib (MSCOMCTL.OCX) est lue comme un `RDForms.ImageList` : `Begin MSComctlLib.ImageList ImageList1`. Son sac `Images` devient ses `ListImages` : l'image de chaque sac `ListImage`, lue dans le fichier compagnon, avec sa `Key` et son `Object.Tag`. Un sac `Images` dont une partie ne peut pas être lue est signalé, et conservé en entier sous forme d'`UnmodelledProperty`; l'ImageList n'a alors aucune image. Les autres classes de MSComctlLib sont conservées sous forme de texte.
+L'ImageList de MSComctlLib (MSCOMCTL.OCX) est lue comme un `RDForms.ImageList` : `Begin MSComctlLib.ImageList ImageList1`. Son sac `Images` devient ses `ListImages` : l'image de chaque sac `ListImage`, lue dans le fichier compagnon, avec sa `Key` comme `Name` et son `Object.Tag` comme `Tag`. Une `Key` qu'une autre image a déjà, sans égard à la casse, est signalée et conservée sous forme d'`UnmodelledProperty`, et l'image n'a pas de `Name`. Un sac `Images` dont une partie ne peut pas être lue est signalé, et conservé en entier sous forme d'`UnmodelledProperty`; l'ImageList n'a alors aucune image.
+
+Une ProgressBar de MSComctlLib ou de ComctlLib (COMCTL32.OCX) est lue comme un `RDForms.ProgressBar`. Son `Orientation` de 0 (horizontale) vaut 1 dans RDForms, et celle de 1 (verticale) vaut 0. Son `Scrolling` est conservé sous forme d'`UnmodelledProperty` : la barre de RDForms est toujours continue. Les autres classes des deux bibliothèques sont conservées sous forme de texte.
 
 Les UserControls du projet qu'un formulaire place, comme `Begin Project1.Gauge Gauge1`, sont lus comme des composants lorsque `VB6ImportOptions.Classes` contient leurs classes : voir [UserControls](../controls/usercontrols.md). Sans elles, chacun est conservé sous forme de texte.
 
@@ -49,9 +51,10 @@ Une lecture ne lève pas d'exception à cause du contenu d'un fichier. Elle cons
 |`MissingCompanion`, `MissingRecord`|Avertissement|La propriété garde sa valeur par défaut, et sa citation est conservée sous forme d'`UnmodelledProperty`.|
 |`MisplacedComponent`|Avertissement|Un composant placé dans un autre qui ne peut pas le contenir est placé dans le conteneur englobant le plus proche qui le peut, à sa position écrite; un contrôle écrit à l'intérieur d'un Timer est plutôt placé au `Left` et au `Top` du Timer ajoutés aux siens, comme VB6 le place.|
 |`UnmodelledClass`|Information|Le composant est conservé sous forme d'`UnmodelledComponent`, avec son texte.|
+|`UnmodelledProperty`|Avertissement|Une propriété ou un sac de propriétés que VB6 déclare pour la classe et que le modèle n'a pas, comme le `ControlBox` d'un formulaire, est conservé sous forme d'`UnmodelledProperty` et n'a aucun effet.|
 |`UnreadLibraryReference`, `UnmodelledHeaderLine`|Information|La ligne d'en-tête est conservée dans `UnmodelledHeader`.|
 
-Une propriété ou un sac de propriétés que le modèle n'a pas est conservé sous forme d'`UnmodelledProperty`, sans être signalé. La ligne `VERSION` est omise. Une propriété qu'un bloc définit deux fois prend la valeur de sa dernière ligne.
+Une propriété ou un sac de propriétés que le modèle n'a pas est conservé sous forme d'`UnmodelledProperty`. Il est signalé comme `UnmodelledProperty` quand VB6 le déclare comme propriété de la classe, une fois pour chaque propriété d'un composant, avec la valeur qu'écrit le fichier; un sac de propriétés est signalé sans sa valeur. Ce que seul le concepteur écrit, comme `_ExtentX` ou `LockControls`, n'est pas signalé, pas plus que le `LinkTopic` de la racine, que VB6 écrit dans chaque formulaire. VB6 n'écrit pas les valeurs par défaut dans le fichier : une telle ligne est donc signalée même si elle écrit la valeur par défaut. La ligne `VERSION` est omise. Une propriété qu'un bloc définit deux fois prend la valeur de sa dernière ligne.
 
 ## Positions et polices
 
@@ -66,13 +69,30 @@ Un contrôle qui n'écrit aucune `Font`, sur un formulaire qui en écrit une, re
 |VB6|RDForms|
 |---|---|
 |`Change()` d'une TextBox, d'une Label, d'une PictureBox, d'une barre de défilement, d'une DriveListBox ou d'une DirListBox|`Changed()` : un pour chaque changement de la valeur, par l'utilisateur ou par le code.|
-|`Change()` d'une ComboBox|`Changed()`, lorsque `ListIndex` vaut -1 : VB6 le déclenche pour un texte saisi ou assigné, qui ne laisse aucun élément sélectionné, et un choix est un Click.|
+|`Change()` d'une ComboBox|`Changed()`, lorsque `SelectedIndex` vaut -1 : VB6 le déclenche pour un texte saisi ou assigné, qui ne laisse aucun élément sélectionné, et un choix est un Click. Il vient aussi lorsque `RemoveItem` ou `Clear` retire le texte de l'élément sélectionné : VB6 ne déclenche aucun Change dans ce cas, de sorte qu'un `Combo1_Change` porté s'exécute là où celui de VB6 ne s'exécutait pas.|
 |`Click()` d'une CheckBox|`Changed()`, qui vient une fois pour chaque changement de la valeur, comme Click.|
 |`Click()` d'une OptionButton|`Changed()`, lorsque `Value` vaut True : le bouton que la sélection désactive ne déclenche aucun Click.|
-|`Click()` d'une ListBox ou d'une FileListBox|`Click()`, inchangé : le contrôle le déclenche à chaque clic sur un élément, y compris l'élément déjà sélectionné, après les `Changed` et `SelectionChanged` que le clic provoque.|
-|`Click()` d'une ComboBox|`SelectionChanged()`, lorsque `ListIndex` n'est pas -1 : un texte saisi déclenche `SelectionChanged` lorsqu'il ne laisse aucun élément sélectionné, et VB6 ne déclenche aucun Click dans ce cas.|
+|`Click()` d'une ListBox ou d'une FileListBox|`Click()`, inchangé : le contrôle le déclenche à chaque clic sur un élément, y compris l'élément déjà sélectionné, après les `Changed` et `SelectionChanged` que le clic provoque. Un `List1_Click` porté s'exécute aussi lorsque `RemoveItem` retire l'élément sélectionné : VB6 ne déclenche aucun Click dans ce cas.|
+|`Click()` d'une ComboBox|`SelectionChanged()`, lorsque `SelectedIndex` n'est pas -1 : un texte saisi déclenche `SelectionChanged` lorsqu'il ne laisse aucun élément sélectionné, et VB6 ne déclenche aucun Click dans ce cas.|
 |`Click()` de tout autre contrôle, y compris une DirListBox|`Click()`.|
 |`Check1_Change()`, `Option1_Change()` et `List1_Change()`|Aucun événement RDForms : VB6 ne donne aucun Change à une CheckBox, à une OptionButton ni à une ListBox, de sorte que le gestionnaire ne s'exécute jamais.|
+
+## Propriétés renommées
+
+Un formulaire VB6 qui n'est pas porté garde les noms de VB6. Les noms propres à RDForms, dans lesquels le lecteur lit ces propriétés, ont les mêmes valeurs.
+
+|VB6|RDForms|
+|---|---|
+|Le `Text` d'une TextBox, d'une ComboBox et d'une ListBox|`Value`.|
+|Le `Style` d'une ComboBox|`DropDownStyle`.|
+|Le `Style` d'un CommandButton, d'une CheckBox et d'une OptionButton|`ButtonStyle`.|
+|L'`Alignment` d'une CheckBox et d'une OptionButton|`CheckAlign`.|
+|Le `BorderStyle` et le `BorderWidth` d'un Shape et d'une Line|`LineStyle` et `LineWidth`.|
+|Le `DrawWidth` d'une Form, d'une PictureBox et d'un UserControl|`LineWidth`.|
+|L'`ItemData` d'une ListBox et d'une ComboBox|Le `Value` de chaque élément, un Long : 0 compris, lorsqu'un élément de la liste a un autre nombre. Lorsque tous les nombres sont 0, le `Value` d'un élément est son texte.|
+|Le `Columns` d'une ListBox|Aucun : la ListBox de RDForms n'a pas ce nombre, et le lecteur le conserve sous forme d'`UnmodelledProperty`.|
+|Le `ListIndex` et le `ListCount` d'une ListBox, d'une ComboBox, d'une DriveListBox, d'une DirListBox et d'une FileListBox|`SelectedIndex` et `ItemCount`, deux Longs.|
+|Le `MultiSelect` d'une ListBox et d'une FileListBox|`SelectionMode` : Single, Multiple et Extended valent 0, 1 et 2.|
 
 ## Différences avec VB6
 

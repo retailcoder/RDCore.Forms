@@ -130,7 +130,7 @@ public sealed class VB6FixtureTests
     {
         var text = Component("txtNotes");
 
-        Assert.AreEqual("First line\r\nSecond line", text.Get(Properties.Text));
+        Assert.AreEqual("First line\r\nSecond line", text.Get(Properties.TextValue));
         Assert.AreEqual(SystemColor.InfoBackground, text.Get(Properties.BackColor).SystemColor);
         Assert.AreEqual("&H000000FF&", text.Get(Properties.ForeColor).ToString());
         Assert.IsTrue(text.Get(Properties.Locked));
@@ -155,9 +155,9 @@ public sealed class VB6FixtureTests
     {
         var list = Component("lstItems");
 
-        CollectionAssert.AreEqual(new[] { "Alpha", "Beta", "Gamma" }, list.Get(Properties.List).ToArray());
-        CollectionAssert.AreEqual(new[] { 1, 20, -300 }, list.Get(Properties.ItemData).ToArray());
-        Assert.AreEqual(ListBoxMultiSelect.Extended, list.Get(Properties.MultiSelect));
+        CollectionAssert.AreEqual(new[] { "Alpha", "Beta", "Gamma" }, list.ItemTexts());
+        CollectionAssert.AreEqual(new[] { 1, 20, -300 }, list.ItemDatas());
+        Assert.AreEqual(SelectionMode.Extended, list.Get(Properties.SelectionMode));
     }
 
     [TestMethod]
@@ -165,9 +165,9 @@ public sealed class VB6FixtureTests
     {
         var combo = Component("cboStyle");
 
-        CollectionAssert.AreEqual(new[] { "One", "Two" }, combo.Get(Properties.List).ToArray());
-        CollectionAssert.AreEqual(new[] { 7, 8 }, combo.Get(Properties.ItemData).ToArray());
-        Assert.AreEqual(ComboBoxStyle.DropdownList, combo.Get(Properties.ComboBoxStyle));
+        CollectionAssert.AreEqual(new[] { "One", "Two" }, combo.ItemTexts());
+        CollectionAssert.AreEqual(new[] { 7, 8 }, combo.ItemDatas());
+        Assert.AreEqual(DropDownStyle.DropdownList, combo.Get(Properties.DropDownStyle));
     }
 
     [TestMethod]
@@ -218,6 +218,8 @@ public sealed class VB6FixtureTests
         var horizontal = Component("hsbValue");
         var vertical = Component("vsbValue");
 
+        Assert.AreEqual((ComponentClasses.ScrollBar, ControlOrientation.Horizontal), (horizontal.Class, horizontal.Get(Properties.Orientation)));
+        Assert.AreEqual((ComponentClasses.ScrollBar, ControlOrientation.Vertical), (vertical.Class, vertical.Get(Properties.Orientation)));
         Assert.AreEqual((1, 10, 5, 3, 1), (horizontal.Get(Properties.Min), horizontal.Get(Properties.Max),
             horizontal.Get(Properties.ScrollBarValue), horizontal.Get(Properties.LargeChange), horizontal.Get(Properties.SmallChange)));
         Assert.AreEqual((0, 100, 0, 1, 5), (vertical.Get(Properties.Min), vertical.Get(Properties.Max),
@@ -232,13 +234,13 @@ public sealed class VB6FixtureTests
 
         Assert.AreEqual(ShapeType.RoundedRectangle, shape.Get(Properties.Shape));
         Assert.AreEqual("&H000000FF&", shape.Get(Properties.BorderColor).ToString());
-        Assert.AreEqual(3, shape.Get(Properties.BorderWidth));
+        Assert.AreEqual(3, shape.Get(Properties.LineWidth));
         Assert.AreEqual("&H0000FFFF&", shape.Get(Properties.FillColor).ToString());
         Assert.AreEqual(FillStyle.Solid, shape.Get(Properties.FillStyle));
         Assert.AreEqual((120d, 4200d, 3120d, 5400d),
             (line.Get(Properties.X1), line.Get(Properties.Y1), line.Get(Properties.X2), line.Get(Properties.Y2)));
         Assert.AreEqual("&H00FF0000&", line.Get(Properties.BorderColor).ToString());
-        Assert.AreEqual(2, line.Get(Properties.BorderWidth));
+        Assert.AreEqual(2, line.Get(Properties.LineWidth));
     }
 
     [TestMethod]

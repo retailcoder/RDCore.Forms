@@ -10,10 +10,13 @@ Initialize, Load and Terminate are the program's: the window raises none of them
 |---|---|
 |The window is shown for the first time|Resize, inside `Show`, then Activate. It is raised whatever the size, even one a Resize was raised for before the window was shown.|
 |The root's `Width` or `Height` changes|One Resize for each change, inside the assignment; one for a `Move` that sets both. A size the root already has raises nothing.|
-|The user resizes the window|The root's `Width` and `Height` take the size of the inside, in whole pixels, and one Resize is raised for both. The form's code reads the whole window's.|
+|The user resizes the window, or on Windows maximises, restores or snaps it|The root's `Width` and `Height` take the size of the inside, in whole pixels, and one Resize is raised for both. The form's code reads the whole window's.|
 |The window is shown again after `Hide`|No Resize.|
 
 The root raises Resize for a change of size whether its window is shown, hidden, or not shown yet (a form that is loaded and not shown), as in VB6. With `AutoRedraw` False, Paint follows Resize as the window is shown and as its client area grows: see [Drawing](drawing.md).
+
+> [!NOTE]
+> **Not implemented.** On Linux, a window the user resizes, maximises, restores or snaps leaves the root's `Width` and `Height` as they are and raises no Resize. Minimising a window raises no Resize on any system, and neither does bringing it back at the same size.
 
 ## Activation
 
@@ -52,14 +55,17 @@ A ListBox, a ComboBox, a DataGrid, a MultiPage and a TabStrip also raise Selecti
 
 A VB6 form that is not ported hears the events VB6 raises, under VB6's names, from the same controls, and no other:
 
-- A choice is a Click alone: an item of a ListBox or a ComboBox, by the user or by `ListIndex`, a CheckBox's `Value`, an OptionButton selected. A press dragged over a list's items is one Click, at the release.
-- Change is raised for a TextBox's text, for a ComboBox's text typed or set by `Text` or `SelText`, which leave `ListIndex` at -1, where its style has an edit box, and for a scroll bar's `Value`, a DriveListBox's `Drive`, a DirListBox's `Path`, a Label's `Caption` and a PictureBox's `Picture`.
+- A choice is a Click alone: an item of a ListBox or a ComboBox, by the user or by `SelectedIndex`, a CheckBox's `Value`, an OptionButton selected. A press dragged over a list's items is one Click, at the release.
+- Change is raised for a TextBox's text, for a ComboBox's text typed or set by `Value` or `SelText`, which leave `SelectedIndex` at -1, where its style has an edit box, and for a scroll bar's `Value`, a DriveListBox's `Drive`, a DirListBox's `Path`, a Label's `Caption` and a PictureBox's `Picture`.
 - A CheckBox, an OptionButton and a ListBox raise no Change, as in VB6: a `Check1_Change` sub never runs.
-- Validated and SelectionChanged, which VB6's controls do not have, are not raised, nor a Frame's GotFocus and Validate, a CommandButton's Validate or a form's Scroll.
+- `RemoveItem` and `Clear` on a ListBox or a ComboBox raise nothing, even where the selected item goes.
+- Validated and SelectionChanged, which VB6's controls do not have, are not raised, nor a Frame's GotFocus and Validate, a CommandButton's Validate or a form's ViewScroll.
 
 ### SetFocus
 
 The control that has the focus raises its Validate in the call, and the focus moves after the call returns. Where a handler cancels, `SetFocus` is error -2147467259, "Unspecified error", and the focus stays on the control. A second `SetFocus` before the focus has moved finishes the first move, then starts its own, as Excel's does: the control in between takes the focus, raises its Validate and loses the focus.
+
+A form's [`ValidateControls`](methods.md#validatecontrols) raises the same Validate and Validated with the focus staying where it is.
 
 ### Frames
 
@@ -118,7 +124,7 @@ The root's KeyPress follows the TextBox's rules: a character outside ASCII raise
 
 ## A control's key events
 
-The TextBox, CommandButton, CheckBox, OptionButton, ListBox, ComboBox, HScrollBar and VScrollBar raise their own KeyDown, KeyPress and KeyUp, in the order measured with VB6: KeyDown, KeyPress for a key that types a character, then what the key does, then KeyUp. With `KeyPreview` True, each of the root's events comes just before the control's.
+The TextBox, CommandButton, CheckBox, OptionButton, ListBox, ComboBox and ScrollBar raise their own KeyDown, KeyPress and KeyUp, in the order measured with VB6: KeyDown, KeyPress for a key that types a character, then what the key does, then KeyUp. With `KeyPreview` True, each of the root's events comes just before the control's.
 
 |Key|Raised|
 |---|---|
@@ -165,7 +171,7 @@ The handlers of an MSForms form and its controls take these names and parameters
 |`Change()` of a TextBox, a ListBox, a ComboBox, a CheckBox, an OptionButton, a ToggleButton, a scroll bar, a SpinButton, a MultiPage or a TabStrip|`Changed()`: one for each change of the value, from the user or from code. A ComboBox's and a ListBox's raise it for a pick too.|
 |`Click()` of a CheckBox or a ToggleButton|`Changed()`, which comes once for each change of the value, as Click does.|
 |`Click()` of an OptionButton|`Changed()`, where `Value` is True: the button that the selection clears raises Change and no Click.|
-|`Click()` of a ListBox or a ComboBox|`SelectionChanged()`, where `ListIndex` is not -1: a `ListIndex` of -1 raises Change and no Click. A ListBox whose `MultiSelect` is not None raises no Click in Excel, so its handler never ran. The map marks the row (`EventPort.NeverRaisedWhen`) so that a handler of it is not run for `SelectionChanged`.|
+|`Click()` of a ListBox or a ComboBox|`SelectionChanged()`, where `SelectedIndex` is not -1: a `SelectedIndex` of -1 raises Change and no Click. A ListBox whose `MultiSelect` is not None raises no Click in Excel, so its handler never ran. The map marks the row (`EventPort.NeverRaisedWhen`) so that a handler of it is not run for `SelectionChanged`.|
 |`BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)`|`Validate(Cancel As Boolean)`, where `Modified` is True.|
 |`AfterUpdate()` of a TextBox or a ComboBox|`Validated()`: it comes as the focus leaves, after a change that `Validate` allowed.|
 |`AfterUpdate()` of another control|`Changed()`, which comes right after the change.|

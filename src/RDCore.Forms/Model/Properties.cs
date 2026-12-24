@@ -1,6 +1,7 @@
 ﻿// Derived from HexIDE (https://github.com/hexide-io/HexIDE), commit ae17f1db.
 // Copyright (c) 2024 Bartosz Korczyński. Copyright (c) 2026 The HexIDE Authors. MIT License; see NOTICE.md.
 
+using System.Collections.Immutable;
 using RDCore.Forms.Menus;
 using RDCore.SDK.Workspace.Pictures;
 
@@ -100,7 +101,8 @@ public static class Properties
 
     /// <summary>
     /// The text of a form's title bar, a property page's tab, a button's face, a label, a frame's title or a menu item, or the text
-    /// beside a check box or an option button.
+    /// beside a check box or an option button. A StatusBar's covers its items, until it is "". A CommonDialog's is the title of its dialog;
+    /// empty, the system gives the dialog its own.
     /// </summary>
     public static readonly PropertyDefinition<string> Caption = new("Caption", PropertyCategory.Appearance, "");
 
@@ -208,7 +210,7 @@ public static class Properties
     public static readonly PropertyDefinition<bool> WordWrap = new("WordWrap", PropertyCategory.Misc);
 
     /// <summary>
-    /// The edge of its form a PictureBox, a Data control or an <c>Alignable</c> UserControl is docked to: see <see cref="AlignLayout"/>.
+    /// The edge of its form a PictureBox, a Data control, a ProgressBar, a StatusBar or an <c>Alignable</c> UserControl is docked to: see <see cref="AlignLayout"/>.
     /// Setting it on a box in another container, or to <see cref="Model.Align.None"/> on a box of an MDI form, leaves it as it was.
     /// </summary>
     public static readonly PropertyDefinition<Align> Align = new("Align", PropertyCategory.Position)
@@ -230,9 +232,10 @@ public static class Properties
     public static readonly PropertyDefinition<bool> FontTransparent = new("FontTransparent", PropertyCategory.Appearance, true);
 
     /// <summary>
-    /// The width in pixels of the lines a form's or a PictureBox's drawing methods draw.
+    /// The width in pixels of a Line, of a Shape's border, and of the lines the drawing methods of a form, a PictureBox or a
+    /// UserControl draw: VB's <c>BorderWidth</c> and <c>DrawWidth</c>.
     /// </summary>
-    public static readonly PropertyDefinition<short> DrawWidth = new("DrawWidth", PropertyCategory.Appearance, 1);
+    public static readonly PropertyDefinition<short> LineWidth = new("LineWidth", PropertyCategory.Appearance, 1);
 
     /// <summary>
     /// How a form's or a PictureBox's drawing methods draw their lines.
@@ -512,20 +515,40 @@ public static class Properties
     public static readonly PropertyDefinition<bool> Negotiate = new("Negotiate", PropertyCategory.Misc) { NotAvailableAtRunTime = true };
 
     /// <summary>
-    /// A ListBox's or ComboBox's items, in order.
+    /// A ListBox's or ComboBox's items, in order: none by default. No two have the same name, compared without regard to case. A form's
+    /// file sets them, and a program reaches them through its list members, such as <c>AddItem</c> and <see cref="Methods.Items"/>.
     /// </summary>
-    public static readonly PropertyDefinition<IReadOnlyList<string>> List = new("List", PropertyCategory.List, []);
+    public static readonly PropertyDefinition<IReadOnlyList<ListItem>> Items = new("Items", PropertyCategory.List, [])
+    {
+        NotAvailableAtRunTime = true,
+        Valid = items => HaveUniqueNames(items, i => i.Name),
+    };
 
     /// <summary>
-    /// The Long value attached to each item of a ListBox or ComboBox, in the order of <see cref="List"/>.
+    /// A StatusBar's items, in their order: none by default. No two have the same name, compared without regard to case. A form's file sets
+    /// them, and a program reaches them through <see cref="Methods.StatusBarItems"/>.
     /// </summary>
-    public static readonly PropertyDefinition<IReadOnlyList<int>> ItemData = new("ItemData", PropertyCategory.Misc, []);
+    public static readonly PropertyDefinition<IReadOnlyList<StatusBarItem>> StatusBarItems = new("Items", PropertyCategory.List, [])
+    {
+        NotAvailableAtRunTime = true,
+        Valid = items => HaveUniqueNames(items, i => i.Name) && items.All(i => i.HasValidLayout),
+    };
 
     /// <summary>
-    /// The picture shown before each item of a ListBox or ComboBox, in the order of <see cref="List"/>, as the bytes of its file, or
-    /// <see langword="null"/> for an item with none. An RD-VBA addition: VB6's ListBox and ComboBox show no pictures.
+    /// A TreeView's items that are under no other, in their order, each with the items under it: none by default. No two items of the tree have
+    /// the same name, compared without regard to case. A form's file sets them, and a program reaches them through <see cref="Methods.TreeItems"/>.
     /// </summary>
-    public static readonly PropertyDefinition<IReadOnlyList<byte[]?>> ItemIcon = new("ItemIcon", PropertyCategory.List, []);
+    public static readonly PropertyDefinition<IReadOnlyList<TreeItem>> TreeItems = new("Items", PropertyCategory.List, ImmutableList<TreeItem>.Empty)
+    {
+        NotAvailableAtRunTime = true,
+        Valid = items => HaveUniqueNames<TreeItem>([.. TreeItem.Everything(items).Select(i => i.Item)], i => i.Name),
+        Coerce = (_, items) => items.ToImmutableList(),
+    };
+
+    /// <summary>
+    /// What a TreeView puts between the texts of an item's <c>FullPath</c>: a backslash by default.
+    /// </summary>
+    public static readonly PropertyDefinition<string> PathSeparator = new("PathSeparator", PropertyCategory.Behavior, @"\");
 
     /// <summary>
     /// The milliseconds between a Timer's events. 0 stops the Timer.
@@ -540,14 +563,13 @@ public static class Properties
         new("MaxLength", PropertyCategory.Behavior) { Valid = length => length is >= 0 and <= 65535 };
 
     /// <summary>
-    /// The text a TextBox or a ComboBox holds. A TextBox with a <see cref="MaxLength"/> holds that many characters of a text set, at
-    /// most. A different text selects nothing (<see cref="SelStart"/> and <see cref="SelLength"/> 0); the same text keeps the
-    /// selection.
+    /// A TextBox's or a ComboBox's <c>Value</c>: the text it holds. A TextBox with a <see cref="MaxLength"/> holds that many
+    /// characters of a text set, at most. A different text selects nothing (<see cref="SelStart"/> and <see cref="SelLength"/> 0); the
+    /// same text keeps the selection.
     /// </summary>
-    public static readonly PropertyDefinition<string> Text = new("Text", PropertyCategory.Misc, "")
+    public static readonly PropertyDefinition<string> TextValue = new("Value", PropertyCategory.Misc, "")
     {
-        Coerce = (component, text) =>
-            component.Class.Has(MaxLength) && component.Get(MaxLength) is > 0 and var length && text.Length > length ? text[..length] : text,
+        Coerce = CutToMaxLength,
         Assign = TextAssigned,
     };
 
@@ -584,7 +606,8 @@ public static class Properties
 
     /// <summary>
     /// The selected text, "" where nothing is selected. Setting it puts the text in place of the selection, or at the caret, and
-    /// leaves the caret after it with nothing selected: it sets <see cref="Text"/>, <see cref="SelStart"/> and <see cref="SelLength"/>.
+    /// leaves the caret after it with nothing selected: it sets the control's <see cref="TextValue"/>, <see cref="SelStart"/> and
+    /// <see cref="SelLength"/>.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -635,14 +658,9 @@ public static class Properties
     public static readonly PropertyDefinition<FormColor> BorderColor = new("BorderColor", PropertyCategory.Appearance, FormColor.Black);
 
     /// <summary>
-    /// How a Shape's border or a Line is drawn.
+    /// How a Shape's border or a Line is drawn: VB's <c>BorderStyle</c> of the two.
     /// </summary>
-    public static readonly PropertyDefinition<ShapeBorderStyle> ShapeBorderStyle = new("BorderStyle", PropertyCategory.Appearance, Model.ShapeBorderStyle.Solid);
-
-    /// <summary>
-    /// The width of a Shape's border or of a Line, in pixels.
-    /// </summary>
-    public static readonly PropertyDefinition<short> BorderWidth = new("BorderWidth", PropertyCategory.Appearance, 1);
+    public static readonly PropertyDefinition<LineStyle> LineStyle = new("LineStyle", PropertyCategory.Appearance, Model.LineStyle.Solid);
 
     /// <summary>
     /// The colour a figure is filled with.
@@ -731,8 +749,8 @@ public static class Properties
     /// <summary>
     /// Whether a ListBox selects more than one item, and how.
     /// </summary>
-    public static readonly PropertyDefinition<ListBoxMultiSelect> MultiSelect =
-        new("MultiSelect", PropertyCategory.Behavior, ListBoxMultiSelect.None) { ReadOnlyAtRunTime = true };
+    public static readonly PropertyDefinition<SelectionMode> SelectionMode =
+        new("SelectionMode", PropertyCategory.Behavior, Model.SelectionMode.Single) { ReadOnlyAtRunTime = true };
 
     /// <summary>
     /// Whether a ListBox shows a check box before each item, which is checked where the item is selected.
@@ -742,8 +760,8 @@ public static class Properties
     /// <summary>
     /// How a ComboBox is drawn and behaves.
     /// </summary>
-    public static readonly PropertyDefinition<ComboBoxStyle> ComboBoxStyle =
-        new("Style", PropertyCategory.Behavior, Model.ComboBoxStyle.DropdownCombo) { ReadOnlyAtRunTime = true };
+    public static readonly PropertyDefinition<DropDownStyle> DropDownStyle =
+        new("DropDownStyle", PropertyCategory.Behavior, Model.DropDownStyle.DropdownCombo) { ReadOnlyAtRunTime = true };
 
     /// <summary>
     /// Whether a ListBox's or a Simple Combo's height is snapped to whole rows of its list. True by default.
@@ -757,10 +775,18 @@ public static class Properties
     public static readonly PropertyDefinition<bool> Sorted = new("Sorted", PropertyCategory.Behavior, false) { ReadOnlyAtRunTime = true };
 
     /// <summary>
+    /// The side a CheckBox's or an OptionButton's box is on: VB's <c>Alignment</c> of the two. A Graphical one has no box.
+    /// </summary>
+    public static readonly PropertyDefinition<CheckAlign> CheckAlign = new("CheckAlign", PropertyCategory.Appearance, Model.CheckAlign.Left)
+    {
+        Valid = Enum.IsDefined,
+    };
+
+    /// <summary>
     /// How a CommandButton, CheckBox or OptionButton is drawn.
     /// </summary>
     public static readonly PropertyDefinition<ButtonStyle> ButtonStyle =
-        new("Style", PropertyCategory.Appearance, Model.ButtonStyle.Standard) { ReadOnlyAtRunTime = true };
+        new("ButtonStyle", PropertyCategory.Appearance, Model.ButtonStyle.Standard) { ReadOnlyAtRunTime = true };
 
     /// <summary>
     /// Where a form opens on the screen.
@@ -881,8 +907,33 @@ public static class Properties
     public static readonly PropertyDefinition<int> SpinButtonSmallChange = new("SmallChange", PropertyCategory.Behavior, 1);
 
     /// <summary>
-    /// Whether a SpinButton's arrows are one above the other or side by side. Auto, the default, follows the control's shape: side by
-    /// side where it is wider than it is tall.
+    /// A ProgressBar's value, a Double to a program; 0 by default. A program sets it from <see cref="ProgressBarMin"/> to
+    /// <see cref="ProgressBarMax"/>, both included, or between them where the first is the greater: another value is refused (380 for a program).
+    /// </summary>
+    public static readonly PropertyDefinition<double> ProgressBarValue =
+        new("Value", PropertyCategory.Misc) { Valid = double.IsFinite, ValidOn = IsInTheRange };
+
+    /// <summary>
+    /// A ProgressBar's value where it is empty, a Double to a program; 0 by default. Setting it leaves <see cref="ProgressBarValue"/> as it
+    /// is.
+    /// </summary>
+    public static readonly PropertyDefinition<double> ProgressBarMin = new("Min", PropertyCategory.Behavior) { Valid = double.IsFinite };
+
+    /// <summary>
+    /// A ProgressBar's value where it is full, a Double to a program; 100 by default. Setting it leaves <see cref="ProgressBarValue"/> as it
+    /// is.
+    /// </summary>
+    public static readonly PropertyDefinition<double> ProgressBarMax = new("Max", PropertyCategory.Behavior, 100) { Valid = double.IsFinite };
+
+    private static bool IsInTheRange(ComponentInstance bar, double value)
+    {
+        var (min, max) = (bar.Get(ProgressBarMin), bar.Get(ProgressBarMax));
+        return value >= Math.Min(min, max) && value <= Math.Max(min, max);
+    }
+
+    /// <summary>
+    /// Whether a ScrollBar, a ProgressBar or a SpinButton is vertical or horizontal. Auto, the default, follows the control's shape: horizontal
+    /// where it is wider than it is tall.
     /// </summary>
     public static readonly PropertyDefinition<ControlOrientation> Orientation =
         new("Orientation", PropertyCategory.Appearance, ControlOrientation.Auto);
@@ -920,13 +971,13 @@ public static class Properties
 
     /// <summary>
     /// How far a form or a Frame is scrolled across, in pixels: the left edge of the area it shows. Setting it scrolls the view, no
-    /// further than the area's end, and raises <see cref="Events.ContainerScroll"/> where the view moves; the user's scroll sets it.
+    /// further than the area's end, and raises <see cref="Events.ViewScroll"/> where the view moves; the user's scroll sets it.
     /// </summary>
     public static readonly PropertyDefinition<double> ScrollLeft = new("ScrollLeft", PropertyCategory.Position);
 
     /// <summary>
     /// How far a form or a Frame is scrolled down, in pixels: the top edge of the area it shows. Setting it scrolls the view, no
-    /// further than the area's end, and raises <see cref="Events.ContainerScroll"/> where the view moves; the user's scroll sets it.
+    /// further than the area's end, and raises <see cref="Events.ViewScroll"/> where the view moves; the user's scroll sets it.
     /// </summary>
     public static readonly PropertyDefinition<double> ScrollTop = new("ScrollTop", PropertyCategory.Position);
 
@@ -949,9 +1000,9 @@ public static class Properties
     public static readonly PropertyDefinition<bool> MultiRow = new("MultiRow", PropertyCategory.Appearance);
 
     /// <summary>
-    /// How a MultiPage or a TabStrip shows its tabs: as tabs, the default, as buttons, or not at all. Its <c>Style</c>.
+    /// How a MultiPage or a TabStrip shows its tabs: as tabs, the default, as buttons, or not at all. MSForms' <c>Style</c>.
     /// </summary>
-    public static readonly PropertyDefinition<TabStyle> TabStyle = new("Style", PropertyCategory.Appearance, Model.TabStyle.Tabs)
+    public static readonly PropertyDefinition<TabStyle> TabStyle = new("TabStyle", PropertyCategory.Appearance, Model.TabStyle.Tabs)
     {
         Valid = Enum.IsDefined,
     };
@@ -974,10 +1025,10 @@ public static class Properties
 
     /// <summary>
     /// The index of a MultiPage's selected page, or of a TabStrip's selected tab, from 0; -1 when it has none. Setting it selects that
-    /// page or tab. Its <c>Value</c>. As in MSForms, a program can set it to -1, or to the index of one of the control's pages or
+    /// page or tab. MSForms' <c>Value</c>. As in MSForms, a program can set it to -1, or to the index of one of the control's pages or
     /// tabs; any other value is error 380, and the selection stays.
     /// </summary>
-    public static readonly PropertyDefinition<int> SelectedIndex = new("Value", PropertyCategory.Behavior)
+    public static readonly PropertyDefinition<int> SelectedIndex = new("SelectedIndex", PropertyCategory.Behavior)
     {
         Valid = i => i >= -1,
         ValidOn = (component, i) => i < SelectedIndexes.Count(component),
@@ -994,11 +1045,13 @@ public static class Properties
     };
 
     /// <summary>
-    /// An ImageList's pictures, in their order: none by default.
+    /// An ImageList's pictures, in their order: none by default. No two have the same name, compared without regard to case. A form's file
+    /// sets them, and a program reaches them through <see cref="Methods.ListImages"/>.
     /// </summary>
     public static readonly PropertyDefinition<IReadOnlyList<ListImage>> ListImages = new("ListImages", PropertyCategory.List, [])
     {
-        Valid = images => images.All(i => i is not null),
+        NotAvailableAtRunTime = true,
+        Valid = images => HaveUniqueNames(images, i => i.Name),
     };
 
     /// <summary>
@@ -1008,8 +1061,7 @@ public static class Properties
     public static readonly PropertyDefinition<IReadOnlyList<Column>> Columns = new("Columns", PropertyCategory.List, [])
     {
         NotAvailableAtRunTime = true,
-        Valid = columns => columns.All(c => c is not null)
-                           && columns.Where(c => c.Name.Length > 0).GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).All(same => same.Count() == 1),
+        Valid = columns => HaveUniqueNames(columns, c => c.Name),
     };
 
     /// <summary>
@@ -1032,22 +1084,67 @@ public static class Properties
     /// </summary>
     public static readonly PropertyDefinition<short> ImageHeight = new("ImageHeight", PropertyCategory.Appearance) { Valid = static h => h >= 0 };
 
+    // Whether there is no null among the items, and no two have the same name, compared without regard to case: "" is no name.
+    private static bool HaveUniqueNames<T>(IReadOnlyList<T> items, Func<T, string> nameOf) where T : class =>
+        items.All(item => item is not null)
+        && items.Select(nameOf).Where(name => name.Length > 0).GroupBy(name => name, StringComparer.OrdinalIgnoreCase).All(same => same.Count() == 1);
+
+    /// <summary>
+    /// The types of file a CommonDialog lists: a description and its patterns for each, separated by <c>|</c>, with <c>;</c> between two
+    /// patterns, such as <c>Text (*.txt)|*.txt|Pictures|*.png;*.jpg</c>. Empty, the dialog lists every file.
+    /// </summary>
+    public static readonly PropertyDefinition<string> Filter = new("Filter", PropertyCategory.Behavior, "");
+
+    /// <summary>
+    /// The position in <see cref="Filter"/>, from 1, of the type a CommonDialog starts with, and after a save, of the type the user chose.
+    /// The dialog starts with the first type for a position <see cref="Filter"/> does not have.
+    /// </summary>
+    public static readonly PropertyDefinition<short> FilterIndex = new("FilterIndex", PropertyCategory.Behavior, (short)1);
+
+    /// <summary>
+    /// The file a CommonDialog starts with, and after it is accepted, the full path of the file the user chose.
+    /// </summary>
+    public static readonly PropertyDefinition<string> FileName = new("FileName", PropertyCategory.Behavior, "");
+
+    /// <summary>
+    /// The full path of the folder a CommonDialog starts in, where <see cref="FileName"/> gives none. Empty, the system chooses it.
+    /// </summary>
+    public static readonly PropertyDefinition<string> InitDir = new("InitDir", PropertyCategory.Behavior, "");
+
+    /// <summary>
+    /// The extension a CommonDialog adds to the name of a file to save that is typed without one, such as <c>txt</c>.
+    /// </summary>
+    public static readonly PropertyDefinition<string> DefaultExt = new("DefaultExt", PropertyCategory.Behavior, "");
+
+    /// <summary>
+    /// Whether a CommonDialog asks the user before it accepts the name of an existing file to save to. True by default.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> OverwritePrompt = new("OverwritePrompt", PropertyCategory.Behavior, true);
+
+    /// <summary>
+    /// Whether a CommonDialog that the user cancels is error 32755. False by default: the method returns False.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> CancelError = new("CancelError", PropertyCategory.Behavior);
+
+    private static string CutToMaxLength(ComponentInstance component, string text) =>
+        component.Class.Has(MaxLength) && component.Get(MaxLength) is > 0 and var length && text.Length > length ? text[..length] : text;
+
     private static IReadOnlyList<IReadOnlyList<(PropertyDefinition, object?)>> TextAssigned(ComponentInstance component, string text) =>
-        component.Class.Has(SelStart) && text != component.Get(Text)
-            ? [[(Text, text), (SelStart, 0), (SelLength, 0)]]
-            : [[(Text, text)]];
+        component.Class.Has(SelStart) && text != component.Get(TextValue)
+            ? [[(TextValue, text), (SelStart, 0), (SelLength, 0)]]
+            : [[(TextValue, text)]];
 
     private static IReadOnlyList<IReadOnlyList<(PropertyDefinition, object?)>> StartAssigned(ComponentInstance component, int start) =>
-        [[(SelStart, Math.Min(start, component.Get(Text).Length)), (SelLength, 0)]];
+        [[(SelStart, Math.Min(start, component.Get(TextValue).Length)), (SelLength, 0)]];
 
     private static IReadOnlyList<IReadOnlyList<(PropertyDefinition, object?)>> LengthAssigned(ComponentInstance component, int length) =>
-        [[(SelLength, Math.Min(length, Math.Max(0, component.Get(Text).Length - component.Get(SelStart))))]];
+        [[(SelLength, Math.Min(length, Math.Max(0, component.Get(TextValue).Length - component.Get(SelStart))))]];
 
     private static bool Selectable(int value) => value is >= 0 and <= 65535;
 
     // A Dropdown List shows its item where a ComboBox of another style has its edit box.
     private static bool HasEditBox(ComponentInstance component) =>
-        !component.Class.Has(ComboBoxStyle) || component.Get(ComboBoxStyle) != Model.ComboBoxStyle.DropdownList;
+        !component.Class.Has(DropDownStyle) || component.Get(DropDownStyle) != Model.DropDownStyle.DropdownList;
 
     // The selection within the text: a text a designer resets can be shorter than the selection.
     private static (int Start, int Length) Selection(ComponentInstance component, string text)
@@ -1058,7 +1155,7 @@ public static class Properties
 
     private static string Selected(ComponentInstance component)
     {
-        var text = component.Get(Text);
+        var text = component.Get(TextValue);
         var (start, length) = Selection(component, text);
         return text.Substring(start, length);
     }
@@ -1066,7 +1163,7 @@ public static class Properties
     // SelText's steps, each a text with the caret after what it inserts.
     private static IReadOnlyList<IReadOnlyList<(PropertyDefinition, object?)>> Replacing(ComponentInstance component, string value)
     {
-        var text = component.Get(Text);
+        var text = component.Get(TextValue);
         var (from, count) = Selection(component, text);
         var limit = component.Class.Has(MaxLength) ? component.Get(MaxLength) : 0;
         var room = limit == 0 ? value.Length : Math.Max(0, limit - (text.Length - count));
@@ -1084,5 +1181,5 @@ public static class Properties
     }
 
     private static IReadOnlyList<(PropertyDefinition, object?)> Replaced(string text, int caret) =>
-        [(Text, text), (SelStart, caret), (SelLength, 0)];
+        [(TextValue, text), (SelStart, caret), (SelLength, 0)];
 }

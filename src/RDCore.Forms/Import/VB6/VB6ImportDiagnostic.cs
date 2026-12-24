@@ -85,6 +85,13 @@ public enum VB6ImportDiagnosticKind
     /// property is kept as text.
     /// </summary>
     MissingRecord,
+
+    /// <summary>
+    /// A property or a property bag that VB6 declares for the component's class and the model does not have, such as a form's
+    /// <c>ControlBox</c>, so it is kept as an <see cref="Model.UnmodelledProperty"/> and has no effect. Reported once for a component
+    /// and a property. A root's <c>LinkTopic</c> is not reported.
+    /// </summary>
+    UnmodelledProperty,
 }
 
 /// <summary>
@@ -143,11 +150,18 @@ internal sealed class DiagnosticBag
     public void Add(VB6ImportDiagnosticKind kind, int line, params object?[] arguments) =>
         Add(kind, SeverityOf(kind), line, arguments);
 
-    public void Add(VB6ImportDiagnosticKind kind, VB6ImportSeverity severity, int line, params object?[] arguments)
+    public void Add(VB6ImportDiagnosticKind kind, VB6ImportSeverity severity, int line, params object?[] arguments) =>
+        Add(kind, kind.ToString(), severity, line, arguments);
+
+    private void Add(VB6ImportDiagnosticKind kind, string key, VB6ImportSeverity severity, int line, object?[] arguments)
     {
-        var format = Messages.GetString(kind.ToString(), CultureInfo.CurrentUICulture) ?? kind.ToString();
+        var format = Messages.GetString(key, CultureInfo.CurrentUICulture) ?? key;
         diagnostics.Add(new VB6ImportDiagnostic(kind, severity, line, string.Format(CultureInfo.CurrentCulture, format, arguments)));
     }
+
+    // A kind with more than one message.
+    public void AddMessage(VB6ImportDiagnosticKind kind, string key, int line, params object?[] arguments) =>
+        Add(kind, key, SeverityOf(kind), line, arguments);
 
     // A fact the port also reports: the message is the port diagnostic's.
     public void Add(VB6ImportDiagnosticKind kind, int line, Porting.PortDiagnostic port) =>

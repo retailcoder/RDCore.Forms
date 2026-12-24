@@ -27,11 +27,15 @@ internal static class ValueEvents
             Selected(control, click);
     }
 
-    // The selected item of a list or a tab control moved, which the control found. Its Changed is the selection's: a VB6 form that is
-    // not ported hears it as no Change (see ComponentInstance.ChangedBySelection).
+    // The selected item of a list or a tab control moved, or left with a list's items, which the control found. Its Changed is the
+    // selection's: a VB6 form that is not ported hears it as no Change (see ComponentInstance.ChangedBySelection).
     public static void Selected(Control control, bool click = false) => Raise(control, selection: true, click);
 
-    private static void Raise(Control control, bool selection, bool click)
+    // The Changed of a combo's selected item that left with its items. It is the selection's too; the combo raises its SelectionChanged,
+    // which a handler of the Changed can make needless by selecting another item.
+    public static void Unselected(Control control) => Raise(control, selection: true, click: false, selectionChanged: false);
+
+    private static void Raise(Control control, bool selection, bool click, bool selectionChanged = true)
     {
         if (TopLevel.GetTopLevel(control) is IFormFocus form)
             form.Edited(control);
@@ -49,7 +53,7 @@ internal static class ValueEvents
             if (instance is not null)
                 instance.ChangedBySelection = outer;
         }
-        if (selection)
+        if (selection && selectionChanged)
             RDFormsControl.Raise(control, Events.SelectionChanged);
         if (click)
             RDFormsControl.Raise(control, Events.Click);

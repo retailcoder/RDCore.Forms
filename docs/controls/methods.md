@@ -16,15 +16,22 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 
 |Class|Methods|
 |---|---|
-|Form|`Move`, `Refresh`, `SetFocus`|
+|Form|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `ValidateControls`, `ActiveControl`, `Count`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
 |MDIForm|`Move`, `SetFocus`|
 |UserControl, PropertyPage|`Refresh`|
 |A control that can take the focus|`Move`, `Refresh`, `SetFocus`, `ZOrder`|
-|Label, Frame, Image, Shape|`Move`, `Refresh`, `ZOrder`|
+|PictureBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
+|Label, Frame, Image, ProgressBar, Shape|`Move`, `Refresh`, `ZOrder`|
 |Line|`Refresh`, `ZOrder`|
 |Data|`Move`, `Refresh`, `ZOrder`, `UpdateRecord`, `UpdateControls`: see [Data control](data.md#members-a-running-program-uses)|
 |ListBox, ComboBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, and the list members: see [Lists](lists.md#a-programs-calls)|
-|Timer, Menu|None|
+|StatusBar|`Move`, `Refresh`, `ZOrder`, `Items`: see [StatusBar](status-bar.md#items)|
+|TreeView|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Items`, `FindItem`, `SelectedItem`, `SelectedValue`: see [TreeView](tree-view.md#the-tree)|
+|ImageList|`ListImages`: see [ImageList](image-list.md#listimages)|
+|CommonDialog|`ShowOpen`, `ShowSave`, `ShowPrinter`, `FileTitle`: see [CommonDialog](common-dialog.md)|
+|Timer, Menu, Page|None|
+
+Every control, a page and a menu item also have [`Parent`](#parent). A placed UserControl does not.
 
 ## Move
 
@@ -67,9 +74,103 @@ The events of the move are as the [Form events](form-events.md#leaving-a-control
 |A string that is not a number, or Null|Error 13.|
 |Past an Integer, such as 32768|Error 6.|
 
+A form's `ZOrder` takes the same positions, and moves the form among the program's own:
+
+|`Position`|Behaviour|
+|---|---|
+|0, or none|In front of the program's other forms.|
+|1|Behind the program's other forms that are shown, which keep their order. The form does not go behind another application's windows.|
+
+It activates no form, raises no event, and does nothing to a form that is not shown. The order of the forms was not measured with VB6. A window system that lets no program order its windows, such as Wayland, can ignore it.
+
+No `ZOrder` changes a `TabIndex`, or the order of the `Controls` collection.
+
+## ActiveControl
+
+A form's `ActiveControl` is the control that has the focus on it, or that had it last. It is read-only (383).
+
+|Situation|Value|
+|---|---|
+|No control of the form has had the focus, as in `Form_Load`|`Nothing`|
+|After a `SetFocus`|The control it names, at once.|
+|In a Validate handler|The control the focus is leaving.|
+|The focus is in a Frame, a PictureBox or a page|The control inside it.|
+|The focus is in a placed UserControl|The UserControl.|
+|The form is hidden, or another form is active|The control that had the focus last.|
+|That control was removed, and no other took the focus|`Nothing`|
+
+What it is before a form is shown, and once the control is removed, was not measured with VB6.
+
+## Parent
+
+`Parent` is what holds a control. It is read-only (383): `Set Control.Container` [moves a control](index.md#a-controls-container-at-run-time).
+
+|Code of|`Parent`|
+|---|---|
+|An RDForms form|What holds the control directly, as in a UserForm: the form, a Frame, a PictureBox or a page. A page's is its MultiPage, and a submenu's item's is its menu.|
+|A VB6 form that is not ported|The form, whatever holds the control.|
+
+## Count
+
+A form's `Count` is `Controls.Count`: its controls, those in a container included, and its menu items. It is an Integer, and read-only (383).
+
+## ValidateControls
+
+A form's `ValidateControls` checks the field the user is in where the focus does not leave it, such as before the form closes. It asks the `ActiveControl`, then each Frame it is in, the innermost first: each raises its Validate. A control whose value changed then raises its Validated. The focus stays.
+
+```vb
+Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)
+    On Error Resume Next
+    Me.ValidateControls
+    If Err.Number = 380 Then Cancel = True
+End Sub
+```
+
+|Situation|Behaviour|
+|---|---|
+|A handler sets `Cancel` to True|Error 380, "Invalid property value".|
+|The control's own `CausesValidation` is False|It is asked: the property is about the control the focus goes to.|
+|A handler calls `SetFocus`|The focus goes to that control after the call.|
+|No `ActiveControl`, or a call from a Validate handler|Nothing.|
+
+The rules of this section, error 380 included, were not measured with VB6.
+
 ## Refresh
 
 `Refresh` draws the component and its contents again. On a form or a PictureBox whose `AutoRedraw` is False, it raises Paint inside the call. VB6's `Refresh` was not measured: this rule is RDForms' own.
+
+## TextWidth and TextHeight
+
+`TextWidth(Str)` and `TextHeight(Str)` measure a text in the `Font` that the form or the PictureBox has at the call, by the rules of [Print](drawing.md#print-textwidth-and-textheight). Each gives a Single in the component's scale, twips where its `ScaleMode` was never set. The text is measured with the fonts of the machine the program runs on, so a width can differ a little from VB6's.
+
+```vb
+Me.CurrentX = (Me.ScaleWidth - Me.TextWidth(title)) / 2
+Me.Print title
+```
+
+A control on an RDForms form is placed in pixels. A length in the form's scale is converted for it:
+
+```vb
+Label1.Width = Me.ScaleX(Me.TextWidth(title), vbUser, vbPixels)
+```
+
+## ScaleX and ScaleY
+
+`ScaleX(Width, [FromScale], [ToScale])` converts a width from one scale to another, and `ScaleY(Height, [FromScale], [ToScale])` a height. Each gives a Single, not rounded to a pixel.
+
+|Scale|Unit|
+|---|---|
+|0, `vbUser`|The component's own scale, whatever its `ScaleMode`.|
+|1 to 7, `vbTwips` to `vbCentimeters`|A `ScaleMode`'s unit. A character, 4, is 120 twips wide and 240 high.|
+|8, `vbHimetric`|0.01 mm, the unit of a picture's size.|
+|Left out|Himetric for `FromScale`, and the component's own scale for `ToScale`.|
+|Another number|Error 5, `vbContainerPosition` and `vbContainerSize` (9 and 10) included: they are for a UserControl.|
+
+- A length has no place in a scale: `ScaleLeft` and `ScaleTop` do not count, and a scale that runs right to left or bottom to top does not change its sign.
+- A scale is an Integer, rounded half to even. Text that is not a number is error 13, and Null is error 94.
+- A result past a Single is error 6.
+
+The units and what a scale left out means follow VB6's documentation. What 0 means outside a user scale, the sign and the errors are RDForms' own: they were not measured with VB6.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | CONTROLS | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

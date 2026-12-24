@@ -31,9 +31,9 @@ public sealed class ValueChangeTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static string List(ListBoxMultiSelect mode, Action<RDFormsListBox, global::Avalonia.Controls.Window> act, int selected = -1) => UI.Run(() =>
+    private static string List(SelectionMode mode, Action<RDFormsListBox, global::Avalonia.Controls.Window> act, int selected = -1) => UI.Run(() =>
     {
-        var instance = new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.MultiSelect, mode).Set(P.List, ["one", "two", "three"]);
+        var instance = new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.SelectionMode, mode).SetItems(["one", "two", "three"]);
         var list = new RDFormsListBox(instance);
         var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 120, 80)));
         if (selected >= 0)
@@ -50,7 +50,7 @@ public sealed class ValueChangeTests
     [TestMethod]
     public void ASingleSelectListsSelection_ChangedByCode_RaisesOneChange()
     {
-        const ListBoxMultiSelect single = ListBoxMultiSelect.None;
+        const SelectionMode single = SelectionMode.Single;
 
         Assert.AreEqual("List.Changed List.Click", List(single, (list, _) => list.ListIndex = 1), "ListIndex");
         Assert.AreEqual("List.Changed List.Click", List(single, (list, _) => list.ListIndex = -1, selected: 1), "ListIndex -1");
@@ -63,7 +63,7 @@ public sealed class ValueChangeTests
     [TestMethod]
     public void AListsSelection_ChangedByItsItems_RaisesChangeOnlyWhereASelectedItemGoes()
     {
-        foreach (var mode in Enum.GetValues<ListBoxMultiSelect>())
+        foreach (var mode in Enum.GetValues<SelectionMode>())
         {
             Assert.AreEqual("List.Changed List.Click", List(mode, (list, _) => list.RemoveItem(1), selected: 1), $"{mode}: RemoveItem of the selected item");
             Assert.AreEqual("", List(mode, (list, _) => list.RemoveItem(0), selected: 1), $"{mode}: RemoveItem of another");
@@ -71,22 +71,22 @@ public sealed class ValueChangeTests
             Assert.AreEqual("", List(mode, (list, _) => list.SetList(1, "TWO"), selected: 1), $"{mode}: its text");
             Assert.AreEqual("List.Changed", List(mode, (list, _) => list.Clear(), selected: 1), $"{mode}: Clear");
             Assert.AreEqual("", List(mode, (list, _) => list.Clear()), $"{mode}: Clear with none selected");
-            Assert.AreEqual("List.Changed", List(mode, (list, _) => RDFormsControl.GetInstance(list)!.Set(P.List, ["four"]), selected: 1), $"{mode}: List");
+            Assert.AreEqual("List.Changed", List(mode, (list, _) => RDFormsControl.GetInstance(list)!.SetItems(["four"]), selected: 1), $"{mode}: List");
         }
     }
 
     [TestMethod]
-    [DataRow(ListBoxMultiSelect.Simple)]
-    [DataRow(ListBoxMultiSelect.Extended)]
-    public void AMultiSelectList_RaisesChangeForItsSelection_AndNoneForItsFocus(ListBoxMultiSelect mode)
+    [DataRow(SelectionMode.Multiple)]
+    [DataRow(SelectionMode.Extended)]
+    public void AMultiSelectList_RaisesChangeForItsSelection_AndNoneForItsFocus(SelectionMode mode)
     {
         Assert.AreEqual("List.Click", List(mode, (list, _) => list.ListIndex = 1), "ListIndex moves the focus");
         Assert.AreEqual("List.Changed List.Click", List(mode, (list, _) => list.SetSelected(1, true)), "Selected");
         Assert.AreEqual("List.Changed List.Click", List(mode, (list, _) => list.SetSelected(1, false), selected: 1), "Selected False");
         Assert.AreEqual("", List(mode, (list, _) => list.SetSelected(1, true), selected: 1), "the same Selected");
-        Assert.AreEqual(mode == ListBoxMultiSelect.Extended ? "List.Changed List.Click" : "List.Click",
+        Assert.AreEqual(mode == SelectionMode.Extended ? "List.Changed List.Click" : "List.Click",
             List(mode, (_, window) => Press(window, Key.Down, PhysicalKey.ArrowDown)), "Down");
-        Assert.AreEqual(mode == ListBoxMultiSelect.Simple ? "List.Changed List.Click" : "List.Click",
+        Assert.AreEqual(mode == SelectionMode.Multiple ? "List.Changed List.Click" : "List.Click",
             List(mode, (_, window) => Press(window, Key.Space, PhysicalKey.Space)), "Space");
         Assert.AreEqual("List.Click", List(mode, (_, window) => Press(window, Key.Up, PhysicalKey.ArrowUp), selected: 0), "a key that selects the same item");
     }
@@ -94,10 +94,10 @@ public sealed class ValueChangeTests
     [TestMethod]
     public void AListsMultiSelectSetToNone_RaisesChange_WhereAnItemIsNoLongerSelected()
     {
-        static void None(RDFormsListBox list) => RDFormsControl.GetInstance(list)!.Set(P.MultiSelect, ListBoxMultiSelect.None);
+        static void None(RDFormsListBox list) => RDFormsControl.GetInstance(list)!.Set(P.SelectionMode, SelectionMode.Single);
 
-        Assert.AreEqual("", List(ListBoxMultiSelect.Simple, (list, _) => None(list), selected: 1));
-        Assert.AreEqual("List.Changed List.Click List.Changed", List(ListBoxMultiSelect.Simple, (list, _) =>
+        Assert.AreEqual("", List(SelectionMode.Multiple, (list, _) => None(list), selected: 1));
+        Assert.AreEqual("List.Changed List.Click List.Changed", List(SelectionMode.Multiple, (list, _) =>
         {
             list.SetSelected(2, true);
             None(list);
@@ -107,11 +107,11 @@ public sealed class ValueChangeTests
     [TestMethod]
     public void AUsersSelectionInAList_RaisesChangeAtThePress_AndClickAtTheRelease()
     {
-        Assert.AreEqual("List.Changed List.Click", List(ListBoxMultiSelect.None, (_, window) => Press(window, Key.Down, PhysicalKey.ArrowDown)));
+        Assert.AreEqual("List.Changed List.Click", List(SelectionMode.Single, (_, window) => Press(window, Key.Down, PhysicalKey.ArrowDown)));
 
         var (press, release, again) = UI.Run(() =>
         {
-            var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.List, ["one", "two"]));
+            var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List").SetItems(["one", "two"]));
             var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 120, 80)));
             var at = new Point(30, 12);
             window.MouseDown(at, MouseButton.Left);
@@ -132,15 +132,110 @@ public sealed class ValueChangeTests
         Assert.AreEqual("List.Click", again);
     }
 
+    // What an RDForms form and a VB6 form that is not ported each hear of the value's events, for what a program does to a list or a combo
+    // that has its second item selected. Text is the control's afterwards.
+    private static (string RDForms, string VB6, string Text) Heard(ComponentInstance instance, Func<global::Avalonia.Controls.Control> create,
+        Action<IRDFormsList> act, Action<IRDFormsList>? onFirstClick = null) => UI.Run(() =>
+    {
+        var control = create();
+        var list = (IRDFormsList)control;
+        var (window, sink) = ControlHost.Show((control, new Rect(10, 5, 120, 100)));
+        if (control is RDFormsListBox box)
+            box.SetSelected(1, true);
+        else
+            ((RDFormsComboBox)control).ListIndex = 1;
+        var own = new List<string>();
+        var legacy = new List<string>();
+        sink.Handler = (source, definition, _) =>
+        {
+            if (definition.Name is not ("Changed" or "SelectionChanged" or "Click"))
+                return;
+            if (source.Class.Events.Any(declared => declared.Name == definition.Name))
+                own.Add(definition.Name);
+            if (FormsPortMap.VB6.LegacyNameOf(source, definition) is { } name)
+                legacy.Add(name);
+            if (definition.Name == "Click" && onFirstClick is { } handler)
+            {
+                onFirstClick = null;
+                handler(list);
+            }
+        };
+        act(list);
+        Dispatcher.UIThread.RunJobs();
+        var result = (string.Join(" ", own), string.Join(" ", legacy), list.Text);
+        window.Close();
+        return result;
+    });
+
+    // As measured with VB6: RemoveItem and Clear raise nothing, even where the selected item goes, and code's ListIndex -1 raises a Click.
+    [TestMethod]
+    [DataRow(SelectionMode.Single)]
+    [DataRow(SelectionMode.Multiple)]
+    [DataRow(SelectionMode.Extended)]
+    public void AListsSelectedItemTakenAway_RaisesItsEvents_AndNoneForAVisualBasicForm(SelectionMode mode)
+    {
+        (string, string, string) List(Action<RDFormsListBox> act, Action<IRDFormsList>? onFirstClick = null)
+        {
+            var instance = new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.SelectionMode, mode).SetItems(["one", "two", "three"]);
+            return Heard(instance, () => new RDFormsListBox(instance), list => act((RDFormsListBox)list), onFirstClick);
+        }
+
+        var (own, legacy, _) = List(list => list.RemoveItem(1));
+        Assert.AreEqual(("Changed SelectionChanged Click", ""), (own, legacy), "RemoveItem");
+        (own, legacy, _) = List(list => list.Clear());
+        Assert.AreEqual(("Changed SelectionChanged", ""), (own, legacy), "Clear");
+        // A Click that the handler of the removal's Click causes is heard: a multi-select list's ListIndex moves the focus, with Click alone.
+        (own, legacy, _) = List(list => list.RemoveItem(1), onFirstClick: list => list.ListIndex = 0);
+        var caused = mode == SelectionMode.Single ? "Changed SelectionChanged Click" : "Click";
+        Assert.AreEqual(($"Changed SelectionChanged Click {caused}", "Click"), (own, legacy), "a handler's Click");
+    }
+
+    [TestMethod]
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.SimpleCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    public void ACombosSelectedItemTakenAway_IsChangedThenSelectionChanged_AndNothingForAVisualBasicForm(DropDownStyle style)
+    {
+        (string, string, string) Combo(Action<RDFormsComboBox> act)
+        {
+            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, style).SetItems(["one", "two", "three"]);
+            return Heard(instance, () => new RDFormsComboBox(instance), list => act((RDFormsComboBox)list));
+        }
+
+        Assert.AreEqual(("Changed SelectionChanged", "", ""), Combo(combo => combo.RemoveItem(1)), "RemoveItem");
+        Assert.AreEqual(("Changed SelectionChanged", "", ""), Combo(combo => combo.Clear()), "Clear");
+        Assert.AreEqual(("Changed SelectionChanged", "Click", ""), Combo(combo => combo.ListIndex = -1), "ListIndex -1");
+    }
+
+    // A text typed or set leaves no item selected: it is not the items', and stays as they go.
+    [TestMethod]
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.SimpleCombo)]
+    public void ACombosOwnText_StaysAsItsItemsGo_AndRaisesNothing(DropDownStyle style)
+    {
+        var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, style).SetItems(["one", "two", "three"]);
+
+        var heard = Heard(instance, () => new RDFormsComboBox(instance), list =>
+        {
+            var combo = (RDFormsComboBox)list;
+            combo.SetText("typed");
+            combo.RemoveItem(1);
+            combo.Clear();
+        });
+
+        // The one Changed, and its SelectionChanged, are the text's, which VB6 hears as Change.
+        Assert.AreEqual(("Changed SelectionChanged", "Change", "typed"), heard);
+    }
+
     // A theme applies every property again: the list keeps its selection, and nothing changed.
     [TestMethod]
     public void ANewTheme_KeepsAListsAndACombosSelection_AndRaisesNothing()
     {
         var (raised, list, combo) = UI.Run(() =>
         {
-            var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List").Set(P.List, ["one", "two"]));
-            var combo = new RDFormsComboBox(new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.ComboBoxStyle, ComboBoxStyle.DropdownList)
-                .Set(P.List, ["one", "two"]));
+            var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List").SetItems(["one", "two"]));
+            var combo = new RDFormsComboBox(new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, DropDownStyle.DropdownList)
+                .SetItems(["one", "two"]));
             var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 120, 80)), (combo, new Rect(10, 100, 120, 21)));
             list.ListIndex = combo.ListIndex = 1;
             sink.Raised.Clear();
@@ -155,9 +250,9 @@ public sealed class ValueChangeTests
         Assert.AreEqual((1, 1), (list, combo));
     }
 
-    private static string Combo(ComboBoxStyle style, Action<RDFormsComboBox, global::Avalonia.Controls.Window> act, int selected = -1) => UI.Run(() =>
+    private static string Combo(DropDownStyle style, Action<RDFormsComboBox, global::Avalonia.Controls.Window> act, int selected = -1) => UI.Run(() =>
     {
-        var combo = new RDFormsComboBox(new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.ComboBoxStyle, style).Set(P.List, ["one", "two", "three"]));
+        var combo = new RDFormsComboBox(new ComponentInstance(ComponentClasses.ComboBox, "Combo").Set(P.DropDownStyle, style).SetItems(["one", "two", "three"]));
         var (window, sink) = ControlHost.Show((combo, new Rect(10, 5, 120, 100)));
         combo.ListIndex = selected;
         combo.Focus();
@@ -171,10 +266,10 @@ public sealed class ValueChangeTests
     });
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.SimpleCombo)]
-    [DataRow(ComboBoxStyle.DropdownList)]
-    public void AComboBoxsChoice_RaisesOneChange_ThenClick(ComboBoxStyle style)
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.SimpleCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    public void AComboBoxsChoice_RaisesOneChange_ThenClick(DropDownStyle style)
     {
         Assert.AreEqual("Combo.Changed Combo.Click", Combo(style, (combo, _) => combo.ListIndex = 1), "ListIndex");
         Assert.AreEqual("", Combo(style, (combo, _) => combo.ListIndex = 1, selected: 1), "the same ListIndex");
@@ -185,9 +280,9 @@ public sealed class ValueChangeTests
     }
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.DropdownList)]
-    public void AnItemPickedWithTheMouse_RaisesChangeWhereItIsAnother_ThenClick(ComboBoxStyle style)
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    public void AnItemPickedWithTheMouse_RaisesChangeWhereItIsAnother_ThenClick(DropDownStyle style)
     {
         static void Pick(RDFormsComboBox combo, int index)
         {
@@ -207,11 +302,11 @@ public sealed class ValueChangeTests
     [TestMethod]
     public void AComboBoxsText_RaisesOneChange_WithAClickWhereItChoosesAnItem()
     {
-        Assert.AreEqual("Combo.Changed", Combo(ComboBoxStyle.DropdownCombo, (combo, _) => combo.SetText("two"), selected: 0), "an edit box's");
-        Assert.AreEqual("Combo.Changed Combo.Click", Combo(ComboBoxStyle.DropdownList, (combo, _) => combo.SetText("two"), selected: 0), "a Dropdown List's");
-        Assert.AreEqual("Combo.Click", Combo(ComboBoxStyle.DropdownList, (combo, _) => combo.SetText("two"), selected: 1), "the same one");
-        Assert.AreEqual("Combo.Changed", Combo(ComboBoxStyle.DropdownList, (combo, _) => combo.Clear(), selected: 1), "Clear");
-        Assert.AreEqual("Combo.Changed", Combo(ComboBoxStyle.DropdownList, (combo, _) => combo.RemoveItem(1), selected: 1), "RemoveItem");
+        Assert.AreEqual("Combo.Changed", Combo(DropDownStyle.DropdownCombo, (combo, _) => combo.SetText("two"), selected: 0), "an edit box's");
+        Assert.AreEqual("Combo.Changed Combo.Click", Combo(DropDownStyle.DropdownList, (combo, _) => combo.SetText("two"), selected: 0), "a Dropdown List's");
+        Assert.AreEqual("Combo.Click", Combo(DropDownStyle.DropdownList, (combo, _) => combo.SetText("two"), selected: 1), "the same one");
+        Assert.AreEqual("Combo.Changed", Combo(DropDownStyle.DropdownList, (combo, _) => combo.Clear(), selected: 1), "Clear");
+        Assert.AreEqual("Combo.Changed", Combo(DropDownStyle.DropdownList, (combo, _) => combo.RemoveItem(1), selected: 1), "RemoveItem");
     }
 
     // A handler's own assignment is a change of its own.
@@ -262,11 +357,11 @@ public sealed class ValueChangeTests
     [DataRow("RDForms.OptionButton")]
     [DataRow("RDForms.ToggleButton")]
     [DataRow("RDForms.SpinButton")]
-    [DataRow("RDForms.HScrollBar")]
-    [DataRow("RDForms.VScrollBar")]
+    [DataRow("RDForms.ScrollBar")]
     [DataRow("RDForms.MultiPage")]
     [DataRow("RDForms.TabStrip")]
     [DataRow("RDForms.DataGrid")]
+    [DataRow("RDForms.TreeView")]
     public void AClassWithAValue_HasChanged_AndNeitherChangeNorBeforeUpdateNorAfterUpdateNorClick(string typeName)
     {
         var names = ComponentClasses.ByTypeName(typeName)!.Events.Select(e => e.Name).ToArray();
@@ -300,6 +395,7 @@ public sealed class ValueChangeTests
     [DataRow("RDForms.MultiPage", true)]
     [DataRow("RDForms.TabStrip", true)]
     [DataRow("RDForms.DataGrid", true)]
+    [DataRow("RDForms.TreeView", true)]
     [DataRow("RDForms.CheckBox", false)]
     [DataRow("RDForms.OptionButton", false)]
     public void AClassWithASelection_HasSelectionChanged(string typeName, bool expected) =>
@@ -341,17 +437,17 @@ public sealed class ValueChangeTests
     {
         var (seen, same) = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text").Set(P.Text, "abc");
+            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text").Set(P.TextValue, "abc");
             var (window, sink) = ControlHost.Show(new RDFormsTextBox(instance));
             var heard = new List<string>();
             sink.Handler = (_, definition, _) =>
             {
                 if (definition.Name == "Changed")
-                    heard.Add(instance.Get(P.Text));
+                    heard.Add(instance.Get(P.TextValue));
             };
-            instance.Set(P.Text, "abcd");
-            instance.Set(P.Text, "abcd");
-            instance.Set(P.Text, "x");
+            instance.Set(P.TextValue, "abcd");
+            instance.Set(P.TextValue, "abcd");
+            instance.Set(P.TextValue, "x");
             window.Close();
             return (heard, heard.Count);
         });
@@ -370,7 +466,7 @@ public sealed class ValueChangeTests
     {
         var raised = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text").Set(P.Text, text);
+            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text").Set(P.TextValue, text);
             var (window, sink) = ControlHost.Show(new RDFormsTextBox(instance));
             instance.Set(P.SelStart, start).Set(P.SelLength, length);
             sink.Raised.Clear();

@@ -120,7 +120,7 @@ public sealed class DefaultCancelTests
             Press(window, Key.Enter, RawInputModifiers.Control);
             var result = Raised(sink).Where(line => !line.Contains(".Key")).ToList();
             window.Close();
-            return (result, control.Get(P.Text));
+            return (result, control.Get(P.TextValue));
         });
 
         Expect.Lines(["Command1.Click", "Control1.Changed"], raised);
@@ -212,8 +212,8 @@ public sealed class DefaultCancelTests
         var (raised, open) = UI.Run(() =>
         {
             var root = Root();
-            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1", 8).Set(P.Height, 21d).Set(P.ComboBoxStyle, ComboBoxStyle.DropdownList)
-                .Set(P.List, ["alpha", "beta"]);
+            var combo1 = Add(root, ComponentClasses.ComboBox, "Combo1", 8).Set(P.Height, 21d).Set(P.DropDownStyle, DropDownStyle.DropdownList)
+                .SetItems(["alpha", "beta"]);
             Add(root, ComponentClasses.CommandButton, "Command1", 96).Set(P.Default, buttons);
             Add(root, ComponentClasses.CommandButton, "Command2", 160).Set(P.Cancel, buttons);
             var sink = new RecordingSink();

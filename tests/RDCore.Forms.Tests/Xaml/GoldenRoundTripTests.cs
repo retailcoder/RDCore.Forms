@@ -52,13 +52,13 @@ public sealed class GoldenRoundTripTests
     {
         var (form, _) = FormWith(ComponentClasses.TextBox);
         var copy = form.Copy();
-        copy.Find("Sample1")!.Set(P.Text, "changed");
+        copy.Find("Sample1")!.Set(P.TextValue, "changed");
 
         var differences = FormModelAssert.Differences(form, copy);
 
-        CollectionAssert.AreEqual(new[] { "Form1/Sample1.Text: expected \"\", was \"changed\"" }, differences.ToArray());
+        CollectionAssert.AreEqual(new[] { "Form1/Sample1.Value: expected \"\", was \"changed\"" }, differences.ToArray());
         var failure = Assert.ThrowsExactly<AssertFailedException>(() => FormModelAssert.SameDocument(form, copy));
-        StringAssert.Contains(failure.Message, "Form1/Sample1.Text");
+        StringAssert.Contains(failure.Message, "Form1/Sample1.Value");
     }
 
     [TestMethod]
@@ -137,6 +137,9 @@ public sealed class GoldenRoundTripTests
     private static List<string> SetEveryPropertyOffItsDefault(ComponentInstance component)
     {
         var unvaried = new List<string>();
+        // A StatusBar is docked by default.
+        if (component.Class.Has(P.Align))
+            component.Set(P.Align, Align.None);
         foreach (var property in component.Class.Properties.Where(p => !p.RunTimeOnly).OrderBy(p => ReferenceEquals(p, P.Align)))
         {
             var varied = false;
@@ -184,14 +187,17 @@ public sealed class GoldenRoundTripTests
             return [TestPictures.Gif1x1, TestPictures.Bitmap2x2, TestPictures.Icon(1, TestPictures.PngHeader(16, 16))];
         if (type == typeof(MenuShortcut))
             return [new MenuShortcut(79, ShortcutModifiers.Ctrl)];
-        if (type == typeof(IReadOnlyList<string>))
-            return [(IReadOnlyList<string>)["a", "b <&>"]];
-        if (type == typeof(IReadOnlyList<int>))
-            return [(IReadOnlyList<int>)[7, -5]];
-        if (type == typeof(IReadOnlyList<byte[]?>))
-            return [(IReadOnlyList<byte[]?>)[null, TestPictures.Gif1x1]];
+        if (type == typeof(IReadOnlyList<ListItem>))
+            return [(IReadOnlyList<ListItem>)[new("a") { Value = FormValue.FromLong(7) },
+                new("b <&>") { Name = "n <&>", Tag = "t \"x\"", Value = FormValue.FromString("v <&>"), Icon = TestPictures.Gif1x1 }]];
+        if (type == typeof(IReadOnlyList<StatusBarItem>))
+            return [(IReadOnlyList<StatusBarItem>)[new() { Caption = "a <&>" }, new() { Name = "n <&>", Caption = "b", ToolTipText = "tip \"x\"", Tag = "t", Enabled = false,
+                Visible = false, Width = 12.5, AutoSize = true, Spring = true, Alignment = TextAlignment.Center, Icon = TestPictures.Gif1x1 }]];
+        if (type == typeof(IReadOnlyList<TreeItem>))
+            return [(IReadOnlyList<TreeItem>)[new("a <&>") { Name = "n <&>", Tag = "t \"x\"", Expanded = true, Value = FormValue.FromLong(7),
+                Items = [new("b") { Items = [new("c")] }, new("")] }, new("d")]];
         if (type == typeof(IReadOnlyList<ListImage>))
-            return [(IReadOnlyList<ListImage>)[new(TestPictures.Bitmap2x2) { Key = "k <&>", Tag = "t \"x\"" }, new(TestPictures.Gif1x1)]];
+            return [(IReadOnlyList<ListImage>)[new(TestPictures.Bitmap2x2) { Name = "k <&>", Tag = "t \"x\"" }, new(TestPictures.Gif1x1)]];
         if (type == typeof(IReadOnlyList<Tab>))
             return [(IReadOnlyList<Tab>)[new("First", "&One <é>") { ToolTipText = "tip \"x\"", Tag = "t" }, new("Second", "") { Enabled = false, Visible = false }]];
         if (type == typeof(IReadOnlyList<Column>))

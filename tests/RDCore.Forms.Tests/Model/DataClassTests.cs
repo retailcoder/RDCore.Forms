@@ -33,7 +33,7 @@ public sealed class DataClassTests
     [TestMethod]
     public void ItsMethods_AreAControlsAndItsTwoOwn_WithNoSetFocus() =>
         CollectionAssert.AreEquivalent(
-            new[] { Methods.Move, Methods.Refresh, Methods.ZOrder, Methods.UpdateRecord, Methods.UpdateControls },
+            new[] { Methods.Move, Methods.Refresh, Methods.ZOrder, Methods.Parent, Methods.UpdateRecord, Methods.UpdateControls },
             Data.Methods.ToArray());
 
     [TestMethod]

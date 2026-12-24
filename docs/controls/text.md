@@ -61,20 +61,20 @@ A Label's `Picture` and `PicturePosition` are an RD-VBA addition: VB6's Label ha
 
 |Case|Behaviour|
 |---|---|
-|`Text`|Typing sets it, and a change from code shows in the box.|
-|Changed|Raised from the component's `Text`, whichever way it changed, and only when it changed.|
+|`Value`|The box's text, and its default member. Typing sets it, and a change from code shows in the box. A Visual Basic 6.0 form that is not ported keeps VB6's `Text`.|
+|Changed|Raised from the component's `Value`, whichever way it changed, and only when it changed.|
 |A character typed|A KeyPress first, with its `KeyAscii`. A handler that sets it to 0 cancels the character; one that sets another code types that character instead. Backspace is 8, and Ctrl+A is 1.|
 |The form's `KeyPreview`|True raises the form's KeyDown, KeyPress and KeyUp before the box's: see [Form events](form-events.md#keyboard).|
 |`Locked`|The text cannot be edited.|
 |`Alignment`|Aligns the text left, right or centre.|
 |`BorderStyle`|None draws no border.|
 |The mouse|MouseUp comes before Click.|
-|`MultiLine`|A multi-line box types a new line, CR LF, for Enter and for Ctrl+Enter, after their KeyPress (13 and 10). A single-line box types nothing for either, and shows a CR LF its `Text` holds as it is.|
+|`MultiLine`|A multi-line box types a new line, CR LF, for Enter and for Ctrl+Enter, after their KeyPress (13 and 10). A single-line box types nothing for either, and shows a CR LF its `Value` holds as it is.|
 |`ScrollBars`|A multi-line box wraps its lines unless it has a horizontal scroll bar. A single-line box has no scroll bar, whatever its `ScrollBars`.|
 |`MultiLine` and `ScrollBars` from code|On a Visual Basic 6.0 form, only a designer and a form's file set them: VB refuses a program's late-bound assignment with 382, and early-bound code that assigns them does not compile. On an RDForms form, a program sets them, as Microsoft Forms 2.0 lets it, and the box shows them as a box made with them does.|
-|`PasswordChar`|One character, or "" for none; a longer value is 380. The box shows that character in place of each character of its text, in a multi-line box too, and `Text` is the text typed.|
-|`MaxLength`|0 to 65535, with 0 for no limit; another value is 380. A character typed into a full box is a KeyPress, and changes nothing. A `Text` set from code is cut to the limit, with one Changed.|
-|A text longer than `MaxLength`|A lower `MaxLength` keeps it, and so does a form's file that holds it, until the `Text` is set again.|
+|`PasswordChar`|One character, or "" for none; a longer value is 380. The box shows that character in place of each character of its text, in a multi-line box too, and `Value` is the text typed.|
+|`MaxLength`|0 to 65535, with 0 for no limit; another value is 380. A character typed into a full box is a KeyPress, and changes nothing. A `Value` set from code is cut to the limit, with one Changed.|
+|A text longer than `MaxLength`|A lower `MaxLength` keeps it, and so does a form's file that holds it, until the `Value` is set again.|
 |A default button|In a multi-line box, the form's default button takes Enter, as in a single-line one, and Ctrl+Enter types a new line (RDForms' own).|
 
 ### Selection
@@ -87,7 +87,7 @@ A Label's `Picture` and `PicturePosition` are an RD-VBA addition: VB6's Label ha
 |`SelLength`|The number of characters selected from `SelStart`. It takes 0 to 65535, a value past the end of the text selecting up to it; another value is 380.|
 |`SelText`|The selected text, "" where nothing is selected. Setting it puts the text in place of the selection, or at the caret, and leaves the caret after it with nothing selected. Where the box has a `MaxLength`, what does not fit is left out. A `Locked` box takes it too.|
 |Changed from `SelText`|A single-line box raises one Changed, even where the text does not change, and none where nothing is selected and a text other than "" does not fit at all. A multi-line box raises one Changed as it deletes the selection, where there is one, and one as it inserts the text, where some of it fits.|
-|`Text` from code|A different text selects nothing, the caret before the first character. The same text keeps the selection, with no Changed.|
+|`Value` from code|A different text selects nothing, the caret before the first character. The same text keeps the selection, with no Changed.|
 |A new line|`SelStart` and `SelLength` count its CR and its LF, and a selection can start or end between them. The box shows the caret at the nearest place it can.|
 
 ## Converting from MSForms
@@ -98,7 +98,7 @@ The names an MSForms Label and TextBox take in RDForms (see [Converting from MSF
 |---|---|
 |`Accelerator` of a Label|A `&` before the access key's letter in `Caption`. An assignment of `Accelerator` from code is RDC40001.|
 |`TextAlign` of a Label or a TextBox|`Alignment`, with VB's values: `fmTextAlignLeft` (1) is 0, `fmTextAlignCenter` (2) is 2, and `fmTextAlignRight` (3) is 1.|
-|`Value` of a TextBox|`Text`.|
+|`Text` or `Value` of a TextBox|`Value`.|
 |`BorderStyle`, `fmBorderStyleNone` and `fmBorderStyleSingle`|`BorderStyle`, 0 and 1.|
 |`MultiLine`, `SelStart`, `SelLength`, `SelText`, `PasswordChar` and the other members of the same name|The same.|
 

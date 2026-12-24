@@ -36,17 +36,11 @@
   <data name="ExitPortedToValidate" xml:space="preserve">
     <value>This Exit handler is ported to Validate, which is raised only when the control that takes the focus has CausesValidation set to True.</value>
   </data>
-  <data name="ScrollBarReference" xml:space="preserve">
-    <value>A ScrollBar ports to RDForms.HScrollBar or RDForms.VScrollBar by its orientation, so the port types this reference as RDForms.Control.</value>
-  </data>
   <data name="UnitWrapped" xml:space="preserve">
     <value>The port wrapped this expression in {0} to keep its legacy unit: rewrite it in DIP and remove the call.</value>
   </data>
   <data name="CoordinatesConverted" xml:space="preserve">
     <value>The port converts X and Y back to the legacy unit with {0} on this handler's first lines: rewrite the handler in DIP and remove them.</value>
-  </data>
-  <data name="ScrollBarTypeNameChanged" xml:space="preserve">
-    <value>This control is a {0} after the port, so its TypeName is no longer ScrollBar: compare it with {0}.</value>
   </data>
   <data name="FindWindowThunderDFrame" xml:space="preserve">
     <value>{0} looks for a UserForm's window by its class, ThunderDFrame. A ported form is an RDForms window, so the call finds none: to change the form's icon, set its Icon property.</value>

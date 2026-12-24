@@ -3,8 +3,8 @@ using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Tests.Import.VB6;
 
-// Forms VB6's IDE wrote, from HexIDE's corpus: in-box ActiveX controls beside intrinsic ones. The model has none of the ActiveX ones
-// but MSComctlLib's ImageList.
+// Forms VB6's IDE wrote, from HexIDE's corpus: in-box ActiveX controls beside intrinsic ones. The model has two of the ActiveX ones:
+// MSComctlLib's ImageList, and the ProgressBar of ComctlLib and MSComctlLib.
 [TestClass]
 public sealed class VB6CorpusTests
 {
@@ -12,30 +12,38 @@ public sealed class VB6CorpusTests
         VB6FormReader.ReadFile(Path.Combine([AppContext.BaseDirectory, "Import", "VB6", "Fixtures", "HexIDE", .. path]));
 
     [TestMethod]
-    public void AFormOfActiveXControls_KeepsEachAsText_AndListsItsLibrary()
+    public void AFormOfProgressBars_IsReadWithTheirValues_AndListsTheirLibrary()
     {
         var import = Read("five", "Form1.frm");
         var form = import.Form!;
 
         Assert.AreEqual("Saved by VB6", form.Root.Get(Properties.Caption));
         Assert.AreEqual(StartUpPosition.WindowsDefault, form.Root.Get(Properties.StartUpPosition));
-        Assert.IsEmpty(form.Root.Contents);
-        Assert.HasCount(8, form.Root.UnmodelledContents);
+        Assert.IsEmpty(form.Root.UnmodelledContents);
+        Assert.IsTrue(form.Root.Contents.All(bar => bar.Class == ComponentClasses.ProgressBar && bar.Get(Properties.Orientation) == ControlOrientation.Horizontal));
+        CollectionAssert.AreEqual(new[] { "pbDef 0-100", "pbOdd 0-100", "pbRange 10-50", "pbFrac 0.5-10.5", "pbLook 0-100", "pbMisc 0-100", "pbBig 0-40000", "pbAlign 0-100" },
+            form.Root.Contents.Select(bar => FormattableString.Invariant($"{bar.Name} {bar.Get(Properties.ProgressBarMin)}-{bar.Get(Properties.ProgressBarMax)}")).ToArray());
+        Assert.AreEqual(1234 / 15d, form.Find("pbOdd")!.Get(Properties.Width), 1e-9);
+        Assert.AreEqual((BorderStyle.FixedSingle, Appearance.Flat), (form.Find("pbLook")!.Get(Properties.BorderStyle), form.Find("pbLook")!.Get(Properties.Appearance)));
+        var misc = form.Find("pbMisc")!;
+        Assert.AreEqual(("t", "tip", false, false), (misc.Get(Properties.Tag), misc.Get(Properties.ToolTipText), misc.Get(Properties.Visible), misc.Get(Properties.Enabled)));
+        Assert.AreEqual(Align.Bottom, form.Find("pbAlign")!.Get(Properties.Align));
         Assert.AreEqual(new ControlLibraryReference(new Guid("6B7E6392-850A-101B-AFC0-4210102A8DA7"), "1.3", "COMCTL32.OCX"),
             form.ControlLibraries.Single());
-        Assert.IsTrue(import.Diagnostics.All(d => d is { Kind: VB6ImportDiagnosticKind.UnmodelledClass, Severity: VB6ImportSeverity.Information }));
-        Assert.HasCount(8, import.Diagnostics);
+        Assert.IsEmpty(import.Diagnostics);
     }
 
     [TestMethod]
     public void AnActiveXControlKeptAsText_IsItsBlockAsWritten()
     {
-        var bar = Read("five", "Form1.frm").Form!.Root.UnmodelledContents[0];
+        var import = Read("updown", "Form1.frm");
+        var arrows = import.Form!.Root.UnmodelledContents[0];
 
-        Assert.AreEqual(("ComctlLib.ProgressBar", "pbDef", 0), (bar.TypeName, bar.Name, bar.Position));
-        Assert.StartsWith("   Begin ComctlLib.ProgressBar pbDef ", bar.Text);
-        Assert.EndsWith("\r\n   End", bar.Text);
-        Assert.Contains("      _Version        =   327682", bar.Text);
+        Assert.AreEqual(("MSComCtl2.UpDown", "UpDown4", 0), (arrows.TypeName, arrows.Name, arrows.Position));
+        Assert.StartsWith("   Begin MSComCtl2.UpDown UpDown4 ", arrows.Text);
+        Assert.EndsWith("\r\n   End", arrows.Text);
+        Assert.Contains("      _Version        =   393216", arrows.Text);
+        Assert.IsTrue(import.Diagnostics.Any(d => d is { Kind: VB6ImportDiagnosticKind.UnmodelledClass, Severity: VB6ImportSeverity.Information }));
     }
 
     [TestMethod]
@@ -60,7 +68,7 @@ public sealed class VB6CorpusTests
         Assert.IsEmpty(import.Diagnostics);
         Assert.IsEmpty(import.Form.Root.UnmodelledContents);
         Assert.AreEqual(((short)16, (short)16), (imageList.Get(Properties.ImageWidth), imageList.Get(Properties.ImageHeight)));
-        CollectionAssert.AreEqual(new[] { ("red", "t1"), ("blue", ""), ("ico", "t3") }, images.Select(i => (i.Key, i.Tag)).ToArray());
+        CollectionAssert.AreEqual(new[] { ("red", "t1"), ("blue", ""), ("ico", "t3") }, images.Select(i => (i.Name, i.Tag)).ToArray());
         CollectionAssert.AreEqual(new[] { 0x336, 0x336, 0x1BE }, images.Select(i => i.Picture.Length).ToArray());
         CollectionAssert.AreEqual(new[] { "424D", "424D", "0000" }, images.Select(i => Convert.ToHexString(i.Picture, 0, 2)).ToArray());
         Assert.IsFalse(imageList.UnmodelledProperties.Any(p => p.Name == "Images"));
@@ -81,7 +89,7 @@ public sealed class VB6CorpusTests
         var form = Read("updown", "Form1.frm").Form!;
 
         CollectionAssert.AreEqual(new[] { "Text1", "Text2" }, form.Root.Contents.Select(c => c.Name).ToArray());
-        Assert.AreEqual("Text2", form.Find("Text2")!.Get(Properties.Text));
+        Assert.AreEqual("Text2", form.Find("Text2")!.Get(Properties.TextValue));
         CollectionAssert.AreEqual(new[] { ("UpDown4", 0), ("UpDown1", 1), ("UpDown2", 1), ("UpDown3", 2) },
             form.Root.UnmodelledContents.Select(c => (c.Name, c.Position)).ToArray());
     }

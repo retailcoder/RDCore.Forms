@@ -31,4 +31,11 @@ public static class FormPictures
         info = default;
         return bytes is not null && PictureHeader.TryRead(bytes, out info) ? null : FormError.InvalidPicture;
     }
+
+    // The icon an item has once it is given one: none for no bytes, and error 481 for one that is refused. The item's current icon, which a
+    // form's file can hold refused, stays as the item's other members change.
+    internal static byte[]? IconOf(byte[]? given, byte[]? current) =>
+        given is not { Length: > 0 } ? null
+        : ReferenceEquals(given, current) || Inspect(given, out _) is not { } refused ? given
+        : throw new FormErrorException(refused);
 }

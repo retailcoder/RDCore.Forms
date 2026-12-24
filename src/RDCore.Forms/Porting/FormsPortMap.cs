@@ -10,13 +10,18 @@ namespace RDCore.Forms.Porting;
 /// <remarks>
 /// <para>
 /// The map holds data only. Each lookup compares names without regard to case, as VBA does, and takes a name with or without its
-/// library, so <c>TextBox</c> and <c>MSForms.TextBox</c> find the same entry. <see cref="LegacyTypeOf"/> looks the other way, and takes
-/// an RDForms class name with its library.
+/// library, so <c>TextBox</c> and <c>MSForms.TextBox</c> find the same entry. <see cref="LegacyTypeOf(string)"/> looks the other way,
+/// and takes an RDForms class name with its library.
+/// </para>
+/// <para>
+/// VB6's map has the common control that ports too, the ProgressBar of <c>MSComctlLib</c> (MSCOMCTL.OCX) and of <c>ComctlLib</c>
+/// (COMCTL32.OCX): <see cref="TypeOf"/> finds a class of another library than <see cref="Library"/> by its name with its library only.
 /// </para>
 /// <para>
 /// A lookup that finds nothing means the legacy name ports unchanged: RDForms has a type, member or event of that name and meaning.
-/// Members with the same name and meaning in both libraries, such as <c>Caption</c>, <c>BackColor</c> and <c>ListIndex</c>, have no
-/// entry.
+/// Members with the same name and meaning in both libraries, such as <c>Caption</c>, <c>BackColor</c> and <c>List</c>, have no
+/// entry. A member or an event that RDForms does not have keeps its name in its entry, as a ProgressBar's <c>Scrolling</c> and <c>Click</c>
+/// do: the RDForms class has none of that name, which is what the code port reports.
 /// </para>
 /// <para>
 /// A member or event every control has is held once, under <see cref="ExtenderClass"/>. A lookup on a class looks under the class
@@ -50,7 +55,9 @@ public sealed class FormsPortMap
         Types = types;
         Members = members;
         Events = events;
-        this.types = types.ToDictionary(t => t.LegacyName, StringComparer.OrdinalIgnoreCase);
+        // A class of another library is found by its name with its library: MSComctlLib.ProgressBar.
+        this.types = types.ToDictionary(t => string.Equals(t.LegacyLibrary, library, StringComparison.OrdinalIgnoreCase) ? t.LegacyName
+            : $"{t.LegacyLibrary}.{t.LegacyName}", StringComparer.OrdinalIgnoreCase);
         legacyClasses = types.Where(t => t.Kind == TypePortKind.Class).ToLookup(t => t.RDFormsName, StringComparer.OrdinalIgnoreCase);
         this.members = members.ToDictionary(m => Key(m.LegacyClass, m.LegacyName), StringComparer.OrdinalIgnoreCase);
         this.events = events.ToDictionary(e => Key(e.LegacyClass, e.LegacyName), StringComparer.OrdinalIgnoreCase);
@@ -114,9 +121,11 @@ public sealed class FormsPortMap
     /// <summary>
     /// How a legacy type name ports.
     /// </summary>
-    /// <param name="legacyName">The type's name, such as <c>TextBox</c>, <c>MSForms.TextBox</c> or <c>ReturnInteger</c>.</param>
+    /// <param name="legacyName">
+    /// The type's name, such as <c>TextBox</c>, <c>MSForms.TextBox</c>, <c>ReturnInteger</c> or, in VB6's map, <c>MSComctlLib.ProgressBar</c>.
+    /// </param>
     /// <returns>The type's entry, or <see langword="null"/> when the name ports unchanged.</returns>
-    public TypePort? TypeOf(string legacyName) => types.GetValueOrDefault(Unqualified(legacyName));
+    public TypePort? TypeOf(string legacyName) => types.GetValueOrDefault(legacyName) ?? types.GetValueOrDefault(Unqualified(legacyName));
 
     /// <summary>
     /// The legacy class that ports to an RDForms class: what a host of a form that is not ported names a component's class by.
@@ -124,9 +133,28 @@ public sealed class FormsPortMap
     /// <param name="rdFormsName">The class's name with its library, as <see cref="ComponentClass.TypeName"/> has it: <c>RDForms.TextBox</c>.</param>
     /// <returns>
     /// The entry of the legacy class, of kind <see cref="TypePortKind.Class"/>, and the first in <see cref="Types"/> where several port to
-    /// the RDForms class; <see langword="null"/> when no class of the legacy library does.
+    /// the RDForms class; <see langword="null"/> when no class of the legacy library does, and when the class alone does not say which
+    /// one does, as VB6's <c>HScrollBar</c> and <c>VScrollBar</c> for <c>RDForms.ScrollBar</c>: see
+    /// <see cref="LegacyTypeOf(ComponentInstance)"/>.
     /// </returns>
-    public TypePort? LegacyTypeOf(string rdFormsName) => legacyClasses[rdFormsName].FirstOrDefault();
+    public TypePort? LegacyTypeOf(string rdFormsName) => legacyClasses[rdFormsName].FirstOrDefault(type => type.Orientation is null);
+
+    /// <summary>
+    /// The legacy class that ports to a component's class: what a host of a form that is not ported names the component's class by.
+    /// </summary>
+    /// <param name="component">The component, such as an <c>RDForms.ScrollBar</c>.</param>
+    /// <returns>
+    /// VB6's <c>HScrollBar</c> or <c>VScrollBar</c> for a scroll bar, by its <c>Orientation</c> and, where it is Auto, by its shape:
+    /// <c>HScrollBar</c> where it is wider than it is tall. For any other component, what <see cref="LegacyTypeOf(string)"/> gives for
+    /// its class.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="component"/> is <see langword="null"/>.</exception>
+    public TypePort? LegacyTypeOf(ComponentInstance component)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        return legacyClasses[component.Class.TypeName].FirstOrDefault(type => type.Orientation is not { } orientation
+            || component.IsHorizontal == (orientation == ControlOrientation.Horizontal));
+    }
 
     /// <summary>
     /// How a legacy member of a class ports.
@@ -163,11 +191,12 @@ public sealed class FormsPortMap
     /// <returns>
     /// <para>
     /// Where a class of the legacy library ports to the component's class, the event's legacy name where the legacy library declares it
-    /// on that class (VB6.OLB for VB6), and <see langword="null"/> otherwise: VB6 declares Validated on no class, SelectionChanged on its
-    /// PropertyPage only, and no Change on a CheckBox, an OptionButton or a ListBox. The legacy name of
+    /// on that class (VB6.OLB for VB6, and MSCOMCTL.OCX for a ProgressBar), and <see langword="null"/> otherwise: VB6 declares Validated
+    /// on no class, SelectionChanged on its PropertyPage only, and no Change on a CheckBox, an OptionButton or a ListBox. The legacy name of
     /// <see cref="RDCore.Forms.Model.Events.Changed"/> is <c>Change</c>; any other event's is its own.
     /// A Changed that a selection raised (an item of a list or a combo, a page, a tab) is <see langword="null"/> on every class:
-    /// VB6 raises a Click alone for an item chosen, and the control raises that Click.
+    /// VB6 raises a Click alone for an item chosen, and the control raises that Click. It raises no event for a selected item that
+    /// <c>RemoveItem</c> or <c>Clear</c> takes away, so the Click a ListBox raises for such a <c>RemoveItem</c> is <see langword="null"/> too.
     /// </para>
     /// <para>
     /// Where no class of the legacy library ports to it, such as a UserControl the project defines, the event's own name, and
@@ -180,19 +209,19 @@ public sealed class FormsPortMap
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(definition);
         var changed = ReferenceEquals(definition, RDCore.Forms.Model.Events.Changed);
-        if (changed && source.ChangedBySelection)
+        if (changed && source.ChangedBySelection
+            || source.ClickByRemoval && ReferenceEquals(definition, RDCore.Forms.Model.Events.Click))
             return null;
         var name = changed ? "Change" : definition.Name;
-        var ported = legacyClasses[source.Class.TypeName];
-        if (!ported.Any())
+        if (LegacyTypeOf(source) is not { } type)
             return changed ? null : name;
-        return ported.Any(type => RDFormsLibraries.DeclaresEvent(Library, type.LegacyName, name)) ? name : null;
+        return RDFormsLibraries.DeclaresEvent(type.LegacyLibrary, type.LegacyName, name) ? name : null;
     }
 
     /// <summary>
     /// The RDForms class a legacy ProgID names, as a literal given to <c>Controls.Add</c>.
     /// </summary>
-    /// <param name="progId">The ProgID, such as <c>Forms.TextBox.1</c> or <c>VB.TextBox</c>.</param>
+    /// <param name="progId">The ProgID, such as <c>Forms.TextBox.1</c>, <c>VB.TextBox</c> or <c>MSComctlLib.ProgCtrl.2</c>.</param>
     /// <returns>
     /// The RDForms class name to write in its place, such as <c>RDForms.TextBox</c>, or <see langword="null"/> when the map has no
     /// class for it, which the code port reports as <see cref="PortDiagnosticKind.UnknownProgId"/>.
@@ -217,7 +246,8 @@ public sealed class FormsPortMap
     private static string Key(string legacyClass, string name) => legacyClass + "." + name;
 
     private string Unqualified(string name) =>
-        name.Length > Library.Length + 1 && name[Library.Length] == '.' && name.StartsWith(Library, StringComparison.OrdinalIgnoreCase)
+        types.TryGetValue(name, out var type) ? type.LegacyName
+        : name.Length > Library.Length + 1 && name[Library.Length] == '.' && name.StartsWith(Library, StringComparison.OrdinalIgnoreCase)
             ? name[(Library.Length + 1)..]
             : name;
 }

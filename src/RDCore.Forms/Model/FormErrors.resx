@@ -84,6 +84,9 @@
   <data name="Error438" xml:space="preserve">
     <value>Object doesn't support this property or method</value>
   </data>
+  <data name="Error445" xml:space="preserve">
+    <value>Object doesn't support this action</value>
+  </data>
   <data name="Error448" xml:space="preserve">
     <value>Named argument not found</value>
   </data>
@@ -98,6 +101,9 @@
   </data>
   <data name="Error481" xml:space="preserve">
     <value>Invalid picture</value>
+  </data>
+  <data name="Error482" xml:space="preserve">
+    <value>Printer error</value>
   </data>
   <data name="Error711" xml:space="preserve">
     <value>Invalid class string.
@@ -132,6 +138,9 @@ Looking for object with ProgID: {0}</value>
   </data>
   <data name="Error383Named" xml:space="preserve">
     <value>'{0}' property is read-only</value>
+  </data>
+  <data name="Error32755" xml:space="preserve">
+    <value>Cancel was selected.</value>
   </data>
   <data name="Error-2147467262" xml:space="preserve">
     <value>System Error &amp;H80004002 (-2147467262). No such interface supported</value>

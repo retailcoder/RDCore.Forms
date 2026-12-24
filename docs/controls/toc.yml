@@ -14,6 +14,14 @@
   href: timers-scrollbars-shapes.md
 - name: Data control
   href: data.md
+- name: StatusBar
+  href: status-bar.md
+- name: TreeView
+  href: tree-view.md
+- name: ImageList
+  href: image-list.md
+- name: CommonDialog
+  href: common-dialog.md
 - name: Drawing
   href: drawing.md
 - name: Fonts

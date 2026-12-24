@@ -30,7 +30,8 @@ public static class RDFormsControl
         AvaloniaProperty.RegisterAttached<Control, IComponentEventSink?>("EventSink", typeof(RDFormsControl), inherits: true);
 
     /// <summary>
-    /// The clock a Timer counts its interval on, inherited from the control's ancestors.
+    /// The clock a Timer counts its interval on, and the time between the draws ProgressBars ask for, inherited from the control's
+    /// ancestors.
     /// </summary>
     public static readonly AttachedProperty<TimeProvider?> TimeProviderProperty =
         AvaloniaProperty.RegisterAttached<Control, TimeProvider?>("TimeProvider", typeof(RDFormsControl), inherits: true);
@@ -82,8 +83,30 @@ public static class RDFormsControl
     {
         if (GetInstance(control) is not { } instance || GetEventSink(control) is not { } sink)
             return null;
-        sink.Raise(instance, definition, arguments);
+        Send(sink, instance, definition, arguments, byRemoval: false);
         return arguments;
+    }
+
+    // The Click of a list's RemoveItem, which VB6 does not raise (ComponentInstance.ClickByRemoval).
+    internal static void RaiseRemovalClick(Control control)
+    {
+        if (GetInstance(control) is { } instance && GetEventSink(control) is { } sink)
+            Send(sink, instance, Events.Click, [], byRemoval: true);
+    }
+
+    // Each raise says its own, so that one a handler causes inside a removal's Click is not taken for it.
+    private static void Send(IComponentEventSink sink, ComponentInstance instance, EventDefinition definition, FormValue[] arguments, bool byRemoval)
+    {
+        var outer = instance.ClickByRemoval;
+        instance.ClickByRemoval = byRemoval;
+        try
+        {
+            sink.Raise(instance, definition, arguments);
+        }
+        finally
+        {
+            instance.ClickByRemoval = outer;
+        }
     }
 
     // An event of a component a part of its control raises, such as its drawing surface, to the sink the part has.

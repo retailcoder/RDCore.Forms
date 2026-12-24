@@ -7,7 +7,7 @@ namespace RDCore.Forms.Avalonia.Rendering;
 internal static class MethodArguments
 {
     // One argument per parameter, null where one is left out. Too many is 450 and a required one left out 449. One left out before one
-    // given is 448, as VB6's Move 600, , 4800 is.
+    // given is 448, as VB6's Move 600, , 4800 is, but for ScaleX and ScaleY, each of whose scales has a default of its own.
     internal static FormValue?[] Of(MethodDefinition method, IReadOnlyList<FormValue?> arguments)
     {
         if (arguments.Count > method.Parameters.Count)
@@ -20,6 +20,8 @@ internal static class MethodArguments
             if (given[i] is null)
                 throw new FormErrorException(FormError.ArgumentNotOptional);
         }
+        if (ReferenceEquals(method, Methods.ScaleX) || ReferenceEquals(method, Methods.ScaleY))
+            return given;
         var last = Array.FindLastIndex(given, argument => argument is not null);
         for (var i = 0; i < last; i++)
         {

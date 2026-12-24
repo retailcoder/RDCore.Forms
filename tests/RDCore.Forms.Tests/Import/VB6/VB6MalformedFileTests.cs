@@ -178,7 +178,8 @@ public sealed class VB6MalformedFileTests
 
         var bag = import.Form!.Find("Label1")!.UnmodelledProperties.Single();
         Assert.AreEqual(("DataFormat", "BeginProperty DataFormat \r\n         Type = 1"), (bag.Name, bag.Text.TrimStart()));
-        Assert.AreEqual(VB6ImportDiagnosticKind.UnbalancedBlock, import.Diagnostics.Single().Kind);
+        CollectionAssert.AreEquivalent(new[] { VB6ImportDiagnosticKind.UnbalancedBlock, VB6ImportDiagnosticKind.UnmodelledProperty },
+            import.Diagnostics.Select(d => d.Kind).ToArray());
     }
 
     [TestMethod]

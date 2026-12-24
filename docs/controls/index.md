@@ -4,7 +4,7 @@
 
 ## Catalogue
 
-[`RDFormsControls.Create`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControls.yml) makes the control for a component of an RDForms class: the classes Visual Basic 6.0's intrinsic controls and MSForms' controls port to, and the DataGrid. It makes none for an `RDForms.ImageList` (MSComctlLib's ImageList), which holds pictures for other controls and shows nothing.
+[`RDFormsControls.Create`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControls.yml) makes the control for a component of an RDForms class: the classes Visual Basic 6.0's intrinsic controls and MSForms' controls port to, the ProgressBar, the DataGrid, the StatusBar and the TreeView. It makes none for an [`RDForms.ImageList`](image-list.md) (MSComctlLib's ImageList), which holds pictures for other controls and shows nothing, nor for an [`RDForms.CommonDialog`](common-dialog.md), whose dialogs are the system's.
 
 |Class|Control|Events raised|Page|
 |---|---|---|---|
@@ -19,11 +19,12 @@
 |`RDForms.DriveListBox`|[`RDFormsDriveListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDriveListBox.yml)|Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Validate, Validated|[File system lists](file-lists.md)|
 |`RDForms.DirListBox`|[`RDFormsDirListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDirListBox.yml)|Changed, Click, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, Validate, Validated|[File system lists](file-lists.md)|
 |`RDForms.FileListBox`|[`RDFormsFileListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsFileListBox.yml)|Click, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, PathChange, PatternChange, Validate|[File system lists](file-lists.md)|
-|`RDForms.Frame`|[`RDFormsFrame`](../api/RDCore.Forms.Avalonia.Controls.RDFormsFrame.yml)|Click, DblClick, GotFocus, MouseDown, MouseMove, MouseUp, Scroll, Validate|[Containers and pictures](containers.md)|
+|`RDForms.Frame`|[`RDFormsFrame`](../api/RDCore.Forms.Avalonia.Controls.RDFormsFrame.yml)|Click, DblClick, GotFocus, MouseDown, MouseMove, MouseUp, ViewScroll, Validate|[Containers and pictures](containers.md)|
 |`RDForms.PictureBox`|[`RDFormsPictureBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsPictureBox.yml)|Changed, Click, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, Paint, Resize, Validate|[Containers and pictures](containers.md)|
 |`RDForms.Image`|[`RDFormsImage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsImage.yml)|Click, DblClick, MouseDown, MouseMove, MouseUp|[Containers and pictures](containers.md)|
 |`RDForms.Timer`|[`RDFormsTimer`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTimer.yml)|Timer|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
-|`RDForms.HScrollBar`, `RDForms.VScrollBar`|[`RDFormsScrollBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsScrollBar.yml)|Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Scroll, Validate, Validated|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
+|`RDForms.ScrollBar`|[`RDFormsScrollBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsScrollBar.yml)|Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Scroll, Validate, Validated|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
+|`RDForms.ProgressBar`|[`RDFormsProgressBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsProgressBar.yml)|Changed, MouseDown, MouseMove, MouseUp|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md#progressbar)|
 |`RDForms.Shape`|[`RDFormsShape`](../api/RDCore.Forms.Avalonia.Controls.RDFormsShape.yml)|None|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
 |`RDForms.Line`|[`RDFormsLine`](../api/RDCore.Forms.Avalonia.Controls.RDFormsLine.yml)|None|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
 |`RDForms.Data`|[`RDFormsData`](../api/RDCore.Forms.Avalonia.Controls.RDFormsData.yml)|None|[Data control](data.md)|
@@ -33,6 +34,8 @@
 |`RDForms.MultiPage`|[`RDFormsMultiPage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsMultiPage.yml)|Changed, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, SelectionChanged, Validate, Validated|[Containers and pictures](containers.md#multipage)|
 |`RDForms.Page`|[`RDFormsPage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsPage.yml)|None; its MultiPage raises its tab's|[Containers and pictures](containers.md#multipage)|
 |`RDForms.TabStrip`|[`RDFormsTabStrip`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTabStrip.yml)|Changed, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, SelectionChanged, Validate, Validated|[Containers and pictures](containers.md#tabstrip)|
+|`RDForms.StatusBar`|[`RDFormsStatusBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsStatusBar.yml)|DblClick, ItemClick, MouseDown, MouseMove, MouseUp|[StatusBar](status-bar.md)|
+|`RDForms.TreeView`|[`RDFormsTreeView`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTreeView.yml)|Changed, DblClick, GotFocus, ItemClick, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, SelectionChanged, Validate, Validated|[TreeView](tree-view.md)|
 |A placed UserControl, such as `Project1.Gauge`|[`RDFormsUserControl`](../api/RDCore.Forms.Avalonia.Controls.RDFormsUserControl.yml)|None of its own; its UserControl's root and controls raise theirs|[UserControls](usercontrols.md)|
 
 A `RDForms.Menu` has no control of its own, and `Create` returns `null` for it: a form's window shows its menus on its [menu bar](menus.md). It returns `null` for a UserControl that is invisible at run time too.
@@ -78,7 +81,9 @@ A host that has an Avalonia application of its own keeps it.
 
 For a program that asks about the screen, as with VB6's `Screen.Width`, a host has [`RDFormsScreen.Primary`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsScreen.yml): the primary screen's whole size in the unit a form's window is placed in, pixels of 1/96 inch. It is called on the UI thread.
 
-The window follows the root's `Caption`, `Icon`, `Width`, `Height`, `MaxButton`, `MinButton` and `ShowInTaskbar`, and a user who resizes it sets the root's `Width` and `Height`. An `Icon` is an icon or a cursor; setting it to any other picture is 380. A window with no `Icon` shows the window system's own. The client area shows the root's `Picture` at its size from its top left corner, under the drawing and the controls (see [Pictures](containers.md#pictures)). A `StartUpPosition` of CenterOwner or CenterScreen centres it; Manual and Windows Default leave its place to the window system. The root raises its own events, Resize, Activate, QueryUnload, Unload and its mouse and key events among them: see [Form events](form-events.md).
+For a program that copies and pastes from its code, a host has [`RDFormsClipboard`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsClipboard.yml): `HasText`, `GetText`, `SetText` and `Clear`. They are called on the UI thread, in an event's handler too, and return once the system has answered, or raise a `TimeoutException` after two seconds or when another program holds the clipboard. On Linux, the thread handles its windows' messages during that wait: a host keeps the events its forms raise meanwhile, and raises them after the call. The `RDForms` library describes the clipboard to VBA code as the function `Clipboard`, which gives an `RDForms.DataObject`; the platform that runs the code answers it, as it answers every other member of the library.
+
+The window follows the root's `Caption`, `Icon`, `Width`, `Height`, `MaxButton`, `MinButton` and `ShowInTaskbar`, and, except on Linux, a user who resizes it sets the root's `Width` and `Height`, as does one who maximises it on Windows. An `Icon` is an icon or a cursor; setting it to any other picture is 380. A window with no `Icon` shows the window system's own. The client area shows the root's `Picture` at its size from its top left corner, under the drawing and the controls (see [Pictures](containers.md#pictures)). A `StartUpPosition` of CenterOwner or CenterScreen centres it; Manual and Windows Default leave its place to the window system. The root raises its own events, Resize, Activate, QueryUnload, Unload and its mouse and key events among them: see [Form events](form-events.md).
 
 A program's `Left`, `Top`, `Width` and `Height` of a form are the whole window's, with its title bar, borders and menu bar, as in VB6: setting one moves or sizes the window, and moving or resizing the window changes them. `ScaleWidth` and `ScaleHeight` are the inside. A width or a height is rounded to a whole number of pixels, and the inside is what the frame leaves of it; the property reads back as it was written. The form's file and its model hold the inside's position and size, and a host reads and sets the window's with `ExtentOf` and `SetExtent` of [`RDFormsFormWindow`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsFormWindow.yml). A form whose `StartUpPosition` is Manual or Windows Default opens where the window system puts it until its code sets `Left` or `Top`.
 
@@ -123,7 +128,7 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |---|---|
 |`UserForm`|`RDForms.Form`. A handler such as `UserForm_Click` is `Form_Click`.|
 |`TextBox`, `MSForms.Control` and each other class|The class of the same name: `RDForms.TextBox`, `RDForms.Control`.|
-|`Controls.Add("Forms.TextBox.1")`|`Controls.Add("RDForms.TextBox")`, for each control `Controls.Add` creates. `Forms.ScrollBar.1` is `RDForms.VScrollBar`.|
+|`Controls.Add("Forms.TextBox.1")`|`Controls.Add("RDForms.TextBox")`, for each control `Controls.Add` creates.|
 |`Left`, `Top`, `Width`, `Height` and `Move`, in points|The same, in pixels. A form's are the whole window's in both.|
 |`ControlTipText`|`ToolTipText`.|
 |A form's `InsideWidth` and `InsideHeight`, in points|`ScaleWidth` and `ScaleHeight`, the inside, in twips, the form's scale.|
@@ -243,12 +248,12 @@ Some properties are set only by a designer and a form's file. A running VB6 prog
 
 |Access from code|Properties|
 |---|---|
-|Read only|Form and MDIForm: `StartUpPosition`. Form: `ShowInTaskbar`, `MaxButton`, `MinButton`. CommandButton, CheckBox, OptionButton and ComboBox: `Style`. TextBox: `MultiLine`, `ScrollBars`. ListBox and FileListBox: `MultiSelect`. ListBox: `CheckBoxes`. ListBox and ComboBox: `IntegralHeight`. Menu: `WindowList`.|
-|Neither read nor set|Menu: `Shortcut`. Timer and ImageList: `Left`, `Top`. Data: `Negotiate`. DataGrid: `Columns`, which is RDForms' own rule.|
+|Read only|Form and MDIForm: `StartUpPosition`. Form: `ShowInTaskbar`, `MaxButton`, `MinButton`. CommandButton, CheckBox and OptionButton: `ButtonStyle`. ComboBox: `DropDownStyle`. TextBox: `MultiLine`, `ScrollBars`. ListBox and FileListBox: `SelectionMode`. ListBox: `CheckBoxes`. ListBox and ComboBox: `IntegralHeight`. Menu: `WindowList`.|
+|Neither read nor set|Menu: `Shortcut`. Timer, ImageList and CommonDialog: `Left`, `Top`. Data: `Negotiate`. DataGrid: `Columns`, which is RDForms' own rule.|
 
-On an RDForms form, a program sets the ones Microsoft Forms 2.0 lets it set: a TextBox's `MultiLine` and `ScrollBars`, a ListBox's `MultiSelect`, `CheckBoxes` and `IntegralHeight`, and a ComboBox's `Style`. A Visual Basic 6.0 form, which RDForms renders as its file describes it, keeps VB6's rule for all of them.
+On an RDForms form, a program sets the ones Microsoft Forms 2.0 lets it set: a TextBox's `MultiLine` and `ScrollBars`, a ListBox's `SelectionMode`, `CheckBoxes` and `IntegralHeight`, and a ComboBox's `DropDownStyle`. A Visual Basic 6.0 form, which RDForms renders as its file describes it, keeps VB6's rule for all of them, and its names `Style` for `ButtonStyle` and `DropDownStyle`, and `MultiSelect` for `SelectionMode`.
 
-The model answers for each class with [`ComponentClass.IsReadOnlyAtRunTime`](../api/RDCore.Forms.Model.ComponentClass.yml) on an RDForms form, `IsReadOnlyAtRunTimeOnAVisualBasic6Form` on a Visual Basic 6.0 form, and `IsNotAvailableAtRunTime`. The `Left` and `Top` of a Timer and an ImageList are the same definitions as other controls', and only these two classes make them unavailable. The runtime that runs the program refuses an assignment with 382 and a read with 393, by the rule of the form's kind.
+The model answers for each class with [`ComponentClass.IsReadOnlyAtRunTime`](../api/RDCore.Forms.Model.ComponentClass.yml) on an RDForms form, `IsReadOnlyAtRunTimeOnAVisualBasic6Form` on a Visual Basic 6.0 form, and `IsNotAvailableAtRunTime`. The `Left` and `Top` of a Timer, an ImageList and a CommonDialog are the same definitions as other controls', and only these classes make them unavailable. The runtime that runs the program refuses an assignment with 382 and a read with 393, by the rule of the form's kind.
 
 ## UI Automation
 
@@ -259,13 +264,15 @@ A screen reader or a test tool sees each control as the Win32 control VB6 draws 
 |Label|Text, named by its caption.|
 |Frame|Group, named by its caption.|
 |PictureBox, Image|Image.|
+|StatusBar|StatusBar. Each of its items is a Text, named by its caption, or by its tooltip where it has no caption.|
+|TreeView|Tree. Each item it shows is a TreeItem, named by its text, with SelectionItem and ExpandCollapse. Selecting an item raises Changed and SelectionChanged, and no ItemClick.|
 |ListBox, DirListBox and FileListBox items|SelectionItem. Selecting an item raises the Click a mouse pick raises, once for each change. Selecting the item already selected raises none.|
 |ComboBox, DriveListBox|ExpandCollapse. Expanding drops the list and leaves the focus where it is: no item or control takes it, and no Validate, LostFocus or GotFocus is raised. A ComboBox raises DropDown, as it does whenever its list drops. Collapsing gives the focus to no control. A disabled one refuses both.|
 |The button of a ComboBox or a DriveListBox|Named "Open" in the user's language ("Ouvrir" in French).|
 
 ## Errors
 
-A member that refuses a value throws a [`FormErrorException`](../api/RDCore.Forms.Model.FormErrorException.yml) that holds VB's error number and description, such as 380 for a `ListIndex` outside the items.
+A member that refuses a value throws a [`FormErrorException`](../api/RDCore.Forms.Model.FormErrorException.yml) that holds VB's error number and description, such as 380 for a `SelectedIndex` outside the items.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | CONTROLS | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

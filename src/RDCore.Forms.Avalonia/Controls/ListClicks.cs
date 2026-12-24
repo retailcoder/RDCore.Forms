@@ -8,7 +8,7 @@ using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
 
-// A list whose MultiSelect can be Simple or Extended: its selection where it is, none where it is None.
+// A list whose SelectionMode can be Multiple or Extended: its selection where it is, none where it is Single.
 internal interface IMultiSelectList
 {
     MultiSelection? Multi { get; }
@@ -97,7 +97,7 @@ internal static class ListClicks
             RDFormsControl.Raise(list, Events.Click);
     }
 
-    // The item a navigation key reaches from an item, as VB6's ListBox and FileListBox move whatever their MultiSelect: Left and Up one
+    // The item a navigation key reaches from an item, as VB6's ListBox and FileListBox move whatever their SelectionMode: Left and Up one
     // back, Right and Down one on, Home and End the first and the last, PageUp and PageDown as many as the list shows whole, less one.
     // null for another key, or for a list with no items.
     public static int? KeyTarget(ListBox list, Key key, int from)
@@ -153,7 +153,7 @@ internal static class ListClicks
         e.Handled = true;
         foreach (var character in e.Text)
         {
-            if (ListItems.NextStartingWith(list.Items, list.SelectedIndex, character) is not { } index)
+            if (ListSearch.NextStartingWith(list.Items, list.SelectedIndex, character) is not { } index)
                 continue;
             list.SelectedIndex = index;
             list.ScrollIntoView(index);

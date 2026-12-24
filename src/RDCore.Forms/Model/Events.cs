@@ -36,6 +36,16 @@ public static class Events
     public static readonly EventDefinition DblClick = new("DblClick", Cancel);
 
     /// <summary>
+    /// The user clicked an item of a StatusBar. <c>Item</c> is an object (<see cref="FormValue.FromObject"/>): its <see cref="StatusBarItem"/>.
+    /// </summary>
+    public static readonly EventDefinition StatusBarItemClick = new("ItemClick", new EventParameter("Item", "RDForms.StatusBarItem", IsByVal: true));
+
+    /// <summary>
+    /// The user clicked an item of a TreeView. <c>Item</c> is an object (<see cref="FormValue.FromObject"/>): its <see cref="TreeItem"/>.
+    /// </summary>
+    public static readonly EventDefinition TreeItemClick = new("ItemClick", new EventParameter("Item", "RDForms.TreeItem", IsByVal: true));
+
+    /// <summary>
     /// The component received the focus: a control, or a form none of whose controls can take it.
     /// </summary>
     public static readonly EventDefinition GotFocus = new("GotFocus");
@@ -77,8 +87,8 @@ public static class Events
 
     /// <summary>
     /// A control's value has changed, and the control's properties show it, whoever changed it: the user, code, a handler or an option
-    /// group. A TextBox's or ComboBox's value is its text; a CheckBox's, an OptionButton's, a ToggleButton's, a SpinButton's or a scroll
-    /// bar's, its <c>Value</c>; a list's or a tab control's, its selection; a DirListBox's, its <c>Path</c>; a DriveListBox's, its
+    /// group. A TextBox's or ComboBox's value is its text; a CheckBox's, an OptionButton's, a ToggleButton's, a SpinButton's, a ProgressBar's or a
+    /// scroll bar's, its <c>Value</c>; a list's or a tab control's, its selection; a DirListBox's, its <c>Path</c>; a DriveListBox's, its
     /// <c>Drive</c>. Raised once per change, and not where the value is set to the one it has. A scroll bar raises it as the thumb is
     /// released, and <see cref="Scroll"/> as it is dragged. It takes no <c>Cancel</c>: <see cref="Validate"/> asks whether the focus may
     /// leave.
@@ -359,11 +369,11 @@ public static class Events
     public static readonly EventDefinition SpinDown = new("SpinDown");
 
     /// <summary>
-    /// A form or a Frame scrolled, named <c>Scroll</c>. <c>ActionX</c> and <c>ActionY</c> say what scrolled it across and down
+    /// A form or a Frame scrolled, named <c>ViewScroll</c>: MSForms' <c>Scroll</c> of the two. <c>ActionX</c> and <c>ActionY</c> say what scrolled it across and down
     /// (<see cref="ScrollAction"/>), <c>RequestDx</c> and <c>RequestDy</c> how far it was asked to scroll, and <c>ActualDx</c> and
     /// <c>ActualDy</c> how far it scrolled, in pixels, to the right and down.
     /// </summary>
-    public static readonly EventDefinition ContainerScroll = new("Scroll",
+    public static readonly EventDefinition ViewScroll = new("ViewScroll",
         new EventParameter("ActionX", "RDForms.fmScrollAction"), new EventParameter("ActionY", "RDForms.fmScrollAction"),
         new EventParameter("RequestDx", "Single"), new EventParameter("RequestDy", "Single"), new EventParameter("ActualDx", "Single"), new EventParameter("ActualDy", "Single"));
 

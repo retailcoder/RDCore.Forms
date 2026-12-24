@@ -8,11 +8,12 @@ using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
+using SelectionMode = RDCore.Forms.Model.SelectionMode;
 using UI = RDCore.Forms.Tests.Headless.Headless;
 
 namespace RDCore.Forms.Tests.Controls;
 
-// A list whose MultiSelect is Simple or Extended, pressed and keyed as in the VB6 measurements. Each step logs the Click and DblClick it
+// A list whose SelectionMode is Multiple or Extended, pressed and keyed as in the VB6 measurements. Each step logs the Click and DblClick it
 // raised, the items selected and ListIndex. VB6's Ctrl and Shift presses cannot be measured by sending messages, so those steps follow
 // the ListBox's own rules.
 [TestClass]
@@ -21,19 +22,19 @@ public sealed class MultiSelectListTests
     // A list of five items, and what a program reads of it.
     private sealed record Multi(ListBox Control, Func<int> ListIndex, Func<int, bool> Selected);
 
-    private static Multi Make(string type, ListBoxMultiSelect mode)
+    private static Multi Make(string type, SelectionMode mode)
     {
         switch (type)
         {
             case "ListBox":
                 var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List1")
-                    .Set(P.List, ["a", "b", "c", "d", "e"]).Set(P.MultiSelect, mode));
+                    .SetItems(["a", "b", "c", "d", "e"]).Set(P.SelectionMode, mode));
                 return new(list, () => list.ListIndex, list.GetSelected);
             case "FileListBox":
                 var root = OperatingSystem.IsWindows() ? @"C:\five" : "/five";
                 var files = new MockFileSystem(new[] { "a.txt", "b.txt", "c.txt", "d.txt", "e.bas" }
                     .ToDictionary(name => Path.Combine(root, name), _ => new MockFileData("")), root);
-                var fileList = new RDFormsFileListBox(new ComponentInstance(ComponentClasses.FileListBox, "File1").Set(P.MultiSelect, mode),
+                var fileList = new RDFormsFileListBox(new ComponentInstance(ComponentClasses.FileListBox, "File1").Set(P.SelectionMode, mode),
                     OperatingSystem.IsWindows() ? files : new RootDrives(files));
                 return new(fileList, () => fileList.ListIndex, fileList.GetSelected);
             default:
@@ -68,7 +69,7 @@ public sealed class MultiSelectListTests
     }
 
     // Runs the steps on a new list and logs each as "step: events [selected] ListIndex".
-    private static List<string> Steps(string type, ListBoxMultiSelect mode, params (string Name, Action<Window, ListBox> Act)[] steps) =>
+    private static List<string> Steps(string type, SelectionMode mode, params (string Name, Action<Window, ListBox> Act)[] steps) =>
         UI.Run(() =>
         {
             var list = Make(type, mode);
@@ -92,7 +93,7 @@ public sealed class MultiSelectListTests
     [DataRow("FileListBox")]
     public void ASimpleListsPress_TogglesTheItem_WhateverTheModifiers_AndRaisesClick(string type)
     {
-        var log = Steps(type, ListBoxMultiSelect.Simple,
+        var log = Steps(type, SelectionMode.Multiple,
             ("press 1", (w, l) => Press(w, l, 1)),
             ("press 3", (w, l) => Press(w, l, 3)),
             ("press 3", (w, l) => Press(w, l, 3)),
@@ -108,7 +109,7 @@ public sealed class MultiSelectListTests
     [DataRow("FileListBox")]
     public void AnExtendedListsPress_SelectsTheItemAlone_TogglesItWithCtrl_AndSelectsFromTheAnchorWithShift(string type)
     {
-        var log = Steps(type, ListBoxMultiSelect.Extended,
+        var log = Steps(type, SelectionMode.Extended,
             ("press 1", (w, l) => Press(w, l, 1)),
             ("press 3", (w, l) => Press(w, l, 3)),
             ("Ctrl+press 1", (w, l) => Press(w, l, 1, KeyModifiers.Control)),
@@ -124,7 +125,7 @@ public sealed class MultiSelectListTests
     [DataRow("FileListBox")]
     public void ASimpleListsDown_MovesOnlyTheFocus_AndSpaceTogglesTheFocusedItem_EachWithClick(string type)
     {
-        var log = Steps(type, ListBoxMultiSelect.Simple,
+        var log = Steps(type, SelectionMode.Multiple,
             ("press 1", (w, l) => Press(w, l, 1)),
             ("Down", (w, _) => Stroke(w, Key.Down, PhysicalKey.ArrowDown, null)),
             ("Space", (w, _) => Stroke(w, Key.Space, PhysicalKey.Space, " ")),
@@ -138,7 +139,7 @@ public sealed class MultiSelectListTests
     [DataRow("FileListBox")]
     public void AnExtendedListsDown_SelectsTheNextItemAlone_AndSpaceChangesNothing_EachWithClick(string type)
     {
-        var log = Steps(type, ListBoxMultiSelect.Extended,
+        var log = Steps(type, SelectionMode.Extended,
             ("press 1", (w, l) => Press(w, l, 1)),
             ("Down", (w, _) => Stroke(w, Key.Down, PhysicalKey.ArrowDown, null)),
             ("Space", (w, _) => Stroke(w, Key.Space, PhysicalKey.Space, " ")));
@@ -154,7 +155,7 @@ public sealed class MultiSelectListTests
     [DataRow("FileListBox")]
     public void ASimpleListsLeftRightHomeAndEnd_MoveOnlyTheFocus_EachWithClick_AtTheEndsToo(string type)
     {
-        var log = Steps(type, ListBoxMultiSelect.Simple,
+        var log = Steps(type, SelectionMode.Multiple,
             ("press 1", (w, l) => Press(w, l, 1)),
             Keyed("Right", Key.Right, PhysicalKey.ArrowRight),
             Keyed("Right", Key.Right, PhysicalKey.ArrowRight),
@@ -174,7 +175,7 @@ public sealed class MultiSelectListTests
     [DataRow("FileListBox")]
     public void AnExtendedListsLeftRightHomeAndEnd_SelectTheItemReachedAlone_EachWithClick_AtTheEndsToo(string type)
     {
-        var log = Steps(type, ListBoxMultiSelect.Extended,
+        var log = Steps(type, SelectionMode.Extended,
             ("press 1", (w, l) => Press(w, l, 1)),
             Keyed("Right", Key.Right, PhysicalKey.ArrowRight),
             Keyed("Left", Key.Left, PhysicalKey.ArrowLeft),
@@ -192,7 +193,7 @@ public sealed class MultiSelectListTests
     [DataRow("FileListBox")]
     public void ASingleSelectListsLeftRightHomeAndEnd_MoveTheSelection_WithClickOnlyWhereItMoves(string type)
     {
-        var log = Steps(type, ListBoxMultiSelect.None,
+        var log = Steps(type, SelectionMode.Single,
             ("press 1", (w, l) => Press(w, l, 1)),
             Keyed("Right", Key.Right, PhysicalKey.ArrowRight),
             Keyed("Right", Key.Right, PhysicalKey.ArrowRight),
@@ -208,15 +209,15 @@ public sealed class MultiSelectListTests
     }
 
     [TestMethod]
-    [DataRow(ListBoxMultiSelect.None)]
-    [DataRow(ListBoxMultiSelect.Simple)]
-    [DataRow(ListBoxMultiSelect.Extended)]
-    public void PageDownAndPageUp_MoveAsManyItemsAsTheListShowsWhole_LessOne(ListBoxMultiSelect mode)
+    [DataRow(SelectionMode.Single)]
+    [DataRow(SelectionMode.Multiple)]
+    [DataRow(SelectionMode.Extended)]
+    public void PageDownAndPageUp_MoveAsManyItemsAsTheListShowsWhole_LessOne(SelectionMode mode)
     {
         var (reached, wholeAtTheBottom, clicks) = UI.Run(() =>
         {
             var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List1")
-                .Set(P.List, [.. Enumerable.Range(0, 30).Select(i => $"item{i}")]).Set(P.MultiSelect, mode));
+                .SetItems([.. Enumerable.Range(0, 30).Select(i => $"item{i}")]).Set(P.SelectionMode, mode));
             var (window, sink) = ControlHost.Show((list, new Rect(10, 5, 160, 140)));
             Press(window, list, 0);
             sink.Raised.Clear();
@@ -254,11 +255,11 @@ public sealed class MultiSelectListTests
     }
 
     [TestMethod]
-    [DataRow("ListBox", ListBoxMultiSelect.Simple)]
-    [DataRow("ListBox", ListBoxMultiSelect.Extended)]
-    [DataRow("FileListBox", ListBoxMultiSelect.Simple)]
-    [DataRow("FileListBox", ListBoxMultiSelect.Extended)]
-    public void ADoubleClick_RaisesClickThenDblClick_AndTogglesTheItemOnce(string type, ListBoxMultiSelect mode)
+    [DataRow("ListBox", SelectionMode.Multiple)]
+    [DataRow("ListBox", SelectionMode.Extended)]
+    [DataRow("FileListBox", SelectionMode.Multiple)]
+    [DataRow("FileListBox", SelectionMode.Extended)]
+    public void ADoubleClick_RaisesClickThenDblClick_AndTogglesTheItemOnce(string type, SelectionMode mode)
     {
         var log = Steps(type, mode,
             ("double click 0", (w, l) =>
@@ -270,22 +271,22 @@ public sealed class MultiSelectListTests
         Expect.Lines(["double click 0: Click DblClick(Boolean False) [0] 0"], log);
     }
 
-    // The list's MultiSelect set from code.
-    private static (string Name, Action<Window, ListBox> Act) MultiSelect(ListBoxMultiSelect mode) =>
-        ($"MultiSelect {mode}", (_, l) => RDFormsControl.GetInstance(l)!.Set(P.MultiSelect, mode));
+    // The list's SelectionMode set from code.
+    private static (string Name, Action<Window, ListBox> Act) MultiSelect(SelectionMode mode) =>
+        ($"SelectionMode {mode}", (_, l) => RDFormsControl.GetInstance(l)!.Set(P.SelectionMode, mode));
 
     [TestMethod]
     [DataRow("ListBox")]
     [DataRow("FileListBox")]
     public void ASingleSelectListGivenExtended_KeepsItsItemSelected_AndSelectsAsAnExtendedList(string type)
     {
-        var log = Steps(type, ListBoxMultiSelect.None,
+        var log = Steps(type, SelectionMode.Single,
             ("press 1", (w, l) => Press(w, l, 1)),
-            MultiSelect(ListBoxMultiSelect.Extended),
+            MultiSelect(SelectionMode.Extended),
             ("Ctrl+press 3", (w, l) => Press(w, l, 3, KeyModifiers.Control)),
             ("Shift+press 4", (w, l) => Press(w, l, 4, KeyModifiers.Shift)));
 
-        Expect.Lines(["press 1: Click [1] 1", "MultiSelect Extended:  [1] 1", "Ctrl+press 3: Click [1,3] 3", "Shift+press 4: Click [3,4] 4"], log);
+        Expect.Lines(["press 1: Click [1] 1", "SelectionMode Extended:  [1] 1", "Ctrl+press 3: Click [1,3] 3", "Shift+press 4: Click [3,4] 4"], log);
     }
 
     [TestMethod]
@@ -293,14 +294,14 @@ public sealed class MultiSelectListTests
     [DataRow("FileListBox")]
     public void ASingleSelectListGivenSimple_KeepsItsItemSelected_AndSelectsAsASimpleList(string type)
     {
-        var log = Steps(type, ListBoxMultiSelect.None,
+        var log = Steps(type, SelectionMode.Single,
             ("press 2", (w, l) => Press(w, l, 2)),
-            MultiSelect(ListBoxMultiSelect.Simple),
+            MultiSelect(SelectionMode.Multiple),
             ("press 4", (w, l) => Press(w, l, 4)),
             ("Up", (w, _) => Stroke(w, Key.Up, PhysicalKey.ArrowUp, null)),
             ("Space", (w, _) => Stroke(w, Key.Space, PhysicalKey.Space, " ")));
 
-        Expect.Lines(["press 2: Click [2] 2", "MultiSelect Simple:  [2] 2", "press 4: Click [2,4] 4", "Up: Click [2,4] 3", "Space: Click [2,3,4] 3"], log);
+        Expect.Lines(["press 2: Click [2] 2", "SelectionMode Multiple:  [2] 2", "press 4: Click [2,4] 4", "Up: Click [2,4] 3", "Space: Click [2,3,4] 3"], log);
     }
 
     [TestMethod]
@@ -308,14 +309,14 @@ public sealed class MultiSelectListTests
     [DataRow("FileListBox")]
     public void AnExtendedListGivenNone_KeepsOnlyItsListIndexItemSelected_AndSelectsAsASingleSelectList(string type)
     {
-        var log = Steps(type, ListBoxMultiSelect.Extended,
+        var log = Steps(type, SelectionMode.Extended,
             ("press 1", (w, l) => Press(w, l, 1)),
             ("Ctrl+press 3", (w, l) => Press(w, l, 3, KeyModifiers.Control)),
-            MultiSelect(ListBoxMultiSelect.None),
+            MultiSelect(SelectionMode.Single),
             ("press 4", (w, l) => Press(w, l, 4)),
             ("b", (w, _) => Stroke(w, Key.B, PhysicalKey.B, "b")));
 
-        Expect.Lines(["press 1: Click [1] 1", "Ctrl+press 3: Click [1,3] 3", "MultiSelect None:  [3] 3", "press 4: Click [4] 4", "b: Click [1] 1"], log);
+        Expect.Lines(["press 1: Click [1] 1", "Ctrl+press 3: Click [1,3] 3", "SelectionMode Single:  [3] 3", "press 4: Click [4] 4", "b: Click [1] 1"], log);
     }
 
     [TestMethod]
@@ -323,13 +324,13 @@ public sealed class MultiSelectListTests
     [DataRow("FileListBox")]
     public void AnExtendedListGivenNone_WhereItsListIndexItemIsNotSelected_SelectsNothing(string type)
     {
-        var log = Steps(type, ListBoxMultiSelect.Extended,
+        var log = Steps(type, SelectionMode.Extended,
             ("press 1", (w, l) => Press(w, l, 1)),
             ("Ctrl+press 3", (w, l) => Press(w, l, 3, KeyModifiers.Control)),
             ("Ctrl+press 3", (w, l) => Press(w, l, 3, KeyModifiers.Control)),
-            MultiSelect(ListBoxMultiSelect.None));
+            MultiSelect(SelectionMode.Single));
 
-        Expect.Lines(["press 1: Click [1] 1", "Ctrl+press 3: Click [1,3] 3", "Ctrl+press 3: Click [1] 3", "MultiSelect None:  [] -1"], log);
+        Expect.Lines(["press 1: Click [1] 1", "Ctrl+press 3: Click [1,3] 3", "Ctrl+press 3: Click [1] 3", "SelectionMode Single:  [] -1"], log);
     }
 
     [TestMethod]
@@ -337,14 +338,14 @@ public sealed class MultiSelectListTests
     [DataRow("FileListBox")]
     public void ASimpleListGivenExtended_KeepsItsSelectionAndFocus_AndSelectsAsAnExtendedList(string type)
     {
-        var log = Steps(type, ListBoxMultiSelect.Simple,
+        var log = Steps(type, SelectionMode.Multiple,
             ("press 1", (w, l) => Press(w, l, 1)),
             ("press 3", (w, l) => Press(w, l, 3)),
-            MultiSelect(ListBoxMultiSelect.Extended),
+            MultiSelect(SelectionMode.Extended),
             ("press 0", (w, l) => Press(w, l, 0)),
             ("Shift+press 2", (w, l) => Press(w, l, 2, KeyModifiers.Shift)));
 
-        Expect.Lines(["press 1: Click [1] 1", "press 3: Click [1,3] 3", "MultiSelect Extended:  [1,3] 3", "press 0: Click [0] 0",
+        Expect.Lines(["press 1: Click [1] 1", "press 3: Click [1,3] 3", "SelectionMode Extended:  [1,3] 3", "press 0: Click [0] 0",
             "Shift+press 2: Click [0,1,2] 2"], log);
     }
 }

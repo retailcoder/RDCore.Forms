@@ -1,6 +1,6 @@
 # Timers, scroll bars and shapes
 
-A Timer raises an event at an interval, a scroll bar and a SpinButton set a value, and a Shape and a Line draw figures. The Line's drawing and the scroll bar's focus, drag and keys were measured with VB6.
+A Timer raises an event at an interval, a scroll bar and a SpinButton set a value, a ProgressBar shows one, and a Shape and a Line draw figures. The Line's drawing and the scroll bar's focus, drag and keys were measured with VB6.
 
 ## Timer
 
@@ -11,12 +11,13 @@ A Timer raises an event at an interval, a scroll bar and a SpinButton set a valu
 - A tick lands on the system timer's tick, as a VB6 Timer's does: on Windows, about every 15.6 milliseconds.
 - A tick is raised on the UI thread after input and rendering. A tick that comes while the one before it waits to be raised is dropped, so an event that takes longer than the interval is raised again once it returns, never several times in a row.
 
-The interval is counted on the system's clock. [`RDFormsControl.SetTimeProvider`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControl.yml) sets another `TimeProvider` on a window, for the Timers on it.
+The interval is counted on the system's clock. [`RDFormsControl.SetTimeProvider`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControl.yml) sets another `TimeProvider` on a window, for the Timers and the [ProgressBars](#progressbar) on it.
 
-## HScrollBar and VScrollBar
+## ScrollBar
 
-[`RDFormsScrollBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsScrollBar.yml) shows both classes, horizontal and vertical.
+[`RDFormsScrollBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsScrollBar.yml) shows a scroll bar, horizontal or vertical. VB6's HScrollBar and VScrollBar are a ScrollBar with an `Orientation` of 1 (horizontal) and 0 (vertical).
 
+- `Orientation` is Horizontal, Vertical or Auto, the default. An Auto bar is horizontal where it is wider than it is tall, and vertical otherwise; it turns when its size changes from one to the other.
 - The component's `Value` is the bar's. Moving the thumb sets it, to a whole number, and a change from code moves the thumb.
 - Its arrows move it by `SmallChange`, and a click on its track by `LargeChange`. Each raises Changed, and so does a change from code.
 - Dragging the thumb raises Scroll at each whole number it reaches, and no Changed. Released, it raises one Changed.
@@ -26,6 +27,35 @@ The interval is counted on the system's clock. [`RDFormsControl.SetTimeProvider`
 - It raises KeyDown, KeyPress and KeyUp, the form's first where its `KeyPreview` is True. KeyDown comes before the key moves it, and KeyUp after. A `KeyCode` of 0 left by the form's KeyDown or its own cancels the key: the bar does not move, and KeyUp is still raised.
 
 RDForms' own, not measured with VB6: a thumb released where it started raises no Changed.
+
+## ProgressBar
+
+[`RDFormsProgressBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsProgressBar.yml) shows how far a program is. It fills as its `Value` goes from `Min` to `Max`.
+
+```vb
+Dim i As Long
+ProgressBar1.Max = 100000
+For i = 1 To 100000
+    ' The work goes here.
+    ProgressBar1.Value = i
+Next
+```
+
+A form draws nothing while a program computes, until `DoEvents` or the end of the program. The ProgressBar is the exception: setting its `Value` draws everything that waits to be drawn on the program's forms, such as a Label's new `Caption`. It handles no key, no click and no Timer. Items added to a TreeView still wait for `DoEvents` or the end of the program. The forms are drawn so, all together, some 30 times a second at most, so a loop can set every `Value`.
+
+|Property|Default|Meaning|
+|---|---|---|
+|`Value`|0|A Double from `Min` to `Max`. Any other value is error 380. It is the default member.|
+|`Min`, `Max`|0 and 100|Doubles. Setting one does not change `Value`: a bar whose `Value` is then outside them is empty or full. With a `Min` greater than `Max`, the bar fills as `Value` goes down. With both the same, it is empty.|
+|`Orientation`|Auto|As a ScrollBar's. A horizontal bar fills from the left, and a vertical one from the bottom.|
+|`Align`|None|Docks the bar to an edge of its form, as [an aligned PictureBox](containers.md#an-aligned-picturebox).|
+|`BorderStyle`, `Appearance`|None, 3-D|A single border is a sunken edge when 3-D, and one pixel wide when flat.|
+
+It raises Changed when its `Value` changes. It has no Click, and does not take the focus.
+
+A .NET host that keeps the UI thread waiting while a program runs calls [`RDFormsFormWindow.DrawProgress`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsFormWindow.yml), and calls it again after the time it returns. Otherwise the last `Value` of a loop can stay undrawn until the UI thread handles its events again.
+
+RDForms' own, not measured with VB6: what a `Min` or a `Max` past `Value` does.
 
 ## SpinButton
 
@@ -53,7 +83,7 @@ Its behaviour is RDForms' own, not measured with MSForms. The arrows are drawn i
 |`Shape`|A rectangle or an oval fills the control. A square, a rounded square or a circle is as wide as the control's shorter side, centred. A rounded figure's corners have a radius of a tenth of its shorter side.|
 |`BackStyle`, `BackColor`|Opaque fills the figure with `BackColor`, under its fill.|
 |`FillStyle`, `FillColor`|Solid fills the figure. A line style draws one-pixel lines eight pixels apart, from the control's top left corner.|
-|`BorderStyle`, `BorderColor`, `BorderWidth`|The border is drawn inside the control, `BorderWidth` pixels wide. A one-pixel border is dashed as GDI dashes it; a wider one is solid. Inside Solid draws as Solid, and Transparent draws no border.|
+|`LineStyle`, `BorderColor`, `LineWidth`|The border is drawn inside the control, `LineWidth` pixels wide. A one-pixel border is dashed as GDI dashes it; a wider one is solid. Inside Solid draws as Solid, and Transparent draws no border.|
 
 ## Line
 
@@ -61,8 +91,8 @@ Its behaviour is RDForms' own, not measured with MSForms. The arrows are drawn i
 
 - `X1`, `Y1`, `X2` and `Y2` are in the container's scale: the form's or a PictureBox's `ScaleMode`, and twips in a Frame. A user scale's unit is the container's inside over its `ScaleWidth` and `ScaleHeight`, in single precision, from `ScaleLeft` and `ScaleTop`.
 - Each end is held as whole twips, rounded half to even, and drawn on the nearest pixel. The line follows its ends and its container's scale as they change.
-- A one-pixel line covers every pixel from its first end up to its second, the second left out. Its `BorderStyle` dashes it from the first end: Dash is 18 pixels on and 6 off, and Dot 3 and 3.
-- A wider line is solid whatever its `BorderStyle`, and covers both ends. Across, it covers `BorderWidth` rows centred on the end's row, the extra one above where the width is even. A vertical line covers as many columns, the extra one to the left.
+- A one-pixel line covers every pixel from its first end up to its second, the second left out. Its `LineStyle` dashes it from the first end: Dash is 18 pixels on and 6 off, and Dot 3 and 3.
+- A wider line is solid whatever its `LineStyle`, and covers both ends. Across, it covers `LineWidth` rows centred on the end's row, the extra one above where the width is even. A vertical line covers as many columns, the extra one to the left.
 - Inside Solid draws as Solid, and Transparent draws nothing. Every `DrawMode` draws as Copy Pen (13).
 
 ## Converting from MSForms
@@ -71,7 +101,7 @@ The names an MSForms ScrollBar and SpinButton take in RDForms (see [Converting f
 
 |MSForms|RDForms|
 |---|---|
-|`ScrollBar`|`RDForms.HScrollBar` or `RDForms.VScrollBar`, by its `Orientation`. A variable declared `As ScrollBar` is `As RDForms.Control` (RDC40009), and a `TypeName` compared with `"ScrollBar"` is RDC40012.|
+|`ScrollBar`|`RDForms.ScrollBar`, with its members of the same name.|
 |`SpinButton`|`RDForms.SpinButton`, with its members of the same name.|
 |`Value`, `Min`, `Max`, `SmallChange`, `LargeChange` and the other members of the same name|The same.|
 

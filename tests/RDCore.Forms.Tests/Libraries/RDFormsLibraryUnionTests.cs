@@ -9,19 +9,9 @@ namespace RDCore.Forms.Tests.Libraries;
 [TestClass]
 public sealed class RDFormsLibraryUnionTests
 {
-    // A pair one class declares both names of (any class that has both, where Class is null), and what the two names have in common.
-    private sealed record Pair(string? Class, string First, string Second, string Concept);
-
-    private static readonly Pair[] KnownExceptions =
-    [
-        new("ListBox", "Value", "Text", "the selection, named Value in MSForms and Text in VB"),
-        new("MultiPage", "Value", "SelectedItem", "the current page, as an index and as the page"),
-    ];
-
     private static IEnumerable<string> ClassesOf(FormsPortMap map, string legacyClass) =>
         map.TypeOf(legacyClass) is { Kind: TypePortKind.Class } port
-            ? (port.ByOrientation is { } byOrientation ? new[] { byOrientation.Horizontal, byOrientation.Vertical } : [port.RDFormsName])
-                .Select(name => name[(name.IndexOf('.') + 1)..])
+            ? [port.RDFormsName[(port.RDFormsName.IndexOf('.') + 1)..]]
             : [];
 
     // The rename rows of the port data, each with the RDForms classes it applies to (every class, for the extender's).
@@ -31,12 +21,18 @@ public sealed class RDFormsLibraryUnionTests
                 ? rdforms.Classes.Select(declared => declared.Name)
                 : ClassesOf(map, member.LegacyClass))));
 
-    // The pairs a class of the library declares both names of, for the rows that rename: the detection the guard and the fixture test run.
+    // The pairs a class of the library declares both names of, for the rows that rename: the detection the guard and the fixture test run. A legacy
+    // name that another row gives the class as an RDForms name is no pair's: a ListBox's Value is its text, which MSForms names Text, while MSForms'
+    // Value of a ListBox is SelectedValue.
     private static List<(string Class, string First, string Second)> Declared(LibraryDescription rdforms,
-        IEnumerable<(MemberPort Row, IEnumerable<string> Classes)> rows) =>
-        [.. rows.Where(row => row.Row.IsRenamed)
-            .SelectMany(row => row.Classes.Select(name => (Class: name, First: row.Row.LegacyName, Second: row.Row.RDFormsName)))
-            .Where(pair => Has(rdforms, pair.Class, pair.First) && Has(rdforms, pair.Class, pair.Second))];
+        IEnumerable<(MemberPort Row, IEnumerable<string> Classes)> rows)
+    {
+        var pairs = rows.Where(row => row.Row.IsRenamed)
+            .SelectMany(row => row.Classes.Select(name => (Class: name, First: row.Row.LegacyName, Second: row.Row.RDFormsName))).ToList();
+        var given = pairs.Select(pair => $"{pair.Class}.{pair.Second}").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return [.. pairs.Where(pair => !given.Contains($"{pair.Class}.{pair.First}")
+            && Has(rdforms, pair.Class, pair.First) && Has(rdforms, pair.Class, pair.Second))];
+    }
 
     private static bool Has(LibraryDescription rdforms, string className, string member) =>
         rdforms.Classes.FirstOrDefault(declared => declared.Name == className) is { } found
@@ -49,42 +45,30 @@ public sealed class RDFormsLibraryUnionTests
     }
 
     [TestMethod]
-    public void NoClassOfTheLibrary_DeclaresTwoNamesOfOneConcept_ButTheKnownExceptions()
+    public void NoClassOfTheLibrary_DeclaresTwoNamesOfOneConcept()
     {
         var rdforms = RDForms();
-        var unlisted = Declared(rdforms, PortRows(rdforms))
-            .Where(pair => !KnownExceptions.Any(known => (known.Class is null || known.Class == pair.Class)
-                && known.First == pair.First && known.Second == pair.Second))
+        var twice = Declared(rdforms, PortRows(rdforms))
             .Select(pair => $"{pair.Class}.{pair.First}/{pair.Second}").Distinct().Order();
 
-        Assert.AreEqual("", string.Join(", ", unlisted), "Port one name to the other in the port map, so the class declares one.");
+        Assert.AreEqual("", string.Join(", ", twice), "Port one name to the other in the port map, so the class declares one.");
     }
 
     [TestMethod]
-    public void EveryKnownException_IsDeclaredTwiceByTheLibrary()
-    {
-        var rdforms = RDForms();
-
-        foreach (var known in KnownExceptions)
-            Assert.IsTrue(rdforms.Classes.Any(declared => (known.Class is null || declared.Name == known.Class)
-                    && Has(rdforms, declared.Name, known.First) && Has(rdforms, declared.Name, known.Second)),
-                $"No class declares both {known.First} and {known.Second} ({known.Concept}): delete the exception.");
-    }
-
-    [TestMethod]
-    public void ARenameRow_WhoseTwoNamesAClassDeclares_IsFound_AndARowThatKeepsItsNameIsNot()
+    public void ARenameRow_WhoseTwoNamesAClassDeclares_IsFound_AndARowThatKeepsItsName_OrRenamesANameTheClassWasGiven_IsNot()
     {
         static MemberDescription Property(string name) => new() { Name = name, Kind = MemberKind.PropertyGet, Type = "Long" };
         var fixture = new LibraryDescription
         {
             Name = "Fixture",
-            Classes = [new ClassDescription { Name = "Widget", Members = [Property("Old"), Property("New"), Property("Same")] }],
+            Classes = [new ClassDescription { Name = "Widget", Members = [Property("Old"), Property("New"), Property("Same"), Property("Newest")] }],
         };
         IEnumerable<string> widget = ["Widget"];
         var rows = new (MemberPort, IEnumerable<string>)[]
         {
             (new MemberPort("Gadget", "Old", "New", PortUnit.None, null, null), widget),
             (new MemberPort("Gadget", "Same", "Same", PortUnit.None, null, null), widget),
+            (new MemberPort("Gadget", "New", "Newest", PortUnit.None, null, null), widget),
         };
 
         CollectionAssert.AreEqual(new[] { ("Widget", "Old", "New") }, Declared(fixture, rows));

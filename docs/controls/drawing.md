@@ -38,7 +38,7 @@ In a form's window, the form's scale and each PictureBox's follow VB6's rules ([
 |---|---|---|
 |`Line`|A line from the first point, or from the current point, to the second. `B` draws a box, filled as `FillStyle` says; `BF` fills it with the line's colour. A box covers both corners.|The second point.|
 |`Circle`|A circle, an ellipse (with an aspect), an arc (with a start and an end, in radians), or a sector. A negative start or end also draws a radius to that end, and with both negative the sector is closed. The radius is in horizontal units. An angle outside -2π to 2π is error 5.|The centre.|
-|`PSet`|A point; a dot `DrawWidth` wide where that is more than 1.|The point.|
+|`PSet`|A point; a dot `LineWidth` wide where that is more than 1.|The point.|
 |`Scale`|Nothing. With two points it sets a user scale whose corners they are; with none it sets the scale back to twips.|The same point, in the new scale.|
 |`Cls`|Clears the drawing, and keeps the `Picture`.|0, 0.|
 |`Point`|Nothing. It returns the colour at a point: what is drawn there, or else the `Picture`'s pixel, or else the `BackColor`. It returns -1 outside the surface.|Unchanged.|
@@ -61,7 +61,7 @@ A column is the font's average character width, and a print zone is 14 columns. 
 |`Tab`, or a comma|The first zone boundary past the current point.|
 |The end of a list with no `;` or `,` at its end|The scale's 0 across, a line down.|
 
-`TextWidth` is the width of a text's longest line, and `TextHeight` its lines times the font's line height; an empty text is one line high and 0 wide. Both are in the component's units.
+`TextWidth` is the width of a text's longest line, and `TextHeight` its lines times the font's line height; an empty text is one line high and 0 wide. Both are in the component's units. A program's code calls them as [methods](methods.md#textwidth-and-textheight) of the form or the PictureBox.
 
 Where `FontTransparent` is False, each line's cell, its width and a line high, is filled with the `BackColor` before the text is drawn. `DrawMode` does not apply to text, and text is drawn with no smoothing.
 
@@ -79,7 +79,7 @@ Another font's column and line height are RDForms' own: the column is the OS/2 a
 
 ## Pens and fills
 
-- Lines are drawn as a Line control draws them: `DrawWidth` pixels wide, dashed as `DrawStyle` says where they are one pixel wide, and solid where they are wider. Transparent draws no line.
+- Lines are drawn as a Line control draws them: `LineWidth` pixels wide, dashed as `DrawStyle` says where they are one pixel wide, and solid where they are wider. Transparent draws no line.
 - A box's or a circle's fill is its `FillColor` in its `FillStyle`: solid, or lines eight pixels apart: horizontal ones on rows 3, 11, 19… and vertical ones on columns 4, 12, 20… from the surface's corner, wherever the figure is, as VB6 draws them. An arc is not filled; a closed sector is. The fill stops where the edge starts.
 - There is no smoothing.
 

@@ -24,7 +24,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// also matches a name with no extension. A change of <c>Pattern</c> raises PatternChange.
 /// </para>
 /// <para>
-/// With a <c>MultiSelect</c> of Simple or Extended, it selects files as a <see cref="RDFormsListBox"/> with that <c>MultiSelect</c> does:
+/// With a <c>SelectionMode</c> of Multiple or Extended, it selects files as a <see cref="RDFormsListBox"/> with that <c>SelectionMode</c> does:
 /// <see cref="ListIndex"/> is the file with the focus, the first one each time the files are listed, and the selection is a set of
 /// files apart from it. <see cref="FileName"/> is the file with the focus, selected or not.
 /// </para>
@@ -33,11 +33,11 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// PatternChange. A press, a key or a typed character raises Click as a ListBox's does.
 /// </para>
 /// </remarks>
-public sealed class RDFormsFileListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
+public sealed class RDFormsFileListBox : ListBox, IRaisesKeyEvents, IMultiSelectList, IFileSystemList
 {
     private readonly ComponentInstance instance;
     private readonly IFileSystem fileSystem;
-    // A multi-select list's selection; none where its MultiSelect is None.
+    // A multi-select list's selection; none where its SelectionMode is Single.
     private MultiSelection? multi;
     private string path;
     // What the items were read with: Relist reads them again where one of these changed.
@@ -62,7 +62,7 @@ public sealed class RDFormsFileListBox : ListBox, IRaisesKeyEvents, IMultiSelect
     /// <exception cref="ArgumentNullException"><paramref name="instance"/> or <paramref name="fileSystem"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="instance"/> is not a FileListBox.</exception>
     /// <remarks>
-    /// It follows its <c>MultiSelect</c> set later, from code, as a <see cref="RDFormsListBox"/> does, keeping its files.
+    /// It follows its <c>SelectionMode</c> set later, from code, as a <see cref="RDFormsListBox"/> does, keeping its files.
     /// </remarks>
     public RDFormsFileListBox(ComponentInstance instance, IFileSystem fileSystem)
     {
@@ -70,7 +70,7 @@ public sealed class RDFormsFileListBox : ListBox, IRaisesKeyEvents, IMultiSelect
         this.instance = instance;
         this.fileSystem = fileSystem;
         path = fileSystem.Path.TrimEndingDirectorySeparator(fileSystem.Directory.GetCurrentDirectory());
-        multi = MultiSelection.Follow(this, null, instance?.Get(P.MultiSelect) ?? ListBoxMultiSelect.None);
+        multi = MultiSelection.Follow(this, null, instance?.Get(P.SelectionMode) ?? Model.SelectionMode.Single);
         ComponentBinding.Bind(this, instance!, ComponentClasses.FileListBox, Apply);
         Relist();
     }
@@ -279,8 +279,8 @@ public sealed class RDFormsFileListBox : ListBox, IRaisesKeyEvents, IMultiSelect
         }
         else if (ReferenceEquals(e.Property, P.Hidden) || ReferenceEquals(e.Property, P.SystemFiles))
             Relist();
-        else if (ReferenceEquals(e.Property, P.MultiSelect))
-            multi = MultiSelection.Follow(this, multi, (ListBoxMultiSelect)e.After!);
+        else if (ReferenceEquals(e.Property, P.SelectionMode))
+            multi = MultiSelection.Follow(this, multi, (Model.SelectionMode)e.After!);
         else
             ComponentBinding.ApplyCommon(this, e.Property, e.After);
     }

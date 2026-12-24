@@ -25,6 +25,7 @@ public sealed class ForeColorBindingTests
     [DataRow("MultiPage")]
     [DataRow("PictureBox")]
     [DataRow("TabStrip")]
+    [DataRow("TreeView")]
     public void AControlsForeColor_IsItsTextForeground_WhenItIsMade_AndWhenItChanges(string name)
     {
         var (made, changed) = UI.Run(() =>
@@ -36,6 +37,7 @@ public sealed class ForeColorBindingTests
                 "DataGrid" => Make(ComponentClasses.DataGrid, i => new RDFormsDataGrid(i)),
                 "MultiPage" => Make(ComponentClasses.MultiPage, i => new RDFormsMultiPage(i)),
                 "PictureBox" => Make(ComponentClasses.PictureBox, i => new RDFormsPictureBox(i)),
+                "TreeView" => Make(ComponentClasses.TreeView, i => new RDFormsTreeView(i)),
                 _ => Make(ComponentClasses.TabStrip, i => new RDFormsTabStrip(i)),
             };
             // A control follows its component's changes once it is in a window.

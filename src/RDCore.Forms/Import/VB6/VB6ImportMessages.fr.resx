@@ -54,4 +54,10 @@
   <data name="MissingRecord" xml:space="preserve">
     <value>La propriété {0} de {1} renvoie au décalage {2} de {3}, qui ne contient aucun enregistrement que la propriété puisse lire; elle est donc conservée sous forme de texte.</value>
   </data>
+  <data name="UnmodelledProperty" xml:space="preserve">
+    <value>RDForms n'a pas de propriété {0} pour {1}; sa valeur, {2}, est donc conservée sous forme de texte et n'a aucun effet.</value>
+  </data>
+  <data name="UnmodelledPropertyBag" xml:space="preserve">
+    <value>RDForms n'a pas de propriété {0} pour {1}; elle est donc conservée sous forme de texte et n'a aucun effet.</value>
+  </data>
 </root>

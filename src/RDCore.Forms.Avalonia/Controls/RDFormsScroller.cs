@@ -239,7 +239,7 @@ internal sealed class RDFormsScroller : ScrollViewer
     };
 
     private void Raise(ScrollAction actionAcross, ScrollAction actionDown, double requestDx, double requestDy, double actualDx, double actualDy) =>
-        RDFormsControl.Raise(owner, Events.ContainerScroll,
+        RDFormsControl.Raise(owner, Events.ViewScroll,
             FormValue.FromLong((int)actionAcross), FormValue.FromLong((int)actionDown),
             FormValue.FromSingle((float)requestDx), FormValue.FromSingle((float)requestDy),
             FormValue.FromSingle((float)actualDx), FormValue.FromSingle((float)actualDy));

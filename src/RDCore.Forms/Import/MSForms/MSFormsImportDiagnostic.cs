@@ -73,6 +73,13 @@ public enum MSFormsImportDiagnosticKind
     /// the port diagnostic of the same fact.
     /// </summary>
     UnresolvedDataSource,
+
+    /// <summary>
+    /// A property RDForms does not have is set to something other than the designer's default, so it is kept as an
+    /// <see cref="Model.UnmodelledProperty"/> and has no effect. Reported once for a form or a control and a property. The designer
+    /// block's <c>TypeInfoVer</c> and <c>ShowModal</c> are not reported.
+    /// </summary>
+    UnmodelledProperty,
 }
 
 /// <summary>

@@ -48,39 +48,39 @@ public sealed class TextBoxPropertyTests
         var changes = new List<object?>();
         box.PropertyChanged += (_, e) =>
         {
-            if (ReferenceEquals(e.Property, P.Text))
+            if (ReferenceEquals(e.Property, P.TextValue))
                 changes.Add(e.After);
         };
 
-        box.Set(P.Text, "abcdef");
-        var tried = box.TrySet(P.Text, "uvwxyz");
+        box.Set(P.TextValue, "abcdef");
+        var tried = box.TrySet(P.TextValue, "uvwxyz");
 
         Assert.IsTrue(tried);
-        Assert.AreEqual("uvw", box.Get(P.Text));
+        Assert.AreEqual("uvw", box.Get(P.TextValue));
         CollectionAssert.AreEqual(new object?[] { "abc", "uvw" }, changes);
     }
 
     [TestMethod]
     public void ALowerMaxLength_KeepsTheLongerText_UntilTheTextIsSetAgain()
     {
-        var box = Box().Set(P.Text, "12345");
+        var box = Box().Set(P.TextValue, "12345");
 
         box.Set(P.MaxLength, 2);
-        var kept = box.Get(P.Text);
-        box.Set(P.Text, box.Get(P.Text));
+        var kept = box.Get(P.TextValue);
+        box.Set(P.TextValue, box.Get(P.TextValue));
 
         Assert.AreEqual("12345", kept);
-        Assert.AreEqual("12", box.Get(P.Text));
+        Assert.AreEqual("12", box.Get(P.TextValue));
     }
 
     [TestMethod]
     public void ATextSet_IsWholeWithNoMaxLength_AndInAComboBox()
     {
-        var box = Box().Set(P.Text, "abcdef");
-        var combo = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.Text, "abcdef");
+        var box = Box().Set(P.TextValue, "abcdef");
+        var combo = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.TextValue, "abcdef");
 
-        Assert.AreEqual("abcdef", box.Get(P.Text));
-        Assert.AreEqual("abcdef", combo.Get(P.Text));
+        Assert.AreEqual("abcdef", box.Get(P.TextValue));
+        Assert.AreEqual("abcdef", combo.Get(P.TextValue));
     }
 
     [TestMethod]
@@ -90,7 +90,7 @@ public sealed class TextBoxPropertyTests
         Assert.IsTrue(P.ScrollBars.ReadOnlyAtRunTime);
         Assert.IsFalse(P.PasswordChar.ReadOnlyAtRunTime);
         Assert.IsFalse(P.MaxLength.ReadOnlyAtRunTime);
-        Assert.IsFalse(P.Text.ReadOnlyAtRunTime);
+        Assert.IsFalse(P.TextValue.ReadOnlyAtRunTime);
     }
 
     [TestMethod]

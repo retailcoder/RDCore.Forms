@@ -3,6 +3,7 @@
 
 using System.Text;
 using System.Text.RegularExpressions;
+using RDCore.Forms.Libraries;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
@@ -27,7 +28,9 @@ namespace RDCore.Forms.Import.VB6;
 /// not have as a control or a menu, such as an ActiveX control, or with no name, or nested deeper than <see cref="MaxNestingDepth"/>,
 /// is kept as an <see cref="UnmodelledComponent"/>; a header line that names no control library is kept in
 /// <see cref="VB6FormImport.UnmodelledHeader"/>, and a root block that is not a form's in <see cref="VB6FormImport.UnmodelledRoot"/>.
-/// Each of these is reported in <see cref="VB6FormImport.Diagnostics"/>, except a property or a property bag the model does not have.
+/// Each of these is reported in <see cref="VB6FormImport.Diagnostics"/>. A property or a property bag the model does not have is
+/// reported when VB6 declares it as a property of the component's class (<see cref="VB6ImportDiagnosticKind.UnmodelledProperty"/>),
+/// but for the root's <c>LinkTopic</c>; what only the designer writes is not reported.
 /// A line that cannot be read and an <c>EndProperty</c> that closes nothing are reported and left out. The <c>VERSION</c> line is
 /// left out, and so are the header lines of a file that holds no form. A property a block sets twice has the value of its last line.
 /// </para>
@@ -211,19 +214,27 @@ public static partial class VB6FormReader
 
         public List<UnmodelledProperty> UnmodelledHeader { get; } = [];
 
-        // The classes of MSComctlLib (MSCOMCTL.OCX) the model has.
-        private static readonly Dictionary<string, ComponentClass> CommonControls = new(StringComparer.OrdinalIgnoreCase)
+        // The RDForms class a class of VB6's port map ports to: VB.TextBox is RDForms.TextBox. A name VB's library does not have, such as
+        // VB.MultiPage, has none: RDForms has a MultiPage, which MSForms' ports to. MSComctlLib's ImageList is read, and the map does not have
+        // it. VB's two scroll bars are one class of RDForms, each with an orientation. A ProgressBar is horizontal unless its file says
+        // otherwise, whatever its shape. A file names a class with its library: a name without one has none, though the map would find it.
+        private static ComponentClass? PortedClass(string typeName, out ControlOrientation? orientation)
         {
-            ["MSComctlLib.ImageList"] = ComponentClasses.ImageList,
-        };
+            orientation = null;
+            if (typeName.Equals("MSComctlLib.ImageList", StringComparison.OrdinalIgnoreCase))
+            {
+                return ComponentClasses.ImageList;
+            }
 
-        // The RDForms class a class of VB6's VB library ports to: VB.TextBox is RDForms.TextBox. A name VB's library does not have, such
-        // as VB.MultiPage, has none: RDForms has a MultiPage, which MSForms' ports to. Of another library, only MSComctlLib's classes
-        // the model has are read.
-        private static ComponentClass? PortedClass(string typeName) =>
-            typeName.StartsWith("VB.", StringComparison.OrdinalIgnoreCase)
-                ? FormsPortMap.VB6.TypeOf(typeName) is { Kind: TypePortKind.Class } port ? ComponentClasses.ByTypeName(port.RDFormsName) : null
-                : CommonControls.GetValueOrDefault(typeName);
+            if (!typeName.Contains('.') || FormsPortMap.VB6.TypeOf(typeName) is not { Kind: TypePortKind.Class } port)
+            {
+                return null;
+            }
+
+            var ported = ComponentClasses.ByTypeName(port.RDFormsName);
+            orientation = ReferenceEquals(ported, ComponentClasses.ProgressBar) ? ControlOrientation.Horizontal : port.Orientation;
+            return ported;
+        }
 
         public FormDefinition? Import(DesignerFile file, DesignerBlock root)
         {
@@ -234,7 +245,7 @@ public static partial class VB6FormReader
                 return null;
             }
 
-            var rootClass = PortedClass(root.TypeName);
+            var rootClass = PortedClass(root.TypeName, out _);
             if (rootClass is not { Kind: ComponentKind.Root })
             {
                 diagnostics.Add(VB6ImportDiagnosticKind.NotAFormRoot, root.Line, root.TypeName);
@@ -259,7 +270,7 @@ public static partial class VB6FormReader
                 else if (!property.Name.Equals("Index", StringComparison.OrdinalIgnoreCase) || property == invalidIndex)
                 {
                     // the window's outer rectangle among them: the model holds the client rectangle.
-                    rootInstance.UnmodelledProperties.Add(new UnmodelledProperty(property.Name, property.Value));
+                    KeepProperty(rootInstance, root.TypeName, property);
                 }
             }
 
@@ -294,7 +305,7 @@ public static partial class VB6FormReader
                     continue;
                 }
 
-                var componentClass = PortedClass(child.TypeName)
+                var componentClass = PortedClass(child.TypeName, out var orientation)
                     ?? projectClasses.FirstOrDefault(c => c.TypeName.Equals(child.TypeName, StringComparison.OrdinalIgnoreCase));
                 if (componentClass is null or { Kind: ComponentKind.Root })
                 {
@@ -305,10 +316,21 @@ public static partial class VB6FormReader
 
                 var (index, invalidIndex) = ReadIndex(child);
                 var instance = new ComponentInstance(componentClass, child.Name, index);
+                if (orientation is { } way)
+                {
+                    instance.Set(Properties.Orientation, way);
+                }
+
                 Place(instance, container, child.Line);
 
+                var items = componentClass.Has(Properties.Items) ? new ItemRecords() : null;
                 foreach (var property in child.Properties)
                 {
+                    if (items is not null && ReadItems(instance, property, items))
+                    {
+                        continue;
+                    }
+
                     // a property only a running program sets is not the form's: one in the file is kept as it is.
                     // a VB6 member RDForms names or values differently reads through the port map: a ListBox's Style as CheckBoxes, a
                     // CheckBox's 2 as Null.
@@ -318,8 +340,14 @@ public static partial class VB6FormReader
                     }
                     else if (!property.Name.Equals("Index", StringComparison.OrdinalIgnoreCase) || property == invalidIndex)
                     {
-                        instance.UnmodelledProperties.Add(new UnmodelledProperty(property.Name, property.Value));
+                        KeepProperty(instance, child.TypeName, property);
                     }
+                }
+
+                if (items?.Texts is { } texts)
+                {
+                    // Data past the last item is no item's.
+                    instance.Set(Properties.Items, ListItem.WithItemData([.. texts.Select(text => new ListItem(text))], items.Data ?? []));
                 }
 
                 // a control whose Font bag could not be read keeps that bag as text, and does not take the form's font as well.
@@ -332,6 +360,82 @@ public static partial class VB6FormReader
                 OffsetByTimers(instance, container);
                 Push(pending, instance, child, depth);
             }
+        }
+
+        // What a ListBox's or a ComboBox's List and ItemData cite, which the file holds in either order: its items' texts and their data.
+        private sealed class ItemRecords
+        {
+            public IReadOnlyList<string>? Texts { get; set; }
+
+            public IReadOnlyList<int>? Data { get; set; }
+        }
+
+        // Reads a List or an ItemData into the records, or keeps it as text where it cannot be read; false for any other property.
+        private bool ReadItems(ComponentInstance instance, DesignerProperty property, ItemRecords items)
+        {
+            if (property.Name.Equals("List", StringComparison.OrdinalIgnoreCase))
+            {
+                items.Texts = ReadRecord<IReadOnlyList<string>>(instance, property) ?? items.Texts;
+                return true;
+            }
+
+            if (property.Name.Equals("ItemData", StringComparison.OrdinalIgnoreCase))
+            {
+                items.Data = ReadRecord<IReadOnlyList<int>>(instance, property) ?? items.Data;
+                return true;
+            }
+
+            return false;
+        }
+
+        // The companion's record a property cites, or null where it cites none that can be read, after a diagnostic, and the property is kept as text.
+        private T? ReadRecord<T>(ComponentInstance instance, DesignerProperty property)
+            where T : class
+        {
+            var component = instance.ToString();
+            if (ValueLiteral.Parse(property.Value) is ValueLiteral.Citation citation)
+            {
+                return TryReadCited(instance, typeof(T), property, component, citation, out var record) ? (T?)record : null;
+            }
+
+            KeepInvalid(instance, property, component);
+            return null;
+        }
+
+        // A property line the model does not have, kept as text, and reported with its value.
+        private void KeepProperty(ComponentInstance instance, string typeName, DesignerProperty property)
+        {
+            if (Keep(instance, typeName, property.Name, property.Value))
+            {
+                diagnostics.Add(VB6ImportDiagnosticKind.UnmodelledProperty, property.Line, property.Name, instance.ToString(),
+                    property.ValueWithoutComment);
+            }
+        }
+
+        // A property bag the model does not have, or cannot read, kept as text. Its text is several lines, so its report has no value.
+        private void KeepProperty(ComponentInstance instance, string typeName, DesignerBag bag)
+        {
+            if (Keep(instance, typeName, bag.Name, bag.Text))
+            {
+                diagnostics.AddMessage(VB6ImportDiagnosticKind.UnmodelledProperty, "UnmodelledPropertyBag", bag.Line, bag.Name,
+                    instance.ToString());
+            }
+        }
+
+        // Keeps the property as text. True where that is to be reported: the first time for the component, when VB6 declares it as a
+        // property of the class and the model does not have it. So what only the designer writes, such as _ExtentX, is not reported, nor is
+        // a root's LinkTopic, which VB6 writes in every form, nor a bag or an Index already reported as invalid: the model has Font, VB6
+        // declares no Images, and Index is named here.
+        private static bool Keep(ComponentInstance instance, string typeName, string name, string text)
+        {
+            var first = !instance.UnmodelledProperties.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            instance.UnmodelledProperties.Add(new UnmodelledProperty(name, text));
+            var dot = typeName.IndexOf('.');
+            return first && dot > 0
+                && !name.Equals("Index", StringComparison.OrdinalIgnoreCase)
+                && !(instance.Container is null && name.Equals("LinkTopic", StringComparison.OrdinalIgnoreCase))
+                && Modelled(instance.Class, typeName, name) is null
+                && RDFormsLibraries.DeclaresProperty(typeName[..dot], typeName[(dot + 1)..], name);
         }
 
         // The model's property a VB6 property is, for a root and for a child: one of its own name, or the one the port map renames it to, with the
@@ -471,14 +575,15 @@ public static partial class VB6FormReader
                     continue;
                 }
 
-                instance.UnmodelledProperties.Add(new UnmodelledProperty(bag.Name, bag.Text));
+                KeepProperty(instance, block.TypeName, bag);
             }
 
             return hasFontBag;
         }
 
         // An ImageList's Images: NumListImages, then a ListImage1, ListImage2... bag for each, with its Picture, Key and Object.Tag.
-        // Null, after a diagnostic, where any part of it cannot be read, and the whole bag is kept as text.
+        // Null, after a diagnostic, where any part of it cannot be read, and the whole bag is kept as text. A Key another picture has, without
+        // regard to case, is reported and kept as text, and the picture has no name.
         private IReadOnlyList<ListImage>? ReadImages(DesignerBag bag, ComponentInstance instance)
         {
             var component = instance.ToString();
@@ -503,6 +608,13 @@ public static partial class VB6FormReader
                 if (ReadImage(item, $"{bag.Name}.{name}", component) is not { } image)
                 {
                     return null;
+                }
+
+                if (image.Name.Length > 0 && images.Any(other => other.Name.Equals(image.Name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    diagnostics.Add(VB6ImportDiagnosticKind.InvalidValue, item.Line, $"{bag.Name}.{name}.Key", component);
+                    instance.UnmodelledProperties.Add(new UnmodelledProperty($"{bag.Name}.{name}.Key", image.Name));
+                    image = image with { Name = "" };
                 }
 
                 images.Add(image);
@@ -541,7 +653,7 @@ public static partial class VB6FormReader
                 return null;
             }
 
-            return new ListImage(picture) { Key = key, Tag = tag };
+            return new ListImage(picture) { Name = key, Tag = tag };
         }
 
         private bool ReadObjectPicture(DesignerProperty field, string path, string component, out byte[]? picture)
@@ -643,10 +755,21 @@ public static partial class VB6FormReader
         private void SetFromCompanion(ComponentInstance instance, PropertyDefinition definition, DesignerProperty property, string component,
             ValueLiteral.Citation citation)
         {
-            if (!HasRecordShape(definition.ValueType, citation))
+            if (TryReadCited(instance, definition.ValueType, property, component, citation, out var record) && !instance.TryRead(definition, record))
             {
                 KeepInvalid(instance, property, component);
-                return;
+            }
+        }
+
+        // The companion's record of the type that a property cites; false where there is none, after a diagnostic, and the property is kept as text.
+        private bool TryReadCited(ComponentInstance instance, Type type, DesignerProperty property, string component, ValueLiteral.Citation citation,
+            out object? record)
+        {
+            record = null;
+            if (!HasRecordShape(type, citation))
+            {
+                KeepInvalid(instance, property, component);
+                return false;
             }
 
             var (companion, lookedFor) = companions(citation.FileName);
@@ -654,21 +777,18 @@ public static partial class VB6FormReader
             {
                 diagnostics.Add(VB6ImportDiagnosticKind.MissingCompanion, property.Line, property.Name, component, lookedFor);
                 instance.UnmodelledProperties.Add(new UnmodelledProperty(property.Name, property.Value));
-                return;
+                return false;
             }
 
-            if (!TryReadRecord(companion, definition.ValueType, citation, out var record))
+            if (!TryReadRecord(companion, type, citation, out record))
             {
                 diagnostics.Add(VB6ImportDiagnosticKind.MissingRecord, property.Line, property.Name, component,
                     citation.Offset.ToString("X4", System.Globalization.CultureInfo.InvariantCulture), citation.FileName);
                 instance.UnmodelledProperties.Add(new UnmodelledProperty(property.Name, property.Value));
-                return;
+                return false;
             }
 
-            if (!instance.TryRead(definition, record))
-            {
-                KeepInvalid(instance, property, component);
-            }
+            return true;
         }
 
         private void KeepInvalid(ComponentInstance instance, DesignerProperty property, string component)

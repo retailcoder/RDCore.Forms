@@ -12,11 +12,11 @@ public sealed class SelectionPropertyTests
     private static ComponentInstance Box(string text)
     {
         var box = new ComponentInstance(ComponentClasses.TextBox, "Text1");
-        box.Let(P.Text, text);
+        box.Let(P.TextValue, text);
         return box;
     }
 
-    private static ComponentInstance Combo(ComboBoxStyle style) => new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.ComboBoxStyle, style);
+    private static ComponentInstance Combo(DropDownStyle style) => new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.DropDownStyle, style);
 
     [TestMethod]
     public void TheRunTimeOnlyProperties_AreTheSelections() =>
@@ -38,8 +38,8 @@ public sealed class SelectionPropertyTests
     [TestMethod]
     public void ADropdownList_HasNoSelection_ToReadOrSet()
     {
-        var list = Combo(ComboBoxStyle.DropdownList);
-        var combo = Combo(ComboBoxStyle.DropdownCombo);
+        var list = Combo(DropDownStyle.DropdownList);
+        var combo = Combo(DropDownStyle.DropdownCombo);
 
         Assert.IsFalse(list.TryGet(P.SelStart, out _));
         Assert.IsFalse(list.TrySet(P.SelLength, 0));
@@ -59,13 +59,13 @@ public sealed class SelectionPropertyTests
         box.Let(P.SelLength, 3);
         var raised = new List<string>();
         box.PropertyChanged += (_, e) =>
-            raised.Add($"{e.Property.Name} by {e.AssignedProperty.Name}: {box.Get(P.Text)}@{box.Get(P.SelStart)}+{box.Get(P.SelLength)}");
+            raised.Add($"{e.Property.Name} by {e.AssignedProperty.Name}: {box.Get(P.TextValue)}@{box.Get(P.SelStart)}+{box.Get(P.SelLength)}");
 
         box.Let(P.SelText, "XY");
 
         CollectionAssert.AreEqual(new[]
         {
-            "Text by SelText: HeXY world@4+0", "SelStart by SelText: HeXY world@4+0", "SelLength by SelText: HeXY world@4+0",
+            "Value by SelText: HeXY world@4+0", "SelStart by SelText: HeXY world@4+0", "SelLength by SelText: HeXY world@4+0",
         }, raised);
     }
 
@@ -78,13 +78,35 @@ public sealed class SelectionPropertyTests
         var raised = new List<string>();
         box.PropertyChanged += (_, e) => raised.Add($"{e.Property.Name} by {e.AssignedProperty.Name}");
 
-        box.Let(P.Text, "Hello world");
+        box.Let(P.TextValue, "Hello world");
         var kept = (box.Get(P.SelStart), box.Get(P.SelLength));
-        box.Let(P.Text, "abc");
+        box.Let(P.TextValue, "abc");
 
         Assert.AreEqual((2, 3), kept);
         Assert.AreEqual((0, 0), (box.Get(P.SelStart), box.Get(P.SelLength)));
-        CollectionAssert.AreEqual(new[] { "Text by Text", "Text by Text", "SelStart by Text", "SelLength by Text" }, raised);
+        CollectionAssert.AreEqual(new[] { "Value by Value", "Value by Value", "SelStart by Value", "SelLength by Value" }, raised);
+    }
+
+    [TestMethod]
+    [DataRow("RDForms.TextBox")]
+    [DataRow("RDForms.ComboBox")]
+    public void TheSelectionRules_ReadAndWriteTheControlsValue(string typeName)
+    {
+        var box = new ComponentInstance(ComponentClasses.ByTypeName(typeName)!, "Control1");
+        box.Let(P.TextValue, "Hello");
+
+        box.Let(P.SelStart, 9);
+        var start = box.Get(P.SelStart);
+        box.Let(P.SelStart, 1);
+        box.Let(P.SelLength, 9);
+        var (length, selected) = (box.Get(P.SelLength), box.Get(P.SelText));
+        box.Let(P.SelText, "i");
+        var replaced = (box.Get(P.TextValue), box.Get(P.SelStart));
+        box.Let(P.TextValue, "x");
+
+        Assert.AreEqual((5, 4, "ello"), (start, length, selected));
+        Assert.AreEqual(("Hi", 2), replaced);
+        Assert.AreEqual(0, box.Get(P.SelStart));
     }
 
     [TestMethod]
@@ -98,7 +120,7 @@ public sealed class SelectionPropertyTests
         box.Let(P.SelStart, 6);
         box.Let(P.SelLength, 5);
 
-        box.Reset(P.Text);
+        box.Reset(P.TextValue);
 
         Assert.AreEqual("", box.Get(P.SelText));
     }

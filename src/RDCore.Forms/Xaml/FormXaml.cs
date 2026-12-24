@@ -157,8 +157,7 @@ public static class FormXaml
     /// <exception cref="ArgumentNullException"><paramref name="form"/> is <see langword="null"/>.</exception>
     /// <remarks>
     /// <para>
-    /// Only the properties a component sets are written; the others keep their class's default when the document is read. A list's
-    /// <c>ItemData</c> and <c>ItemIcon</c> are written for its items, and a value past its last item is not written.
+    /// Only the properties a component sets are written; the others keep their class's default when the document is read.
     /// </para>
     /// <para>
     /// A string that holds a character XML 1.0 does not allow, such as a NUL, is written with that character as a character

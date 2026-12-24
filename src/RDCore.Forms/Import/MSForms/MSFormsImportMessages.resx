@@ -70,4 +70,8 @@
     <value>The {1} of {0} is kept as text. {2}</value>
     <comment>{0} is the control's name; {1} is ControlSource or RowSource; {2} is the port diagnostic's message.</comment>
   </data>
+  <data name="UnmodelledProperty" xml:space="preserve">
+    <value>The {1} of {0}, {2}, is not in RDForms, so it is kept as text and has no effect.</value>
+    <comment>{0} is the control's or the form's name; {1} is the property's name; {2} is the value.</comment>
+  </data>
 </root>

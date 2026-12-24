@@ -38,7 +38,7 @@ public sealed class FormEventTests
         return window;
     }
 
-    // What the window system tells a window as the user clicks its close box or drags its border. Avalonia keeps these off its public
+    // What the window system tells a window as the user clicks its close box, or resizes it. Avalonia keeps these off its public
     // API, so they are reached as the window system reaches them, on the window's platform implementation.
     private static void CloseBox(Window window)
     {
@@ -46,8 +46,13 @@ public sealed class FormEventTests
         closing(WindowCloseReason.WindowClosing);
     }
 
-    private static void DragTheBorder(Window window, Size clientSize) =>
-        typeof(IWindowImpl).GetMethod("Resize")!.Invoke(window.PlatformImpl, [clientSize, WindowResizeReason.User]);
+    private static void Resize(Window window, Size clientSize, WindowResizeReason reason)
+    {
+        typeof(IWindowImpl).GetMethod("Resize")!.Invoke(window.PlatformImpl, [clientSize, reason]);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static int Resizes(RecordingSink sink) => sink.Raised.Count(e => e == "Form1.Resize");
 
     private static void Answer(RecordingSink sink, EventDefinition definition, Action<FormValue[]> handler) =>
         sink.Handler += (_, raised, arguments) =>
@@ -95,7 +100,9 @@ public sealed class FormEventTests
     }
 
     [TestMethod]
-    public void TheUserResizingTheWindow_SetsTheRootsSize_AndRaisesOneResize()
+    [DataRow(WindowResizeReason.User, DisplayName = "A border dragged")]
+    [DataRow(WindowResizeReason.Unspecified, DisplayName = "Maximised or snapped")]
+    public void TheUserResizingTheWindow_SetsTheRootsSize_AndRaisesOneResize(WindowResizeReason reason)
     {
         var (raised, width, height) = UI.Run(() =>
         {
@@ -103,8 +110,7 @@ public sealed class FormEventTests
             var sink = new RecordingSink();
             var window = Open(root, sink);
             sink.Raised.Clear();
-            DragTheBorder(window, new Size(400, 300));
-            Dispatcher.UIThread.RunJobs();
+            Resize(window, new Size(400, 300), reason);
             var result = (sink.Raised.ToList(), root.Get(P.Width), root.Get(P.Height));
             window.Close();
             return result;
@@ -113,6 +119,138 @@ public sealed class FormEventTests
         Expect.Lines(["Form1.Resize", "Form1.Paint"], raised);
         Assert.AreEqual(400d, width);
         Assert.AreEqual(300d, height);
+    }
+
+    [TestMethod]
+    public void TheUserRestoringTheWindow_GivesTheRootItsSizeBack_AndRaisesOneResize()
+    {
+        var (resizes, width, height) = UI.Run(() =>
+        {
+            var root = Root();
+            var sink = new RecordingSink();
+            var window = Open(root, sink);
+            Resize(window, new Size(400, 300), WindowResizeReason.Unspecified);
+            sink.Raised.Clear();
+            Resize(window, new Size(320, 240), WindowResizeReason.Unspecified);
+            var result = (Resizes(sink), root.Get(P.Width), root.Get(P.Height));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(1, resizes);
+        Assert.AreEqual(320d, width);
+        Assert.AreEqual(240d, height);
+    }
+
+    // The answers to a size the form asked for, and to a change of scaling.
+    [TestMethod]
+    [DataRow(WindowResizeReason.Layout)]
+    [DataRow(WindowResizeReason.Application)]
+    [DataRow(WindowResizeReason.DpiChange)]
+    public void AResizeThatIsNotTheUsers_LeavesTheRootsSize_AndRaisesNoResize(WindowResizeReason reason)
+    {
+        var (resizes, width, height) = UI.Run(() =>
+        {
+            var root = Root();
+            var sink = new RecordingSink();
+            var window = Open(root, sink);
+            sink.Raised.Clear();
+            Resize(window, new Size(400, 300), reason);
+            var result = (Resizes(sink), root.Get(P.Width), root.Get(P.Height));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(0, resizes);
+        Assert.AreEqual(320d, width);
+        Assert.AreEqual(240d, height);
+    }
+
+    // A frame at 125% or 150% leaves the root a fraction, and the window has whole screen pixels.
+    [TestMethod]
+    [DataRow(240d, 0, DisplayName = "Neither side changed")]
+    [DataRow(300d, 1, DisplayName = "Only the height changed")]
+    public void AWidthWithinAPixelOfTheWindows_StaysAsItIs(double height, int expected)
+    {
+        var (resizes, width, inside) = UI.Run(() =>
+        {
+            var root = Root().Set(P.Width, 389.33);
+            var sink = new RecordingSink();
+            var window = Open(root, sink);
+            sink.Raised.Clear();
+            Resize(window, new Size(389, height), WindowResizeReason.Unspecified);
+            var result = (Resizes(sink), root.Get(P.Width), root.Get(P.Height));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(expected, resizes);
+        Assert.AreEqual(389.33, width);
+        Assert.AreEqual(height, inside);
+    }
+
+    [TestMethod]
+    public void ABorderDraggedByOnePixel_SetsTheWidth_WhereTheRootHeldAFraction()
+    {
+        var (resizes, width) = UI.Run(() =>
+        {
+            var root = Root().Set(P.Width, 389.6);
+            var sink = new RecordingSink();
+            var window = Open(root, sink);
+            sink.Raised.Clear();
+            Resize(window, new Size(389, 240), WindowResizeReason.User);
+            var result = (Resizes(sink), root.Get(P.Width));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(1, resizes);
+        Assert.AreEqual(389d, width);
+    }
+
+    [TestMethod]
+    public void AResizeHandlerThatSetsTheWidth_IsCalledOnceMore_AndKeepsItsWidth()
+    {
+        var (resizes, width, height) = UI.Run(() =>
+        {
+            var root = Root();
+            var sink = new RecordingSink();
+            var window = Open(root, sink);
+            sink.Raised.Clear();
+            Answer(sink, Events.Resize, _ => root.Set(P.Width, 500d));
+            Resize(window, new Size(400, 300), WindowResizeReason.Unspecified);
+            var result = (Resizes(sink), root.Get(P.Width), root.Get(P.Height));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(2, resizes);
+        Assert.AreEqual(500d, width);
+        Assert.AreEqual(300d, height);
+    }
+
+    // X11 gives the same reason as it confirms a size that code set. The headless window is given the handle of an X11 one.
+    [TestMethod]
+    public void AnX11Window_ResizedForNoStatedReason_LeavesTheRootsSize()
+    {
+        var (resizes, width, height) = UI.Run(() =>
+        {
+            var root = Root();
+            var sink = new RecordingSink();
+            var window = Open(root, sink);
+            window.PlatformImpl!.GetType().GetField("<Handle>k__BackingField",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .SetValue(window.PlatformImpl, new PlatformHandle(IntPtr.Zero, "XID"));
+            sink.Raised.Clear();
+            Resize(window, new Size(400, 300), WindowResizeReason.Unspecified);
+            var result = (Resizes(sink), root.Get(P.Width), root.Get(P.Height));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(0, resizes);
+        Assert.AreEqual(320d, width);
+        Assert.AreEqual(240d, height);
     }
 
     [TestMethod]

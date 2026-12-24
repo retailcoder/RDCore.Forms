@@ -58,6 +58,21 @@ public sealed class VB6FormReaderTests
     }
 
     [TestMethod]
+    [DataRow("Label", DisplayName = "a control")]
+    [DataRow("Form", DisplayName = "a root")]
+    public void AClassWithoutItsLibrary_IsKeptAsText(string typeName)
+    {
+        var block = $"Begin {typeName} Thing1 \r\nEnd";
+        var asRoot = VB6FormReader.Read($"VERSION 5.00\r\n{block}\r\n");
+        var inAForm = VB6FormReader.Read(Form($"   Begin {typeName} Thing1 ", "   End")).Form!;
+
+        Assert.IsNull(asRoot.Form);
+        Assert.AreEqual(new UnmodelledComponent(typeName, "Thing1", 0, block), asRoot.UnmodelledRoot);
+        Assert.IsNull(inAForm.Find("Thing1"));
+        Assert.AreEqual(typeName, inAForm.Root.UnmodelledContents.Single().TypeName);
+    }
+
+    [TestMethod]
     public void PropertyAndClassNames_AreReadWithoutRegardToCase()
     {
         var import = VB6FormReader.Read(Form("   begin vb.label Label1 ", "      CAPTION = \"x\"", "   End"));
@@ -266,8 +281,44 @@ public sealed class VB6FormReaderTests
         var import = VB6FormReader.Read(Form("   Begin VB.ListBox List1 ", "      List            =   \"Form1.frx\":0000", "   End"),
             Bytes(0x00, 0x00));
 
-        Assert.IsEmpty(import.Form!.Find("List1")!.Get(Properties.List));
+        Assert.IsEmpty(import.Form!.Find("List1")!.Get(Properties.Items));
         Assert.IsEmpty(import.Diagnostics);
+    }
+
+    // VB6 writes ItemData before List, and reads them in either order; an item the data does not reach has 0, and data past the items is no item's.
+    // An item's value is its number, unless every item's is 0.
+    [TestMethod]
+    [DataRow("ListBox", true, new[] { "1", "20" }, "Long 1, Long 20", DisplayName = "a ListBox")]
+    [DataRow("ComboBox", true, new[] { "1", "20" }, "Long 1, Long 20", DisplayName = "a ComboBox")]
+    [DataRow("ListBox", false, new[] { "1", "20" }, "Long 1, Long 20", DisplayName = "the List first")]
+    [DataRow("ListBox", true, new[] { "-7" }, "Long -7, Long 0", DisplayName = "ItemData shorter than the List")]
+    [DataRow("ListBox", true, new[] { "1", "20", "300" }, "Long 1, Long 20", DisplayName = "ItemData longer than the List")]
+    [DataRow("ListBox", true, new[] { "0", "20" }, "Long 0, Long 20", DisplayName = "a 0 beside another number")]
+    [DataRow("ListBox", true, new[] { "0", "0", "300" }, "String Oak, String Pine", DisplayName = "no item with a number but 0")]
+    public void AListsItems_HaveTheItemDataOfTheirPlaces(string className, bool dataFirst, string[] data, string expected)
+    {
+        static byte[] Record(string[] items) =>
+            [(byte)items.Length, 0, 0, 0, .. items.SelectMany(item => new byte[] { (byte)item.Length, 0 }.Concat(item.Select(c => (byte)c)))];
+        var texts = Record(["Oak", "Pine"]);
+        var list = "      List            =   \"Form1.frx\":0000";
+        var itemData = $"      ItemData        =   \"Form1.frx\":{texts.Length:X4}";
+
+        var import = VB6FormReader.Read(
+            Form([$"   Begin VB.{className} List1 ", .. dataFirst ? new[] { itemData, list } : [list, itemData], "   End"]), [.. texts, .. Record(data)]);
+
+        var component = import.Form!.Find("List1")!;
+        CollectionAssert.AreEqual(new[] { "Oak", "Pine" }, component.ItemTexts());
+        Assert.AreEqual(expected, string.Join(", ", component.Get(Properties.Items).Select(item => $"{item.Value.Kind} {item.Value.ToText(CultureInfo.InvariantCulture)}")));
+        Assert.IsEmpty(import.Diagnostics);
+        Assert.IsEmpty(component.UnmodelledProperties);
+    }
+
+    [TestMethod]
+    public void AListBoxsColumns_IsKeptAsText()
+    {
+        var import = VB6FormReader.Read(Form("   Begin VB.ListBox List1 ", "      Columns         =   2", "   End"));
+
+        CollectionAssert.AreEqual(new[] { new UnmodelledProperty("Columns", "2") }, import.Form!.Find("List1")!.UnmodelledProperties);
     }
 
     [TestMethod]
@@ -320,6 +371,18 @@ public sealed class VB6FormReaderTests
 
         Assert.AreEqual("say \"hi\"", label.Get(Properties.Caption));
         Assert.AreEqual(TextAlignment.RightJustify, label.Get(Properties.Alignment));
+    }
+
+    [TestMethod]
+    [DataRow("CheckBox")]
+    [DataRow("OptionButton")]
+    public void ADesignedAlignmentOfABox_IsItsCheckAlign(string type)
+    {
+        var import = VB6FormReader.Read(Form($"   Begin VB.{type} Box1 ", "      Alignment       =   1  'Right Justify", "   End"));
+
+        var box = import.Form!.Find("Box1")!;
+        Assert.AreEqual(CheckAlign.Right, box.Get(Properties.CheckAlign));
+        Assert.IsEmpty(box.UnmodelledProperties);
     }
 
     [TestMethod]
@@ -413,7 +476,7 @@ public sealed class VB6FormReaderTests
         Assert.IsTrue(text1.Get(Properties.MultiLine));
         Assert.AreEqual("*", text1.Get(Properties.PasswordChar));
         Assert.AreEqual(ScrollBars.Vertical, text1.Get(Properties.ScrollBars));
-        Assert.AreEqual("abcdef", text1.Get(Properties.Text));
+        Assert.AreEqual("abcdef", text1.Get(Properties.TextValue));
         Assert.IsEmpty(text1.UnmodelledProperties);
         Assert.AreEqual(VB6ImportDiagnosticKind.InvalidValue, import.Diagnostics.Single().Kind);
         Assert.AreEqual(new UnmodelledProperty("MaxLength", "70000"), text2.UnmodelledProperties.Single());
@@ -449,6 +512,24 @@ public sealed class VB6FormReaderTests
         Assert.IsEmpty(import.Diagnostics);
     }
 
+    // Its file has no Orientation where it is horizontal, and 1 where it is vertical, whatever its shape.
+    [TestMethod]
+    [DataRow("MSComctlLib.ProgressBar", null, ControlOrientation.Horizontal)]
+    [DataRow("MSComctlLib.ProgressBar", "0", ControlOrientation.Horizontal)]
+    [DataRow("MSComctlLib.ProgressBar", "1", ControlOrientation.Vertical)]
+    [DataRow("ComctlLib.ProgressBar", null, ControlOrientation.Horizontal)]
+    public void AProgressBar_IsReadWithItsOrientation_AndItsScrollingIsKeptAsText(string typeName, string? stored, ControlOrientation expected)
+    {
+        string[] orientation = stored is null ? [] : [$"      Orientation     =   {stored}"];
+        var import = VB6FormReader.Read(Form([$"   Begin {typeName} Bar1 ", "      Height          =   3000", "      Width           =   300",
+            .. orientation, "      Scrolling       =   1", "   End"]));
+        var bar = import.Form!.Find("Bar1")!;
+
+        Assert.AreSame(ComponentClasses.ProgressBar, bar.Class);
+        Assert.AreEqual(expected, bar.Get(Properties.Orientation));
+        Assert.AreEqual(new UnmodelledProperty("Scrolling", "1"), bar.UnmodelledProperties.Single());
+    }
+
     [TestMethod]
     public void AMessage_IsInTheCurrentUICulture()
     {
@@ -462,6 +543,105 @@ public sealed class VB6FormReaderTests
 
             Assert.AreEqual("La propriété Alignment de Label1 a une valeur non valide; elle est donc conservée sous forme de texte.", french);
             Assert.AreEqual("Property Alignment in Label1 has an invalid value, so it is kept as text.", english);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = culture;
+        }
+    }
+
+    // A form's lines start at line 6.
+    [TestMethod]
+    [DataRow(null, "ControlBox      =   0   'False", "Form1", "ControlBox", "0", 6, DisplayName = "a form's ControlBox")]
+    [DataRow("VB.ListBox List1", "Columns         =   2", "List1", "Columns", "2", 7, DisplayName = "a ListBox's Columns")]
+    [DataRow("VB.CommandButton cmd", "HelpContextID   =   5\nIndex           =   2", "cmd(2)", "HelpContextID", "5", 7,
+        DisplayName = "a control array element's HelpContextID")]
+    [DataRow("VB.Label Label1", "LinkItem        =   \"R1'C1\"", "Label1", "LinkItem", "\"R1'C1\"", 7, DisplayName = "a quoted value is whole")]
+    [DataRow("VB.Label Label1", "LinkTopic       =   \"Excel|Sheet1\"", "Label1", "LinkTopic", "\"Excel|Sheet1\"", 7,
+        DisplayName = "a control's LinkTopic")]
+    [DataRow("MSComctlLib.ImageList ImageList1", "hImageList      =   1", "ImageList1", "hImageList", "1", 7, DisplayName = "MSComctlLib's")]
+    public void APropertyRDFormsDoesNotHave_IsReported_WithItsLineControlAndValue(string? block, string lines, string component,
+        string property, string value, int line)
+    {
+        var import = InCulture("en-CA", () => VB6FormReader.Read(Form(Placed(block, lines.Split('\n')))));
+
+        var diagnostic = import.Diagnostics.Single();
+        Assert.AreEqual((VB6ImportDiagnosticKind.UnmodelledProperty, VB6ImportSeverity.Warning, line),
+            (diagnostic.Kind, diagnostic.Severity, diagnostic.Line));
+        Assert.AreEqual($"RDForms has no property {property} for {component}, so its value, {value}, is kept as text and has no effect.",
+            diagnostic.Message);
+    }
+
+    [TestMethod]
+    public void APropertyBagRDFormsDoesNotHave_IsReported_WithoutItsText()
+    {
+        var import = InCulture("en-CA", () => VB6FormReader.Read(Form(Label("BeginProperty DataFormat ", "   Type = 1", "EndProperty"))));
+
+        var diagnostic = import.Diagnostics.Single();
+        Assert.AreEqual((VB6ImportDiagnosticKind.UnmodelledProperty, 7), (diagnostic.Kind, diagnostic.Line));
+        Assert.AreEqual("RDForms has no property DataFormat for Label1, so it is kept as text and has no effect.", diagnostic.Message);
+    }
+
+    // What VB6's library does not declare only the designer writes; the root's LinkTopic is in every form VB6 saves; the model has a
+    // form's outer Width and a TextBox's run-time SelStart.
+    [TestMethod]
+    [DataRow(null, "LinkTopic       =   \"Form1\"", "LinkTopic")]
+    [DataRow(null, "LockControls    =   -1  'True", "LockControls")]
+    [DataRow(null, "Width           =   4500", "Width")]
+    [DataRow("VB.Label Label1", "_ExtentX        =   2646", "_ExtentX")]
+    [DataRow("VB.TextBox Text1", "SelStart        =   3", "SelStart")]
+    public void WhatTheDesignerAloneWrites_OrTheModelHas_IsKeptAndNotReported(string? block, string line, string property)
+    {
+        var import = VB6FormReader.Read(Form(Placed(block, line)));
+
+        var instance = import.Form!.Components.Last();
+        Assert.IsTrue(instance.UnmodelledProperties.Any(p => p.Name == property));
+        Assert.IsEmpty(import.Diagnostics, string.Join("; ", import.Diagnostics));
+    }
+
+    [TestMethod]
+    public void APropertyWrittenTwice_IsReportedOnce()
+    {
+        var import = InCulture("en-CA", () => VB6FormReader.Read(Form("   ControlBox      =   0   'False", "   controlbox      =   -1  'True")));
+
+        Assert.Contains("its value, 0,", import.Diagnostics.Single().Message);
+        Assert.HasCount(2, import.Form!.Root.UnmodelledProperties);
+    }
+
+    [TestMethod]
+    [DataRow("Index           =   \"a\"")]
+    [DataRow("BeginProperty Font \n   Weight = \"heavy\"\nEndProperty")]
+    public void AnInvalidIndexOrFont_IsReportedOnce(string lines)
+    {
+        var import = VB6FormReader.Read(Form(Label(lines.Split('\n'))));
+
+        Assert.AreEqual(VB6ImportDiagnosticKind.InvalidValue, import.Diagnostics.Single().Kind);
+    }
+
+    [TestMethod]
+    public void TheReportOfAPropertyRDFormsDoesNotHave_IsFrenchInFrench()
+    {
+        var messages = InCulture("fr-CA", () => VB6FormReader.Read(Form(["   ControlBox      =   0   'False",
+            .. Label("BeginProperty DataFormat ", "EndProperty")]))).Diagnostics.Select(d => d.Message).ToArray();
+
+        CollectionAssert.AreEqual(new[]
+        {
+            "RDForms n'a pas de propriété ControlBox pour Form1; sa valeur, 0, est donc conservée sous forme de texte et n'a aucun effet.",
+            "RDForms n'a pas de propriété DataFormat pour Label1; elle est donc conservée sous forme de texte et n'a aucun effet.",
+        }, messages);
+    }
+
+    // The lines in a block of the class and name given, or, with none, the form's own.
+    private static string[] Placed(string? block, params string[] lines) =>
+        block is null ? [.. lines.Select(l => "   " + l)] : ["   Begin " + block + " ", .. lines.Select(l => "      " + l), "   End"];
+
+    private static VB6FormImport InCulture(string name, Func<VB6FormImport> read)
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo(name);
+            return read();
         }
         finally
         {

@@ -34,8 +34,8 @@ public sealed class FontDecorationTests
             .Set(P.Font, font);
         if (kind.Has(P.Caption))
             control.Set(P.Caption, "MMMMMMMM");
-        if (kind.Has(P.Text))
-            control.Set(P.Text, "MMMMMMMM");
+        if (kind.Has(P.TextValue))
+            control.Set(P.TextValue, "MMMMMMMM");
         if (kind.Has(P.BackColor))
             control.Set(P.BackColor, FormColor.FromRgb(255, 255, 255));
         control.SetContainer(root);
@@ -123,7 +123,7 @@ public sealed class FontDecorationTests
         var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, (double)FormWidth).Set(P.Height, (double)FormHeight)
             .Set(P.BackColor, FormColor.FromRgb(255, 255, 255));
         var control = new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.Left, 10d).Set(P.Top, 10d).Set(P.Width, 260d)
-            .Set(P.Height, 90d).Set(P.Font, font).Set(P.MultiLine, multiLine).Set(P.Text, text).Set(P.BackColor, FormColor.FromRgb(255, 255, 255));
+            .Set(P.Height, 90d).Set(P.Font, font).Set(P.MultiLine, multiLine).Set(P.TextValue, text).Set(P.BackColor, FormColor.FromRgb(255, 255, 255));
         control.SetContainer(root);
         var window = new RDFormsFormWindow(new FormDefinition(root));
         window.Show();

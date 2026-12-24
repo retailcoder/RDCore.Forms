@@ -19,10 +19,10 @@ namespace RDCore.Forms.Tests.Controls;
 [TestClass]
 public sealed class ComboDropDownTests
 {
-    private static (Window Window, RecordingSink Sink, RDFormsComboBox Combo) Show(ComboBoxStyle style, int count = 30)
+    private static (Window Window, RecordingSink Sink, RDFormsComboBox Combo) Show(DropDownStyle style, int count = 30)
     {
-        var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.ComboBoxStyle, style)
-            .Set(P.List, Enumerable.Range(0, count).Select(i => $"item{i:00}").ToArray());
+        var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.DropDownStyle, style)
+            .SetItems(Enumerable.Range(0, count).Select(i => $"item{i:00}").ToArray());
         var combo = new RDFormsComboBox(instance);
         var (window, sink) = ControlHost.Show((combo, new Rect(10, 5, 120, 21)));
         Dispatcher.UIThread.RunJobs();
@@ -44,15 +44,15 @@ public sealed class ComboDropDownTests
     private static ScrollViewer Viewer(RDFormsComboBox combo) => (ScrollViewer)List(combo).Child!;
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo, 0, 15)]
-    [DataRow(ComboBoxStyle.DropdownCombo, 1, 15)]
-    [DataRow(ComboBoxStyle.DropdownCombo, 3, 41)]
-    [DataRow(ComboBoxStyle.DropdownCombo, 8, 106)]
-    [DataRow(ComboBoxStyle.DropdownCombo, 9, 106)]
-    [DataRow(ComboBoxStyle.DropdownList, 0, 15)]
-    [DataRow(ComboBoxStyle.DropdownList, 3, 41)]
-    [DataRow(ComboBoxStyle.DropdownList, 30, 106)]
-    public void ADroppedList_ShowsARowOfALineForEachItem_EightAtMost_AndOneWhereItHasNone(ComboBoxStyle style, int count, int height)
+    [DataRow(DropDownStyle.DropdownCombo, 0, 15)]
+    [DataRow(DropDownStyle.DropdownCombo, 1, 15)]
+    [DataRow(DropDownStyle.DropdownCombo, 3, 41)]
+    [DataRow(DropDownStyle.DropdownCombo, 8, 106)]
+    [DataRow(DropDownStyle.DropdownCombo, 9, 106)]
+    [DataRow(DropDownStyle.DropdownList, 0, 15)]
+    [DataRow(DropDownStyle.DropdownList, 3, 41)]
+    [DataRow(DropDownStyle.DropdownList, 30, 106)]
+    public void ADroppedList_ShowsARowOfALineForEachItem_EightAtMost_AndOneWhereItHasNone(DropDownStyle style, int count, int height)
     {
         var (list, row, text, scrolls) = UI.Run(() =>
         {
@@ -74,9 +74,9 @@ public sealed class ComboDropDownTests
     }
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo, 30, 162)]
-    [DataRow(ComboBoxStyle.DropdownList, 3, 62)]
-    public void ADroppedListAfterAFontFromCode_ShowsRowsOfTheFontsLine(ComboBoxStyle style, int count, int height)
+    [DataRow(DropDownStyle.DropdownCombo, 30, 162)]
+    [DataRow(DropDownStyle.DropdownList, 3, 62)]
+    public void ADroppedListAfterAFontFromCode_ShowsRowsOfTheFontsLine(DropDownStyle style, int count, int height)
     {
         var (list, row) = UI.Run(() =>
         {
@@ -96,9 +96,9 @@ public sealed class ComboDropDownTests
     }
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.DropdownList)]
-    public void AnItemWiderThanTheCombo_LeavesTheDroppedListAsWideAsTheCombo(ComboBoxStyle style)
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    public void AnItemWiderThanTheCombo_LeavesTheDroppedListAsWideAsTheCombo(DropDownStyle style)
     {
         var width = UI.Run(() =>
         {
@@ -116,9 +116,9 @@ public sealed class ComboDropDownTests
     // Each step logs TopIndex, the row the open list is scrolled to, and the Scroll raised: VB6 opens and closes the list on its selected
     // item, the last top at most, and on item 0 with none; a Dropdown Combo opened with none selected raises Scroll where its top moves.
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.DropdownList)]
-    public void ADroppedList_OpensAndClosesWithTheSelectedItemInTheTopRow_AndItem0WithNone(ComboBoxStyle style)
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    public void ADroppedList_OpensAndClosesWithTheSelectedItemInTheTopRow_AndItem0WithNone(DropDownStyle style)
     {
         var log = UI.Run(() =>
         {
@@ -149,7 +149,7 @@ public sealed class ComboDropDownTests
             return log;
         });
 
-        var opened = style == ComboBoxStyle.DropdownCombo ? " Scroll" : "";
+        var opened = style == DropDownStyle.DropdownCombo ? " Scroll" : "";
         Expect.Lines(new[]
         {
             "ListIndex 20, TopIndex 3: 3 Scroll", "open: 20 row 20", "close: 20",
@@ -160,9 +160,9 @@ public sealed class ComboDropDownTests
     }
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.DropdownList)]
-    public void ADroppedListsScrollBar_MovesTheTop_AndRaisesScroll(ComboBoxStyle style)
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    public void ADroppedListsScrollBar_MovesTheTop_AndRaisesScroll(DropDownStyle style)
     {
         var (top, row, raised) = UI.Run(() =>
         {
@@ -187,7 +187,7 @@ public sealed class ComboDropDownTests
     {
         var (narrowed, reopened) = UI.Run(() =>
         {
-            var (window, _, combo) = Show(ComboBoxStyle.DropdownCombo);
+            var (window, _, combo) = Show(DropDownStyle.DropdownCombo);
             combo.TopIndex = 10;
             combo.Focus();
             Dispatcher.UIThread.RunJobs();

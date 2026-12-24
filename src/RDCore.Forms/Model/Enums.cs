@@ -38,7 +38,7 @@ public enum PictureSizeMode
 }
 
 /// <summary>
-/// The border of a VB control: its <c>BorderStyle</c>. A Shape's and a Line's are <see cref="ShapeBorderStyle"/>.
+/// The border of a VB control: its <c>BorderStyle</c>. A Shape's and a Line's are <see cref="LineStyle"/>.
 /// </summary>
 public enum BorderStyle
 {
@@ -84,6 +84,21 @@ public enum TextAlignment
     /// Centred.
     /// </summary>
     Center = 2,
+}
+
+/// <summary>
+/// The side a CheckBox's or an OptionButton's box is on: its <c>CheckAlign</c>, VB's <c>Alignment</c> of the two, with VB's values.
+/// </summary>
+public enum CheckAlign
+{
+    /// <summary>
+    /// The box is on the left of the caption, the default.
+    /// </summary>
+    Left = 0,
+    /// <summary>
+    /// The box is on the right of the caption.
+    /// </summary>
+    Right = 1,
 }
 
 /// <summary>
@@ -320,9 +335,9 @@ public enum DataDefaultCursorType
 }
 
 /// <summary>
-/// How a VB ComboBox is drawn and behaves: its <c>Style</c>, set at design time and read-only to a program.
+/// How a ComboBox is drawn and behaves: its <c>DropDownStyle</c>, VB's <c>Style</c>, set at design time and read-only to a program.
 /// </summary>
-public enum ComboBoxStyle
+public enum DropDownStyle
 {
     /// <summary>
     /// A text box with a list that drops down, the default.
@@ -339,7 +354,7 @@ public enum ComboBoxStyle
 }
 
 /// <summary>
-/// How a VB CommandButton, CheckBox or OptionButton is drawn: its <c>Style</c>, set at design time and read-only to a program.
+/// How a CommandButton, CheckBox or OptionButton is drawn: its <c>ButtonStyle</c>, VB's <c>Style</c>, set at design time and read-only to a program.
 /// </summary>
 public enum ButtonStyle
 {
@@ -490,18 +505,19 @@ public enum OLEDropMode
 }
 
 /// <summary>
-/// Whether a VB ListBox selects more than one item, and how: its <c>MultiSelect</c>, set at design time and read-only to a program.
+/// Whether a ListBox or a FileListBox selects more than one item, and how: its <c>SelectionMode</c>, VB's <c>MultiSelect</c>, with
+/// VB's values.
 /// </summary>
-public enum ListBoxMultiSelect
+public enum SelectionMode
 {
     /// <summary>
     /// One item at a time, the default.
     /// </summary>
-    None = 0,
+    Single = 0,
     /// <summary>
     /// A click or the space bar selects or deselects an item.
     /// </summary>
-    Simple = 1,
+    Multiple = 1,
     /// <summary>
     /// Shift extends the selection, and Ctrl adds an item to it.
     /// </summary>
@@ -572,9 +588,9 @@ public enum FillStyle
 }
 
 /// <summary>
-/// How a VB Shape's border or a Line is drawn: its <c>BorderStyle</c>.
+/// How a Shape's border or a Line is drawn: its <c>LineStyle</c>, VB's <c>BorderStyle</c> of the two, with VB's values.
 /// </summary>
-public enum ShapeBorderStyle
+public enum LineStyle
 {
     /// <summary>
     /// Not drawn.
@@ -740,26 +756,26 @@ public enum NegotiatePosition
 }
 
 /// <summary>
-/// Whether a SpinButton's arrows are one above the other or side by side: its <c>Orientation</c>.
+/// Whether a ScrollBar, a ProgressBar or a SpinButton is vertical or horizontal: its <c>Orientation</c>.
 /// </summary>
 public enum ControlOrientation
 {
     /// <summary>
-    /// By the control's shape, the default: side by side where it is wider than it is tall, and one above the other otherwise.
+    /// By the control's shape, the default: horizontal where it is wider than it is tall, and vertical otherwise.
     /// </summary>
     Auto = -1,
     /// <summary>
-    /// One above the other.
+    /// Vertical: a scroll bar's or a ProgressBar's ends, or a SpinButton's arrows, are one above the other.
     /// </summary>
     Vertical = 0,
     /// <summary>
-    /// Side by side.
+    /// Horizontal: a scroll bar's or a ProgressBar's ends, or a SpinButton's arrows, are side by side.
     /// </summary>
     Horizontal = 1,
 }
 
 /// <summary>
-/// What scrolled a form or a Frame, across or down: the <c>ActionX</c> and <c>ActionY</c> of its <c>Scroll</c> event.
+/// What scrolled a form or a Frame, across or down: the <c>ActionX</c> and <c>ActionY</c> of its <c>ViewScroll</c> event.
 /// </summary>
 public enum ScrollAction
 {
@@ -810,7 +826,7 @@ public enum ScrollAction
 }
 
 /// <summary>
-/// How a MultiPage or a TabStrip shows its tabs: its <c>Style</c>.
+/// How a MultiPage or a TabStrip shows its tabs: its <c>TabStyle</c>.
 /// </summary>
 public enum TabStyle
 {
@@ -823,7 +839,7 @@ public enum TabStyle
     /// </summary>
     Buttons = 1,
     /// <summary>
-    /// Not shown: a program selects a page or a tab through <c>Value</c>.
+    /// Not shown: a program selects a page or a tab through <c>SelectedIndex</c>.
     /// </summary>
     None = 2,
 }

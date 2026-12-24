@@ -25,7 +25,7 @@ A read returns an `MSFormsFormImport`:
 
 ## Classes
 
-Each MSForms class reads as the RDForms class the MSForms port map gives it: a `TextBox` is an `RDForms.TextBox`, and a `UserForm` an `RDForms.Form`. A `ScrollBar` is an `RDForms.HScrollBar` or an `RDForms.VScrollBar` by its `Orientation`; with `fmOrientationAuto`, a scroll bar wider than it is tall is horizontal. The controls a Frame or a page holds are placed in it.
+Each MSForms class reads as the RDForms class the MSForms port map gives it: a `TextBox` is an `RDForms.TextBox`, and a `UserForm` an `RDForms.Form`. A `ScrollBar` is an `RDForms.ScrollBar` with its `Orientation`; with `fmOrientationAuto`, a scroll bar wider than it is tall is horizontal. The controls a Frame or a page holds are placed in it.
 
 ## Values
 
@@ -34,15 +34,21 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 |`Left`, `Top`, `Width`, `Height`, in points|The same, in pixels (1/96 inch, 0.75 point). The form's size is its client area's, from the `.frm` file's `ClientWidth` and `ClientHeight` in twips (15 a pixel); its code reads the whole window's.|
 |`ControlTipText`|`ToolTipText`.|
 |`TextAlign`|`Alignment`, with VB's values: left 0, right 1, centre 2.|
-|A TextBox's `Value`, a ComboBox's `Value`|`Text`.|
+|A TextBox's, a ComboBox's and a ListBox's `Text`|`Value`. A TextBox's `Value` keeps its name.|
+|A ListBox's `Value`|`SelectedValue`, the [value of the selected item](../controls/lists.md#the-bound-value). A `Value` in the designer file is kept as text: a form's file selects no item.|
+|A ComboBox's `Value`|`Value`, its text, from the designer file too.|
+|A ComboBox's `Style`|`DropDownStyle`.|
+|A CheckBox's and an OptionButton's `Alignment`|`CheckAlign`: `fmAlignmentLeft` (0) is 1, and `fmAlignmentRight` (1) is 0.|
+|A MultiPage's and a TabStrip's `Style` and `Value`|`TabStyle` and `SelectedIndex`.|
+|A ListBox's `MultiSelect`|`SelectionMode`, with the same values.|
 |A ToggleButton|An `RDForms.ToggleButton`. Its `Value` is True where the form stores 1, and False where it stores 0 or nothing.|
 |A SpinButton|An `RDForms.SpinButton`, with its `Value`, `Min`, `Max`, `SmallChange`, `Orientation` and `Delay`.|
 |A MultiPage|An `RDForms.MultiPage`. Each of its pages is an `RDForms.Page`, with its tab's `Caption` and the controls it holds; a page fills its MultiPage, so its own size is not kept.|
 |A TabStrip|An `RDForms.TabStrip`, with its `Tabs` in their order: each tab's name, its `Caption` with its `Accelerator`, its `ControlTipText` as `ToolTipText`, its `Tag`, `Enabled` and `Visible`.|
 |`Caption` and `Accelerator`|`Caption`, with each literal `&` doubled and a `&` before the first letter that matches the `Accelerator`. A form's caption is kept as it is.|
-|`SpecialEffect`|Flat and sunken are `Appearance` Flat and 3D. A Frame is drawn etched.|
+|`SpecialEffect`|`Appearance`: flat (0) is 0, and sunken (2) is 1 (3D). Raised, etched and bump have no equivalent. A Frame is drawn etched.|
 |An Image's `PictureSizeMode`|Kept: Clip, Stretch and Zoom.|
-|`Picture`, `MouseIcon`|The picture's bytes. A CommandButton with a picture is graphical (`Style` 1), as MSForms always shows its picture.|
+|`Picture`, `MouseIcon`|The picture's bytes. A CommandButton with a picture is graphical (`ButtonStyle` 1), as MSForms always shows its picture.|
 |`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` and the members of the same name|Copied.|
 |`ControlSource`, `RowSource`|Kept as text, on the same members. Nothing resolves them, and each one is reported.|
 
@@ -53,7 +59,19 @@ A value is set only where it differs from the RDForms class's default.
 
 ## What is kept, reported and left out
 
-A read does not throw on what a file holds. A property the model does not have is kept as an `UnmodelledProperty` and not reported, as the VB6 reader does.
+A read does not throw on what a file holds. A property the model does not have is kept as an `UnmodelledProperty`. It is reported as `UnmodelledProperty`, once for each property of a form or a control, when MSForms declares it for the class, or for `Control`, and its value is not what the Forms designer gives a new one. In the designer block, every line kept is reported, except `TypeInfoVer`, which is the VBE's own, and `ShowModal`, which `rdc port` applies to the form's `Show`.
+
+The designer's values, which are not always the file format's defaults (a new ComboBox stores `MatchEntry` 1, where the format's default is 2), are:
+
+|Default|Properties|
+|---|---|
+|False|`AutoSize`, `AutoTab`, `EnterKeyBehavior`, `TabKeyBehavior`, `ColumnHeads`, `MatchRequired`, `Locked`, `PictureTiling`, `TripleState`; a CommandButton's `WordWrap`.|
+|True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `TakeFocusOnClick`, `ProportionalThumb`, `SelectionMargin`; `WordWrap` elsewhere.|
+|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`; a ListBox's `MatchEntry`.|
+|1|`Alignment`, `BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`; a ComboBox's `MatchEntry`.|
+|Other|A ToggleButton's `TextAlign` 2, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `ListRows` 8, `Delay` 50, `Zoom` 100, `TextColumn` -1, `ColumnWidths` and `GroupName` empty, `BorderColor` `&H80000006&` (`&H80000012&` on a UserForm or a Frame), a CommandButton's `ForeColor` `&H80000012&`, an Image's `BackColor` `&H8000000F&`.|
+
+A property this table does not name is reported when the designer data stores it. A Page's `ScrollWidth` and `ScrollHeight` are reported only when the data stores them. `VerticalScrollBarSide` and `TripleState` are not read from the designer data, so they are not reported.
 
 |Diagnostic|Severity|What the reader does|
 |---|---|---|
@@ -61,11 +79,12 @@ A read does not throw on what a file holds. A property the model does not have i
 |`MalformedLine`|Warning|The line is left out.|
 |`MissingCompanion`, `UnreadableDesignerData`|Warning|The form is read from its designer block alone, with no controls.|
 |`UnmodelledClass`|Information|The control is kept as an `UnmodelledComponent`, with no text: its designer data is binary. The controls it holds are left out.|
-|`InvalidValue`|Warning|A value the RDForms property cannot hold, such as a colour outside the OLE colours, is kept as text.|
+|`InvalidValue`|Warning|A value the RDForms property cannot hold, such as a colour outside the OLE colours, or a designer block's `Caption`, `StartUpPosition`, `Tag` or client rectangle that cannot be read, is kept as text.|
 |`ValueNotPorted`|Warning|A value with no RDForms equivalent, such as a raised `SpecialEffect`, a `GroupName`, or a CheckBox's or an OptionButton's picture, is kept as text.|
 |`NotImplemented`|Warning|A `Zoom` or an `IMEMode` other than its default is kept as text.|
 |`MetafilePicture`|Warning|The picture is kept and not drawn.|
 |`AcceleratorNotInCaption`|Warning|The caption has no access key.|
+|`UnmodelledProperty`|Warning|A property RDForms does not have is kept as text and has no effect.|
 |`UnresolvedDataSource`|Warning|The `ControlSource` or `RowSource` is kept as text. Its `Port` is the port diagnostic RDC40007.|
 
 ---

@@ -62,7 +62,7 @@ public sealed class TextBoxPropertyViewTests
     {
         var (single, singleRaised, multi, multiRaised) = UI.Run(() =>
         {
-            var singleInstance = new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.Text, "ab");
+            var singleInstance = new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.TextValue, "ab");
             var singleBox = new RDFormsTextBox(singleInstance);
             var (window, sink) = ControlHost.Show(singleBox);
             singleBox.Focus();
@@ -70,7 +70,7 @@ public sealed class TextBoxPropertyViewTests
             Enter(window);
             window.Close();
 
-            var multiInstance = new ComponentInstance(ComponentClasses.TextBox, "Text2").Set(P.MultiLine, true).Set(P.Text, "ab");
+            var multiInstance = new ComponentInstance(ComponentClasses.TextBox, "Text2").Set(P.MultiLine, true).Set(P.TextValue, "ab");
             var multiBox = new RDFormsTextBox(multiInstance);
             var (multiWindow, multiSink) = ControlHost.Show(multiBox);
             multiBox.Focus();
@@ -78,7 +78,7 @@ public sealed class TextBoxPropertyViewTests
             Enter(multiWindow);
             Enter(multiWindow, RawInputModifiers.Control);
             multiWindow.Close();
-            return (singleInstance.Get(P.Text), Typed(sink), multiInstance.Get(P.Text), Typed(multiSink));
+            return (singleInstance.Get(P.TextValue), Typed(sink), multiInstance.Get(P.TextValue), Typed(multiSink));
         });
 
         Assert.AreEqual("ab", single);
@@ -106,7 +106,7 @@ public sealed class TextBoxPropertyViewTests
             Enter(window, RawInputModifiers.Control);
             Enter(window);
             window.Close();
-            return instance.Get(P.Text);
+            return instance.Get(P.TextValue);
         });
 
         Assert.AreEqual("A", text);
@@ -117,14 +117,14 @@ public sealed class TextBoxPropertyViewTests
     {
         var (text, shown, raised) = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.MaxLength, 3).Set(P.Text, "abc");
+            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.MaxLength, 3).Set(P.TextValue, "abc");
             var box = new RDFormsTextBox(instance);
             var (window, sink) = ControlHost.Show(box);
             box.Focus();
             box.CaretIndex = 3;
             window.KeyTextInput("x");
             window.Close();
-            return (instance.Get(P.Text), box.Text, Typed(sink));
+            return (instance.Get(P.TextValue), box.Text, Typed(sink));
         });
 
         Assert.AreEqual("abc", text);
@@ -137,12 +137,12 @@ public sealed class TextBoxPropertyViewTests
     {
         var (shown, held, limit) = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.Text, "abcdef").Set(P.MaxLength, 3);
+            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.TextValue, "abcdef").Set(P.MaxLength, 3);
             var box = new RDFormsTextBox(instance);
             var (window, _) = ControlHost.Show(box);
             var shown = box.Text;
             window.Close();
-            return (shown, instance.Get(P.Text), box.MaxLength);
+            return (shown, instance.Get(P.TextValue), box.MaxLength);
         });
 
         Assert.AreEqual("abcdef", shown);
@@ -163,7 +163,7 @@ public sealed class TextBoxPropertyViewTests
             var masked = box.PasswordChar;
             instance.Set(P.PasswordChar, "");
             window.Close();
-            return (masked, instance.Get(P.Text), box.PasswordChar);
+            return (masked, instance.Get(P.TextValue), box.PasswordChar);
         });
 
         Assert.AreEqual('*', masked);
@@ -202,7 +202,7 @@ public sealed class TextBoxPropertyViewTests
             }
             window.KeyTextInput("y");
             window.Close();
-            return (text1.Get(P.Text), names, text3.Get(P.Text));
+            return (text1.Get(P.TextValue), names, text3.Get(P.TextValue));
         });
 
         Assert.AreEqual("x", text);

@@ -1,4 +1,6 @@
+using System.Globalization;
 using Avalonia.Controls;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -9,6 +11,8 @@ internal interface IRDFormsList
     int ListCount { get; }
 
     int ListIndex { get; set; }
+
+    FormValue SelectedValue { get; set; }
 
     int NewIndex { get; }
 
@@ -37,7 +41,7 @@ internal interface IRDFormsList
     void SetItemIcon(int index, byte[]? picture);
 }
 
-// The item checks that a ListBox's and a ComboBox's List share.
+// What a ListBox's and a ComboBox's list members share, and the search for a value a TreeView shares with them.
 internal static class ListMembers
 {
     // The text of the item at the index, or "" outside the items.
@@ -50,4 +54,54 @@ internal static class ListMembers
         if (index < 0 || index >= count)
             throw new FormErrorException(FormError.InvalidPropertyArrayIndex);
     }
+
+    // The place a new item takes in a component's items: the index given, or its place in order in a Sorted list, or else the end.
+    public static int PlaceOf(ComponentInstance instance, string item, int? index)
+    {
+        var items = instance.Get(Properties.Items);
+        var at = index ?? (instance.Get(Properties.Sorted)
+            ? ListOrder.IndexOf([.. items.Select(i => i.Text)], item, CultureInfo.CurrentCulture)
+            : items.Count);
+        return at >= 0 && at <= items.Count ? at : throw new FormErrorException(FormError.InvalidProcedureCall);
+    }
+
+    // The value of the item at the index, or Null outside the items.
+    public static FormValue ValueAt(ComponentInstance instance, int index)
+    {
+        var items = instance.Get(Properties.Items);
+        return index >= 0 && index < items.Count ? items[index].Value : FormValue.Null;
+    }
+
+    // The index of the item a value selects, or -1 for a value with no text: the selected item where it has the value, and else the first
+    // that has it. Two values are the same where their texts are, without regard to case. No such item is 380, and an object or an array 13.
+    public static int IndexOfValue(IReadOnlyList<TextItem> items, int selected, FormValue value)
+    {
+        if (value.Kind is FormValueKind.Object or FormValueKind.Array)
+            throw new FormErrorException(FormError.TypeMismatch);
+        var culture = CultureInfo.CurrentCulture;
+        var text = value.ToText(culture);
+        bool Has(TextItem item) => string.Equals(item.Value.ToText(culture), text, StringComparison.OrdinalIgnoreCase);
+        if (selected >= 0 && selected < items.Count && Has(items[selected]))
+            return selected;
+        for (var index = 0; index < items.Count; index++)
+            if (Has(items[index]))
+                return index;
+        return text.Length == 0 ? -1 : throw new FormErrorException(FormError.InvalidPropertyValue);
+    }
+
+    // VB6's ItemData of the item at the index, its value as a Long: 0 where it was given none, 13 for one that is no number, and 381
+    // outside the items.
+    public static int DataOf(ComponentInstance instance, int index) =>
+        ListItems.Of(instance)[index] is { HasOwnValue: true } item ? MethodArguments.Long(item.Value) : 0;
+
+    // Changes the item at the index, whose text the list shows already: 381 outside the items, and 481 for an icon that is refused.
+    public static void Change(ComponentInstance instance, int index, Func<ListItem, ListItem> change)
+    {
+        var items = ListItems.Of(instance);
+        items.Replace(index, change(items[index]));
+    }
+
+    // Whether items have the texts a list shows, in the order it shows them.
+    public static bool AreShown(IReadOnlyList<ListItem> items, ItemCollection shown) =>
+        items.Count == shown.Count && items.Select(item => item.Text).SequenceEqual(shown.Cast<string>());
 }

@@ -1,4 +1,6 @@
-﻿namespace RDCore.Forms.Model;
+﻿using System.Globalization;
+
+namespace RDCore.Forms.Model;
 
 /// <summary>
 /// The kinds of value a <see cref="FormValue"/> holds: one per VB <c>Variant</c> subtype.
@@ -371,6 +373,22 @@ public readonly struct FormValue : IEquatable<FormValue>
         FormValueKind.Empty or FormValueKind.Null => Kind.ToString(),
         FormValueKind.Object when value is null => "Nothing",
         _ => $"{Kind} {value}",
+    };
+
+    // The text of the value, as VB makes a String of it in the culture; "" for Empty, Null, an object and an array. A number has the digits VB
+    // gives its type: 7 for a Single, 15 for a Double, and a Currency's or a Decimal's without the zeros that end it.
+    internal string ToText(CultureInfo culture) => Kind switch
+    {
+        FormValueKind.String => AsString(),
+        FormValueKind.Boolean => AsBoolean() ? "True" : "False",
+        FormValueKind.Byte or FormValueKind.Integer or FormValueKind.Long or FormValueKind.LongLong => Convert.ToString(value, culture)!,
+        FormValueKind.Single => AsSingle().ToString("G7", culture),
+        FormValueKind.Double => AsDouble().ToString("G15", culture),
+        FormValueKind.Currency or FormValueKind.Decimal => ((decimal)value!).ToString("0.############################", culture),
+        // The day 0 is a time alone, and midnight a date alone.
+        FormValueKind.Date => AsDate().ToString(AsDate().Date == DateTime.FromOADate(0) ? "T" : AsDate().TimeOfDay == TimeSpan.Zero ? "d" : "G", culture),
+        FormValueKind.Error => string.Create(CultureInfo.InvariantCulture, $"Error {AsError()}"),
+        _ => "",
     };
 
     private T As<T>(FormValueKind kind)

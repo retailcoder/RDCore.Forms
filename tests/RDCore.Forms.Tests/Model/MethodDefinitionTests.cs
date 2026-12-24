@@ -44,15 +44,17 @@ public sealed class MethodDefinitionTests
     }
 
     [TestMethod]
-    public void EveryControl_HasMoveRefreshAndZOrder_ALineNoMove_AFormNoZOrder_AndAnMDIFormNoRefresh()
+    public void EveryControl_HasMoveRefreshZOrderAndParent_ALineNoMove_AndAnMDIFormNoRefresh()
     {
         var methods = (ComponentClass type) => string.Join(", ", type.Methods.Select(m => m.Name));
 
-        Assert.AreEqual("Move, Refresh, ZOrder", methods(ComponentClasses.Image));
-        Assert.AreEqual("Move, Refresh, SetFocus, ZOrder, Modified", methods(ComponentClasses.TextBox));
-        Assert.AreEqual("Refresh, ZOrder", methods(ComponentClasses.Line));
-        Assert.AreEqual("Move, Refresh, SetFocus", methods(ComponentClasses.Form));
+        Assert.AreEqual("Move, Refresh, ZOrder, Parent", methods(ComponentClasses.Image));
+        Assert.AreEqual("Move, Refresh, SetFocus, ZOrder, Parent, Modified", methods(ComponentClasses.TextBox));
+        Assert.AreEqual("Refresh, ZOrder, Parent", methods(ComponentClasses.Line));
+        Assert.AreEqual("Move, Refresh, ZOrder, ActiveControl, Count, ValidateControls, SetFocus, TextWidth, TextHeight, ScaleX, ScaleY",
+            methods(ComponentClasses.Form));
+        Assert.AreEqual("Move, Refresh, SetFocus, ZOrder, Parent, TextWidth, TextHeight, ScaleX, ScaleY", methods(ComponentClasses.PictureBox));
         Assert.AreEqual("Move, SetFocus", methods(ComponentClasses.MDIForm));
-        Assert.AreEqual("", methods(ComponentClasses.Menu));
+        Assert.AreEqual("Parent", methods(ComponentClasses.Menu));
     }
 }

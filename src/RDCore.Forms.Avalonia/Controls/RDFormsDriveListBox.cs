@@ -22,7 +22,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// another drive, or none, is chosen, by the user or by code.
 /// </para>
 /// </remarks>
-public sealed class RDFormsDriveListBox : ComboBox, IRaisesKeyEvents
+public sealed class RDFormsDriveListBox : ComboBox, IRaisesKeyEvents, IFileSystemList
 {
     private readonly IFileSystem fileSystem;
     private readonly List<IDriveInfo> drives = [];

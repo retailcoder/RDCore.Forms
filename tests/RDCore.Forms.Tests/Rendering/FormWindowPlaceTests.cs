@@ -1,4 +1,5 @@
-﻿using Avalonia;
+﻿using System.Reflection;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -274,6 +275,51 @@ public sealed class FormWindowPlaceTests
         Assert.AreEqual(1, resizes);
     }
 
+    // The frame is told with the client size the window already has: the root takes what the frame leaves, and keeps it.
+    [TestMethod]
+    public void AFrameToldAfterTheWindowIsShown_KeepsTheWidthThatWasSet_WithOneResize()
+    {
+        var (width, inside, resizes) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var window = Window(Form(), sink);
+            window.SetExtent(P.Width, 400, CodeUnit.Pixel);
+            Show(window);
+            sink.Raised.Clear();
+            typeof(TopLevel).GetProperty(nameof(TopLevel.FrameSize))!
+                .SetValue(window, new Size(window.ClientSize.Width + 16, window.ClientSize.Height + 39));
+            var told = Activator.CreateInstance(typeof(WindowResizedEventArgs), BindingFlags.Instance | BindingFlags.NonPublic, null,
+                [window.ClientSize, WindowResizeReason.Unspecified], null);
+            typeof(RDFormsFormWindow).GetMethod("OnResized", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [told]);
+            var result = (Read(window, P.Width, CodeUnit.Pixel), window.Root.Get(P.Width), sink.Raised.Count(e => e == "Form1.Resize"));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(400d, width);
+        Assert.AreEqual(384d, inside);
+        Assert.AreEqual(1, resizes);
+    }
+
+    [TestMethod]
+    public void AWindowNotShownYet_ResizedByTheWindowSystem_LeavesTheRootsSize()
+    {
+        var (width, height, resizes) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var window = Window(Form(), sink);
+            typeof(IWindowImpl).GetMethod("Resize")!.Invoke(window.PlatformImpl, [new Size(400, 300), WindowResizeReason.Unspecified]);
+            Dispatcher.UIThread.RunJobs();
+            var result = (window.Root.Get(P.Width), window.Root.Get(P.Height), sink.Raised.Count(e => e == "Form1.Resize"));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(312d, width);
+        Assert.AreEqual(213d, height);
+        Assert.AreEqual(0, resizes);
+    }
+
     [TestMethod]
     public void TheUserMovingTheWindow_ChangesLeftAndTop_AndMinimisingItDoesNot()
     {
@@ -332,13 +378,15 @@ public sealed class FormWindowPlaceTests
     }
 
     [TestMethod]
-    public void TheUserResizingAFormWithAMenu_GivesTheRootTheInside_WithoutTheBar()
+    [DataRow(WindowResizeReason.User, DisplayName = "A border dragged")]
+    [DataRow(WindowResizeReason.Unspecified, DisplayName = "Maximised or snapped")]
+    public void TheUserResizingAFormWithAMenu_GivesTheRootTheInside_WithoutTheBar(WindowResizeReason reason)
     {
         var (height, bar, read) = UI.Run(() =>
         {
             var window = Window(WithMenu(Form()));
             Show(window);
-            typeof(IWindowImpl).GetMethod("Resize")!.Invoke(window.PlatformImpl, [new Size(400, 300), WindowResizeReason.User]);
+            typeof(IWindowImpl).GetMethod("Resize")!.Invoke(window.PlatformImpl, [new Size(400, 300), reason]);
             Dispatcher.UIThread.RunJobs();
             var result = (window.Root.Get(P.Height), window.MenuBar.Bounds.Height, window.ExtentOf(P.Height, CodeUnit.Pixel));
             window.Close();

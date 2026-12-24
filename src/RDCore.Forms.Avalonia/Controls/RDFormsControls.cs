@@ -17,8 +17,8 @@ public static class RDFormsControls
     /// </summary>
     /// <param name="instance">The component.</param>
     /// <returns>
-    /// The control, or <see langword="null"/> where its class has none: a menu, a form's root, an ImageList, a UserControl that is
-    /// invisible at run time, and a class that is neither one of <see cref="ComponentClasses"/> nor one <see cref="UserControlClasses.Of"/>
+    /// The control, or <see langword="null"/> where its class has none: a menu, a form's root, an ImageList, a CommonDialog, a UserControl that
+    /// is invisible at run time, and a class that is neither one of <see cref="ComponentClasses"/> nor one <see cref="UserControlClasses.Of"/>
     /// made.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="instance"/> is <see langword="null"/>.</exception>
@@ -37,8 +37,8 @@ public static class RDFormsControls
     /// included.
     /// </param>
     /// <returns>
-    /// The control, or <see langword="null"/> where its class has none: a menu, a form's root, an ImageList, a UserControl that is
-    /// invisible at run time, and a class that is neither one of <see cref="ComponentClasses"/> nor one <see cref="UserControlClasses.Of"/>
+    /// The control, or <see langword="null"/> where its class has none: a menu, a form's root, an ImageList, a CommonDialog, a UserControl that
+    /// is invisible at run time, and a class that is neither one of <see cref="ComponentClasses"/> nor one <see cref="UserControlClasses.Of"/>
     /// made.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="instance"/> or <paramref name="fileSystem"/> is <see langword="null"/>.</exception>
@@ -75,8 +75,10 @@ public static class RDFormsControls
             return new RDFormsImage(instance);
         if (ReferenceEquals(type, ComponentClasses.Timer))
             return new RDFormsTimer(instance);
-        if (ReferenceEquals(type, ComponentClasses.HScrollBar) || ReferenceEquals(type, ComponentClasses.VScrollBar))
+        if (ReferenceEquals(type, ComponentClasses.ScrollBar))
             return new RDFormsScrollBar(instance);
+        if (ReferenceEquals(type, ComponentClasses.ProgressBar))
+            return new RDFormsProgressBar(instance);
         if (ReferenceEquals(type, ComponentClasses.Shape))
             return new RDFormsShape(instance);
         if (ReferenceEquals(type, ComponentClasses.Line))
@@ -93,6 +95,10 @@ public static class RDFormsControls
             return new RDFormsPage(instance);
         if (ReferenceEquals(type, ComponentClasses.TabStrip))
             return new RDFormsTabStrip(instance);
+        if (ReferenceEquals(type, ComponentClasses.StatusBar))
+            return new RDFormsStatusBar(instance);
+        if (ReferenceEquals(type, ComponentClasses.TreeView))
+            return new RDFormsTreeView(instance);
         if (ReferenceEquals(type, ComponentClasses.DataGrid))
             return new RDFormsDataGrid(instance);
         if (UserControlClasses.DefinitionOf(type) is not null)

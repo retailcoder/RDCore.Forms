@@ -14,7 +14,7 @@ namespace RDCore.Forms.Porting;
 /// declare (<see cref="ParameterPort.IsAdded"/>) follows the ones it does.
 /// </param>
 /// <param name="CoordinatesInLegacyUnit">
-/// Whether the event's <c>X</c> and <c>Y</c> are in the legacy unit: <see cref="FormsPortMap.LegacyUnit"/> for MSForms, the
+/// Whether the event's <c>X</c> and <c>Y</c>, or the distances of a form's or a Frame's <c>Scroll</c>, are in the legacy unit: <see cref="FormsPortMap.LegacyUnit"/> for MSForms, the
 /// container's scale for VB6. RDForms raises them in twips, and a form's own in its scale. Where the legacy code expects another
 /// unit, as MSForms code expects points, the code port gives the handler two first lines that convert them, and its body runs as
 /// written.

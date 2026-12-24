@@ -25,7 +25,7 @@ public sealed class TextControlTests
             box.Focus();
             window.KeyTextInput("ab");
             window.Close();
-            return (instance.Get(P.Text), sink.Raised);
+            return (instance.Get(P.TextValue), sink.Raised);
         });
 
         Assert.AreEqual("ab", text);
@@ -53,7 +53,7 @@ public sealed class TextControlTests
             box.Focus();
             window.KeyTextInput("axb");
             window.Close();
-            return instance.Get(P.Text);
+            return instance.Get(P.TextValue);
         });
 
         Assert.AreEqual("AB", text);
@@ -67,8 +67,8 @@ public sealed class TextControlTests
             var instance = new ComponentInstance(ComponentClasses.TextBox, "Text1");
             var box = new RDFormsTextBox(instance);
             var (window, sink) = ControlHost.Show(box);
-            instance.Set(P.Text, "set by code");
-            instance.Set(P.Text, "set by code");
+            instance.Set(P.TextValue, "set by code");
+            instance.Set(P.TextValue, "set by code");
             window.Close();
             return (box.Text, sink.Raised);
         });

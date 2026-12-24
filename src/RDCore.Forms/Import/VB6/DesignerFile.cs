@@ -251,4 +251,9 @@ internal sealed class DesignerBag(string source, string name, int line, int star
 }
 
 // One "Name = Value" line, the value as written, its comment included.
-internal sealed record DesignerProperty(string Name, string Value, int Line);
+internal sealed record DesignerProperty(string Name, string Value, int Line)
+{
+    // The value without the comment VB6 writes after it, such as 'True; a quoted value is whole.
+    public string ValueWithoutComment =>
+        Value.StartsWith('"') || !Value.Contains('\'') ? Value : Value[..Value.IndexOf('\'')].TrimEnd();
+}

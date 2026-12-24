@@ -27,4 +27,33 @@ public sealed class RDFormsProgram
 
     // The window an Activate was last raised for: the program's active form.
     internal RDFormsFormWindow? Active { get; set; }
+
+    // The program's windows, the front one last, in the order they were opened, activated or moved by a form's ZOrder.
+    private readonly List<RDFormsFormWindow> stack = [];
+
+    internal void IsInFront(RDFormsFormWindow window)
+    {
+        stack.Remove(window);
+        stack.Add(window);
+    }
+
+    internal void IsClosed(RDFormsFormWindow window) => stack.Remove(window);
+
+    // A form's ZOrder, among the program's windows: one goes to the back as the others go over it, the front one last.
+    internal void ZOrder(RDFormsFormWindow window, bool toFront)
+    {
+        stack.Remove(window);
+        stack.Insert(toFront ? stack.Count : 0, window);
+        foreach (var raised in toFront ? [window] : stack.Skip(1).Where(other => other.IsVisible).ToList())
+            Raise(raised);
+    }
+
+    // Over the other windows, without activating it: a window that stops being topmost is left above every other that is not.
+    private static void Raise(RDFormsFormWindow window)
+    {
+        if (window.Topmost)
+            return;
+        window.Topmost = true;
+        window.Topmost = false;
+    }
 }

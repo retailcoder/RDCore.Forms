@@ -7,6 +7,7 @@ using Avalonia.Platform;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Libraries;
 using RDCore.Forms.Model;
+using RDCore.Forms.Porting;
 using static RDCore.Forms.Tests.Model.TestPictures;
 using P = RDCore.Forms.Model.Properties;
 using UI = RDCore.Forms.Tests.Headless.Headless;
@@ -97,13 +98,14 @@ public sealed class MouseIconTests
     public void AClassOfVB6_HasAMouseIcon_WhereVB6OlbDeclaresOne()
     {
         Assert.IsTrue(RDFormsLibraries.Instance.TryGet("vb", out var vb));
-        var classes = vb.Classes.Select(declared => (declared, model: ComponentClasses.All.SingleOrDefault(c => c.ClassName == declared.Name)))
+        var classes = vb.Classes.Select(declared => (declared, model: FormsPortMap.VB6.TypeOf(declared.Name) is { Kind: TypePortKind.Class } port
+                ? ComponentClasses.ByTypeName(port.RDFormsName) : null))
             .Where(pair => pair.model is not null && pair.model.Has(P.MousePointer))
             .ToArray();
 
         foreach (var (declared, model) in classes)
             Assert.AreEqual(declared.Members.Any(m => m.Name == "MouseIcon"), model!.Has(P.MouseIcon), declared.Name);
-        CollectionAssert.IsSubsetOf(new[] { "Form", "CommandButton", "TextBox", "HScrollBar", "Image", "Data" },
+        CollectionAssert.IsSubsetOf(new[] { "Form", "CommandButton", "TextBox", "HScrollBar", "VScrollBar", "Image", "Data" },
             classes.Select(pair => pair.declared.Name).ToArray());
     }
 

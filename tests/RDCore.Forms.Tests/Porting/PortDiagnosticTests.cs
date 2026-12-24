@@ -19,10 +19,8 @@ public sealed class PortDiagnosticTests
         PortDiagnosticKind.LateBoundMember => PortDiagnostic.LateBoundMember("ControlTipText"),
         PortDiagnosticKind.UnresolvedDataSource => PortDiagnostic.UnresolvedDataSource("Sheet1!A1"),
         PortDiagnosticKind.ExitPortedToValidate => PortDiagnostic.ExitPortedToValidate(),
-        PortDiagnosticKind.ScrollBarReference => PortDiagnostic.ScrollBarReference(),
         PortDiagnosticKind.UnitWrapped => PortDiagnostic.UnitWrapped("FromTwips"),
         PortDiagnosticKind.CoordinatesConverted => PortDiagnostic.CoordinatesConverted("ToPoints"),
-        PortDiagnosticKind.ScrollBarTypeNameChanged => PortDiagnostic.ScrollBarTypeNameChanged("RDForms.HScrollBar"),
         PortDiagnosticKind.FindWindowThunderDFrame => PortDiagnostic.FindWindowThunderDFrame("FindWindowA"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
@@ -41,13 +39,15 @@ public sealed class PortDiagnosticTests
         }
     }
 
+    // 40009 and 40012 are retired codes: no kind takes them.
     [TestMethod]
     public void EveryKind_HasTheNextCodeOfTheFamily_InTheOrderOfTheKinds()
     {
         var kinds = Enum.GetValues<PortDiagnosticKind>();
+        var codes = Enumerable.Range(40001, kinds.Length + 2).Except([40009, 40012]).ToArray();
         for (var i = 0; i < kinds.Length; i++)
         {
-            var expected = "RDC" + (40001 + i).ToString(CultureInfo.InvariantCulture);
+            var expected = "RDC" + codes[i].ToString(CultureInfo.InvariantCulture);
             Assert.AreEqual(expected, PortDiagnostic.CodeOf(kinds[i]), kinds[i].ToString());
             Assert.AreEqual(expected, Of(kinds[i]).Code);
             Assert.AreEqual(kinds[i], Of(kinds[i]).Kind);
@@ -63,10 +63,8 @@ public sealed class PortDiagnosticTests
     [DataRow(PortDiagnosticKind.LateBoundMember, PortDiagnosticSeverity.Error)]
     [DataRow(PortDiagnosticKind.UnresolvedDataSource, PortDiagnosticSeverity.Warning)]
     [DataRow(PortDiagnosticKind.ExitPortedToValidate, PortDiagnosticSeverity.Warning)]
-    [DataRow(PortDiagnosticKind.ScrollBarReference, PortDiagnosticSeverity.Warning)]
     [DataRow(PortDiagnosticKind.UnitWrapped, PortDiagnosticSeverity.Hint)]
     [DataRow(PortDiagnosticKind.CoordinatesConverted, PortDiagnosticSeverity.Hint)]
-    [DataRow(PortDiagnosticKind.ScrollBarTypeNameChanged, PortDiagnosticSeverity.Warning)]
     [DataRow(PortDiagnosticKind.FindWindowThunderDFrame, PortDiagnosticSeverity.Warning)]
     public void EveryKind_HasItsSeverity(PortDiagnosticKind kind, PortDiagnosticSeverity severity)
     {

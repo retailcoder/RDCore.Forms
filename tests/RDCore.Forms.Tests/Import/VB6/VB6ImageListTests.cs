@@ -79,7 +79,7 @@ public sealed class VB6ImageListTests
         Assert.AreEqual(FormColor.FromRgb(0, 0xFF, 0), imageList.Get(Properties.MaskColor));
         Assert.IsFalse(imageList.Get(Properties.UseMaskColor));
         Assert.AreEqual(((short)2, (short)2), (imageList.Get(Properties.ImageWidth), imageList.Get(Properties.ImageHeight)));
-        CollectionAssert.AreEqual(new[] { new ListImage(Red) { Key = "red", Tag = "first" }, new ListImage(Gif) },
+        CollectionAssert.AreEqual(new[] { new ListImage(Red) { Name = "red", Tag = "first" }, new ListImage(Gif) },
             imageList.Get(Properties.ListImages).ToArray());
         CollectionAssert.AreEqual(new[] { "_ExtentX", "_ExtentY", "_Version" }, imageList.UnmodelledProperties.Select(p => p.Name).ToArray());
     }
@@ -119,7 +119,22 @@ public sealed class VB6ImageListTests
             [.. key, .. ObjectPicture(Red)]);
 
         Assert.IsEmpty(import.Diagnostics);
-        Assert.AreEqual("a key", import.Form!.Find("ImageList1")!.Get(Properties.ListImages).Single().Key);
+        Assert.AreEqual("a key", import.Form!.Find("ImageList1")!.Get(Properties.ListImages).Single().Name);
+    }
+
+    [TestMethod]
+    public void AKeyAnotherPictureHas_IsReportedAndKeptAsText_AndThePictureHasNoName()
+    {
+        var import = VB6FormReader.Read(Form(ImageList(Images(3,
+            ListImage(1, "Picture         =   \"Form1.frx\":0000", "Key             =   \"red\""),
+            ListImage(2, $"Picture         =   \"Form1.frx\":{GifOffset}", "Key             =   \"RED\""),
+            ListImage(3, "Picture         =   \"Form1.frx\":0000", "Key             =   \"blue\"")))), TwoPictures());
+        var imageList = import.Form!.Find("ImageList1")!;
+
+        Assert.AreEqual(VB6ImportDiagnosticKind.InvalidValue, import.Diagnostics.Single().Kind);
+        CollectionAssert.AreEqual(new[] { new ListImage(Red) { Name = "red" }, new ListImage(Gif), new ListImage(Red) { Name = "blue" } },
+            imageList.Get(Properties.ListImages).ToArray());
+        Assert.AreEqual("RED", imageList.UnmodelledProperties.Single(p => p.Name == "Images.ListImage2.Key").Text);
     }
 
     // Each Images bag VB6 does not write: the diagnostic, and the whole bag kept as text, so nothing of it is lost.

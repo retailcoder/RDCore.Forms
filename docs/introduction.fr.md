@@ -15,6 +15,8 @@ Le paquet RDCore.Forms contient deux assemblages :
 > [!NOTE]
 > **Non implémenté.** Certaines classes intrinsèques de Visual Basic 6.0 n'ont aucun contrôle dans `RDCore.Forms.Avalonia`, et la fenêtre d'un formulaire n'en affiche aucune : voir [Controls](controls/index.md) (en anglais).
 
+RDForms a ses propres versions de contrôles communs livrés avec Visual Basic 6.0 : [ImageList](controls/image-list.md), [ProgressBar](controls/timers-scrollbars-shapes.md#progressbar), [StatusBar](controls/status-bar.md), [TreeView](controls/tree-view.md) et [CommonDialog](controls/common-dialog.md) (en anglais). Il ne charge jamais de fichier `.ocx`. `rdc port` affiche un avertissement pour chaque contrôle d'un formulaire qu'il ne porte pas, comme un StatusBar, un TreeView ou un CommonDialog de Visual Basic 6.0.
+
 ## Comment RDCore l'utilise
 
 Le serveur de langage de RDCore lit un formulaire dans le modèle et l'analyse, sans charger Avalonia. Le _runtime_ de RDCore exécute le code d'un formulaire; RDCore.Forms affiche le formulaire et transmet à ce code les événements de ses contrôles.

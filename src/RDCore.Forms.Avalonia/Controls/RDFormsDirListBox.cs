@@ -22,7 +22,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// a key or a typed character raises Click as a ListBox's does, and a double click on a folder makes it the <see cref="Path"/>, with no Click for its second release.
 /// </para>
 /// </remarks>
-public sealed class RDFormsDirListBox : ListBox, IRaisesKeyEvents
+public sealed class RDFormsDirListBox : ListBox, IRaisesKeyEvents, IFileSystemList
 {
     private const double IndentStep = 8;
     private readonly IFileSystem fileSystem;

@@ -67,4 +67,12 @@
     <value>Property {0} in {1} cites offset {2} of {3}, which holds no record the property can read, so it is kept as text.</value>
     <comment>{0} is the property's name; {1} is the component's name; {2} is the hexadecimal offset; {3} is the binary file's name.</comment>
   </data>
+  <data name="UnmodelledProperty" xml:space="preserve">
+    <value>RDForms has no property {0} for {1}, so its value, {2}, is kept as text and has no effect.</value>
+    <comment>{0} is the property's name; {1} is the component's name; {2} is the value, as the file writes it.</comment>
+  </data>
+  <data name="UnmodelledPropertyBag" xml:space="preserve">
+    <value>RDForms has no property {0} for {1}, so it is kept as text and has no effect.</value>
+    <comment>{0} is the property bag's name, such as DataFormat; {1} is the component's name.</comment>
+  </data>
 </root>

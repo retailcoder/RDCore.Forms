@@ -23,7 +23,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// pseudo-class. Its <c>Value</c> set to True clicks it, shown or not, enabled or not (<see cref="Properties.CommandButtonValue"/>).
 /// </para>
 /// <para>
-/// Its <c>Style</c> is read as it is made, and a later change is ignored. A Standard button shows its caption only: its <c>Picture</c>
+/// Its <c>ButtonStyle</c> is read as it is made, and a later change is ignored. A Standard button shows its caption only: its <c>Picture</c>
 /// is not drawn, and its <c>BackColor</c> is not painted: its face is the system's <c>ButtonFace</c> colour, pressed or not, in the
 /// button's theme variant. A Graphical button paints its <c>BackColor</c>, and shows its caption at the
 /// bottom and its picture centred above it, both one pixel right and down while it is pressed. While pressed it shows its

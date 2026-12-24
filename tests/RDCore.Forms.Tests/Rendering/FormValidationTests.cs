@@ -148,7 +148,7 @@ public sealed class FormValidationTests
         {
             var sink = new RecordingSink();
             var window = Open(Form(ComponentClasses.TextBox, ComponentClasses.TextBox), sink);
-            window.Root.Contents[0].Set(P.Text, "from code");
+            window.Root.Contents[0].Set(P.TextValue, "from code");
             Dispatcher.UIThread.RunJobs();
             var result = MoveTo(window, sink, 1);
             window.Close();
@@ -170,7 +170,7 @@ public sealed class FormValidationTests
             Cancel(sink, "Validate");
             var first = MoveTo(window, sink, 1);
             var stays = Focused(window);
-            var kept = window.Root.Contents[0].Get(P.Text);
+            var kept = window.Root.Contents[0].Get(P.TextValue);
             sink.Handler = null;
             var second = MoveTo(window, sink, 1);
             window.Close();

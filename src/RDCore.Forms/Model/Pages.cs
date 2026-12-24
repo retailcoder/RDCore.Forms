@@ -7,7 +7,7 @@ namespace RDCore.Forms.Model;
 /// component, placed in the MultiPage, and its index is its place among the MultiPage's <see cref="ComponentInstance.Contents"/>.
 /// </summary>
 /// <remarks>
-/// The MultiPage's <c>Value</c> (<see cref="Properties.SelectedIndex"/>) follows its selected page as pages are added and removed:
+/// The MultiPage's <see cref="Properties.SelectedIndex"/> follows its selected page as pages are added and removed:
 /// a page added before it, or one removed before it, moves it along; removing the selected page selects the one that takes its
 /// place, or the last; a MultiPage with no pages has none selected (-1).
 /// </remarks>
@@ -68,7 +68,7 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
         ?? throw new FormErrorException(FormError.ControlNotFound(name));
 
     /// <summary>
-    /// The selected page, or <see langword="null"/> when the MultiPage's <c>Value</c> selects none: the MultiPage's <c>SelectedItem</c>.
+    /// The selected page, or <see langword="null"/> when the MultiPage's <c>SelectedIndex</c> selects none: the MultiPage's <c>SelectedItem</c>.
     /// </summary>
     public ComponentInstance? SelectedItem =>
         MultiPage.Get(Properties.SelectedIndex) is var selected && selected >= 0 && selected < Count ? MultiPage.Contents[selected] : null;
@@ -147,7 +147,7 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
-// How a MultiPage's or a TabStrip's Value follows its selected page or tab as one is added or removed.
+// How a MultiPage's or a TabStrip's SelectedIndex follows its selected page or tab as one is added or removed.
 internal static class SelectedIndexes
 {
     // How many pages or tabs the MultiPage or the TabStrip has.

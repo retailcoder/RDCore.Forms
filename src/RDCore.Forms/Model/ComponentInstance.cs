@@ -59,10 +59,22 @@ public sealed class ComponentInstance
     // A program's rename of a control it added, which takes any name, an empty one too (FormDefinition.RenameControl).
     internal void Rename(string newName) => name = newName;
 
-    // Whether the Changed being raised is a selection's: the selected item of a list or a tab control moved. VB6 raises a choice's Click
-    // alone, so a VB6 form that is not ported hears such a Changed as no Change (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's
-    // controls set it for the Changed they raise.
+    // Whether the Changed being raised is a selection's: the selected item of a list or a tab control moved, or left with a list's items.
+    // VB6 raises a choice's Click alone, and nothing for RemoveItem or Clear, so a VB6 form that is not ported hears such a Changed as
+    // no Change (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's controls set it for the Changed they raise.
     internal bool ChangedBySelection { get; set; }
+
+    // Whether the Click being raised is a list's for a RemoveItem of its selected item. VB6 raises none, so a VB6 form that is not ported
+    // does not hear it (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's controls set it for each event they raise.
+    internal bool ClickByRemoval { get; set; }
+
+    // Whether a component that has an Orientation, such as a ScrollBar, is horizontal: by its Orientation and, where it is Auto, by its shape.
+    internal bool IsHorizontal => Get(Properties.Orientation) switch
+    {
+        ControlOrientation.Horizontal => true,
+        ControlOrientation.Vertical => false,
+        _ => Get(Properties.Width) > Get(Properties.Height),
+    };
 
     /// <summary>
     /// The instance's index in its control array, or <see langword="null"/> when it is not in one.
@@ -238,7 +250,7 @@ public sealed class ComponentInstance
     /// <paramref name="value"/> is <see langword="null"/> for a property whose assignment sets others, such as <c>SelText</c>.
     /// </exception>
     /// <remarks>
-    /// An assignment can set other properties with it: a TextBox's <c>SelText</c> sets its <c>Text</c>, <c>SelStart</c> and
+    /// An assignment can set other properties with it: a TextBox's <c>SelText</c> sets its <c>Value</c>, <c>SelStart</c> and
     /// <c>SelLength</c>. <see cref="PropertyChanged"/> is raised for each, once every value of the step is stored, with
     /// <paramref name="property"/> as <see cref="ComponentPropertyChangedEventArgs.AssignedProperty"/>.
     /// </remarks>
@@ -354,7 +366,7 @@ public sealed class ComponentPropertyChangedEventArgs(PropertyDefinition propert
 
     /// <summary>
     /// The property whose assignment made the change: <see cref="Property"/> itself, or another that sets it, such as a TextBox's
-    /// <c>SelText</c> for the <c>Text</c> it replaces.
+    /// <c>SelText</c> for the <c>Value</c> it replaces.
     /// </summary>
     public PropertyDefinition AssignedProperty { get; } = assigned ?? property;
 

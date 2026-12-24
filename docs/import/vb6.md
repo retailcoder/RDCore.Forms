@@ -12,9 +12,11 @@
 
 `ReadFile` reads a file by its byte order mark, or as UTF-8 when its bytes are valid UTF-8. Any other file, and the text in a companion file, is Windows-1252 unless [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) says otherwise.
 
-A class of VB6's `VB` library reads as the RDForms class of the same name: `Begin VB.TextBox Text1` is an `RDForms.TextBox`.
+A class of VB6's `VB` library reads as the RDForms class of the same name: `Begin VB.TextBox Text1` is an `RDForms.TextBox`. An `HScrollBar` and a `VScrollBar` are an `RDForms.ScrollBar`, with an `Orientation` of 1 (horizontal) and 0 (vertical).
 
-MSComctlLib's ImageList (MSCOMCTL.OCX) reads as an `RDForms.ImageList`: `Begin MSComctlLib.ImageList ImageList1`. Its `Images` bag becomes its `ListImages`: each `ListImage` bag's picture, read from the companion, with its `Key` and `Object.Tag`. An `Images` bag with any part the reader cannot read is reported, and kept whole as an `UnmodelledProperty`; the ImageList then has no pictures. MSComctlLib's other classes are kept as text.
+MSComctlLib's ImageList (MSCOMCTL.OCX) reads as an `RDForms.ImageList`: `Begin MSComctlLib.ImageList ImageList1`. Its `Images` bag becomes its `ListImages`: each `ListImage` bag's picture, read from the companion, with its `Key` as its `Name` and its `Object.Tag` as its `Tag`. A `Key` another picture has, without regard to case, is reported and kept as an `UnmodelledProperty`, and the picture has no `Name`. An `Images` bag with any part the reader cannot read is reported, and kept whole as an `UnmodelledProperty`; the ImageList then has no pictures.
+
+A ProgressBar of MSComctlLib or of ComctlLib (COMCTL32.OCX) reads as an `RDForms.ProgressBar`. Its `Orientation` of 0 (horizontal) is 1 in RDForms, and its 1 (vertical) is 0. Its `Scrolling` is kept as an `UnmodelledProperty`: RDForms' bar is always smooth. The other classes of the two libraries are kept as text.
 
 The project's own UserControls that a form places, such as `Begin Project1.Gauge Gauge1`, are read as components when `VB6ImportOptions.Classes` holds their classes: see [UserControls](../controls/usercontrols.md). Without them, each one is kept as text.
 
@@ -49,9 +51,10 @@ A read does not throw on what a file holds. It keeps what the model cannot hold 
 |`MissingCompanion`, `MissingRecord`|Warning|The property stays at its default, and its citation is kept as an `UnmodelledProperty`.|
 |`MisplacedComponent`|Warning|A component placed in one that cannot hold it is placed in the nearest enclosing container that can, at its written position; a control written inside a Timer is placed at the Timer's `Left` and `Top` added to its own instead, as VB6 places it.|
 |`UnmodelledClass`|Information|The component is kept as an `UnmodelledComponent`, with its text.|
+|`UnmodelledProperty`|Warning|A property or a property bag that VB6 declares for the class and the model does not have, such as a form's `ControlBox`, is kept as an `UnmodelledProperty` and has no effect.|
 |`UnreadLibraryReference`, `UnmodelledHeaderLine`|Information|The header line is kept in `UnmodelledHeader`.|
 
-A property or a property bag the model does not have is kept as an `UnmodelledProperty` and not reported. The `VERSION` line is left out. A property a block sets twice has the value of its last line.
+A property or a property bag the model does not have is kept as an `UnmodelledProperty`. It is reported as `UnmodelledProperty` when VB6 declares it as a property of the class, once for each property of a component, with the value the file writes; a property bag is reported without its value. What only the designer writes, such as `_ExtentX` or `LockControls`, is not reported, and neither is the root's `LinkTopic`, which VB6 writes in every form. VB6 leaves a default out of the file, so such a line is reported even when it writes the default. The `VERSION` line is left out. A property a block sets twice has the value of its last line.
 
 ## Positions and fonts
 
@@ -66,13 +69,30 @@ A control that writes no `Font`, on a form that writes one, takes a copy of the 
 |VB6|RDForms|
 |---|---|
 |`Change()` of a TextBox, a Label, a PictureBox, a scroll bar, a DriveListBox or a DirListBox|`Changed()`: one for each change of the value, from the user or from code.|
-|`Change()` of a ComboBox|`Changed()`, where `ListIndex` is -1: VB6 raises it for a text typed or set, which leaves no item selected, and a pick is a Click.|
+|`Change()` of a ComboBox|`Changed()`, where `SelectedIndex` is -1: VB6 raises it for a text typed or set, which leaves no item selected, and a pick is a Click. It also comes where `RemoveItem` or `Clear` takes the selected item's text away: VB6 raises no Change there, so a ported `Combo1_Change` runs where VB6's did not.|
 |`Click()` of a CheckBox|`Changed()`, which comes once for each change of the value, as Click does.|
 |`Click()` of an OptionButton|`Changed()`, where `Value` is True: the button that the selection clears raises no Click.|
-|`Click()` of a ListBox or a FileListBox|`Click()`, unchanged: the control raises it on every click on an item, the selected one included, after the `Changed` and `SelectionChanged` that the click causes.|
-|`Click()` of a ComboBox|`SelectionChanged()`, where `ListIndex` is not -1: a text typed raises `SelectionChanged` when it leaves no item selected, and VB6 raises no Click there.|
+|`Click()` of a ListBox or a FileListBox|`Click()`, unchanged: the control raises it on every click on an item, the selected one included, after the `Changed` and `SelectionChanged` that the click causes. A ported `List1_Click` also runs where `RemoveItem` takes the selected item: VB6 raises no Click there.|
+|`Click()` of a ComboBox|`SelectionChanged()`, where `SelectedIndex` is not -1: a text typed raises `SelectionChanged` when it leaves no item selected, and VB6 raises no Click there.|
 |`Click()` of any other control, a DirListBox included|`Click()`.|
 |`Check1_Change()`, `Option1_Change()` and `List1_Change()`|No RDForms event: VB6 gives a CheckBox, an OptionButton and a ListBox no Change, so the handler never runs.|
+
+## Renamed properties
+
+A VB6 form that is not ported keeps VB6's names. RDForms' own names, which the reader reads these properties into, have the same values.
+
+|VB6|RDForms|
+|---|---|
+|A TextBox's, a ComboBox's and a ListBox's `Text`|`Value`.|
+|A ComboBox's `Style`|`DropDownStyle`.|
+|A CommandButton's, a CheckBox's and an OptionButton's `Style`|`ButtonStyle`.|
+|A CheckBox's and an OptionButton's `Alignment`|`CheckAlign`.|
+|A Shape's and a Line's `BorderStyle` and `BorderWidth`|`LineStyle` and `LineWidth`.|
+|A form's, a PictureBox's and a UserControl's `DrawWidth`|`LineWidth`.|
+|A ListBox's and a ComboBox's `ItemData`|Each item's `Value`, a Long: 0 included, where one item of the list has another number. Where every number is 0, an item's `Value` is its text.|
+|A ListBox's `Columns`|None: RDForms' ListBox has no such number, and the reader keeps it as an `UnmodelledProperty`.|
+|The `ListIndex` and `ListCount` of a ListBox, a ComboBox, a DriveListBox, a DirListBox and a FileListBox|`SelectedIndex` and `ItemCount`, both Longs.|
+|A ListBox's and a FileListBox's `MultiSelect`|`SelectionMode`: Single, Multiple and Extended are 0, 1 and 2.|
 
 ## Differences from VB6
 

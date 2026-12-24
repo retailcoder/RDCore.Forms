@@ -19,10 +19,10 @@ public sealed class ItemIconTests
     // A 16x16 opaque red PNG.
     private static byte[] RedIcon() => PictureControlTests.Png(16, 16, [.. Enumerable.Repeat(0xFFFF0000u, 256)]);
 
-    // A list's items, ItemData and ItemIcon, the icon given as its index in the pictures, or -1 for none.
+    // A list's items' texts, data and icons, the icon given as its index in the pictures, or -1 for none.
     private static (string[] Items, int[] Data, int[] Icons) Read(ComponentInstance instance, byte[][] pictures) =>
-        ([.. instance.Get(P.List)], [.. instance.Get(P.ItemData)],
-         [.. instance.Get(P.ItemIcon).Select(icon => icon is null ? -1 : Array.FindIndex(pictures, p => ReferenceEquals(p, icon)))]);
+        (instance.ItemTexts(), instance.ItemDatas(),
+         [.. instance.ItemIcons().Select(icon => icon is null ? -1 : Array.FindIndex(pictures, p => ReferenceEquals(p, icon)))]);
 
     // The pixel at the centre of the icon square of an item's view, or of the first one in the control.
     private static Color IconPixel(Window window, Visual within)
@@ -43,7 +43,7 @@ public sealed class ItemIconTests
         {
             var isList = className == "RDForms.ListBox";
             var instance = new ComponentInstance(isList ? ComponentClasses.ListBox : ComponentClasses.ComboBox, "List1")
-                .Set(P.List, ["b", "c"]).Set(P.ItemData, [7, 8]).Set(P.ItemIcon, [pictures[0], pictures[1]]);
+                .Set(P.Items, [new("b") { Value = FormValue.FromLong(7), Icon = pictures[0] }, new("c") { Value = FormValue.FromLong(8), Icon = pictures[1] }]);
             Control control = isList ? new RDFormsListBox(instance) : new RDFormsComboBox(instance);
             void AddItem(string item, int index) { if (control is RDFormsListBox l) l.AddItem(item, index); else ((RDFormsComboBox)control).AddItem(item, index); }
             void RemoveItem(int index) { if (control is RDFormsListBox l) l.RemoveItem(index); else ((RDFormsComboBox)control).RemoveItem(index); }
@@ -75,14 +75,13 @@ public sealed class ItemIconTests
     {
         var (data, icon, none, outside, invalid, unchanged) = UI.Run(() =>
         {
-            // ItemData shorter than the items: the rest are 0.
-            var instance = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.List, ["a", "b"]).Set(P.ItemData, [5]);
+            var instance = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.Items, [new("a") { Value = FormValue.FromLong(5) }, new("b")]);
             var list = new RDFormsListBox(instance);
             list.SetItemData(1, -3);
             list.SetItemIcon(1, Gif1x1);
             var icon = list.GetItemIcon(1);
             list.SetItemIcon(1, []);
-            return (instance.Get(P.ItemData).ToArray(), icon, list.GetItemIcon(1),
+            return (instance.ItemDatas(), icon, list.GetItemIcon(1),
                 new[]
                 {
                     Assert.ThrowsExactly<FormErrorException>(() => list.GetItemData(2)).Error.Number,
@@ -91,7 +90,7 @@ public sealed class ItemIconTests
                     Assert.ThrowsExactly<FormErrorException>(() => list.SetItemIcon(2, Gif1x1)).Error.Number,
                 },
                 Assert.ThrowsExactly<FormErrorException>(() => list.SetItemIcon(0, Hex("89504E47"))).Error.Number,
-                instance.Get(P.ItemIcon).ToArray());
+                instance.ItemIcons());
         });
 
         CollectionAssert.AreEqual(new[] { 5, -3 }, data);
@@ -107,8 +106,9 @@ public sealed class ItemIconTests
     {
         var (pixel, contents, plain) = UI.Run(() =>
         {
-            var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.List, ["red", "plain"]).Set(P.ItemIcon, [RedIcon()]));
-            var bare = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List2").Set(P.List, ["one"]));
+            var list = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List1")
+                .Set(P.Items, [new("red") { Icon = RedIcon() }, new("plain")]));
+            var bare = new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List2").SetItems(["one"]));
             var (window, _) = ControlHost.Show((list, new Rect(10, 5, 120, 80)), (bare, new Rect(150, 5, 120, 80)));
             var pixel = IconPixel(window, list.ContainerFromIndex(0)!);
             var contents = new[] { list.ContainerFromIndex(0), list.ContainerFromIndex(1) }.Select(c => ((ContentControl)c!).Content?.GetType().Name).ToArray();
@@ -127,8 +127,8 @@ public sealed class ItemIconTests
     {
         var pixel = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.List, ["plain", "red"])
-                .Set(P.ComboBoxStyle, ComboBoxStyle.DropdownList).Set(P.ItemIcon, [null, RedIcon()]);
+            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1")
+                .Set(P.DropDownStyle, DropDownStyle.DropdownList).Set(P.Items, [new("plain"), new("red") { Icon = RedIcon() }]);
             var combo = new RDFormsComboBox(instance);
             var (window, _) = ControlHost.Show(combo);
             combo.ListIndex = 1;

@@ -24,7 +24,7 @@ A form and a Frame scroll the controls they hold. The members are MSForms', in p
 
 The mouse wheel scrolls a form or a Frame that has more to scroll than it shows, with or without a bar. A Frame's bars are at the edges of the whole Frame, over its edge.
 
-Each scroll that moves the inside raises `Scroll(ActionX, ActionY, RequestDx, RequestDy, ActualDx, ActualDy)`: what scrolled it across and down, the distance asked, and the distance it scrolled, in pixels, to the right and down. A program's `ScrollLeft` or `ScrollTop` raises it at once; the user's scroll raises it once the scroll is done, with the distance asked the same as the distance scrolled.
+Each scroll that moves the inside raises `ViewScroll(ActionX, ActionY, RequestDx, RequestDy, ActualDx, ActualDy)`: what scrolled it across and down, the distance asked, and the distance it scrolled, in pixels, to the right and down. A program's `ScrollLeft` or `ScrollTop` raises it at once; the user's scroll raises it once the scroll is done, with the distance asked the same as the distance scrolled.
 
 |What scrolled it|Action|
 |---|---|
@@ -67,12 +67,12 @@ Its key events are RDForms' own, not measured with VB6. With the focus, it raise
 
 - A page, of the class `RDForms.Page`, is placed only in a MultiPage, and a MultiPage holds only pages. A page has no place or size of its own: it fills the MultiPage under its tabs. The controls placed in a page are shown on it, as a Frame's are.
 - A page's tab shows its `Caption`, with its access key, and its `ToolTipText`. A hidden page has no tab. A disabled page's tab is drawn disabled and cannot be selected.
-- `Value` is the index of the selected page, from 0, or -1 where there is none. Only the selected page and its controls are shown. A program can set it to -1 even where there are pages. Any other value outside the pages is error 380: the selection stays, and neither Changed nor SelectionChanged is raised.
-- A press of the left button on an enabled tab selects its page and takes the focus. Where that changes `Value`, it raises Changed, then SelectionChanged. A tab raises no Click: a VB6 form that is not ported hears it.
+- `SelectedIndex` is the index of the selected page, from 0, or -1 where there is none. Only the selected page and its controls are shown. A program can set it to -1 even where there are pages. Any other value outside the pages is error 380: the selection stays, and neither Changed nor SelectionChanged is raised.
+- A press of the left button on an enabled tab selects its page and takes the focus. Where that changes `SelectedIndex`, it raises Changed, then SelectionChanged. A tab raises no Click: a VB6 form that is not ported hears it.
 - Its mouse events take the tab's index first, -1 where the pointer is over no tab: `MouseDown(Index, Button, Shift, X, Y)`. X and Y are in twips. A double click's second press raises `DblClick(Index, Cancel)` in place of MouseDown, and no Click.
 - With the focus on the MultiPage itself, the arrow keys along its tabs select the next or the previous tab, skipping the hidden and the disabled ones, and stop at the last and the first. From anywhere in it, Ctrl+Tab and Ctrl+Shift+Tab do the same, and go round. Each raises Changed, then SelectionChanged.
-- A program changing `Value` raises Changed, then SelectionChanged, once each, and neither where the value is the same.
-- `Style` draws the tabs as tabs, as buttons, or not at all. `TabOrientation` puts them on the top, bottom, left or right edge. `MultiRow` wraps them on several rows where they do not fit on one. `TabFixedWidth` and `TabFixedHeight` give every tab that size in pixels, and 0 sizes each one to its caption.
+- A program changing `SelectedIndex` raises Changed, then SelectionChanged, once each, and neither where the value is the same.
+- `TabStyle` draws the tabs as tabs, as buttons, or not at all. `TabOrientation` puts them on the top, bottom, left or right edge. `MultiRow` wraps them on several rows where they do not fit on one. `TabFixedWidth` and `TabFixedHeight` give every tab that size in pixels, and 0 sizes each one to its caption.
 
 [`Pages`](../api/RDCore.Forms.Model.Pages.yml) is a MultiPage's collection of pages, as a program's `Pages` is:
 
@@ -83,7 +83,7 @@ Its key events are RDForms' own, not measured with VB6. With the focus, it raise
 |`Remove`, `Clear`|Remove pages, with the controls on them.|
 |`SelectedItem`|The selected page, or none.|
 
-`Value` follows the selected page as pages are added and removed. The first page added is selected. Where the selected page is removed, the page after it is selected, or the last page where it was the last.
+`SelectedIndex` follows the selected page as pages are added and removed. The first page added is selected. Where the selected page is removed, the page after it is selected, or the last page where it was the last.
 
 A MultiPage added by a program gets two pages, named `Page` and the first free numbers.
 
@@ -92,8 +92,8 @@ A MultiPage added by a program gets two pages, named `Page` and the first free n
 [`RDFormsTabStrip`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTabStrip.yml) shows tabs over a client area. It holds no controls: a program shows what each tab stands for in controls placed over the client area.
 
 - Its tabs are its `Tabs` list, two by default, `Tab1` and `Tab2`. Each tab has a `Name`, a `Caption`, a `ToolTipText`, `Enabled`, `Visible` and a `Tag`.
-- `Value`, `Style`, `TabOrientation`, `MultiRow`, `TabFixedWidth` and `TabFixedHeight`, the mouse, the keys and the events are a MultiPage's, for its tabs.
-- `ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` give the client area in pixels from the TabStrip's top left corner: the area inside its edge that the tabs leave, or the whole TabStrip inside its edge where `Style` draws no tabs.
+- `SelectedIndex`, `TabStyle`, `TabOrientation`, `MultiRow`, `TabFixedWidth` and `TabFixedHeight`, the mouse, the keys and the events are a MultiPage's, for its tabs.
+- `ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` give the client area in pixels from the TabStrip's top left corner: the area inside its edge that the tabs leave, or the whole TabStrip inside its edge where `TabStyle` draws no tabs.
 
 [`Tabs`](../api/RDCore.Forms.Model.Tabs.yml) is a TabStrip's collection of tabs, as a program's `Tabs` is: `Count`, `Item` by index or name, `Add` (named `Tab` and the first free number by default), `Remove`, `Clear` and `SelectedItem`, as a MultiPage's `Pages` has. An index outside the tabs, a name no tab has, and a name another tab has are 5.
 
@@ -130,7 +130,7 @@ It raises Resize whether or not it or its form is shown.
 
 ## An aligned PictureBox
 
-A PictureBox on the form itself whose `Align` is set is docked to that edge of the form's client area, as measured with VB6. [`AlignLayout`](../api/RDCore.Forms.Model.AlignLayout.yml) lays the boxes out. A Data control and an `Alignable` [UserControl](usercontrols.md) are docked by the same rules.
+A PictureBox on the form itself whose `Align` is set is docked to that edge of the form's client area, as measured with VB6. [`AlignLayout`](../api/RDCore.Forms.Model.AlignLayout.yml) lays the boxes out. A Data control, a [ProgressBar](timers-scrollbars-shapes.md#progressbar), a [StatusBar](status-bar.md) and an `Alignable` [UserControl](usercontrols.md) are docked by the same rules.
 
 - The top and bottom boxes are laid out first, each across the form's whole width. The left and right boxes then take the height between them.
 - On each edge, the box nearest the edge is the last one in the form's file, whatever its `TabIndex`, and `ZOrder` does not change it. A box aligned at run time, or added by a program and aligned, goes inside the others.
@@ -194,7 +194,9 @@ The names an MSForms Frame, MultiPage, Page and TabStrip take in RDForms (see [C
 |`TabFixedWidth` and `TabFixedHeight` of a MultiPage or a TabStrip, in points|The same, in pixels.|
 |`ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` of a TabStrip, in points|The same, in pixels.|
 |`Accelerator` of a Page or a Tab|A `&` before the access key's letter in `Caption`. An assignment of `Accelerator` from code is RDC40001.|
-|Scroll, AddControl and RemoveControl of a form or a Frame|The same. Scroll's `ActionX` and `ActionY` are `RDForms.ScrollAction`, and its `ActualDx` and `ActualDy` ByRef `Single`. A MultiPage's take the page's `Index` first.|
+|`Scroll` of a form or a Frame, in points|`ViewScroll`, with the distances in pixels.|
+|AddControl and RemoveControl of a form or a Frame, and a MultiPage's Scroll, AddControl and RemoveControl|The same.|
+|A form's, a Frame's or a MultiPage's scroll parameters|`ActionX` and `ActionY` are `RDForms.ScrollAction`, and `ActualDx` and `ActualDy` are ByRef `Single`. A MultiPage's take the page's `Index` first.|
 
 > [!NOTE]
 > **Not implemented.** A Frame and a Page have no `Zoom` and no clipboard and undo members (`Copy`, `Cut`, `Paste`, `UndoAction`, `RedoAction`, `CanPaste`, `CanUndo` and `CanRedo`), and a Frame and a MultiPage raise no Zoom event. The BeforeDragOver, BeforeDropOrPaste and Error of a Frame, a MultiPage, a TabStrip and an Image are declared and never raised.

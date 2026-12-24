@@ -14,7 +14,7 @@ namespace RDCore.Forms.Tests.Controls;
 public sealed class ListControlTests
 {
     private static ComponentInstance List(string name, params string[] items) =>
-        new ComponentInstance(ComponentClasses.ListBox, name).Set(P.List, items);
+        new ComponentInstance(ComponentClasses.ListBox, name).SetItems(items);
 
     [TestMethod]
     public void AListBoxsListIndexFromCode_RaisesChangeThenClick_WhenItMoves_AndNoneWhenSetAgain()
@@ -140,7 +140,7 @@ public sealed class ListControlTests
             list.AddItem("d");
             list.RemoveItem(3);
             window.Close();
-            return (instance.Get(P.List), list.Text);
+            return (instance.ItemTexts(), list.Text);
         });
 
         Expect.Lines(new[] { "a", "b", "c" }, items.ToArray());
@@ -170,14 +170,14 @@ public sealed class ListControlTests
             Add("zebra");
             Add("Apple");
             Add("mango");
-            instance.Set(P.ItemData, [1, 2, 3]);
+            instance.Set(P.Items, [.. instance.Get(P.Items).Select((item, index) => item with { Value = FormValue.FromLong(index + 1) })]);
             if (comboBox is not null) comboBox.ListIndex = 2; else listBox!.ListIndex = 2;
             var selectedAt = sink.Raised.Count;
             Add("banana");
             Add("aaa", 4);
             var raisedByAddItem = sink.Raised.Skip(selectedAt).ToArray();
             window.Close();
-            return (instance.Get(P.List), indexes, comboBox?.ListIndex ?? listBox!.ListIndex, instance.Get(P.ItemData), raisedByAddItem);
+            return (instance.ItemTexts(), indexes, comboBox?.ListIndex ?? listBox!.ListIndex, instance.ItemDatas(), raisedByAddItem);
         });
 
         Expect.Lines(new[] { "Apple", "banana", "mango", "zebra", "aaa" }, items.ToArray());
@@ -200,7 +200,7 @@ public sealed class ListControlTests
     {
         var (count, index, raised) = UI.Run(() =>
         {
-            var list = new RDFormsListBox(List("List1", "a", "b", "c").Set(P.MultiSelect, ListBoxMultiSelect.Simple));
+            var list = new RDFormsListBox(List("List1", "a", "b", "c").Set(P.SelectionMode, SelectionMode.Multiple));
             var (window, sink) = ControlHost.Show(list);
             list.SetSelected(2, true);
             list.SetSelected(0, true);
@@ -219,7 +219,7 @@ public sealed class ListControlTests
     {
         var (index, raised, error) = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.List, ["Red", "Green"]).Set(P.ComboBoxStyle, ComboBoxStyle.DropdownList);
+            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").SetItems(["Red", "Green"]).Set(P.DropDownStyle, DropDownStyle.DropdownList);
             var combo = new RDFormsComboBox(instance);
             var (window, sink) = ControlHost.Show(combo);
             combo.SetText("green");
@@ -231,7 +231,7 @@ public sealed class ListControlTests
 
         Assert.AreEqual(1, index);
         Expect.Lines(new[] { "Combo1.Changed", "Combo1.SelectionChanged", "Combo1.Click", "Combo1.Click" }, raised);
-        Assert.AreEqual(FormError.PropertyIsReadOnly("Text"), error);
+        Assert.AreEqual(FormError.PropertyIsReadOnly("Value"), error);
     }
 
     [TestMethod]
@@ -239,13 +239,13 @@ public sealed class ListControlTests
     {
         var (text, index, raised) = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.List, ["Red", "Green"]);
+            var instance = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").SetItems(["Red", "Green"]);
             var combo = new RDFormsComboBox(instance);
             var (window, sink) = ControlHost.Show(combo);
             combo.SetText("Red");
             combo.SetText("Red");
             window.Close();
-            return (instance.Get(P.Text), combo.ListIndex, sink.Raised);
+            return (instance.Get(P.TextValue), combo.ListIndex, sink.Raised);
         });
 
         Assert.AreEqual("Red", text);
@@ -259,16 +259,16 @@ public sealed class ListControlTests
         var made = UI.Run(() => new[]
         {
             ComponentClasses.CommandButton, ComponentClasses.TextBox, ComponentClasses.Label, ComponentClasses.Frame, ComponentClasses.CheckBox, ComponentClasses.OptionButton,
-            ComponentClasses.ListBox, ComponentClasses.ComboBox, ComponentClasses.PictureBox, ComponentClasses.Image, ComponentClasses.Timer, ComponentClasses.HScrollBar,
-            ComponentClasses.VScrollBar, ComponentClasses.Shape, ComponentClasses.Line, ComponentClasses.DriveListBox, ComponentClasses.DirListBox,
-            ComponentClasses.FileListBox, ComponentClasses.Menu,
+            ComponentClasses.ListBox, ComponentClasses.ComboBox, ComponentClasses.PictureBox, ComponentClasses.Image, ComponentClasses.Timer, ComponentClasses.ScrollBar,
+            ComponentClasses.Shape, ComponentClasses.Line, ComponentClasses.DriveListBox, ComponentClasses.DirListBox,
+            ComponentClasses.FileListBox, ComponentClasses.ProgressBar, ComponentClasses.Menu,
         }.Select(type => RDFormsControls.Create(new ComponentInstance(type, "x"))?.GetType().Name ?? "none").ToArray());
 
         Expect.Lines(new[]
         {
             "RDFormsCommandButton", "RDFormsTextBox", "RDFormsLabel", "RDFormsFrame", "RDFormsCheckBox", "RDFormsOptionButton",
             "RDFormsListBox", "RDFormsComboBox", "RDFormsPictureBox", "RDFormsImage", "RDFormsTimer", "RDFormsScrollBar",
-            "RDFormsScrollBar", "RDFormsShape", "RDFormsLine", "RDFormsDriveListBox", "RDFormsDirListBox", "RDFormsFileListBox", "none",
+            "RDFormsShape", "RDFormsLine", "RDFormsDriveListBox", "RDFormsDirListBox", "RDFormsFileListBox", "RDFormsProgressBar", "none",
         }, made);
     }
 

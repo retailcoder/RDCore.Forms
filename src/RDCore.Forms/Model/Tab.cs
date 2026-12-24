@@ -9,7 +9,7 @@ namespace RDCore.Forms.Model;
 /// </remarks>
 /// <param name="Name">The tab's name, which <see cref="Tabs"/> finds it by.</param>
 /// <param name="Caption">The text the tab shows.</param>
-public sealed record Tab(string Name, string Caption)
+public sealed record Tab(string Name, string Caption) : ComponentItem(Name)
 {
     /// <summary>
     /// The text shown while the pointer rests on the tab; none where it is empty.
@@ -25,9 +25,4 @@ public sealed record Tab(string Name, string Caption)
     /// Whether the tab is shown.
     /// </summary>
     public bool Visible { get; init; } = true;
-
-    /// <summary>
-    /// What a program keeps on the tab for its own use.
-    /// </summary>
-    public string Tag { get; init; } = "";
 }

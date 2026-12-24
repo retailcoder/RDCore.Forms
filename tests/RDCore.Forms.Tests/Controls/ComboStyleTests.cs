@@ -23,10 +23,10 @@ public sealed class ComboStyleTests
     private static readonly string[] Fruit = ["apple", "Banana", "cherry"];
 
     // Combo1, the combo under test, 100 pixels high, and Text1 under it.
-    private static (ComponentInstance Root, ComponentInstance Combo) Form(ComboBoxStyle style, bool locked = false)
+    private static (ComponentInstance Root, ComponentInstance Combo) Form(DropDownStyle style, bool locked = false)
     {
         var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
-        var combo = Add(root, ComponentClasses.ComboBox, "Combo1", 8, 100).Set(P.ComboBoxStyle, style).Set(P.List, Fruit).Set(P.Locked, locked);
+        var combo = Add(root, ComponentClasses.ComboBox, "Combo1", 8, 100).Set(P.DropDownStyle, style).SetItems(Fruit).Set(P.Locked, locked);
         Add(root, ComponentClasses.TextBox, "Text1", 160, 21);
         return (root, combo);
     }
@@ -93,7 +93,7 @@ public sealed class ComboStyleTests
     {
         var (editHeight, listTop, firstItemTop, open, buttons) = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.SimpleCombo);
+            var (root, instance) = Form(DropDownStyle.SimpleCombo);
             var (window, combo) = Open(root, instance, new RecordingSink());
             var edit = combo.GetVisualDescendants().OfType<TextBox>().Single();
             var list = List(combo);
@@ -115,7 +115,7 @@ public sealed class ComboStyleTests
     {
         var (log, index, text, focusInEditBox) = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.SimpleCombo);
+            var (root, instance) = Form(DropDownStyle.SimpleCombo);
             var sink = new RecordingSink();
             var (window, combo) = Open(root, instance, sink);
             var log = new List<string>();
@@ -124,7 +124,7 @@ public sealed class ComboStyleTests
             Press(Item(combo, 1));
             Press(List(combo).GetVisualDescendants().OfType<ScrollViewer>().Single());
             var edit = combo.GetVisualDescendants().OfType<TextBox>().Single();
-            var result = (log.Where(line => !line.Contains(".Key")).ToList(), combo.ListIndex, instance.Get(P.Text), edit.IsFocused);
+            var result = (log.Where(line => !line.Contains(".Key")).ToList(), combo.ListIndex, instance.Get(P.TextValue), edit.IsFocused);
             window.Close();
             return result;
         });
@@ -141,7 +141,7 @@ public sealed class ComboStyleTests
     {
         var (legacy, own) = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.SimpleCombo);
+            var (root, instance) = Form(DropDownStyle.SimpleCombo);
             var sink = new RecordingSink();
             var (window, combo) = Open(root, instance, sink);
             var legacy = new List<string?>();
@@ -172,7 +172,7 @@ public sealed class ComboStyleTests
     {
         var log = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.DropdownCombo);
+            var (root, instance) = Form(DropDownStyle.DropdownCombo);
             var sink = new RecordingSink();
             var (window, combo) = Open(root, instance, sink);
             var legacy = new List<string>();
@@ -217,7 +217,7 @@ public sealed class ComboStyleTests
     {
         var raised = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.SimpleCombo);
+            var (root, instance) = Form(DropDownStyle.SimpleCombo);
             var sink = new RecordingSink();
             var (window, combo) = Open(root, instance, sink);
             Press(Item(combo, 2), 1);
@@ -235,7 +235,7 @@ public sealed class ComboStyleTests
     {
         var raised = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.SimpleCombo);
+            var (root, instance) = Form(DropDownStyle.SimpleCombo);
             var sink = new RecordingSink();
             var (window, combo) = Open(root, instance, sink, focused: "Text1");
             Press(Item(combo, 0));
@@ -252,7 +252,7 @@ public sealed class ComboStyleTests
     {
         var (raised, open) = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.SimpleCombo);
+            var (root, instance) = Form(DropDownStyle.SimpleCombo);
             var sink = new RecordingSink();
             var (window, combo) = Open(root, instance, sink);
             Hit(window, Key.F4, PhysicalKey.F4);
@@ -274,7 +274,7 @@ public sealed class ComboStyleTests
     {
         var (log, narrowed) = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.SimpleCombo);
+            var (root, instance) = Form(DropDownStyle.SimpleCombo);
             var sink = new RecordingSink();
             var (window, combo) = Open(root, instance, sink);
             var log = new List<string>();
@@ -294,10 +294,10 @@ public sealed class ComboStyleTests
     }
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.SimpleCombo)]
-    [DataRow(ComboBoxStyle.DropdownList)]
-    public void ALockedCombo_TakesNoTypingAndNoPick_AndDropsNoList_ButRaisesItsKeyEvents(ComboBoxStyle style)
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.SimpleCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    public void ALockedCombo_TakesNoTypingAndNoPick_AndDropsNoList_ButRaisesItsKeyEvents(DropDownStyle style)
     {
         var (raised, index, text, open) = UI.Run(() =>
         {
@@ -307,7 +307,7 @@ public sealed class ComboStyleTests
             Type(window, "b");
             Hit(window, Key.Down, PhysicalKey.ArrowDown);
             Hit(window, Key.F4, PhysicalKey.F4);
-            if (style == ComboBoxStyle.SimpleCombo)
+            if (style == DropDownStyle.SimpleCombo)
                 Press(Item(combo, 1));
             var result = (sink.WithoutMoves, combo.ListIndex, combo.Text, combo.IsDropDownOpen);
             window.Close();
@@ -325,7 +325,7 @@ public sealed class ComboStyleTests
     {
         var (text, index) = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.DropdownCombo, locked: true);
+            var (root, instance) = Form(DropDownStyle.DropdownCombo, locked: true);
             var (window, combo) = Open(root, instance, new RecordingSink());
             combo.SetText("typed by code");
             var text = combo.Text;
@@ -343,7 +343,7 @@ public sealed class ComboStyleTests
     {
         var (whileLocked, after) = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.DropdownCombo);
+            var (root, instance) = Form(DropDownStyle.DropdownCombo);
             var (window, combo) = Open(root, instance, new RecordingSink());
             instance.Set(P.Locked, true);
             Type(window, "a");
@@ -362,7 +362,7 @@ public sealed class ComboStyleTests
     // given, given that Style from code once shown, with the focus in it or, where focusedFirst is False, focused after. Each step
     // logs what it raised, ListIndex and Text, and the component's Text where the combo has an edit box: the Style's change, F4, a
     // character typed, and code's Text of an item and of no item. The focus, and its edit box's selection, are logged before F4.
-    private static List<string> Behaviour(ComboBoxStyle built, ComboBoxStyle? setTo = null, bool focusedFirst = false) => UI.Run(() =>
+    private static List<string> Behaviour(DropDownStyle built, DropDownStyle? setTo = null, bool focusedFirst = false) => UI.Run(() =>
     {
         var (root, instance) = Form(built);
         instance.Set(P.Height, 90d);
@@ -376,13 +376,13 @@ public sealed class ComboStyleTests
             act();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Dispatcher.UIThread.RunJobs();
-            var text = combo.IsEditable ? $" '{instance.Get(P.Text)}'" : "";
+            var text = combo.IsEditable ? $" '{instance.Get(P.TextValue)}'" : "";
             log.Add($"{name}: [{string.Join(" ", Events(sink))}] {combo.ListIndex} '{combo.Text}'{text}");
         }
         Step("Style", () =>
         {
             if (setTo is { } style)
-                instance.Set(P.ComboBoxStyle, style);
+                instance.Set(P.DropDownStyle, style);
         });
         log.Add($"edit box {combo.IsEditable}, list shown {combo.GetVisualDescendants().OfType<Border>().Any(border => border.Name == "PART_List")}, "
             + $"height {instance.Get(P.Height)}/{combo.Bounds.Height}");
@@ -417,13 +417,13 @@ public sealed class ComboStyleTests
     });
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo, ComboBoxStyle.DropdownList)]
-    [DataRow(ComboBoxStyle.DropdownCombo, ComboBoxStyle.SimpleCombo)]
-    [DataRow(ComboBoxStyle.SimpleCombo, ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.SimpleCombo, ComboBoxStyle.DropdownList)]
-    [DataRow(ComboBoxStyle.DropdownList, ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.DropdownList, ComboBoxStyle.SimpleCombo)]
-    public void AStyleFromCode_MakesTheComboOneMadeWithIt_KeepingItsItemsAndItsChoice_AndRaisesNothing(ComboBoxStyle from, ComboBoxStyle to)
+    [DataRow(DropDownStyle.DropdownCombo, DropDownStyle.DropdownList)]
+    [DataRow(DropDownStyle.DropdownCombo, DropDownStyle.SimpleCombo)]
+    [DataRow(DropDownStyle.SimpleCombo, DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.SimpleCombo, DropDownStyle.DropdownList)]
+    [DataRow(DropDownStyle.DropdownList, DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.DropdownList, DropDownStyle.SimpleCombo)]
+    public void AStyleFromCode_MakesTheComboOneMadeWithIt_KeepingItsItemsAndItsChoice_AndRaisesNothing(DropDownStyle from, DropDownStyle to)
     {
         var made = Behaviour(to);
         var changed = Behaviour(from, to);
@@ -432,13 +432,13 @@ public sealed class ComboStyleTests
     }
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo, ComboBoxStyle.DropdownList)]
-    [DataRow(ComboBoxStyle.DropdownCombo, ComboBoxStyle.SimpleCombo)]
-    [DataRow(ComboBoxStyle.SimpleCombo, ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.SimpleCombo, ComboBoxStyle.DropdownList)]
-    [DataRow(ComboBoxStyle.DropdownList, ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.DropdownList, ComboBoxStyle.SimpleCombo)]
-    public void AStyleFromCode_KeepsTheFocusInTheCombo_InItsEditBoxWhereItHasOne_AndRaisesNoFocusEvent(ComboBoxStyle from, ComboBoxStyle to)
+    [DataRow(DropDownStyle.DropdownCombo, DropDownStyle.DropdownList)]
+    [DataRow(DropDownStyle.DropdownCombo, DropDownStyle.SimpleCombo)]
+    [DataRow(DropDownStyle.SimpleCombo, DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.SimpleCombo, DropDownStyle.DropdownList)]
+    [DataRow(DropDownStyle.DropdownList, DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.DropdownList, DropDownStyle.SimpleCombo)]
+    public void AStyleFromCode_KeepsTheFocusInTheCombo_InItsEditBoxWhereItHasOne_AndRaisesNoFocusEvent(DropDownStyle from, DropDownStyle to)
     {
         var made = Behaviour(to, focusedFirst: true);
         var changed = Behaviour(from, to, focusedFirst: true);
@@ -451,9 +451,9 @@ public sealed class ComboStyleTests
     {
         var changed = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.DropdownCombo);
+            var (root, instance) = Form(DropDownStyle.DropdownCombo);
             var (window, combo) = Open(root, instance, new RecordingSink(), focused: "Text1");
-            instance.Set(P.ComboBoxStyle, ComboBoxStyle.SimpleCombo);
+            instance.Set(P.DropDownStyle, DropDownStyle.SimpleCombo);
             Dispatcher.UIThread.RunJobs();
             var result = (instance.Get(P.Height), combo.Bounds.Height);
             window.Close();
@@ -469,19 +469,19 @@ public sealed class ComboStyleTests
     {
         var log = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.DropdownCombo);
+            var (root, instance) = Form(DropDownStyle.DropdownCombo);
             var sink = new RecordingSink();
             var (window, combo) = Open(root, instance, sink, focused: "Text1");
             combo.SetText("typed");
             var log = new List<string>();
-            void Log(string name) => log.Add($"{name}: {combo.IsEditable} {combo.ListIndex} '{combo.Text}' '{instance.Get(P.Text)}'");
-            instance.Set(P.ComboBoxStyle, ComboBoxStyle.DropdownList);
+            void Log(string name) => log.Add($"{name}: {combo.IsEditable} {combo.ListIndex} '{combo.Text}' '{instance.Get(P.TextValue)}'");
+            instance.Set(P.DropDownStyle, DropDownStyle.DropdownList);
             Dispatcher.UIThread.RunJobs();
             Log("DropdownList");
             combo.ListIndex = 2;
             Log("ListIndex 2");
             sink.Raised.Clear();
-            instance.Set(P.ComboBoxStyle, ComboBoxStyle.DropdownCombo);
+            instance.Set(P.DropDownStyle, DropDownStyle.DropdownCombo);
             Dispatcher.UIThread.RunJobs();
             Log("DropdownCombo");
             log.Add($"raised [{string.Join(" ", Events(sink))}]");
@@ -499,7 +499,7 @@ public sealed class ComboStyleTests
     {
         return UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.SimpleCombo);
+            var (root, instance) = Form(DropDownStyle.SimpleCombo);
             instance.Set(P.Height, height).Set(P.IntegralHeight, integral);
             if (font is { } given)
                 instance.Set(P.Font, given);
@@ -565,7 +565,7 @@ public sealed class ComboStyleTests
     {
         var (heights, edit, row) = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.SimpleCombo);
+            var (root, instance) = Form(DropDownStyle.SimpleCombo);
             instance.Set(P.Height, 100d).Set(P.Font, new FormFont("MS Sans Serif", 12));
             var (window, combo) = Open(root, instance, new RecordingSink());
             var result = (Of([(instance.Get(P.Height), combo.Bounds.Height)]),
@@ -584,8 +584,8 @@ public sealed class ComboStyleTests
     {
         var (snapped, unsnapped) = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.SimpleCombo);
-            var other = new ComponentInstance(ComponentClasses.ComboBox, "Combo2").Set(P.ComboBoxStyle, ComboBoxStyle.SimpleCombo)
+            var (root, instance) = Form(DropDownStyle.SimpleCombo);
+            var other = new ComponentInstance(ComponentClasses.ComboBox, "Combo2").Set(P.DropDownStyle, DropDownStyle.SimpleCombo)
                 .Set(P.Left, 160d).Set(P.Top, 8d).Set(P.Width, 140d).Set(P.Height, 100d).Set(P.IntegralHeight, false);
             other.SetContainer(root);
             var large = new FormFont("MS Sans Serif", 12);
@@ -620,7 +620,7 @@ public sealed class ComboStyleTests
     {
         var log = UI.Run(() =>
         {
-            var (root, instance) = Form(ComboBoxStyle.SimpleCombo);
+            var (root, instance) = Form(DropDownStyle.SimpleCombo);
             var sink = new RecordingSink();
             var (window, combo) = Open(root, instance, sink, focused: "Text1");
             if (typed)
@@ -629,7 +629,7 @@ public sealed class ComboStyleTests
                 combo.ListIndex = 0;
             Dispatcher.UIThread.RunJobs();
             var log = new List<string>();
-            sink.Handler = (source, definition, _) => log.Add($"{source.Name}.{definition.Name} {combo.ListIndex} {combo.Text} {instance.Get(P.Text)}");
+            sink.Handler = (source, definition, _) => log.Add($"{source.Name}.{definition.Name} {combo.ListIndex} {combo.Text} {instance.Get(P.TextValue)}");
             Press(Item(combo, 2));
             window.Close();
             return log.Where(line => !line.Contains(".Key") && !line.Contains(".Mouse")).ToList();

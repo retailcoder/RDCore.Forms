@@ -44,7 +44,7 @@ public sealed class ControlAutomationTests
 
     private static ListBox List(string kind) => kind switch
     {
-        "ListBox" => new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.List, ["a", "b", "c", "d"])),
+        "ListBox" => new RDFormsListBox(new ComponentInstance(ComponentClasses.ListBox, "List1").SetItems(["a", "b", "c", "d"])),
         "DirListBox" => new RDFormsDirListBox(new ComponentInstance(ComponentClasses.DirListBox, "List1"), Tree()),
         _ => new RDFormsFileListBox(new ComponentInstance(ComponentClasses.FileListBox, "List1"), Tree()),
     };
@@ -146,10 +146,10 @@ public sealed class ControlAutomationTests
     // On a form, with the focus on a CommandButton, as a program sends a Win32 combo box CB_SHOWDROPDOWN: the list drops, and no item
     // and no control takes the focus. A ComboBox raises DropDown, as it does whenever its list drops.
     [TestMethod]
-    [DataRow("DriveListBox", ComboBoxStyle.DropdownList, new string[0])]
-    [DataRow("ComboBox", ComboBoxStyle.DropdownList, new[] { "Combo1.DropDown" })]
-    [DataRow("ComboBox", ComboBoxStyle.DropdownCombo, new[] { "Combo1.DropDown" })]
-    public void UIAutomationExpandingADropDown_AndCollapsingIt_LeavesTheFocusWhereItIs(string kind, ComboBoxStyle style, string[] expected)
+    [DataRow("DriveListBox", DropDownStyle.DropdownList, new string[0])]
+    [DataRow("ComboBox", DropDownStyle.DropdownList, new[] { "Combo1.DropDown" })]
+    [DataRow("ComboBox", DropDownStyle.DropdownCombo, new[] { "Combo1.DropDown" })]
+    public void UIAutomationExpandingADropDown_AndCollapsingIt_LeavesTheFocusWhereItIs(string kind, DropDownStyle style, string[] expected)
     {
         var (expanded, collapsed, focused, raised) = UI.Run(() =>
         {
@@ -158,7 +158,7 @@ public sealed class ControlAutomationTests
                 .Set(P.Left, 4d).Set(P.Top, 4d).Set(P.Width, 100d).Set(P.Height, 24d);
             button.SetContainer(root);
             var drop = (kind == "ComboBox"
-                    ? new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.ComboBoxStyle, style).Set(P.List, ["a", "b", "c"])
+                    ? new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.DropDownStyle, style).SetItems(["a", "b", "c"])
                     : new ComponentInstance(ComponentClasses.DriveListBox, "Drive1"))
                 .Set(P.Left, 4d).Set(P.Top, 40d).Set(P.Width, 120d).Set(P.Height, 21d);
             drop.SetContainer(root);

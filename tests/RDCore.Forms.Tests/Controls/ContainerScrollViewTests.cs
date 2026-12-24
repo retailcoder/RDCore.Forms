@@ -52,7 +52,7 @@ public sealed class ContainerScrollViewTests
 
         Assert.AreEqual(new Vector(0, 50), offset);
         Assert.AreEqual(new Point(20, 70), shownAt);
-        Expect.Lines(new[] { "Frame1.Scroll(Long 0, Long 8, Single 0, Single 50, Single 0, Single 50)" }, raised);
+        Expect.Lines(new[] { "Frame1.ViewScroll(Long 0, Long 8, Single 0, Single 50, Single 0, Single 50)" }, raised);
     }
 
     [TestMethod]
@@ -71,7 +71,7 @@ public sealed class ContainerScrollViewTests
 
         // 400 to scroll, 100 shown.
         Assert.AreEqual(new Vector(0, 300), offset);
-        Expect.Lines(new[] { "Frame1.Scroll(Long 0, Long 8, Single 0, Single 1000, Single 0, Single 300)" }, raised);
+        Expect.Lines(new[] { "Frame1.ViewScroll(Long 0, Long 8, Single 0, Single 1000, Single 0, Single 300)" }, raised);
     }
 
     [TestMethod]
@@ -89,7 +89,7 @@ public sealed class ContainerScrollViewTests
         });
 
         Assert.AreEqual(new Vector(40, 0), offset);
-        Expect.Lines(new[] { "Frame1.Scroll(Long 8, Long 0, Single 40, Single 0, Single 40, Single 0)" }, raised);
+        Expect.Lines(new[] { "Frame1.ViewScroll(Long 8, Long 0, Single 40, Single 0, Single 40, Single 0)" }, raised);
     }
 
     [TestMethod]
@@ -112,7 +112,7 @@ public sealed class ContainerScrollViewTests
 
         Assert.AreEqual(30d, top);
         Assert.AreEqual(0, before);
-        Expect.Lines(new[] { "Frame1.Scroll(Long 0, Long 1, Single 0, Single -20, Single 0, Single -20)" }, raised);
+        Expect.Lines(new[] { "Frame1.ViewScroll(Long 0, Long 1, Single 0, Single -20, Single 0, Single -20)" }, raised);
     }
 
     [TestMethod]
@@ -147,14 +147,14 @@ public sealed class ContainerScrollViewTests
             Dispatcher.UIThread.RunJobs();
             var offset = window.Scroller.Offset;
             var size = window.Scroller.Bounds.Size;
-            var raised = sink.Raised.Where(e => e.Contains(".Scroll(")).ToList();
+            var raised = sink.Raised.Where(e => e.Contains(".ViewScroll(")).ToList();
             window.Close();
             return (offset, size, raised);
         });
 
         Assert.AreEqual(new Vector(0, 100), offset);
         Assert.AreEqual(new Size(320, 240), size);
-        Expect.Lines(new[] { "Form1.Scroll(Long 0, Long 8, Single 0, Single 100, Single 0, Single 100)" }, raised);
+        Expect.Lines(new[] { "Form1.ViewScroll(Long 0, Long 8, Single 0, Single 100, Single 0, Single 100)" }, raised);
     }
 
     [TestMethod]
@@ -168,7 +168,7 @@ public sealed class ContainerScrollViewTests
             sink.Raised.Clear();
             root.Set(P.ScrollTop, 100d);
             var offset = window.Scroller.Offset;
-            var raised = sink.Raised.Where(e => e.Contains(".Scroll(")).ToList();
+            var raised = sink.Raised.Where(e => e.Contains(".ViewScroll(")).ToList();
             window.Close();
             return (offset, raised);
         });

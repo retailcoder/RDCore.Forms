@@ -17,7 +17,7 @@ public sealed class TextSelectionTests
 {
     private static readonly (string Label, Action<ComponentInstance> Run)[] Steps =
     [
-        ("reset", c => c.Let(P.Text, "Hello world")),
+        ("reset", c => c.Let(P.TextValue, "Hello world")),
         ("get", c => { }),
         ("SelStart=3", c => c.Let(P.SelStart, 3)),
         ("SelLength=4", c => c.Let(P.SelLength, 4)),
@@ -28,10 +28,10 @@ public sealed class TextSelectionTests
         ("SelLength=-1", c => c.Let(P.SelLength, -1)),
         ("SelStart=2 SelLength=3 SelText=XY", c => { c.Let(P.SelStart, 2); c.Let(P.SelLength, 3); c.Let(P.SelText, "XY"); }),
         ("SelText=empty with a selection", c => { c.Let(P.SelStart, 0); c.Let(P.SelLength, 2); c.Let(P.SelText, ""); }),
-        ("SelText=same text", c => { c.Let(P.SelStart, 0); c.Let(P.SelLength, 3); c.Let(P.SelText, c.Get(P.Text)[..3]); }),
-        ("SelText=long at end", c => { c.Let(P.SelStart, c.Get(P.Text).Length); c.Let(P.SelText, "ABCDEFGHIJ"); }),
-        ("Text=abc after a selection", c => { c.Let(P.SelStart, 1); c.Let(P.SelLength, 2); c.Let(P.Text, "abc"); }),
-        ("Text=same after a selection", c => { c.Let(P.SelStart, 1); c.Let(P.SelLength, 1); c.Let(P.Text, c.Get(P.Text)); }),
+        ("SelText=same text", c => { c.Let(P.SelStart, 0); c.Let(P.SelLength, 3); c.Let(P.SelText, c.Get(P.TextValue)[..3]); }),
+        ("SelText=long at end", c => { c.Let(P.SelStart, c.Get(P.TextValue).Length); c.Let(P.SelText, "ABCDEFGHIJ"); }),
+        ("Text=abc after a selection", c => { c.Let(P.SelStart, 1); c.Let(P.SelLength, 2); c.Let(P.TextValue, "abc"); }),
+        ("Text=same after a selection", c => { c.Let(P.SelStart, 1); c.Let(P.SelLength, 1); c.Let(P.TextValue, c.Get(P.TextValue)); }),
         ("SelText=CRLF", c => { c.Let(P.SelStart, 1); c.Let(P.SelLength, 0); c.Let(P.SelText, "1\r\n2"); }),
         ("SelStart=3 in CRLF", c => c.Let(P.SelStart, 3)),
         ("SelStart=2.6", c => c.Let(P.SelStart, 3)),
@@ -49,9 +49,9 @@ public sealed class TextSelectionTests
         ("SelLength=65536", c => { c.Let(P.SelStart, 0); c.Let(P.SelLength, 65536); }),
         ("SelStart=1 SelLength=-0.4", c => { c.Let(P.SelStart, 1); c.Let(P.SelLength, 0); }),
         ("SelText=empty, nothing selected", c => { c.Let(P.SelStart, 1); c.Let(P.SelText, ""); }),
-        ("SelText=Z into a full box", c => { c.Let(P.Text, "123456789012"); c.Let(P.SelStart, 3); c.Let(P.SelText, "Z"); }),
+        ("SelText=Z into a full box", c => { c.Let(P.TextValue, "123456789012"); c.Let(P.SelStart, 3); c.Let(P.SelText, "Z"); }),
         ("SelText=Z over a selection, full box", c => { c.Let(P.SelStart, 3); c.Let(P.SelLength, 2); c.Let(P.SelText, "Z"); }),
-        ("SelText=same char over a selection", c => { c.Let(P.SelStart, 0); c.Let(P.SelLength, 1); c.Let(P.SelText, c.Get(P.Text)[..1]); }),
+        ("SelText=same char over a selection", c => { c.Let(P.SelStart, 0); c.Let(P.SelLength, 1); c.Let(P.SelText, c.Get(P.TextValue)[..1]); }),
     ];
 
     // Single-line.
@@ -242,7 +242,7 @@ public sealed class TextSelectionTests
                 if (ReferenceEquals(source, instance) && ReferenceEquals(definition, Events.Changed))
                 {
                     changes++;
-                    seen += $"|{instance.Get(P.Text)}@{instance.Read(P.SelStart)}";
+                    seen += $"|{instance.Get(P.TextValue)}@{instance.Read(P.SelStart)}";
                 }
             };
         var rows = Run(instance, label =>
@@ -278,7 +278,7 @@ public sealed class TextSelectionTests
                 error = exception.GetType().Name;
             }
             rows.Add($"{label}\terr={error}\tSelStart={instance.Read(P.SelStart)}\tSelLength={instance.Read(P.SelLength)}" +
-                $"\tSelText=[{Esc((string)instance.Read(P.SelText))}]\tText=[{Esc(instance.Get(P.Text))}]{events(label)}");
+                $"\tSelText=[{Esc((string)instance.Read(P.SelText))}]\tText=[{Esc(instance.Get(P.TextValue))}]{events(label)}");
         }
         return rows;
     }
@@ -329,7 +329,7 @@ public sealed class TextSelectionTests
         var shown = UI.Run(() =>
         {
             var instance = Box("Text1");
-            instance.Let(P.Text, "Hello world");
+            instance.Let(P.TextValue, "Hello world");
             instance.Let(P.SelStart, 2);
             instance.Let(P.SelLength, 3);
             var box = new RDFormsTextBox(instance);
@@ -340,7 +340,7 @@ public sealed class TextSelectionTests
             instance.Let(P.SelStart, 4);
             instance.Let(P.SelLength, 5);
             var set = (box.SelectionStart, box.SelectionEnd);
-            instance.Let(P.Text, "abc");
+            instance.Let(P.TextValue, "abc");
             var text = (box.SelectionStart, box.SelectionEnd);
             window.Close();
             return (bound, set, text);
@@ -380,7 +380,7 @@ public sealed class TextSelectionTests
             var window = new Window { Width = 400, Height = 300, Content = new Canvas { Children = { box } } };
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            instance.Set(P.Text, "Hello world");
+            instance.Set(P.TextValue, "Hello world");
             box.SelectionStart = 7;
             box.SelectionEnd = 3;
             var user = (box.SelStart, box.SelLength);

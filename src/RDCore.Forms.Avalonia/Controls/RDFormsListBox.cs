@@ -18,11 +18,13 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Its items are the component's <c>List</c>. <see cref="AddItem"/>, <see cref="RemoveItem"/> and <see cref="Clear"/> change it, keep
-/// its <c>ItemData</c> and <c>ItemIcon</c> in step, and keep the selection on the items that stay. An added item's data is 0.
+/// Its items are the component's <c>Items</c>. <see cref="AddItem"/>, <see cref="RemoveItem"/> and <see cref="Clear"/> change them, and
+/// keep the selection on the items that stay. An added item's value is its text. New <c>Items</c> of the component that have the texts
+/// the list shows, in their order, such as one with another <c>Value</c>, <c>Tag</c>, <c>Name</c> or <c>Icon</c>, keep the selection and
+/// raise nothing.
 /// </para>
 /// <para>
-/// An item's icon, its <c>ItemIcon</c>, is drawn before its text, scaled to fit a square as tall as the text. Where any item has one,
+/// An item's icon, its <c>Icon</c>, is drawn before its text, scaled to fit a square as tall as the text. Where any item has one,
 /// every item's text starts after that square, so that the text lines up. A metafile icon is not drawn. Item icons are an RD-VBA
 /// addition.
 /// </para>
@@ -38,11 +40,11 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// each item a drag reaches, and before the Click of a key or of code. Removing the selected item raises them too, then Click. Click
 /// comes after the Changed and the SelectionChanged that its press, key or code caused, so that its handler reads the new
 /// <see cref="ListIndex"/>; a click on the item already selected raises Click alone. A Visual Basic 6.0 form that is not ported hears
-/// that Click as VB6 raises it, and no Changed or SelectionChanged.
+/// that Click as VB6 raises it, and no Changed or SelectionChanged: it hears nothing for <see cref="RemoveItem"/> or <see cref="Clear"/>.
 /// </para>
 /// <para>
-/// With a <c>MultiSelect</c> of Simple or Extended, <see cref="ListIndex"/> is the item with the focus, 0 from the start, and the
-/// selection is a set of items apart from it. Simple toggles the item pressed, whatever the modifiers; its arrow keys move only the
+/// With a <c>SelectionMode</c> of Multiple or Extended, <see cref="ListIndex"/> is the item with the focus, 0 from the start, and the
+/// selection is a set of items apart from it. Multiple toggles the item pressed, whatever the modifiers; its arrow keys move only the
 /// focus, and Space toggles. Extended selects the item pressed alone, toggles it with Ctrl, and with Shift selects from the anchor,
 /// the last item pressed or reached without Shift. A drag moves the focus, and on an Extended list selects from the anchor too.
 /// Every key such a list takes raises Click, whether or not anything changed.
@@ -50,7 +52,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// It raises DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp and Scroll (see
 /// <see cref="TopIndex"/>). A key's Click comes after its KeyDown, and its KeyPress where it types a character, and before its KeyUp.
-/// Where its <c>MultiSelect</c> is None, a character typed selects the next item that starts with it, after the selected one and from
+/// Where its <c>SelectionMode</c> is Single, a character typed selects the next item that starts with it, after the selected one and from
 /// the top again past the last, compared without regard to case, and raises Click where the selection moved.
 /// </para>
 /// <para>
@@ -61,9 +63,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList, IRDFormsList
 {
     private readonly ComponentInstance instance;
-    // A multi-select list's selection; none where its MultiSelect is None.
+    // A multi-select list's selection; none where its SelectionMode is Single.
     private MultiSelection? multi;
-    // Set while the list writes its own items to the component.
+    // Set while the list gives the component the items it shows.
     private bool writingList;
     // Set while the list changes its own selection or items: what it did reports the change, once the list is done.
     private bool selecting;
@@ -89,14 +91,14 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// <exception cref="ArgumentNullException"><paramref name="instance"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="instance"/> is not a ListBox.</exception>
     /// <remarks>
-    /// It follows its <c>MultiSelect</c> set later, from code, as a list made with the new value: it keeps its items, and the item at
-    /// <see cref="ListIndex"/> stays selected where it was. To None, no other item stays selected; to Simple or Extended from None,
+    /// It follows its <c>SelectionMode</c> set later, from code, as a list made with the new value: it keeps its items, and the item at
+    /// <see cref="ListIndex"/> stays selected where it was. To Single, no other item stays selected; to Multiple or Extended from Single,
     /// the selected item takes the focus, the first item where none is selected.
     /// </remarks>
     public RDFormsListBox(ComponentInstance instance)
     {
         this.instance = instance;
-        multi = MultiSelection.Follow(this, null, instance?.Get(P.MultiSelect) ?? ListBoxMultiSelect.None);
+        multi = MultiSelection.Follow(this, null, instance?.Get(P.SelectionMode) ?? Model.SelectionMode.Single);
         // VB6's border, so that whole rows fill it, and rows a line of text high.
         BorderThickness = new Thickness(1);
         Padding = new Thickness(1);
@@ -152,7 +154,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// </exception>
     /// <remarks>
     /// The top is at most the item in the top row where the last item fills the last row, and an item set past it shows the last rows.
-    /// Setting it raises Scroll where the list scrolls. <see cref="ListIndex"/>, <c>Text</c> and a key bring the item they select into
+    /// Setting it raises Scroll where the list scrolls. <see cref="ListIndex"/>, <c>Value</c> and a key bring the item they select into
     /// view, at the top row from above and at the last row from below; a key's raises Scroll after its Click. Items added or removed
     /// leave the top where it is. The user's scroll bar raises Scroll, and the wheel none.
     /// </remarks>
@@ -210,8 +212,26 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     }
 
     /// <summary>
+    /// The <see cref="TextItem.Value"/> of the item at <see cref="ListIndex"/>, or <c>Null</c> where there is none. An RD-VBA addition.
+    /// </summary>
+    /// <exception cref="FormErrorException">
+    /// Set to a value that no item has: 380, Invalid property value. Set to an object or an array: 13, Type mismatch. Nothing changes.
+    /// </exception>
+    /// <remarks>
+    /// Setting it sets <see cref="ListIndex"/> to the item that has the value, with the same events: the item at <see cref="ListIndex"/> where
+    /// that has it, and else the first. Two values are the same where their texts are, without regard to case. A value with no text
+    /// (<c>Null</c>, <c>Empty</c> or "") that no item has sets <see cref="ListIndex"/> to -1. On a multi-select list, this moves the focus
+    /// and leaves the selected items as they are.
+    /// </remarks>
+    public new FormValue SelectedValue
+    {
+        get => ListMembers.ValueAt(instance, ListIndex);
+        set => ListIndex = ListMembers.IndexOfValue(instance.Get(P.Items), ListIndex, value);
+    }
+
+    /// <summary>
     /// The index of the item the last <see cref="AddItem"/> added; -1 where none was added, and after a <see cref="RemoveItem"/>, a
-    /// <see cref="Clear"/> or a new <c>List</c> of the component.
+    /// <see cref="Clear"/> or <c>Items</c> of the component with other texts.
     /// </summary>
     public int NewIndex => newIndex;
 
@@ -228,8 +248,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     public string GetList(int index) => ListMembers.ItemAt(Items, index);
 
     /// <summary>
-    /// Sets an item's text, as code's <c>List(Index) = text</c> does. The item keeps its data, its icon and its selection, and the
-    /// list raises nothing.
+    /// Sets an item's text, as code's <c>List(Index) = text</c> does. The item keeps the value it was given, its icon and its selection,
+    /// and the list raises nothing.
     /// </summary>
     /// <param name="index">The item's index, from 0.</param>
     /// <param name="text">The text.</param>
@@ -250,7 +270,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         });
         if (multi is not null)
             multi.Focus = focus!.Value;
-        WriteList();
+        var items = instance.Get(P.Items);
+        Write([.. items.Take(index), items[index] with { Text = text }, .. items.Skip(index + 1)]);
     }
 
     /// <summary>
@@ -332,14 +353,10 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     public void AddItem(string item, int? index = null)
     {
         ArgumentNullException.ThrowIfNull(item);
-        var at = index ?? (instance.Get(P.Sorted)
-            ? ListOrder.IndexOf(instance.Get(P.List), item, System.Globalization.CultureInfo.CurrentCulture)
-            : ItemCount);
-        if (at < 0 || at > ItemCount)
-            throw new FormErrorException(FormError.InvalidProcedureCall);
+        var at = ListMembers.PlaceOf(instance, item, index);
         Items.Insert(at, item);
-        WriteList();
-        ListItems.Inserted(instance, ItemCount - 1, at);
+        var items = instance.Get(P.Items);
+        Write([.. items.Take(at), new ListItem(item), .. items.Skip(at)]);
         newIndex = at;
     }
 
@@ -355,11 +372,14 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         var selected = GetSelected(index);
         Quietly(() => Items.RemoveAt(index));
         multi?.Removed();
-        WriteList();
-        ListItems.Removed(instance, ItemCount + 1, index);
+        var items = instance.Get(P.Items);
+        Write([.. items.Take(index), .. items.Skip(index + 1)]);
         newIndex = -1;
         if (selected)
-            Selected(click: true);
+        {
+            Selected();
+            RDFormsControl.RaiseRemovalClick(this);
+        }
     }
 
     /// <summary>
@@ -370,28 +390,30 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         var selected = SelCount > 0;
         Quietly(Items.Clear);
         multi?.Reset();
-        WriteList();
-        ListItems.Cleared(instance);
+        Write([]);
         newIndex = -1;
         if (selected)
             Selected();
     }
 
     /// <summary>
-    /// Gets an item's data, the Long value attached to it.
+    /// Gets an item's <see cref="TextItem.Value"/> as a Long, as VB6's <c>ItemData(Index)</c> does.
     /// </summary>
     /// <param name="index">The item's index, from 0.</param>
-    /// <returns>The item's data.</returns>
-    /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 381, Invalid property array index.</exception>
-    public int GetItemData(int index) => ListItems.GetData(instance, ItemCount, index);
+    /// <returns>The value, or 0 for an item that was given none.</returns>
+    /// <exception cref="FormErrorException">
+    /// <paramref name="index"/> is outside the items: 381, Invalid property array index. The value is not a number: 13, Type mismatch. It is
+    /// <c>Null</c>: 94, Invalid use of Null. It is past a Long's range: 6, Overflow.
+    /// </exception>
+    public int GetItemData(int index) => ListMembers.DataOf(instance, index);
 
     /// <summary>
-    /// Sets an item's data, the Long value attached to it.
+    /// Sets an item's <see cref="TextItem.Value"/> to a Long, as VB6's <c>ItemData(Index)</c> does.
     /// </summary>
     /// <param name="index">The item's index, from 0.</param>
     /// <param name="value">The value.</param>
     /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 381, Invalid property array index.</exception>
-    public void SetItemData(int index, int value) => ListItems.SetData(instance, ItemCount, index, value);
+    public void SetItemData(int index, int value) => ListMembers.Change(instance, index, item => item with { Value = FormValue.FromLong(value) });
 
     /// <summary>
     /// Gets an item's icon, the picture drawn before its text. Item icons are an RD-VBA addition.
@@ -399,7 +421,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// <param name="index">The item's index, from 0.</param>
     /// <returns>The picture, as the bytes of its file, or <see langword="null"/> where the item has none.</returns>
     /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 381, Invalid property array index.</exception>
-    public byte[]? GetItemIcon(int index) => ListItems.GetIcon(instance, ItemCount, index);
+    public byte[]? GetItemIcon(int index) => ListItems.Of(instance)[index].Icon;
 
     /// <summary>
     /// Sets an item's icon, the picture drawn before its text. Item icons are an RD-VBA addition.
@@ -410,7 +432,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// <paramref name="index"/> is outside the items: 381, Invalid property array index. <paramref name="picture"/> is refused by
     /// <see cref="FormPictures.Inspect"/>: 481, Invalid picture.
     /// </exception>
-    public void SetItemIcon(int index, byte[]? picture) => ListItems.SetIcon(instance, ItemCount, index, picture);
+    public void SetItemIcon(int index, byte[]? picture) => ListMembers.Change(instance, index, item => item with { Icon = picture });
 
     /// <inheritdoc/>
     protected override void OnKeyDown(KeyEventArgs e)
@@ -437,7 +459,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     // The item a character selects takes the keyboard focus, so that an arrow moves on from it.
     private void Search(char character)
     {
-        if (ListItems.NextStartingWith(Items, SelectedIndex, character) is not { } index)
+        if (ListSearch.NextStartingWith(Items, SelectedIndex, character) is not { } index)
             return;
         SelectedIndex = index;
         ScrollIntoView(index);
@@ -447,29 +469,27 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
 
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
-        if (ReferenceEquals(e.Property, P.List))
+        if (ReferenceEquals(e.Property, P.Items))
         {
-            var items = (IReadOnlyList<string>)e.After!;
-            // Applied again, as the list joins a tree or takes a new theme, it keeps the items it shows, and its selection.
-            if (writingList || ComponentBinding.IsReapplying(instance) && items.SequenceEqual(Items.Cast<string>()))
+            var items = (IReadOnlyList<ListItem>)e.After!;
+            icons.Take([.. items.Select(item => item.Icon)]);
+            icons.ShowAll(this);
+            // With the texts it shows, as an item takes another tag or icon, or as the list joins a tree or takes a new theme, it keeps its
+            // selection.
+            if (writingList || ListMembers.AreShown(items, Items))
                 return;
             var selected = SelCount > 0;
             Quietly(() =>
             {
                 Items.Clear();
                 foreach (var item in items)
-                    Items.Add(item);
+                    Items.Add(item.Text);
             });
             multi?.Reset();
             newIndex = -1;
             top.Keep();
             if (selected)
                 Selected();
-        }
-        else if (ReferenceEquals(e.Property, P.ItemIcon))
-        {
-            icons.Take((IReadOnlyList<byte[]?>)e.After!);
-            icons.ShowAll(this);
         }
         else if (ReferenceEquals(e.Property, P.Height))
         {
@@ -485,11 +505,11 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         }
         else if (ReferenceEquals(e.Property, P.IntegralHeight))
             Snap(instance.Get(P.Height));
-        else if (ReferenceEquals(e.Property, P.MultiSelect))
+        else if (ReferenceEquals(e.Property, P.SelectionMode))
         {
-            // To None, the items that don't stay selected are a change; a list that gains a mode keeps its selection.
+            // To Single, the items that don't stay selected are a change; a list that gains a mode keeps its selection.
             var selected = SelCount;
-            Quietly(() => multi = MultiSelection.Follow(this, multi, (ListBoxMultiSelect)e.After!));
+            Quietly(() => multi = MultiSelection.Follow(this, multi, (Model.SelectionMode)e.After!));
             if (SelCount != selected)
                 Selected();
         }
@@ -537,12 +557,13 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         icons.Show(container, item, index);
     }
 
-    private void WriteList()
+    // Gives the component the items the list shows, in place of its own.
+    private void Write(IReadOnlyList<ListItem> items)
     {
         writingList = true;
         try
         {
-            instance.Set(P.List, [.. Items.Cast<string>()]);
+            instance.Set(P.Items, items);
         }
         finally
         {

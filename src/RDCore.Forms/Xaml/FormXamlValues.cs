@@ -95,4 +95,11 @@ internal static class FormXamlValues
         var bytes = new byte[text.Length * 3 / 4 + 3];
         return Convert.TryFromBase64String(text, bytes, out var written) ? bytes[..written] : null;
     }
+
+    // A list item's value: a Long where the text is one exactly as it is written, such as 12, and else a String, such as 007.
+    public static FormValue ParseItemValue(string text) =>
+        int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
+            && number.ToString(CultureInfo.InvariantCulture) == text
+            ? FormValue.FromLong(number)
+            : FormValue.FromString(text);
 }

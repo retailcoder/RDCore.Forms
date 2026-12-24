@@ -286,13 +286,13 @@ public sealed class FileListControlTests
     }
 
     [TestMethod]
-    [DataRow(ListBoxMultiSelect.Simple)]
-    [DataRow(ListBoxMultiSelect.Extended)]
-    public void AMultiSelectFileListsListIndex_IsTheFocusedFile_TheFirstEachTimeItLists_AndTakesOnlyMinus1AndItself(ListBoxMultiSelect mode)
+    [DataRow(SelectionMode.Multiple)]
+    [DataRow(SelectionMode.Extended)]
+    public void AMultiSelectFileListsListIndex_IsTheFocusedFile_TheFirstEachTimeItLists_AndTakesOnlyMinus1AndItself(SelectionMode mode)
     {
         var (log, error) = UI.Run(() =>
         {
-            var list = new RDFormsFileListBox(File().Set(P.MultiSelect, mode), Tree());
+            var list = new RDFormsFileListBox(File().Set(P.SelectionMode, mode), Tree());
             var (window, sink) = ControlHost.Show(list);
             var log = new List<string>();
             void Step(string name, Action act)
@@ -330,7 +330,7 @@ public sealed class FileListControlTests
     {
         var (index, fileName, selected, raised) = UI.Run(() =>
         {
-            var list = new RDFormsFileListBox(File().Set(P.MultiSelect, ListBoxMultiSelect.Extended), Tree());
+            var list = new RDFormsFileListBox(File().Set(P.SelectionMode, SelectionMode.Extended), Tree());
             var (window, sink) = ControlHost.Show(list);
             list.SetSelected(2, true);
             sink.Raised.Clear();
@@ -395,6 +395,27 @@ public sealed class FileListControlTests
         Assert.AreEqual(76, fileNameError);
         Assert.AreEqual(Root, path);
         Assert.AreEqual(6, count);
+    }
+
+    // The machine's own file system, which refuses such a path with an exception where the mock does not. Nothing is written.
+    [TestMethod]
+    [TestCategory("Slow")]
+    [DataRow('\0', 1, DisplayName = "a null character")]
+    [DataRow('a', 40000, DisplayName = "40,000 characters")]
+    public void OnTheRealFileSystem_TextThatCanBeNoPath_Is76(char character, int count)
+    {
+        var given = new string(character, count);
+        var (dir, file, fileName) = UI.Run(() =>
+        {
+            var files = new FileSystem();
+            var dirList = new RDFormsDirListBox(Dir(), files);
+            var fileList = new RDFormsFileListBox(File(), files);
+            return (Assert.ThrowsExactly<FormErrorException>(() => dirList.Path = given).Error.Number,
+                Assert.ThrowsExactly<FormErrorException>(() => fileList.Path = given).Error.Number,
+                Assert.ThrowsExactly<FormErrorException>(() => fileList.FileName = Path.Combine(given, "a.txt")).Error.Number);
+        });
+
+        Assert.AreEqual((76, 76, 76), (dir, file, fileName));
     }
 
     [TestMethod]

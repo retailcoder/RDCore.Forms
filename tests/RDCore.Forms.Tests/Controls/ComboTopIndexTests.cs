@@ -18,26 +18,26 @@ namespace RDCore.Forms.Tests.Controls;
 [TestClass]
 public sealed class ComboTopIndexTests
 {
-    private static ComponentInstance Combo(ComboBoxStyle style, int count) =>
-        new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.ComboBoxStyle, style)
-            .Set(P.List, Enumerable.Range(0, count).Select(i => $"item{i:00}").ToArray());
+    private static ComponentInstance Combo(DropDownStyle style, int count) =>
+        new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.DropDownStyle, style)
+            .SetItems(Enumerable.Range(0, count).Select(i => $"item{i:00}").ToArray());
 
-    private static (Window Window, RecordingSink Sink, RDFormsComboBox Combo) Show(ComboBoxStyle style, int count = 30)
+    private static (Window Window, RecordingSink Sink, RDFormsComboBox Combo) Show(DropDownStyle style, int count = 30)
     {
         var combo = new RDFormsComboBox(Combo(style, count));
-        var (window, sink) = ControlHost.Show((combo, new Rect(10, 5, 120, style == ComboBoxStyle.SimpleCombo ? 120 : 21)));
+        var (window, sink) = ControlHost.Show((combo, new Rect(10, 5, 120, style == DropDownStyle.SimpleCombo ? 120 : 21)));
         Dispatcher.UIThread.RunJobs();
         sink.Raised.Clear();
         return (window, sink, combo);
     }
 
-    private static int LastTop(ComboBoxStyle style) => style == ComboBoxStyle.SimpleCombo ? 23 : 22;
+    private static int LastTop(DropDownStyle style) => style == DropDownStyle.SimpleCombo ? 23 : 22;
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.DropdownList)]
-    [DataRow(ComboBoxStyle.SimpleCombo)]
-    public void ATopIndexFromCode_IsTheLastTopAtMost_AndRaisesScrollWhereTheListScrolls(ComboBoxStyle style)
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    [DataRow(DropDownStyle.SimpleCombo)]
+    public void ATopIndexFromCode_IsTheLastTopAtMost_AndRaisesScrollWhereTheListScrolls(DropDownStyle style)
     {
         var (tops, raised) = UI.Run(() =>
         {
@@ -54,7 +54,7 @@ public sealed class ComboTopIndexTests
 
         var last = LastTop(style);
         CollectionAssert.AreEqual(new[] { 5, 0, 22, last, last }, tops);
-        Assert.AreEqual(style == ComboBoxStyle.SimpleCombo ? 4 : 3, raised);
+        Assert.AreEqual(style == DropDownStyle.SimpleCombo ? 4 : 3, raised);
     }
 
     [TestMethod]
@@ -66,7 +66,7 @@ public sealed class ComboTopIndexTests
     {
         var number = UI.Run(() =>
         {
-            var (window, _, combo) = Show(ComboBoxStyle.DropdownList, count);
+            var (window, _, combo) = Show(DropDownStyle.DropdownList, count);
             var number = 0;
             try
             {
@@ -84,10 +84,10 @@ public sealed class ComboTopIndexTests
     }
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.DropdownList)]
-    [DataRow(ComboBoxStyle.SimpleCombo)]
-    public void ASelectionSet_PutsTheSelectedItemAtTheTopRow_AndRaisesNoScroll(ComboBoxStyle style)
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    [DataRow(DropDownStyle.SimpleCombo)]
+    public void ASelectionSet_PutsTheSelectedItemAtTheTopRow_AndRaisesNoScroll(DropDownStyle style)
     {
         var (tops, raised) = UI.Run(() =>
         {
@@ -154,7 +154,7 @@ public sealed class ComboTopIndexTests
     {
         var tops = UI.Run(() =>
         {
-            var (window, _, combo) = Show(ComboBoxStyle.DropdownList);
+            var (window, _, combo) = Show(DropDownStyle.DropdownList);
             combo.TopIndex = 5;
             combo.SetText("item25");
             var first = combo.TopIndex;
@@ -169,9 +169,9 @@ public sealed class ComboTopIndexTests
     }
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo)]
-    [DataRow(ComboBoxStyle.SimpleCombo)]
-    public void AnEditBoxsText_SelectsNothing_AndLeavesTheTop(ComboBoxStyle style)
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.SimpleCombo)]
+    public void AnEditBoxsText_SelectsNothing_AndLeavesTheTop(DropDownStyle style)
     {
         var top = UI.Run(() =>
         {
@@ -187,10 +187,10 @@ public sealed class ComboTopIndexTests
     }
 
     [TestMethod]
-    [DataRow(ComboBoxStyle.DropdownCombo, 6)]
-    [DataRow(ComboBoxStyle.DropdownList, 6)]
-    [DataRow(ComboBoxStyle.SimpleCombo, 7)]
-    public void TheDownKey_BringsTheItemItSelectsIntoView_AtTheLastRow_AndRaisesScrollAfterItsClick(ComboBoxStyle style, int expected)
+    [DataRow(DropDownStyle.DropdownCombo, 6)]
+    [DataRow(DropDownStyle.DropdownList, 6)]
+    [DataRow(DropDownStyle.SimpleCombo, 7)]
+    public void TheDownKey_BringsTheItemItSelectsIntoView_AtTheLastRow_AndRaisesScrollAfterItsClick(DropDownStyle style, int expected)
     {
         var (index, top, raised) = UI.Run(() =>
         {
@@ -219,7 +219,7 @@ public sealed class ComboTopIndexTests
     {
         var (placed, top, raised) = UI.Run(() =>
         {
-            var (window, sink, combo) = Show(ComboBoxStyle.SimpleCombo);
+            var (window, sink, combo) = Show(DropDownStyle.SimpleCombo);
             combo.TopIndex = 5;
             Dispatcher.UIThread.RunJobs();
             var viewer = combo.GetVisualDescendants().OfType<ScrollViewer>().First(v => v.Name != "PART_ContentHost"

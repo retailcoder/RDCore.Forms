@@ -47,4 +47,5 @@ public sealed class EventDefinition
 /// </summary>
 /// <param name="Name">The name a generated handler gives the parameter, such as <c>KeyAscii</c>.</param>
 /// <param name="TypeName">The declared type of the parameter, as VB names it, such as <c>Integer</c> or <c>MSForms.ReturnInteger</c>.</param>
-public sealed record EventParameter(string Name, string TypeName);
+/// <param name="IsByVal">Whether a handler declares the parameter ByVal. VB6's and MSForms' own are ByRef.</param>
+public sealed record EventParameter(string Name, string TypeName, bool IsByVal = false);

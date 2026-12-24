@@ -21,8 +21,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The component's <c>Text</c> is the box's: typing sets it, and a change to it from code shows in the box. <c>Changed</c> is raised
-/// from the component's <c>Text</c>, whichever way it changed, and only when it changed, except that each step of a <c>SelText</c>
+/// The component's <c>Value</c> is the box's text: typing sets it, and a change to it from code shows in the box. <c>Changed</c> is raised
+/// from the component's <c>Value</c>, whichever way it changed, and only when it changed, except that each step of a <c>SelText</c>
 /// raises one, whether or not it changed the text.
 /// </para>
 /// <para>
@@ -189,7 +189,7 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
         if (change.Property == TextProperty && !syncing)
         {
             // The text the user changes selects nothing in the component: the box's caret, which a deletion leaves in place, is put back.
-            Sync(() => instance.Set(P.Text, Text ?? ""));
+            Sync(() => instance.Set(P.TextValue, Text ?? ""));
             TakeSelection();
         }
         else if ((change.Property == SelectionStartProperty || change.Property == SelectionEndProperty || change.Property == CaretIndexProperty)
@@ -263,7 +263,7 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
 
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
-        if (ReferenceEquals(e.Property, P.Text))
+        if (ReferenceEquals(e.Property, P.TextValue))
         {
             var text = (string)e.After!;
             if (!syncing && Text != text)

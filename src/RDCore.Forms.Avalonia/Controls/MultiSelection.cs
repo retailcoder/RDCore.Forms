@@ -4,42 +4,42 @@ using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
 
-// The selection of a list whose MultiSelect is Simple or Extended, as VB6's ListBox and FileListBox keep it:
+// The selection of a list whose SelectionMode is Multiple or Extended, as VB6's ListBox and FileListBox keep it:
 //  - ListIndex is the item with the focus, 0 from the start, and the selection is a set of items apart from it.
-//  - Simple toggles the item pressed, whatever the modifiers; its navigation keys (ListClicks.KeyTarget) move only the focus, and
+//  - Multiple toggles the item pressed, whatever the modifiers; its navigation keys (ListClicks.KeyTarget) move only the focus, and
 //    Space toggles.
 //  - Extended selects the item pressed alone, toggles it with Ctrl, and with Shift selects from the anchor, the last item pressed or
 //    reached without Shift. A drag moves the focus, and on an Extended list selects from the anchor too. A navigation key selects the
 //    item it reaches alone, or from the anchor with Shift; Space changes nothing.
 // The list raises Click for every key this takes, whether or not anything changed.
-internal sealed class MultiSelection(ListBox list, ListBoxMultiSelect mode)
+internal sealed class MultiSelection(ListBox list, Model.SelectionMode mode)
 {
     // An Extended list's anchor, which a Shift range runs from.
     private int anchor;
     // A Shift press on an Extended list, whose range comes at the release.
     private bool shiftPressed;
 
-    public ListBoxMultiSelect Mode => mode;
+    public Model.SelectionMode Mode => mode;
 
     // The focused item, which need not be selected.
     public int Focus { get; set; }
 
-    // The selection of a list whose MultiSelect becomes mode, as it is made or from code, so that it selects as a list made with mode
-    // does; the current one where mode is its own. The items stay. To None, the item at ListIndex stays selected where it was, and
-    // nothing else does. From None, the selected item stays selected and takes the focus, the first item where none is. From the other
+    // The selection of a list whose SelectionMode becomes mode, as it is made or from code, so that it selects as a list made with mode
+    // does; the current one where mode is its own. The items stay. To Single, the item at ListIndex stays selected where it was, and
+    // nothing else does. From Single, the selected item stays selected and takes the focus, the first item where none is. From the other
     // multi-select mode, the selection, the focus and the anchor stay.
-    public static MultiSelection? Follow(ListBox list, MultiSelection? current, ListBoxMultiSelect mode)
+    public static MultiSelection? Follow(ListBox list, MultiSelection? current, Model.SelectionMode mode)
     {
-        if ((current?.Mode ?? ListBoxMultiSelect.None) == mode)
+        if ((current?.Mode ?? Model.SelectionMode.Single) == mode)
             return current;
-        if (mode == ListBoxMultiSelect.None)
+        if (mode == Model.SelectionMode.Single)
         {
             var focus = current!.Focus;
             var kept = focus >= 0 && focus < list.ItemCount && list.Selection.IsSelected(focus) ? focus : -1;
             list.Selection.BeginBatchUpdate();
             try
             {
-                list.SelectionMode = SelectionMode.Single;
+                list.SelectionMode = global::Avalonia.Controls.SelectionMode.Single;
                 list.Selection.Clear();
                 if (kept >= 0)
                     list.Selection.Select(kept);
@@ -54,7 +54,7 @@ internal sealed class MultiSelection(ListBox list, ListBoxMultiSelect mode)
         if (current is null)
         {
             next.Focus = next.anchor = Math.Max(0, list.SelectedIndex);
-            list.SelectionMode = SelectionMode.Multiple;
+            list.SelectionMode = global::Avalonia.Controls.SelectionMode.Multiple;
         }
         else
         {
@@ -100,7 +100,7 @@ internal sealed class MultiSelection(ListBox list, ListBoxMultiSelect mode)
             return;
         Focus = index;
         shiftPressed = false;
-        if (mode == ListBoxMultiSelect.Simple)
+        if (mode == Model.SelectionMode.Multiple)
             Toggle(index);
         else if (modifiers.HasFlag(KeyModifiers.Shift))
         {
@@ -127,7 +127,7 @@ internal sealed class MultiSelection(ListBox list, ListBoxMultiSelect mode)
         if (index == Focus)
             return;
         Focus = index;
-        if (mode == ListBoxMultiSelect.Extended)
+        if (mode == Model.SelectionMode.Extended)
             SelectRange(index);
     }
 
@@ -146,8 +146,8 @@ internal sealed class MultiSelection(ListBox list, ListBoxMultiSelect mode)
             return false;
         if (key == Key.Space)
         {
-            // Simple toggles the focused item, and Extended changes nothing, with Ctrl or without.
-            if (mode == ListBoxMultiSelect.Simple && Focus >= 0 && Focus < list.ItemCount)
+            // Multiple toggles the focused item, and Extended changes nothing, with Ctrl or without.
+            if (mode == Model.SelectionMode.Multiple && Focus >= 0 && Focus < list.ItemCount)
                 Toggle(Focus);
             return true;
         }
@@ -157,7 +157,7 @@ internal sealed class MultiSelection(ListBox list, ListBoxMultiSelect mode)
         // The focused item comes into view and takes the keyboard focus, as with the mouse; not by a directional move, which would
         // have Avalonia select it.
         ListClicks.Reach(list, Focus);
-        if (mode == ListBoxMultiSelect.Simple)
+        if (mode == Model.SelectionMode.Multiple)
             return true;
         if (modifiers.HasFlag(KeyModifiers.Shift))
             SelectRange(Focus);

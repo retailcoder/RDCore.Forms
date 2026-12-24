@@ -103,7 +103,7 @@ public sealed class FormEventOrderTests
         var trace = UI.Run(() =>
         {
             var (window, sink) = FocusedOn("TextBox1");
-            Named(window.Root, "TextBox1").Set(P.Text, "x");
+            Named(window.Root, "TextBox1").Set(P.TextValue, "x");
             Mark(sink);
             SetFocus(window, "TextBox2");
             var result = Trace(sink);
@@ -114,12 +114,11 @@ public sealed class FormEventOrderTests
         Expect.Lines(["TextBox1.Changed", "[set]", "TextBox1.Validate", "TextBox1.Validated", "TextBox2.GotFocus"], trace);
     }
 
-    // Value is the Text.
     [TestMethod]
-    public void ATextBoxValueSetFromCode_RaisesWhatItsTextDoes()
+    public void AnMSFormsTextBoxsValue_AndItsEnterAndExit_PortToTheTracedMembers()
     {
-        // A ported form's Value is the Text, and its Enter and Exit are GotFocus and Validate: Excel's traces are RDForms' by that map.
-        Assert.AreEqual("Text", FormsPortMap.MSForms.MemberOf("TextBox", "Value")?.RDFormsName);
+        // A ported form's Value keeps its name, and its Enter and Exit are GotFocus and Validate: Excel's traces are RDForms' by that map.
+        Assert.IsNull(FormsPortMap.MSForms.MemberOf("TextBox", "Value"));
         Assert.AreEqual("GotFocus", FormsPortMap.MSForms.EventOf("TextBox", "Enter")?.RDFormsName);
         Assert.AreEqual("Validate", FormsPortMap.MSForms.EventOf("TextBox", "Exit")?.RDFormsName);
     }
@@ -145,7 +144,7 @@ public sealed class FormEventOrderTests
         var trace = UI.Run(() =>
         {
             var (window, sink) = FocusedOn("ComboBox1");
-            Named(window.Root, "ComboBox1").Set(P.Text, "x");
+            Named(window.Root, "ComboBox1").Set(P.TextValue, "x");
             Mark(sink);
             SetFocus(window, "CheckBox1");
             var result = Trace(sink);
@@ -222,7 +221,7 @@ public sealed class FormEventOrderTests
         var (refused, number, active, modified, then) = UI.Run(() =>
         {
             var (window, sink) = FocusedOn("TextBox1");
-            Named(window.Root, "TextBox1").Set(P.Text, "x");
+            Named(window.Root, "TextBox1").Set(P.TextValue, "x");
             Mark(sink);
             Cancel(sink, "Validate");
             var error = Assert.ThrowsExactly<FormErrorException>(() => SetFocus(window, "TextBox2"));
@@ -251,7 +250,7 @@ public sealed class FormEventOrderTests
         var trace = UI.Run(() =>
         {
             var (window, sink) = FocusedOn("ComboBox1");
-            Named(window.Root, "TextBox1").Set(P.Text, "7");
+            Named(window.Root, "TextBox1").Set(P.TextValue, "7");
             Dispatcher.UIThread.RunJobs();
             SetFocus(window, "TextBox1");
             SetFocus(window, "ComboBox1");
@@ -273,7 +272,7 @@ public sealed class FormEventOrderTests
             var root = Form();
             var window = new RDFormsFormWindow(new FormDefinition(root));
             RDFormsControl.SetEventSink(window, sink);
-            Named(root, "TextBox1").Set(P.Text, "1");
+            Named(root, "TextBox1").Set(P.TextValue, "1");
             Dispatcher.UIThread.RunJobs();
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -292,7 +291,7 @@ public sealed class FormEventOrderTests
     {
         var (window, sink) = FocusedOn("TextBox1");
         before?.Invoke(window);
-        Named(window.Root, "TextBox1").Set(P.Text, "x");
+        Named(window.Root, "TextBox1").Set(P.TextValue, "x");
         sink.Raised.Clear();
         arrange(window, sink);
         if (byUser)
@@ -593,7 +592,7 @@ public sealed class FormEventOrderTests
         {
             var (window, sink) = FocusedOn("TextBox1");
             window.Invoke(Named(window.Root, "TextBox2"), M.SetFocus, []);
-            Named(window.Root, "TextBox2").Set(P.Text, "x");
+            Named(window.Root, "TextBox2").Set(P.TextValue, "x");
             Dispatcher.UIThread.RunJobs();
             sink.Raised.Clear();
             SetFocus(window, "TextBox4");
@@ -612,7 +611,7 @@ public sealed class FormEventOrderTests
         {
             var (window, sink) = FocusedOn("ComboBox1");
             var combo = Named(window.Root, "ComboBox1");
-            combo.Set(P.List, ["one", "two"]);
+            combo.SetItems(["one", "two"]);
             ((RDFormsComboBox)window.View.ControlOf(combo)!).ListIndex = 1;
             SetFocus(window, "TextBox4");
             var result = Trace(sink);
@@ -723,8 +722,8 @@ public sealed class FormEventOrderTests
         }
         var value = Add(ComponentClasses.ByTypeName(typeName)!, "Value", 8);
         var other = Add(ComponentClasses.TextBox, "Other", 80);
-        if (value.Class.Has(P.List))
-            value.Set(P.List, ["one", "two", "three"]);
+        if (value.Class.Has(P.Items))
+            value.SetItems(["one", "two", "three"]);
         var sink = new RecordingSink();
         var window = Open(root, sink);
         // The focus selects an OptionButton.
@@ -807,7 +806,7 @@ public sealed class FormEventOrderTests
             sink.Handler = (source, definition, _) =>
             {
                 if (definition.Name == "Validate")
-                    Named(window.Root, "TextBox1").Set(P.Text, "trimmed");
+                    Named(window.Root, "TextBox1").Set(P.TextValue, "trimmed");
             };
             SetFocus(window, "TextBox2");
             var result = Trace(sink);
@@ -824,7 +823,7 @@ public sealed class FormEventOrderTests
         var raised = UI.Run(() =>
         {
             var (window, sink, value, other) = WithValue("RDForms.ListBox");
-            value.Set(P.MultiSelect, ListBoxMultiSelect.Simple);
+            value.Set(P.SelectionMode, SelectionMode.Multiple);
             ((RDFormsListBox)window.View.ControlOf(value)!).SetSelected(1, true);
             Dispatcher.UIThread.RunJobs();
             window.Invoke(other, M.SetFocus, []);
