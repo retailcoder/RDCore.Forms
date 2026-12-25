@@ -424,9 +424,10 @@ public sealed class RDFormsLibraries : ILibrarySource
     }
 
     // Whether RDForms renames a member of VB6.OLB's class to the name, its values unchanged, or holds in a property of the name what VB says by its
-    // class: a scroll bar's Orientation. The VB library describes forms that are not ported, so it gains no member of such a name, and no AllowDrop,
+    // class: a scroll bar's Orientation. The VB library describes forms that are not ported, so it gains no member of such a name, and none of a drag's,
     // whose events such a form does not hear (FormsPortMap.LegacyNameOf).
-    private static bool IsRDFormsNewName(string legacyClass, string name) => string.Equals(P.AllowDrop.Name, name, StringComparison.OrdinalIgnoreCase)
+    private static bool IsRDFormsNewName(string legacyClass, string name) =>
+        new[] { P.AllowDrop.Name, P.DragMode.Name, Methods.StartDrag.Name }.Contains(name, StringComparer.OrdinalIgnoreCase)
         || FormsPortMap.VB6.Members.Any(port => port.IsRenamed && port.Value is null
         && string.Equals(port.LegacyClass, legacyClass, StringComparison.OrdinalIgnoreCase)
         && string.Equals(port.RDFormsName, name, StringComparison.OrdinalIgnoreCase))

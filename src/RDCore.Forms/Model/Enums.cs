@@ -389,16 +389,16 @@ public enum ButtonStyle
 }
 
 /// <summary>
-/// How a control is dragged: its <c>DragMode</c>, as VB6 names its values.
+/// How a component is dragged: its <c>DragMode</c>, as VB6 names its values.
 /// </summary>
 public enum DragMode
 {
     /// <summary>
-    /// 0, <c>vbManual</c>.
+    /// 0, <c>vbManual</c>: a drag starts where the program calls <c>StartDrag</c>.
     /// </summary>
     Manual = 0,
     /// <summary>
-    /// 1, <c>vbAutomatic</c>.
+    /// 1, <c>vbAutomatic</c>: a drag also starts where the user moves the pointer 4 pixels with the left button down. A shorter move is a click.
     /// </summary>
     Automatic = 1,
 }
@@ -906,8 +906,8 @@ public enum DragState
 }
 
 /// <summary>
-/// What a drop does with its data: the <c>Effect</c> of a <see cref="Events.DragOver"/> and a <see cref="Events.DragDrop"/>, and the
-/// <c>fmDropEffect</c> of a program's code.
+/// What a drop does with its data: the <c>Effect</c> of a <see cref="Events.DragOver"/>, a <see cref="Events.DragDrop"/> and a
+/// <see cref="Events.DragEnd"/>, the <c>AllowedEffects</c> of a <see cref="Events.DragStart"/>, and the <c>fmDropEffect</c> of a program's code.
 /// </summary>
 public enum DropEffect
 {
@@ -924,7 +924,7 @@ public enum DropEffect
     /// </summary>
     Move = 2,
     /// <summary>
-    /// 3: it copies or moves the data. A handler that sets it takes the effect the event proposed.
+    /// 3: it copies or moves the data. A handler that sets an <c>Effect</c> to it takes the one the event proposed.
     /// </summary>
     CopyOrMove = 3,
 }

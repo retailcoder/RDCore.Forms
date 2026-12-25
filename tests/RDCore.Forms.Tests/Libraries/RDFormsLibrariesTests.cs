@@ -401,8 +401,8 @@ public sealed class RDFormsLibrariesTests
     }
 
     // The step test: a member a running program reaches on a modelled class is in the description, an addition where VB6.OLB lacks it.
-    // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name. Nor is AllowDrop, whose events such a
-    // form does not hear.
+    // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name. Nor are AllowDrop, DragMode and StartDrag
+    // where VB6.OLB has none, as such a form does not hear their events.
     [TestMethod]
     public void EveryMemberAProgramReaches_IsDescribed()
     {
@@ -422,7 +422,8 @@ public sealed class RDFormsLibrariesTests
             var reached = modelled.Properties.Where(property => !modelled.IsNotAvailableAtRunTime(property)).Select(property => property.Name)
                 .Concat(modelled.Methods.Select(method => method.Name));
             foreach (var member in reached.Where(member => !DesignerSettings.Contains($"{name}.{member}") && !RDFormsNames.Contains($"{name}.{member}")
-                && member != "AllowDrop"))
+                && member is not ("AllowDrop" or "StartDrag")
+                && (member != "DragMode" || declaredByVB6.Members.Any(candidate => candidate.Name == member))))
             {
                 var found = described.Members.Where(candidate => string.Equals(candidate.Name, member, StringComparison.OrdinalIgnoreCase)).ToList();
                 Assert.IsNotEmpty(found, $"{name}.{member}");
@@ -742,8 +743,8 @@ public sealed class RDFormsLibrariesTests
         Assert.AreEqual((described.Description, described.IsCreatable), (own.Description, own.IsCreatable));
     }
 
-    // The two events of a drag replace VB's of the same names, and the BeforeDragOver and BeforeDropOrPaste that MSForms gives four shapes of. The MSForms
-    // library keeps its own.
+    // The events of a drag replace VB's DragOver and DragDrop, and the BeforeDragOver and BeforeDropOrPaste that MSForms gives four shapes of. The MSForms
+    // library keeps its own. A class VB6.OLB has no DragMode for, such as Form, has the others' Integer.
     [TestMethod]
     [DataRow("Form")]
     [DataRow("TextBox")]
@@ -751,19 +752,25 @@ public sealed class RDFormsLibrariesTests
     [DataRow("TabStrip")]
     [DataRow("MultiPage")]
     [DataRow("Page")]
-    public void ADragsEvents_AreOneDragOverAndOneDragDrop_OnAnyClass(string className)
+    public void ADragsMembers_AreTheSame_OnAnyClass(string className)
     {
         var own = Own(className);
-        var drags = own.Events.Where(raised => raised.Name is "DragOver" or "DragDrop" or "BeforeDragOver" or "BeforeDropOrPaste")
+        var drags = own.Events.Where(raised => raised.Name is "DragStart" or "DragOver" or "DragDrop" or "DragEnd" or "BeforeDragOver" or "BeforeDropOrPaste")
             .Select(raised => $"{raised.Name}({string.Join(", ", raised.Parameters.Select(parameter => $"{parameter.Name} As {parameter.Type}"))})");
 
         CollectionAssert.AreEqual(new[]
         {
+            "DragStart(Data As DataObject, AllowedEffects As fmDropEffect, Cancel As Boolean)",
             "DragOver(Source As Control, Data As DataObject, X As Single, Y As Single, DragState As fmDragState, Effect As fmDropEffect, Shift As Integer)",
             "DragDrop(Source As Control, Data As DataObject, X As Single, Y As Single, Effect As fmDropEffect, Shift As Integer)",
+            "DragEnd(Effect As fmDropEffect)",
         }, drags.Select(drag => drag.Replace("RDForms.", "")).ToArray());
         CollectionAssert.AreEqual(new[] { "Boolean", "Boolean" }, own.Members.Where(member => member.Name == "AllowDrop")
             .Select(member => member.Type ?? member.Parameters.Single().Type).ToArray());
+        CollectionAssert.AreEqual(new[] { "Integer", "Integer" }, own.Members.Where(member => member.Name == "DragMode")
+            .Select(member => member.Type ?? member.Parameters.Single().Type).ToArray());
+        Assert.AreEqual(MemberKind.Method, own.Members.Single(member => member.Name == "StartDrag").Kind);
+        Assert.IsFalse(VB().Classes.Any(declared => Has(declared, "StartDrag")));
         Assert.IsTrue(MSForms().Classes.Single(declared => declared.Name == "TextBox").Events.Any(raised => raised.Name == "BeforeDropOrPaste"));
     }
 

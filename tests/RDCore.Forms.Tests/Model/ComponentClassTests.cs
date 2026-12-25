@@ -47,7 +47,7 @@ public sealed class ComponentClassTests
     [TestMethod]
     public void TheDataControl_RaisesItsResizeAndDragsAlone_AndKeepsItsContextMenu()
     {
-        Assert.AreEqual("Resize, DragOver, DragDrop", string.Join(", ", ComponentClasses.Data.Events.Where(e => e.IsRaised).Select(e => e.Name)));
+        Assert.AreEqual("Resize, DragStart, DragOver, DragDrop, DragEnd", string.Join(", ", ComponentClasses.Data.Events.Where(e => e.IsRaised).Select(e => e.Name)));
         Assert.IsTrue(ComponentClasses.Data.Has(Properties.ContextMenu));
     }
 
@@ -239,7 +239,7 @@ public sealed class ComponentClassTests
         var bar = ComponentClasses.ByTypeName(typeName)!;
 
         CollectionAssert.AreEquivalent(new[] { "Changed", "GotFocus", "KeyDown", "KeyPress", "KeyUp", "LostFocus", "Scroll", "Validate", "Validated",
-            "Error", "DragOver", "DragDrop" },
+            "Error", "DragStart", "DragOver", "DragDrop", "DragEnd" },
             bar.Events.Select(e => e.Name).ToArray());
         Assert.AreSame(Events.KeyPress, bar.Event("keypress"));
     }

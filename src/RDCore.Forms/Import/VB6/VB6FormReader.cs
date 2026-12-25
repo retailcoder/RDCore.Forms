@@ -444,7 +444,8 @@ public static partial class VB6FormReader
         {
             var port = FormsPortMap.VB6.MemberOf(typeName, propertyName);
             var definition = componentClass.Property(propertyName) ?? (port is null ? null : componentClass.Property(port.RDFormsName));
-            if (definition is null)
+            // VB6's DragMode of a control that RDForms drags starts another drag, whose events are VB6's and which takes the control's clicks.
+            if (definition is null || ReferenceEquals(definition, Properties.DragMode) && componentClass.Methods.Contains(Methods.StartDrag))
                 return null;
 
             var values = port?.Value is { } ported && definition.Name.Equals(port.RDFormsName, StringComparison.OrdinalIgnoreCase) ? ported : null;

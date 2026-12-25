@@ -47,7 +47,7 @@ public sealed class ToggleAndSpinClassTests
         Assert.AreEqual(FormColor.FromSystem(SystemColor.ButtonText), button.Get(P.ForeColor));
         CollectionAssert.AreEquivalent(
             new[] { "DblClick", "Changed", "GotFocus", "LostFocus", "KeyDown", "KeyPress", "KeyUp", "MouseDown", "MouseMove", "MouseUp",
-                "Validate", "Validated", "Error", "DragOver", "DragDrop" },
+                "Validate", "Validated", "Error", "DragStart", "DragOver", "DragDrop", "DragEnd" },
             ComponentClasses.ToggleButton.Events.Select(e => e.Name).ToArray());
     }
 
@@ -73,7 +73,7 @@ public sealed class ToggleAndSpinClassTests
         Assert.IsFalse(P.Delay.Accepts(-1));
         CollectionAssert.AreEquivalent(
             new[] { "Changed", "SpinUp", "SpinDown", "GotFocus", "LostFocus", "KeyDown", "KeyPress", "KeyUp", "Validate", "Validated",
-                "Error", "DragOver", "DragDrop" },
+                "Error", "DragStart", "DragOver", "DragDrop", "DragEnd" },
             ComponentClasses.SpinButton.Events.Select(e => e.Name).ToArray());
     }
 

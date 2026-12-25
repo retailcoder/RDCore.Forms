@@ -327,7 +327,8 @@ public static class Properties
     public static readonly PropertyDefinition<byte[]?> DragIcon = new("DragIcon", PropertyCategory.Behavior, null);
 
     /// <summary>
-    /// How a placed UserControl is dragged: its extender's <c>DragMode</c>.
+    /// How the component is dragged: <see cref="DragMode.Manual"/>, the default, by its <see cref="Methods.StartDrag"/> alone, or
+    /// <see cref="DragMode.Automatic"/>, by the user too. A placed UserControl's, which its extender has, is kept, and RDForms does not act on it.
     /// </summary>
     public static readonly PropertyDefinition<DragMode> DragMode = new("DragMode", PropertyCategory.Behavior);
 

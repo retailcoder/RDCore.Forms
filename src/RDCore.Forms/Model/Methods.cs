@@ -11,6 +11,12 @@ public static class Methods
     public static readonly MethodDefinition SetFocus = new("SetFocus");
 
     /// <summary>
+    /// <c>StartDrag</c>: drags a component while a mouse button is held down on its form. The drag starts once the form's handlers have returned,
+    /// with a <see cref="Events.DragStart"/>.
+    /// </summary>
+    public static readonly MethodDefinition StartDrag = new("StartDrag");
+
+    /// <summary>
     /// <c>Move Left, [Top], [Width], [Height]</c>: sets a component's position and size in one call.
     /// </summary>
     public static readonly MethodDefinition Move = new("Move",

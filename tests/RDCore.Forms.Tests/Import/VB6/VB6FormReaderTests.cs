@@ -326,6 +326,14 @@ public sealed class VB6FormReaderTests
     }
 
     [TestMethod]
+    public void AControlsDragMode_IsKeptAsText()
+    {
+        var import = VB6FormReader.Read(Form("   Begin VB.Label Label1 ", "      DragMode        =   1", "   End"));
+
+        CollectionAssert.AreEqual(new[] { new UnmodelledProperty("DragMode", "1") }, import.Form!.Find("Label1")!.UnmodelledProperties);
+    }
+
+    [TestMethod]
     public void AListBoxsColumns_IsKeptAsText()
     {
         var import = VB6FormReader.Read(Form("   Begin VB.ListBox List1 ", "      Columns         =   2", "   End"));

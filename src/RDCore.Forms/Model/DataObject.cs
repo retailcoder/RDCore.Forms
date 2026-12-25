@@ -3,11 +3,12 @@ using System.Collections;
 namespace RDCore.Forms.Model;
 
 /// <summary>
-/// The data a drag carries: <c>RDForms.DataObject</c>, the <c>Data</c> of a <see cref="Events.DragOver"/> and a
+/// The data a drag carries: <c>RDForms.DataObject</c>, the <c>Data</c> of a <see cref="Events.DragStart"/>, a <see cref="Events.DragOver"/> and a
 /// <see cref="Events.DragDrop"/>. It holds text in formats (the text format, and custom formats a program names) and the paths of files.
 /// </summary>
 /// <remarks>
-/// The one an event gives holds a copy of the drag's text and paths, which a program can keep after the drop. A program can make one with
+/// The one an event gives holds a copy of the text and paths that another program drags, or is the one the DragStart of the component dragged
+/// had. A program can keep it after the drop, and can make one with
 /// <c>New</c>. MSForms' <c>DataObject</c> has <c>PutInClipboard</c>, <c>GetFromClipboard</c> and <c>StartDrag</c>; RDForms' class has none of the three.
 /// </remarks>
 public sealed class DataObject

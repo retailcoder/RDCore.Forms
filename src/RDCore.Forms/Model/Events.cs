@@ -179,7 +179,8 @@ public static class Events
 
     /// <summary>
     /// The user dropped what they dragged on a component whose <see cref="Properties.AllowDrop"/> is True, and the last
-    /// <see cref="DragOver"/> did not refuse it. <c>Source</c> is Nothing where another program started the drag. <c>Data</c> is an object
+    /// <see cref="DragOver"/> did not refuse it. <c>Source</c> is the component dragged, an object (<see cref="FormValue.FromObject"/>), and
+    /// Nothing where another program started the drag. <c>Data</c> is an object
     /// (<see cref="FormValue.FromObject"/>), the <see cref="DataObject"/> its DragOver had, and <c>X</c> and <c>Y</c> are those of the component's
     /// <see cref="MouseMove"/>. <c>Effect</c>, a <see cref="DropEffect"/>, is what the last DragOver left: the handler can change it, and the program
     /// the drag comes from is told the one it leaves.
@@ -188,13 +189,30 @@ public static class Events
 
     /// <summary>
     /// A drag entered, moved over or left a component whose <see cref="Properties.AllowDrop"/> is True, as <c>DragState</c>, a
-    /// <see cref="Model.DragState"/>, says. Only the innermost such component under the pointer raises it. <c>Source</c> is Nothing where another
+    /// <see cref="Model.DragState"/>, says. Only the innermost such component under the pointer raises it. <c>Source</c> is the component dragged,
+    /// and Nothing where another
     /// program started the drag, <c>Data</c> is an object (<see cref="FormValue.FromObject"/>), its <see cref="DataObject"/>, and <c>X</c> and
     /// <c>Y</c> are those of the component's <see cref="MouseMove"/>. <c>Effect</c>, a <see cref="DropEffect"/>, is what a drop would do, and the
     /// handler can change it: None, or an effect the drag's source does not allow, refuses the drop.
     /// </summary>
     public static readonly EventDefinition DragOver = new("DragOver",
         Source, Data, X, Y, new EventParameter("DragState", "RDForms.fmDragState"), Effect, Shift);
+
+    /// <summary>
+    /// A drag of the component is about to start: the user dragged a component whose <see cref="Properties.DragMode"/> is
+    /// <see cref="DragMode.Automatic"/>, or the program called its <see cref="Methods.StartDrag"/>. <c>Data</c> is an object
+    /// (<see cref="FormValue.FromObject"/>), the <see cref="DataObject"/> the drag carries, for the handler to fill: it holds the selected text of
+    /// a TextBox dragged by its <c>DragMode</c>, and nothing otherwise. <c>AllowedEffects</c>, a <see cref="DropEffect"/>, is what a drop can do,
+    /// <see cref="DropEffect.CopyOrMove"/> unless the handler changes it. A handler that sets <c>Cancel</c> to <see langword="true"/> starts
+    /// no drag, and the component raises no <see cref="DragEnd"/>.
+    /// </summary>
+    public static readonly EventDefinition DragStart = new("DragStart", Data, new EventParameter("AllowedEffects", "RDForms.fmDropEffect"), Cancel);
+
+    /// <summary>
+    /// The drag of the component ended: raised once for each <see cref="DragStart"/> that was not cancelled. <c>Effect</c>, a
+    /// <see cref="DropEffect"/>, is what the drop did, and <see cref="DropEffect.None"/> where nothing took it.
+    /// </summary>
+    public static readonly EventDefinition DragEnd = new("DragEnd", Effect);
 
     /// <summary>
     /// The focus entered a UserControl or one of its controls.

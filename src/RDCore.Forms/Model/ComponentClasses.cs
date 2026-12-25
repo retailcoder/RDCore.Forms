@@ -16,11 +16,11 @@ namespace RDCore.Forms.Model;
 /// Each class lists the properties of it that the model holds, then the ones every class of its kind has: <c>Left</c> and
 /// <c>Top</c> for a component with a place, <c>Width</c> and <c>Height</c> for one with a size, <c>Visible</c> and RD-VBA's
 /// <see cref="Properties.Opacity"/> for a control a running program shows, and <c>Tag</c>. A Form, a UserControl, a PropertyPage, a
-/// <see cref="Page"/> and every control that has events and a size have <see cref="Properties.AllowDrop"/>, and its <c>DragOver</c> and
-/// <c>DragDrop</c>. A property a designer file sets that a class does
+/// <see cref="Page"/> and every control that has events and a size have <see cref="Properties.AllowDrop"/>, with <c>DragOver</c> and
+/// <c>DragDrop</c>, and <see cref="Properties.DragMode"/>, with <c>DragStart</c> and <c>DragEnd</c>. A property a designer file sets that a class does
 /// not list is kept as an <see cref="UnmodelledProperty"/>. Its methods are among <see cref="Methods"/>: a control's are <c>Move</c>, <c>Refresh</c> and
 /// <c>ZOrder</c>, and <c>SetFocus</c> where it can take the focus. Every control, a page and a menu item have a
-/// <c>Parent</c>.
+/// <c>Parent</c>, and every class with a <c>DragStart</c> has <c>StartDrag</c>.
 /// </remarks>
 public static class ComponentClasses
 {
@@ -390,12 +390,12 @@ public static class ComponentClasses
 
     /// <summary>
     /// <c>RDForms.Page</c>: a page of a <see cref="MultiPage"/>, and nothing else holds one. It fills its MultiPage's client area, so it has
-    /// no place or size of its own, and it holds the controls shown while it is selected. It raises <c>DragOver</c> and <c>DragDrop</c>, and its
+    /// no place or size of its own, and it holds the controls shown while it is selected. It raises the events of a drag, and its
     /// MultiPage the other events about it.
     /// </summary>
     public static readonly ComponentClass Page = new("RDForms.Page", "Page", ComponentKind.Control,
-        [P.Caption, P.ToolTipText, P.Picture, P.PicturePosition, P.Enabled, P.Visible, P.Opacity, P.AllowDrop, P.Tag], [.. Drops], isContainer: true,
-        hasExtent: false, methods: [M.Parent]);
+        [P.Caption, P.ToolTipText, P.Picture, P.PicturePosition, P.Enabled, P.Visible, P.Opacity, .. DragProperties, P.Tag], [.. DragEvents], isContainer: true,
+        hasExtent: false, methods: [M.Parent, M.StartDrag]);
 
     /// <summary>
     /// <c>RDForms.TabStrip</c>: a row of tabs, one selected, which holds no controls: a program shows what the selected tab stands for.
@@ -469,13 +469,16 @@ public static class ComponentClasses
     // surface here.
     private static MethodDefinition[] ScaleMethods => [M.TextWidth, M.TextHeight, M.ScaleX, M.ScaleY];
 
-    // The events of a drag, on every class with an AllowDrop.
-    private static EventDefinition[] Drops => [DragOver, DragDrop];
+    // What a component that can be dragged, and dropped on, has besides its StartDrag.
+    private static PropertyDefinition[] DragProperties => [P.AllowDrop, P.DragMode];
+
+    private static EventDefinition[] DragEvents => [DragStart, DragOver, DragDrop, DragEnd];
 
     private static ComponentClass Root(string typeName, string defaultName, PropertyDefinition[] properties, EventDefinition[] events,
         MethodDefinition[] methods, IReadOnlyDictionary<PropertyDefinition, object?>? defaults = null) =>
-        new(typeName, defaultName, ComponentKind.Root, [.. properties, P.Left, P.Top, P.Width, P.Height, .. ScaleProperties, P.AllowDrop, P.Tag],
-            [.. events, .. Drops], defaults, isContainer: true, methods: methods, defaultMember: DefaultMembers.GetValueOrDefault(typeName));
+        new(typeName, defaultName, ComponentKind.Root, [.. properties, P.Left, P.Top, P.Width, P.Height, .. ScaleProperties, .. DragProperties, P.Tag],
+            [.. events, .. DragEvents], defaults, isContainer: true, methods: [.. methods, M.StartDrag],
+            defaultMember: DefaultMembers.GetValueOrDefault(typeName));
 
     // An event the class declares and never raises, where other classes raise it.
     private static EventDefinition NotRaised(EventDefinition definition) => new(definition.Name, definition.Parameters) { IsRaised = false };
@@ -486,17 +489,18 @@ public static class ComponentClasses
 
     // A control that takes the mouse also has the ContextMenu of RD-VBA. One that can take the focus, and so raises LostFocus (a Frame
     // raises GotFocus as the focus enters it, and takes none), has SetFocus. A class's own
-    // methods follow the ones every control has. One that raises no event, a Shape, takes no drop.
+    // methods follow the ones every control has. One that raises no event, a Shape, takes no drop and is not dragged.
     private static ComponentClass Control(string typeName, string defaultName, PropertyDefinition[] properties, EventDefinition[] events,
         IReadOnlyDictionary<PropertyDefinition, object?>? defaults = null, bool isContainer = false, bool isWindowless = false,
         MethodDefinition[]? methods = null, PropertyDefinition[]? writableOnAnRDFormsForm = null) =>
         new(typeName, defaultName, ComponentKind.Control,
             [.. properties, P.Left, P.Top, P.Width, P.Height, P.Visible, P.Opacity, P.Tag,
              .. events.Any(IsMouseUp) ? [P.ContextMenu] : Array.Empty<PropertyDefinition>(),
-             .. events.Length > 0 ? [P.AllowDrop] : Array.Empty<PropertyDefinition>()],
-            [.. events, .. events.Length > 0 ? Drops : []], defaults, isContainer, isWindowless,
+             .. events.Length > 0 ? DragProperties : []],
+            [.. events, .. events.Length > 0 ? DragEvents : []], defaults, isContainer, isWindowless,
             methods: [M.Move, M.Refresh, .. events.Contains(LostFocus) ? [M.SetFocus] : Array.Empty<MethodDefinition>(),
-                      M.ZOrder, M.Parent, .. events.Contains(Validated) ? [M.Modified] : Array.Empty<MethodDefinition>(), .. methods ?? []],
+                      M.ZOrder, M.Parent, .. events.Contains(Validated) ? [M.Modified] : Array.Empty<MethodDefinition>(), .. methods ?? [],
+                      .. events.Length > 0 ? [M.StartDrag] : Array.Empty<MethodDefinition>()],
             defaultMember: DefaultMembers.GetValueOrDefault(typeName), writableAtRunTimeOnAnRDFormsForm: writableOnAnRDFormsForm);
 
     private static Dictionary<PropertyDefinition, object?> Defaults(params (PropertyDefinition Property, object? Value)[] defaults) =>
