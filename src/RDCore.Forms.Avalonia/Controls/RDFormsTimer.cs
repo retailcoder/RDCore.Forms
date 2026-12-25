@@ -22,8 +22,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// As in VB6, a Timer never raises its event inside that event, even where the handler runs the UI thread's waiting work, and no tick
-/// is queued: one that comes while another waits to be raised, or while the event runs, is dropped. After an event that outlasted its
-/// interval, the next comes a whole interval after it returns.
+/// is queued: one that comes while another waits to be raised, or while the event runs, is dropped. The interval runs from the
+/// handler's return, as in VB6.
 /// </para>
 /// </remarks>
 public sealed class RDFormsTimer : Control
@@ -34,11 +34,9 @@ public sealed class RDFormsTimer : Control
     private ITimer? timer;
     // The running timer's token: a tick posted by a timer since stopped is not raised.
     private object? running;
-    // 1 from a tick of the clock until its event returns, so that none is queued or raised inside it. The clock's callback sets these
-    // two on a thread of its own.
+    // 1 from a tick of the clock until its event returns, so that none is queued or raised inside it. The clock's callback sets it
+    // on a thread of its own.
     private int pending;
-    // A tick came while pending was 1.
-    private volatile bool missed;
 
     /// <summary>
     /// Creates a control that shows a Timer.
@@ -120,10 +118,7 @@ public sealed class RDFormsTimer : Control
     private void Elapsed(object token)
     {
         if (Interlocked.Exchange(ref pending, 1) == 1)
-        {
-            missed = true;
             return;
-        }
         Dispatcher.UIThread.Post(() => Tick(token), DispatcherPriority.Background);
     }
 
@@ -134,18 +129,14 @@ public sealed class RDFormsTimer : Control
             Volatile.Write(ref pending, 0);
             return;
         }
-        // Ticks dropped while this one only waited leave the pace as it is.
-        missed = false;
         try
         {
             RDFormsControl.Raise(this, Events.Timer);
         }
         finally
         {
-            var outlasted = missed;
             Volatile.Write(ref pending, 0);
-            if (outlasted)
-                Restart();
+            Restart(); // VB6 counts the next interval from the event's return
         }
     }
 }
