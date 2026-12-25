@@ -14,6 +14,7 @@ using RDCore.Forms.Avalonia.Dialogs;
 using RDCore.Forms.Drawing;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
+using FormState = RDCore.Forms.Model.WindowState;
 using ItemCollection = RDCore.Forms.Model.ItemCollection;
 using P = RDCore.Forms.Model.Properties;
 using PlatformState = Avalonia.Controls.WindowState;
@@ -41,7 +42,8 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// follows the root's <c>Caption</c>, <c>Icon</c>, <c>MaxButton</c>, <c>MinButton</c> and <c>ShowInTaskbar</c>. Its
 /// <c>StartUpPosition</c> chooses where it starts: CenterOwner and CenterScreen centre it, and Manual and Windows Default leave its
 /// place to the window system, whatever <c>Left</c> and <c>Top</c> the root was made with. Setting one of the two afterwards moves the
-/// window, shown or not, and a window that moves sets them.
+/// window, shown or not, and a window that moves sets them. The window opens in the root's <c>WindowState</c>, and setting it afterwards
+/// minimises, maximises or restores the window. A window whose state the user changes sets it.
 /// </para>
 /// <para>
 /// The controls and the root raise their events to the sink set on the window with <see cref="RDFormsControl.SetEventSink"/>. A window
@@ -87,8 +89,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     // Whether the window has been shown, and its state and the root's size when Resize was last raised.
     private bool opened;
     private (PlatformState State, double Width, double Height) resizedAt;
-    // The window's state as the form last followed it, Normal, Minimized or Maximized.
+    // The window's state as the form last followed it, Normal, Minimized or Maximized, and the one before it.
     private PlatformState state;
+    private PlatformState stateBefore;
     // What the window goes back to as it is restored: null while its state is Normal.
     private NormalSize? normal;
     // What the window system told since the form last followed the window: a follow is posted, the user dragged a border, and the client size
@@ -198,6 +201,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         AddHandler(PointerPressedEvent, (_, e) => pointer = e.GetPosition(View), RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, OnPointerReleasedOverForm, RoutingStrategies.Bubble, handledEventsToo: true);
         Apply();
+        SetState(form.Root.Get(P.WindowState));
         // A form loaded and not shown raises Resize as its size changes, as VB6's does.
         resizedAt = StateAndSize();
         Root.PropertyChanged += OnRootChanged;
@@ -529,6 +533,13 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <see cref="ActiveControl"/>, and in a call from a Validate handler.
     /// </para>
     /// <para>
+    /// The root's <c>WindowState</c> is an Integer, a <see cref="RDCore.Forms.Model.WindowState"/>'s number: 0 until the window is shown, whatever was asked for, and
+    /// while it is hidden, the state it was hidden in (measured with VB6). Assigned while the window shows, it is error 380 outside 0 to 2, and
+    /// minimises, maximises or restores the window, with the form's Resize inside the call. The state assigned before the window is shown, or
+    /// while it is hidden, is the one it is shown in. X11 answers later: the form reads its new state, and raises its Resize, once the window
+    /// manager has changed it.
+    /// </para>
+    /// <para>
     /// <c>Refresh</c> draws the component and its contents again. On the root or a PictureBox whose <c>AutoRedraw</c> is False, it raises
     /// Paint inside the call. VB6's <c>Refresh</c> was not measured: RDForms sets this rule. A DriveListBox, a DirListBox and a FileListBox
     /// read the file system again first.
@@ -630,6 +641,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             updating.UpdateControls();
         else if (ReferenceEquals(method, Methods.Modified))
             return FormValue.FromBoolean(edits.Contains(control));
+        else if (ReferenceEquals(method, Methods.WindowState))
+            return Integer((int)state);
         else if (ScaleMember(component, control, method, given) is { } length)
             return length;
         else if (control is IRDFormsList list && ListMember(component, list, method, given) is { } result)
@@ -789,10 +802,19 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
                 MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
             throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
         }
-        var control = View.ControlOf(component) ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
+        var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
+            ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
         if (!property.IsProperty || !ReferenceEquals(component.Class.Method(property.Name), property))
             throw new ArgumentException($"{component.Class.TypeName} has no property {property.Name} that its window answers.", nameof(property));
         var given = MethodArguments.Of(property, arguments);
+        if (ReferenceEquals(property, Methods.WindowState))
+        {
+            var wanted = (FormState)MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+            if (!P.WindowState.Accepts(wanted))
+                throw new FormErrorException(FormError.InvalidPropertyValue);
+            Root.Set(P.WindowState, wanted);
+            return;
+        }
         if (control is RDFormsDataGrid grid)
         {
             AssignGrid(grid, property, value);
@@ -1284,6 +1306,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         base.OnPropertyChanged(change);
         if (change.Property == WindowStateProperty)
             PostFollow();
+        // Windows shows a window again in the state code last set, and not the one the user gave it since.
+        else if (change.Property == IsVisibleProperty && opened && !IsVisible)
+            WindowState = StateNow();
     }
 
     // The window's state, and the root's size with it.
@@ -1295,6 +1320,18 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     private PlatformState StateNow() => WindowState == PlatformState.FullScreen ? PlatformState.Maximized : WindowState;
 
     private bool IsOnX11 => TryGetPlatformHandle()?.HandleDescriptor == "XID";
+
+    // Asks the window for a state. A window that is not shown keeps it until it is.
+    private void SetState(FormState wanted)
+    {
+        // Windows restores a window minimised from maximised to maximised, where VB6's goes back to the form's own size.
+        if (wanted == FormState.Normal && state == PlatformState.Minimized && stateBefore == PlatformState.Maximized)
+            WindowState = PlatformState.Maximized;
+        WindowState = (PlatformState)(int)wanted;
+        // Windows has changed the window by now, and the form's Resize is raised inside the assignment. X11 tells it later.
+        if (opened && IsVisible)
+            FollowWindow();
+    }
 
     // Whether a size the window system tells is one the root takes. A drag is the User's. Restored or snapped, the window says Unspecified, and
     // so does X11 as it confirms a size code set: X11's are not followed. A maximised window's size is never the form's own, whatever the
@@ -1342,9 +1379,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         var now = StateNow();
         if (now != state)
         {
-            state = now;
+            (stateBefore, state) = (state, now);
             FollowPosition();
         }
+        if (Root.Get(P.WindowState) != (FormState)(int)state)
+            SetFollowing(P.WindowState, (FormState)(int)state);
         if (state != PlatformState.Normal)
         {
             if (normal is null)
@@ -1427,6 +1466,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             var place = (PropertyDefinition<double>)e.Property;
             Place(place, Root.Get(place) - Around(place));
         }
+        if (ReferenceEquals(e.Property, P.WindowState))
+            SetState((FormState)e.After!);
         if (e.Property.Name is not (nameof(P.Width) or nameof(P.Height)))
             return;
         if (normal is { } kept)
@@ -1503,7 +1544,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     }
 
     // Sets a value of the root's that follows the window, and neither moves nor sizes it.
-    private void SetFollowing(PropertyDefinition<double> property, double value)
+    private void SetFollowing<T>(PropertyDefinition<T> property, T value)
     {
         var before = following;
         following = true;
