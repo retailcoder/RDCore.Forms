@@ -36,7 +36,8 @@ namespace RDCore.Forms.Libraries;
 /// <para>
 /// <c>RDForms</c> has a class for each of the model's forms and controls, named as the model names it (<c>RDForms.Form</c>,
 /// <c>RDForms.TextBox</c>), and one for each other class a port map ports a legacy class to, such as <c>RDForms.Control</c> and
-/// <c>RDForms.DataObject</c>, whose <c>Files</c> is an <c>RDForms.DataObjectFiles</c>. It has the objects a ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
+/// <c>RDForms.DataObject</c>, whose <c>Files</c> is an <c>RDForms.DataObjectFiles</c>. It has the objects a
+/// ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
 /// <c>RDForms.ListItem</c>, those of a StatusBar's, <c>RDForms.StatusBarItems</c> and <c>RDForms.StatusBarItem</c>, those of a TreeView's,
 /// <c>RDForms.TreeItems</c> and <c>RDForms.TreeItem</c>, and those an ImageList's <c>ListImages</c> gives, <c>RDForms.ListImages</c> and
 /// <c>RDForms.ListImage</c>, which no legacy class ports to, and a TabStrip's <c>RDForms.Tabs</c> and <c>RDForms.Tab</c>. The model describes
