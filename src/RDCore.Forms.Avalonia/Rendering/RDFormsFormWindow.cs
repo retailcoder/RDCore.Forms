@@ -95,10 +95,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     // What the window goes back to as it is restored: null while its state is Normal.
     private NormalSize? normal;
     // What the window system told since the form last followed the window: a follow is posted, the user dragged a border, and the client size
-    // before the first change.
+    // before the first change. Avalonia clears SizeToContent before it tells a size: the value it had, where the window had the form's own size.
     private bool followPosted;
     private bool dragged;
     private Size? resizedFrom;
+    private SizeToContent? sizedBefore;
     // The window system activated the window before it was shown: Activate follows the Resize that shows it.
     private bool activatePending;
     // Set while the window's size goes to the root, so that the two values raise one Resize.
@@ -1298,8 +1299,15 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             frameKnown = true;
             Settle();
         }
-        if (!opened || !IsFollowed(e.Reason))
+        if (!opened)
             return;
+        if (!IsFollowed(e.Reason))
+        {
+            // The user gave it under X11: the window has not the form's own size any more.
+            if (e.Reason == WindowResizeReason.Unspecified)
+                sizedBefore = null;
+            return;
+        }
         dragged |= e.Reason == WindowResizeReason.User;
         resizedFrom ??= before;
         PostFollow();
@@ -1309,6 +1317,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == SizeToContentProperty && change.GetOldValue<SizeToContent>() == SizeToContent.WidthAndHeight)
+            sizedBefore = SizeToContent.WidthAndHeight;
         if (change.Property == WindowStateProperty)
             PostFollow();
         // Windows shows a window again in the state code last set, and not the one the user gave it since.
@@ -1387,8 +1397,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     // The root takes the window's state and size, and raises nothing.
     private void TakeState()
     {
-        var (last, whole) = (resizedFrom ?? clientAt, dragged);
-        (resizedFrom, dragged) = (null, false);
+        var (last, whole, sized) = (resizedFrom ?? clientAt, dragged, sizedBefore ?? SizeToContent);
+        (resizedFrom, dragged, sizedBefore) = (null, false, null);
         var now = StateNow();
         if (now != state)
         {
@@ -1401,7 +1411,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         {
             if (normal is null)
             {
-                normal = new NormalSize(Root.Get(P.Width), Root.Get(P.Height), opened ? last : null, SizeToContent);
+                normal = new NormalSize(Root.Get(P.Width), Root.Get(P.Height), opened ? last : null, sized);
                 // The root's size is not one to give the window meanwhile.
                 SizeToContent = SizeToContent.Manual;
             }
