@@ -73,7 +73,8 @@ public sealed class FormWindowStateTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static int StateOf(RDFormsFormWindow window) => Convert.ToInt32(window.Invoke(window.Root, M.WindowState, []).ClrValue, CultureInfo.InvariantCulture);
+    private static int StateOf(RDFormsFormWindow window) =>
+        Convert.ToInt32(window.Invoke(window.Root, M.WindowState, []).ClrValue, CultureInfo.InvariantCulture);
 
     private static void Assign(RDFormsFormWindow window, FormValue state) => window.Assign(window.Root, M.WindowState, [], state);
 
@@ -447,6 +448,39 @@ public sealed class FormWindowStateTests
         Assert.AreEqual((2, ""), asked);
         Assert.AreEqual(0, shown);
         Assert.AreEqual(1, raised);
+    }
+
+    // A scale is over the form's inside, and a minimised form has none. In a scale's own unit, there is nothing to measure.
+    [TestMethod]
+    public void Minimised_AFormTakesAScaleMode_AndRefusesAScaleOfItsOwn()
+    {
+        var (errors, mode, restored) = UI.Run(() =>
+        {
+            var root = Root().Set(P.ScaleMode, ScaleMode.Twip);
+            var window = Open(root, new RecordingSink());
+            Assign(window, FormValue.FromInteger(1));
+            var refused = "";
+            foreach (var property in new[] { P.ScaleWidth, P.ScaleHeight })
+            {
+                try
+                {
+                    RunTime.Assign(root, property, 100d, true);
+                }
+                catch (FormErrorException exception)
+                {
+                    refused += $"{exception.Error.Number} ";
+                }
+            }
+            RunTime.Assign(root, P.ScaleMode, ScaleMode.Pixel, true);
+            Assign(window, FormValue.FromInteger(0));
+            var result = (refused, root.Get(P.ScaleMode), $"{root.Get(P.ScaleWidth)} {root.Get(P.ScaleHeight)}");
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual("380 380 ", errors);
+        Assert.AreEqual(ScaleMode.Pixel, mode);
+        Assert.AreEqual("320 240", restored);
     }
 
     // The size is taken, with its own Resize, and is the one the form is restored to.
