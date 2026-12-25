@@ -420,6 +420,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="property"/> is not one of the four.</exception>
     /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
+    /// <exception cref="FormErrorException">The window is minimised or maximised: 384. Nothing changes.</exception>
     /// <remarks>
     /// The root takes the client area's value. A size is rounded to a whole number of pixels, and the client area has what the frame and the
     /// menu bar leave of it, as measured with VB6; a change of it raises the root's Resize inside the call. The window system has the last
@@ -428,6 +429,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     public void SetExtent(PropertyDefinition<double> property, double value, CodeUnit unit)
     {
         CheckExtent(property);
+        CheckCanMove();
         SetOuter(property, CodeUnits.FromCode(Root, property, value, unit));
     }
 
@@ -486,6 +488,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <item><description>13 for a value that is not a number, 94 for Null where <c>Move</c> takes a number, and 6 for a number out of range;</description></item>
     /// <item><description>5 for a value the method refuses, and for <c>SetFocus</c> where nothing can take the focus;</description></item>
     /// <item><description>380 for a <c>ValidateControls</c> that a handler cancels;</description></item>
+    /// <item><description>384 for a <c>Move</c> of the root while its window is minimised or maximised, whatever the values;</description></item>
     /// <item><description>438 for a method of the class that the window does not run.</description></item>
     /// </list>
     /// </exception>
@@ -1004,6 +1007,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
 
     private void Move(ComponentInstance component, Control control, FormValue?[] given, CodeUnit unit)
     {
+        var root = ReferenceEquals(component, Root);
+        if (root)
+            CheckCanMove();
         // Every value is checked before any is set.
         var moves = new List<(PropertyDefinition<double> Property, double Pixels)>();
         for (var i = 0; i < given.Length && given[i] is { } value; i++)
@@ -1019,8 +1025,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             moves.Add((Extents[i], twips / ScaleModeExtensions.TwipsPerPixel));
         }
         // The root's two sizes raise one Resize, and so do a PictureBox's.
-        var root = ReferenceEquals(component, Root);
-        following = root && normal is null;
+        following = root;
         void SetAll()
         {
             foreach (var (property, pixels) in moves)
@@ -1042,7 +1047,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         {
             following = false;
         }
-        if (root && normal is null && moves.Count > 2)
+        if (root && moves.Count > 2)
         {
             SizeToContent = SizeToContent.WidthAndHeight;
             RaiseResize();
@@ -1320,6 +1325,14 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     private PlatformState StateNow() => WindowState == PlatformState.FullScreen ? PlatformState.Maximized : WindowState;
 
     private bool IsOnX11 => TryGetPlatformHandle()?.HandleDescriptor == "XID";
+
+    // A program can't move or size a window that is minimised or maximised, as measured with VB6. Before the window is shown, it is neither,
+    // whatever state was asked for.
+    private void CheckCanMove()
+    {
+        if (state != PlatformState.Normal)
+            throw new FormErrorException(FormError.FormCantBeMovedOrSized);
+    }
 
     // Asks the window for a state. A window that is not shown keeps it until it is.
     private void SetState(FormState wanted)

@@ -142,6 +142,11 @@ public readonly record struct FormError(int Number, string Description)
         new(383, string.Format(CultureInfo.CurrentUICulture, Descriptions.GetString("Error383Named", CultureInfo.CurrentUICulture) ?? "'{0}' property is read-only", name));
 
     /// <summary>
+    /// Error 384, "A form can't be moved or sized while minimized or maximized".
+    /// </summary>
+    public static FormError FormCantBeMovedOrSized => Standard(384);
+
+    /// <summary>
     /// Error 387, "'<paramref name="property"/>' property can't be set on this control": a value the property takes, refused on
     /// this component, such as <c>Checked</c> on a top-level menu.
     /// </summary>
