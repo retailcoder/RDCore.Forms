@@ -102,7 +102,7 @@ On Linux, RDForms asks the window manager for the place, and the window manager 
 
 ## DataObject
 
-A program makes an `RDForms.DataObject` with `New`. `SetText` and `GetText` keep text in it, in the text format or in a format the program names, `GetFormat` says whether it holds text in one, and `Clear` empties it. `GetText` of a format the object doesn't hold is `""`. The number 1 is the text format; `GetText` and `SetText` with another number are error 460. `GetFormat(15)`, the format of files, says whether `Files` has any. The object has no `PutInClipboard`, `GetFromClipboard` or `StartDrag`: a call of one is error 438.
+A program makes an `RDForms.DataObject` with `New`, and is given one by the events of a [drag](drag-and-drop.md). `SetText` and `GetText` keep text in it, in the text format or in a format the program names, `GetFormat` says whether it holds text in one, and `Clear` empties it. `GetText` of a format the object doesn't hold is `""`. The number 1 is the text format; `GetText` and `SetText` with another number are error 460. `GetFormat(15)`, the format of files, says whether `Files` has any. The object has no `PutInClipboard`, `GetFromClipboard` or `StartDrag`: a call of one is error 438.
 
 Its `Files` is an `RDForms.DataObjectFiles`: the full paths of files, with `Count`, `Item` (from 1), `Add`, `Remove`, `Clear` and `For Each`. A position with no file is error 9. Nothing opens the files. `Clear` of the object takes them out too.
 
@@ -152,7 +152,7 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |A member of the same name and meaning (`Caption`, `BackColor`, `Enabled`, ...)|The same.|
 
 > [!NOTE]
-> **Not implemented.** A form has no `Zoom`, `DrawBuffer` or clipboard and undo members (`Copy`, `Cut`, `Paste`, `UndoAction`, `RedoAction`, `CanPaste`, `CanUndo` and `CanRedo`), and raises no Zoom event. Its BeforeDragOver, BeforeDropOrPaste and Error are declared and never raised.
+> **Not implemented.** A form has no `Zoom`, `DrawBuffer` or clipboard and undo members (`Copy`, `Cut`, `Paste`, `UndoAction`, `RedoAction`, `CanPaste`, `CanUndo` and `CanRedo`), and raises no Zoom event. Its Error is declared and never raised.
 
 ## A control's container at run time
 
@@ -180,6 +180,7 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |`BackColor`, `ForeColor`|A system colour is drawn in the palette of the form's theme variant: Windows 11's default palette, on every platform, unless the form keeps the system's theme (see [Theme](#theme)).|
 |`Font`|The control's font, held at the size VB6 draws it at: see [Fonts](fonts.md).|
 |`ToolTipText`|Shown as the control's tooltip; an empty text shows none.|
+|`AllowDrop`|Whether the control takes text and files dragged onto it, False by default: see [Drag and drop](drag-and-drop.md).|
 |`MousePointer`|The pointer over the control. Custom (99) shows the pointer made from the control's `MouseIcon`, and the arrow where it has none. Default (0) shows the pointer of the control's nearest container whose `MousePointer` is not Default: its Frame or its PictureBox, then the form. Where none has one, the control shows its own, such as a TextBox's I-beam.|
 |`MouseIcon`|An icon or a cursor; any other picture, such as a bitmap, is error 380. The pointer made from it is 32 pixels square: the picture's 32-pixel image, or else its first image scaled to 32. An icon points with its centre, and a cursor with its own hot spot, scaled with its image.|
 |`ControlSource`, `RowSource`|RD-VBA addition, from MSForms. A TextBox, CheckBox, OptionButton, ListBox, ComboBox or scroll bar has a `ControlSource`, and a ListBox or a ComboBox a `RowSource`: a String, "" by default, that an [MSForms import](../import/msforms.md) sets. It is kept as text and binds and fills nothing.|

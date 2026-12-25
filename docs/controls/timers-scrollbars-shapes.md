@@ -107,7 +107,7 @@ The names an MSForms ScrollBar and SpinButton take in RDForms (see [Converting f
 |`Value`, `Min`, `Max`, `SmallChange`, `LargeChange` and the other members of the same name|The same.|
 
 > [!NOTE]
-> **Not implemented.** A scroll bar's and a SpinButton's BeforeDragOver, BeforeDropOrPaste and Error are declared and never raised.
+> **Not implemented.** A scroll bar's and a SpinButton's Error is declared and never raised.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | [CONTROLS](index.md) | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

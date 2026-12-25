@@ -28,6 +28,8 @@
   href: fonts.md
 - name: Form events
   href: form-events.md
+- name: Drag and drop
+  href: drag-and-drop.md
 - name: Methods
   href: methods.md
 - name: Menus

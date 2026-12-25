@@ -199,7 +199,7 @@ The names an MSForms Frame, MultiPage, Page and TabStrip take in RDForms (see [C
 |A form's, a Frame's or a MultiPage's scroll parameters|`ActionX` and `ActionY` are `RDForms.ScrollAction`, and `ActualDx` and `ActualDy` are ByRef `Single`. A MultiPage's take the page's `Index` first.|
 
 > [!NOTE]
-> **Not implemented.** A Frame and a Page have no `Zoom` and no clipboard and undo members (`Copy`, `Cut`, `Paste`, `UndoAction`, `RedoAction`, `CanPaste`, `CanUndo` and `CanRedo`), and a Frame and a MultiPage raise no Zoom event. The BeforeDragOver, BeforeDropOrPaste and Error of a Frame, a MultiPage, a TabStrip and an Image are declared and never raised.
+> **Not implemented.** A Frame and a Page have no `Zoom` and no clipboard and undo members (`Copy`, `Cut`, `Paste`, `UndoAction`, `RedoAction`, `CanPaste`, `CanUndo` and `CanRedo`), and a Frame and a MultiPage raise no Zoom event. The Error of a Frame, a MultiPage, a TabStrip and an Image is declared and never raised.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | [CONTROLS](index.md) | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

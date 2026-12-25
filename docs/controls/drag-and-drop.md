@@ -1,0 +1,86 @@
+# Drag and drop
+
+A form takes text and files that the user drags onto it from another program, such as a file from Windows Explorer. A control takes them where its `AllowDrop` is True: it raises DragOver while they are dragged over it, and DragDrop as they are dropped.
+
+```vb
+Private Sub Form_Load()
+    Text1.AllowDrop = True
+End Sub
+
+Private Sub Text1_DragDrop(Source As RDForms.Control, Data As RDForms.DataObject, X As Single, Y As Single, _
+                           Effect As RDForms.fmDropEffect, Shift As Integer)
+    If Data.Files.Count > 0 Then Text1.Value = Data.Files.Item(1) Else Text1.Value = Data.GetText
+End Sub
+```
+
+> [!NOTE]
+> **Not implemented.** A program cannot start a drag of its own. On Linux, a form takes nothing dragged from another program.
+
+## AllowDrop
+
+A form, a UserControl, a page of a MultiPage and every control that is drawn and can be clicked have an `AllowDrop`, False by default. A Timer, a menu item, a Line, a Shape, an ImageList and a CommonDialog have none, and neither do an MDI form and a placed UserControl: the UserControl's own `AllowDrop`, which its code sets, decides.
+
+|Under the pointer|Raises the events|
+|---|---|
+|A control whose `AllowDrop` is True|The control, and nothing that holds it.|
+|A control whose `AllowDrop` is False|The nearest of its containers whose `AllowDrop` is True: its Frame, its PictureBox, its page, then the form.|
+|A disabled control|Its container, as for the mouse.|
+|Nothing whose `AllowDrop` is True|None. The pointer shows that nothing can be dropped there.|
+
+## The events
+
+```vb
+Private Sub Text1_DragOver(Source As RDForms.Control, Data As RDForms.DataObject, X As Single, Y As Single, _
+                           DragState As RDForms.fmDragState, Effect As RDForms.fmDropEffect, Shift As Integer)
+Private Sub Text1_DragDrop(Source As RDForms.Control, Data As RDForms.DataObject, X As Single, Y As Single, _
+                           Effect As RDForms.fmDropEffect, Shift As Integer)
+```
+
+|Argument|Value|
+|---|---|
+|`Source`|`Nothing`: the drag comes from another program.|
+|`Data`|The text and the files' paths: an [`RDForms.DataObject`](index.md#dataobject), the same one for the whole drag.|
+|`X`, `Y`|The pointer's place on the control, as its MouseMove gives it.|
+|`DragState`|0 (`fmDragStateEnter`) as the drag enters the control, 2 (`fmDragStateOver`) as it moves over it, and 1 (`fmDragStateLeave`) as it leaves.|
+|`Effect`|What a drop does. See [Effect](#effect).|
+|`Shift`|The keys held: 1 for Shift, 2 for Ctrl and 4 for Alt, added up.|
+
+DragOver is raised where the pointer moved to another pixel or `Shift` changed. A drop ends the drag: the control raises its DragDrop, and no DragOver with a `DragState` of 1. While the handler of a DragOver runs, a `MsgBox` in it for example, no other DragOver is raised, and a drop still raises DragDrop.
+
+## Effect
+
+|Constant|Value|A drop|
+|---|---|---|
+|`fmDropEffectNone`|0|Is refused.|
+|`fmDropEffectCopy`|1|Copies the data.|
+|`fmDropEffectMove`|2|Moves the data: the other program deletes its own.|
+|`fmDropEffectCopyOrMove`|3|Is the one `Effect` arrived with.|
+
+`Effect` arrives in each DragOver as a copy, or as a move where the other program allows no copy. A form that handles DragDrop alone takes the drop. A DragOver handler that sets `Effect` to None refuses the drop there, and so does one that sets an effect the other program does not allow: DragDrop is not raised.
+
+In DragDrop, `Effect` is what the last DragOver left. The other program is told the one the DragDrop handler leaves, so a handler that could not use the data sets it to None.
+
+```vb
+Private Sub Text1_DragOver(Source As RDForms.Control, Data As RDForms.DataObject, X As Single, Y As Single, _
+                           DragState As RDForms.fmDragState, Effect As RDForms.fmDropEffect, Shift As Integer)
+    If Data.Files.Count <> 1 Then Effect = fmDropEffectNone
+End Sub
+```
+
+## The data
+
+`Data` holds a copy of the drag's text, in the text format, and in `Files` the full path of each file and folder. RDForms opens none of them. A program can keep `Data` after the drop, in a module's variable for example. An item with no file on the disk, such as an attachment dragged from a mail program, has no path and is absent from `Files`.
+
+The other program waits while a handler runs. A handler with a long loop or a `MsgBox` keeps it waiting: a DragDrop handler can keep `Data`, and a Timer do the work after it.
+
+## Old events
+
+|Legacy|RDForms|
+|---|---|
+|MSForms' BeforeDragOver and BeforeDropOrPaste|DragOver and DragDrop, with other arguments. RDForms has no event for a paste.|
+|VB6's DragOver and DragDrop|The same names, with other arguments.|
+
+A VB6 form that is not ported raises neither. The port doesn't rewrite these handlers.
+
+---
+[ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | [CONTROLS](index.md) | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

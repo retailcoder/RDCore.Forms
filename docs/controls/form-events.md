@@ -63,7 +63,7 @@ A VB6 form that is not ported hears the events VB6 raises, under VB6's names, fr
 - Change is raised for a TextBox's text, for a ComboBox's text typed or set by `Value` or `SelText`, which leave `SelectedIndex` at -1, where its style has an edit box, and for a scroll bar's `Value`, a DriveListBox's `Drive`, a DirListBox's `Path`, a Label's `Caption` and a PictureBox's `Picture`.
 - A CheckBox, an OptionButton and a ListBox raise no Change, as in VB6: a `Check1_Change` sub never runs.
 - `RemoveItem` and `Clear` on a ListBox or a ComboBox raise nothing, even where the selected item goes.
-- Validated and SelectionChanged, which VB6's controls do not have, are not raised, nor a Frame's GotFocus and Validate, a CommandButton's Validate or a form's ViewScroll.
+- Validated and SelectionChanged, which VB6's controls do not have, are not raised, nor a Frame's GotFocus and Validate, a CommandButton's Validate or a form's ViewScroll. DragOver and DragDrop are not raised either.
 
 ### SetFocus
 
@@ -86,7 +86,7 @@ End Sub
 ```
 
 > [!NOTE]
-> **Not implemented.** BeforeDragOver, BeforeDropOrPaste and Error are declared on the controls and containers MSForms gives them, with `RDForms.DataObject` and `RDForms.ReturnEffect` arguments, and never raised. A MultiPage's and a TabStrip's take the page's or the tab's `Index` first, and a MultiPage's Error does too.
+> **Not implemented.** Error is declared on the controls and containers MSForms gives it, and never raised. A MultiPage's takes the page's `Index` first.
 
 ## Unloading
 
@@ -201,7 +201,8 @@ The handlers of an MSForms form and its controls take these names and parameters
 |`DblClick(ByVal Cancel As MSForms.ReturnBoolean)`|`DblClick(Cancel As Boolean)`.|
 |`KeyPress(ByVal KeyAscii As MSForms.ReturnInteger)`, and KeyDown's and KeyUp's `KeyCode`|`KeyAscii As Integer`, `KeyCode As Integer`.|
 |MouseDown, MouseMove and MouseUp, `X` and `Y` in points|The same, `X` and `Y` in twips (20 to a point), and a form's own in its scale.|
-|BeforeDragOver, BeforeDropOrPaste and Error|The same, with `RDForms.DataObject`, `RDForms.ReturnEffect`, `RDForms.fmDragState` and `RDForms.fmAction`, and ByRef values for the Return* wrappers.|
+|BeforeDragOver and BeforeDropOrPaste|Not ported: the sub never runs. RDForms' events for a drag are [DragOver and DragDrop](drag-and-drop.md).|
+|Error|The same, with ByRef values for the Return* wrappers.|
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | [CONTROLS](index.md) | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

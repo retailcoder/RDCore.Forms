@@ -155,7 +155,7 @@ The names an MSForms button takes in RDForms (see [Converting from MSForms](inde
 |A CommandButton's `PicturePosition`|Always set: the file's value, or 7 (`AboveCenter`) where the file stores none, so the button keeps MSForms' layout (see [PicturePosition](#pictureposition)).|
 
 > [!NOTE]
-> **Not implemented.** A button's BeforeDragOver, BeforeDropOrPaste and Error are declared and never raised.
+> **Not implemented.** A button's Error is declared and never raised.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | [CONTROLS](index.md) | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)
