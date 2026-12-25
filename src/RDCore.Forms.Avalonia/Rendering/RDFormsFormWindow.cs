@@ -1320,6 +1320,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         base.OnPropertyChanged(change);
         if (change.Property == SizeToContentProperty && change.GetOldValue<SizeToContent>() == SizeToContent.WidthAndHeight)
             sizedBefore = SizeToContent.WidthAndHeight;
+        // Avalonia lays nothing out for the change alone, and content wider than the window wants no more than the window's width: it would
+        // never ask for its own.
+        if (change.Property == SizeToContentProperty && SizeToContent == SizeToContent.WidthAndHeight)
+            InvalidateMeasure();
         if (change.Property == WindowStateProperty)
             PostFollow();
         // Windows shows a window again in the state code last set, and not the one the user gave it since.
