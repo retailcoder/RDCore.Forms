@@ -10,7 +10,7 @@ A Timer raises an event at an interval, a scroll bar and a SpinButton set a valu
 - A new value for `Enabled` or `Interval` begins a new interval. Stopping it drops a tick still waiting to be raised.
 - A tick lands on the system timer's tick, as a VB6 Timer's does: on Windows, about every 15.6 milliseconds.
 - A tick is raised on the UI thread after input and rendering.
-- As in VB6, a Timer never raises its event inside that event, even under `DoEvents`, and no tick is queued. The interval runs from the handler's return.
+- As in VB6, a Timer never raises its event inside that event, even under `DoEvents`, and no tick is queued. The interval runs from the handler's return, also for an `Interval` set inside the handler.
 
 The interval is counted on the system's clock. [`RDFormsControl.SetTimeProvider`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControl.yml) sets another `TimeProvider` on a window, for the Timers and the [ProgressBars](#progressbar) on it.
 

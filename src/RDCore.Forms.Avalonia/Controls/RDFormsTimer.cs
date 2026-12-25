@@ -23,7 +23,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// As in VB6, a Timer never raises its event inside that event, even where the handler runs the UI thread's waiting work, and no tick
 /// is queued: one that comes while another waits to be raised, or while the event runs, is dropped. The interval runs from the
-/// handler's return, as in VB6.
+/// handler's return, also for an <c>Interval</c> the handler sets.
 /// </para>
 /// </remarks>
 public sealed class RDFormsTimer : Control
