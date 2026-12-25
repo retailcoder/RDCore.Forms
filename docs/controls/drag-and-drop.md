@@ -1,6 +1,6 @@
 # Drag and drop
 
-The user drags a control onto another one, or its text out to another program, and drags text and files from other programs onto a form, such as a file from Windows Explorer. A control is dragged where its `DragMode` is Automatic, or where code calls its `StartDrag`: it raises DragStart, then DragEnd once the drag is over. A control takes what is dropped on it where its `AllowDrop` is True: it raises DragOver during the drag, and DragDrop at the drop.
+To have a control take a drop, set its `AllowDrop` to True and write its `DragDrop` handler. To have a control dragged, set its `DragMode` to Automatic, or call its `StartDrag`, and give it its data in a `DragStart` handler.
 
 ```vb
 Private Sub Form_Load()
@@ -13,8 +13,10 @@ Private Sub Text1_DragDrop(Source As RDForms.Control, Data As RDForms.DataObject
 End Sub
 ```
 
+The user drags a control onto another one, or its text out to another program, and drags text and files from other programs onto a form, such as a file from Windows Explorer. The control under the pointer raises DragOver during the drag, and DragDrop at the drop. A dragged control raises DragStart, then DragEnd once the drag is over.
+
 > [!NOTE]
-> **Not implemented.** A program cannot drag files out to another program. On Linux, drags stay inside the program: a form takes nothing dragged from another program, and gives nothing to one.
+> **Not implemented.** A program cannot drag files out to another program. A ListBox dragged by its `DragMode` gives no text: its DragStart handler sets it, with `Data.SetText`. On Linux, drags stay inside the program: a form takes nothing dragged from another program, and gives nothing to one.
 
 ## Dragging a control
 
@@ -55,7 +57,7 @@ RDForms removes nothing after a move: the DragEnd handler does, where `Effect` i
 
 ## AllowDrop
 
-A form, a UserControl, a page of a MultiPage and every control that is drawn and can be clicked have an `AllowDrop`, False by default, and a `DragMode`, a `StartDrag` and the events. A Timer, a menu item, a Line, a Shape, an ImageList and a CommonDialog have none of them, and neither does an MDI form. A placed UserControl has a `DragMode` that does nothing: the UserControl's own `AllowDrop` and `DragMode`, which its code sets, decide.
+A form, a UserControl, a page of a MultiPage and every control that is drawn and can be clicked have an `AllowDrop`, False by default, and a `DragMode`, a `StartDrag` and the events. A Timer, a menu item, a Line, a Shape, an ImageList and a CommonDialog have none of them, and neither does an MDI form. A placed UserControl has no `AllowDrop`, and its `DragMode` does nothing: the UserControl's code sets the UserControl's own `AllowDrop` and `DragMode`, and each control inside it has its own.
 
 |Under the pointer|Raises the events|
 |---|---|
@@ -93,7 +95,7 @@ DragOver is raised where the pointer moved to another pixel or `Shift` changed. 
 |`fmDropEffectMove`|2|Moves the data: where the drag comes from deletes its own.|
 |`fmDropEffectCopyOrMove`|3|Is the one `Effect` arrived with.|
 
-`Effect` arrives in each DragOver filled in. A drag inside the program is a move, or a copy while Ctrl is held, and a drag from another program is a copy. Where the source allows only one of the two, it is that one. A form that handles DragDrop alone takes the drop. A DragOver handler that sets `Effect` to None refuses the drop there, and so does one that sets an effect the source does not allow: DragDrop is not raised.
+`Effect` arrives filled in, except in a DragOver with a `DragState` of 1, where it is 0. A drag inside the program is a move, or a copy while Ctrl is held, and a drag from another program is a copy. Where the source allows only one of the two, it is that one. A form that handles DragDrop alone takes the drop. A DragOver handler that sets `Effect` to None refuses the drop there, and so does one that sets an effect the source does not allow: DragDrop is not raised.
 
 In DragDrop, `Effect` is what the last DragOver left. The one the DragDrop handler leaves is the `Effect` of the control's DragEnd, or what the other program is told, so a handler that could not use the data sets it to None.
 

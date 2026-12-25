@@ -58,7 +58,7 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// What the user drags over the view, a component of one of the program's forms or another program's text and files, raises DragOver, and DragDrop
 /// as it is dropped, on the innermost component under
 /// the pointer whose <c>AllowDrop</c> is True. Where there is none, the pointer shows that it cannot be dropped. A view with no event sink
-/// takes no drop, and leaves a drag over it to the host.
+/// takes no drop, and leaves a drag over it to the host. On Linux, nothing is dragged between programs.
 /// </para>
 /// <para>
 /// A component whose <c>DragMode</c> is Automatic is dragged once the pointer has moved 4 pixels from a press of the left button on it, across or
