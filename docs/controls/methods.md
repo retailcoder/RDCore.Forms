@@ -16,7 +16,7 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 
 |Class|Methods|
 |---|---|
-|Form|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `ValidateControls`, `ActiveControl`, `Count`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
+|Form|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `ValidateControls`, `ActiveControl`, `Count`, `WindowState`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
 |MDIForm|`Move`, `SetFocus`|
 |UserControl, PropertyPage|`Refresh`|
 |A control that can take the focus|`Move`, `Refresh`, `SetFocus`, `ZOrder`|
