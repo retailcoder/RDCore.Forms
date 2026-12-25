@@ -450,6 +450,54 @@ public sealed class FormWindowStateTests
         Assert.AreEqual(1, raised);
     }
 
+    [TestMethod]
+    [DataRow(1, DisplayName = "Minimised")]
+    [DataRow(2, DisplayName = "Maximised")]
+    public void APlaceOrASize_WhileNotNormal_IsError384_AndNothingChanges(int state)
+    {
+        var (errors, raised, during, after) = UI.Run(() =>
+        {
+            var root = Root();
+            var sink = new RecordingSink();
+            var window = Open(root, sink);
+            string All() => string.Join(" ", new[] { P.Left, P.Top, P.Width, P.Height }.Select(p => window.ExtentOf(p, CodeUnit.Pixel)));
+            var normal = All();
+            Assign(window, FormValue.FromInteger((short)state));
+            var before = All();
+            sink.Raised.Clear();
+            var refused = new List<int>();
+            void Refused(Action call)
+            {
+                try
+                {
+                    call();
+                    refused.Add(0);
+                }
+                catch (FormErrorException exception)
+                {
+                    refused.Add(exception.Error.Number);
+                }
+            }
+            foreach (var property in new[] { P.Left, P.Top, P.Width, P.Height })
+                Refused(() => window.SetExtent(property, 500, CodeUnit.Pixel));
+            Refused(() => window.Invoke(root, M.Move, [FormValue.FromInteger(50)]));
+            // The state is refused before a negative size is.
+            Refused(() => window.Invoke(root, M.Move,
+                [FormValue.FromInteger(50), FormValue.FromInteger(60), FormValue.FromInteger(-1), FormValue.FromInteger(500)]));
+            var same = (before, All());
+            var events = Raised(sink);
+            Assign(window, FormValue.FromInteger(0));
+            var result = (string.Join(" ", refused), events, same, (normal, All()));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual("384 384 384 384 384 384", errors);
+        Assert.AreEqual("", raised);
+        Assert.AreEqual(during.Item1, during.Item2);
+        Assert.AreEqual(after.Item1, after.Item2);
+    }
+
     // A scale is over the form's inside, and a minimised form has none. In a scale's own unit, there is nothing to measure.
     [TestMethod]
     public void Minimised_AFormTakesAScaleMode_AndRefusesAScaleOfItsOwn()
