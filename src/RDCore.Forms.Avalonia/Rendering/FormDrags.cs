@@ -225,6 +225,7 @@ internal sealed class FormDrag(RDFormsFormView view, ComponentInstance source, I
         if (IsOver)
             return;
         IsOver = true;
+        FormDrops.LeaveNow();
         RDFormsControl.RaiseTo(Sink, Source, Events.DragEnd, FormValue.FromLong((int)effect));
     }
 

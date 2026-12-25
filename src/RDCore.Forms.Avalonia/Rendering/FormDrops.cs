@@ -34,6 +34,9 @@ internal sealed class FormDrops
     // Set as the drag leaves an element of the view, until it enters another.
     private bool leaving;
 
+    // The one of the process that last had a control with the drag, until that drag left it or was dropped: there is one pointer. UI thread only.
+    private static FormDrops? current;
+
     public FormDrops(RDFormsFormView view)
     {
         this.view = view;
@@ -52,8 +55,20 @@ internal sealed class FormDrops
             view.ClearValue(DragDrop.AllowDropProperty);
     }
 
+    // The drag is over, or over another view: the control that has it, if there is one, hears the Leave now. Windows says that the drag left, and at
+    // once that it ended or entered another window, before the job that OnLeave posts runs.
+    public static void LeaveNow()
+    {
+        if (current is not { } drops)
+            return;
+        drops.leaving = true;
+        drops.Leave();
+    }
+
     public void Forget()
     {
+        if (ReferenceEquals(current, this))
+            current = null;
         target = null;
         data = null;
         source = FormValue.Nothing;
@@ -114,6 +129,8 @@ internal sealed class FormDrops
     {
         if (raising)
             return;
+        if (!ReferenceEquals(current, this))
+            LeaveNow();
         var allowed = e.DragEffects;
         var drag = FormDrag.Over(view);
         // The form a drag comes from can have unloaded under it: nothing takes that drag any more.
@@ -123,6 +140,7 @@ internal sealed class FormDrops
         var proposed = DropEffect.None;
         if (over is not null)
         {
+            current = this;
             if (data is null)
                 (data, source) = drag is null ? (Copy(e.DataTransfer), FormValue.Nothing) : (drag.Data, FormValue.FromObject(drag.Source));
             at = Place(over, e);

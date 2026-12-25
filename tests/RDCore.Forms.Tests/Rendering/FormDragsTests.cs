@@ -3,6 +3,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
@@ -303,6 +304,64 @@ public sealed class FormDragsTests
         Assert.HasCount(3, data);
         Assert.IsTrue(data.All(given => ReferenceEquals(given, data[0])));
         CollectionAssert.AreEqual(new[] { effect, effect }, effects);
+    }
+
+    // A drag event on Text1 as the window system's drag raises it: at once, with none of the dispatcher's jobs run before or after, as
+    // HeadlessWindowExtensions.DragDrop runs them.
+    private static void Tell(Dragging dragging, RoutedEvent<DragEventArgs> raised, IDataTransfer data)
+    {
+        var text = dragging.Window.View.ControlOf(dragging.Text)!;
+        text.RaiseEvent(new DragEventArgs(raised, data, text, new Point(10, 10), KeyModifiers.None) { DragEffects = CopyOrMove });
+    }
+
+    // Esc, or a release where the drop is refused: Windows tells the target that the drag left, and its drag returns.
+    [TestMethod]
+    public void ADragThatEndsOverATarget_IsALeaveThere_BeforeTheDragEnd()
+    {
+        var raised = RaisedBy(DragMode.Automatic, dragging =>
+        {
+            dragging.Handler = (name, arguments) =>
+            {
+                if (name == "DragOver")
+                    dragging.Raised.Add(((DragState)arguments[4].AsLong()).ToString());
+            };
+            dragging.Drag = (data, _) =>
+            {
+                Tell(dragging, DragDrop.DragEnterEvent, data);
+                Tell(dragging, DragDrop.DragLeaveEvent, data);
+                return DragDropEffects.None;
+            };
+            dragging.Press(20, 20);
+            dragging.Move(30, 20);
+        });
+
+        Expect.Lines(["Label1.MouseDown", "Label1.DragStart", "drag", "Text1.DragOver", "Enter", "Text1.DragOver", "Leave", "Label1.DragEnd"], raised);
+    }
+
+    [TestMethod]
+    public void ADragFromOneFormToAnother_LeavesTheOne_BeforeItEntersTheOther()
+    {
+        var raised = Run(DragMode.Manual, first =>
+        {
+            var second = new Dragging(DragMode.Manual);
+            var raised = new List<string>();
+            foreach (var (form, name) in new[] { (first, "first"), (second, "second") })
+                form.Handler = (happened, arguments) =>
+                {
+                    if (happened == "DragOver")
+                        raised.Add($"{name} {(DragState)arguments[4].AsLong()}");
+                };
+            var data = new DataTransfer();
+            Tell(first, DragDrop.DragEnterEvent, data);
+            Tell(first, DragDrop.DragLeaveEvent, data);
+            Tell(second, DragDrop.DragEnterEvent, data);
+            var heard = raised.ToList();
+            RDFormsControl.SetEventSink(second.Window, null);
+            second.Window.Close();
+            return heard;
+        });
+
+        Expect.Lines(["first Enter", "first Leave", "second Enter"], raised);
     }
 
     // The middle of the first characters of Text1, in the window.
