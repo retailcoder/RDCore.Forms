@@ -199,6 +199,24 @@ public sealed class FormWindowStateTests
         Assert.AreEqual(500d, form);
     }
 
+    [TestMethod]
+    public void MadeSmallerByTheUser_ThenWiderByAProgram_TheWindowHasTheProgramsWidth()
+    {
+        var client = UI.Run(() =>
+        {
+            var window = Open(Root(), new RecordingSink());
+            TellSize(window, new Size(200, 150), WindowResizeReason.User);
+            Dispatcher.UIThread.RunJobs();
+            window.SetExtent(P.Width, 500, CodeUnit.Pixel);
+            Dispatcher.UIThread.RunJobs();
+            var result = window.ClientSize;
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(new Size(500, 150), client);
+    }
+
     // The headless window is given the handle of an X11 one, whose size for no stated reason is not the form's: the form stays as it was.
     [TestMethod]
     [DataRow(false, "400 300", DisplayName = "A border dragged")]
