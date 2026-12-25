@@ -32,7 +32,7 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 |CommonDialog|`ShowOpen`, `ShowSave`, `ShowPrinter`, `FileTitle`: see [CommonDialog](common-dialog.md)|
 |Timer, Menu, Page|None|
 
-Every control, a page and a menu item also have [`Parent`](#parent). A placed UserControl does not.
+Every control, a page and a menu item also have [`Parent`](#parent). A placed UserControl does not. A Form, a UserControl, a PropertyPage, a page and every control but a Timer, a Line, a Shape, an ImageList and a CommonDialog have `StartDrag`: see [Drag and drop](drag-and-drop.md#dragging-a-control).
 
 ## Items
 

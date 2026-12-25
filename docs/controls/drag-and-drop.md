@@ -1,6 +1,6 @@
 # Drag and drop
 
-A form takes text and files that the user drags onto it from another program, such as a file from Windows Explorer. A control takes them where its `AllowDrop` is True: it raises DragOver while they are dragged over it, and DragDrop as they are dropped.
+The user drags a control onto another one, or its text out to another program, and drags text and files from other programs onto a form, such as a file from Windows Explorer. A control is dragged where its `DragMode` is Automatic, or where code calls its `StartDrag`: it raises DragStart, then DragEnd once the drag is over. A control takes what is dropped on it where its `AllowDrop` is True: it raises DragOver during the drag, and DragDrop at the drop.
 
 ```vb
 Private Sub Form_Load()
@@ -14,11 +14,48 @@ End Sub
 ```
 
 > [!NOTE]
-> **Not implemented.** A program cannot start a drag of its own. On Linux, a form takes nothing dragged from another program.
+> **Not implemented.** A program cannot drag files out to another program. On Linux, drags stay inside the program: a form takes nothing dragged from another program, and gives nothing to one.
+
+## Dragging a control
+
+```vb
+Private Sub Form_Load()
+    Label1.DragMode = vbAutomatic
+End Sub
+
+Private Sub Label1_DragStart(Data As RDForms.DataObject, AllowedEffects As RDForms.fmDropEffect, Cancel As Boolean)
+    Data.SetText Label1.Caption
+    AllowedEffects = fmDropEffectCopy
+End Sub
+
+Private Sub Label1_DragEnd(Effect As RDForms.fmDropEffect)
+    If Effect = fmDropEffectNone Then Debug.Print "Dropped nowhere"
+End Sub
+```
+
+|`DragMode`|The control is dragged|
+|---|---|
+|0 (`vbManual`), the default|Where code calls its `StartDrag`.|
+|1 (`vbAutomatic`)|Also where the user presses the left button on it and moves the pointer 4 pixels, across or down. A shorter move is a click. A press on a control inside it, or on its scroll bar, does not drag it.|
+
+A TextBox whose `DragMode` is Automatic is dragged by its selected text. A press anywhere else in it selects text as usual, and so does any press in one with a `PasswordChar`.
+
+`StartDrag` takes no argument and returns at once. The drag starts when the form's handlers have returned, and only if the mouse button is still down on the form by then: otherwise nothing happens, and no event is raised. A handler that loops with `DoEvents` holds the drag back until it ends. One press starts one drag at most.
+
+|Event|Argument|Value|
+|---|---|---|
+|DragStart|`Data`|The [`RDForms.DataObject`](index.md#dataobject) the drag carries, for the handler to fill. It holds the selected text of a TextBox whose `DragMode` is Automatic, and is empty for any other control.|
+||`AllowedEffects`|What a drop can do: 3 (`fmDropEffectCopyOrMove`), unless the handler changes it.|
+||`Cancel`|True starts no drag. The control raises no DragEnd, and the press can still be a click.|
+|DragEnd|`Effect`|What the drop did: 1 for a copy, 2 for a move, and 0 where nothing took the drag.|
+
+Each DragStart that is not cancelled has one DragEnd, whether the user drops the control, presses Esc or drops it where nothing takes it. A form that unloads during its own drag raises it too, with an `Effect` of 0. A dragged control raises no MouseUp and no Click for that press.
+
+RDForms removes nothing after a move: the DragEnd handler does, where `Effect` is `fmDropEffectMove`. Another program is given the text of `Data` in the text format. The system draws the pointer, and a control's `DragIcon` is not shown.
 
 ## AllowDrop
 
-A form, a UserControl, a page of a MultiPage and every control that is drawn and can be clicked have an `AllowDrop`, False by default. A Timer, a menu item, a Line, a Shape, an ImageList and a CommonDialog have none, and neither do an MDI form and a placed UserControl: the UserControl's own `AllowDrop`, which its code sets, decides.
+A form, a UserControl, a page of a MultiPage and every control that is drawn and can be clicked have an `AllowDrop`, False by default, and a `DragMode`, a `StartDrag` and the events. A Timer, a menu item, a Line, a Shape, an ImageList and a CommonDialog have none of them, and neither does an MDI form. A placed UserControl has a `DragMode` that does nothing: the UserControl's own `AllowDrop` and `DragMode`, which its code sets, decide.
 
 |Under the pointer|Raises the events|
 |---|---|
@@ -27,7 +64,7 @@ A form, a UserControl, a page of a MultiPage and every control that is drawn and
 |A disabled control|Its container, as for the mouse.|
 |Nothing whose `AllowDrop` is True|None. The pointer shows that nothing can be dropped there.|
 
-## The events
+## The events of a drop
 
 ```vb
 Private Sub Text1_DragOver(Source As RDForms.Control, Data As RDForms.DataObject, X As Single, Y As Single, _
@@ -38,8 +75,8 @@ Private Sub Text1_DragDrop(Source As RDForms.Control, Data As RDForms.DataObject
 
 |Argument|Value|
 |---|---|
-|`Source`|`Nothing`: the drag comes from another program.|
-|`Data`|The text and the files' paths: an [`RDForms.DataObject`](index.md#dataobject), the same one for the whole drag.|
+|`Source`|The control dragged, or `Nothing` where the drag comes from another program.|
+|`Data`|An [`RDForms.DataObject`](index.md#dataobject), the same one for the whole drag: the one the control's DragStart filled, or the text and the files' paths another program drags.|
 |`X`, `Y`|The pointer's place on the control, as its MouseMove gives it.|
 |`DragState`|0 (`fmDragStateEnter`) as the drag enters the control, 2 (`fmDragStateOver`) as it moves over it, and 1 (`fmDragStateLeave`) as it leaves.|
 |`Effect`|What a drop does. See [Effect](#effect).|
@@ -53,12 +90,12 @@ DragOver is raised where the pointer moved to another pixel or `Shift` changed. 
 |---|---|---|
 |`fmDropEffectNone`|0|Is refused.|
 |`fmDropEffectCopy`|1|Copies the data.|
-|`fmDropEffectMove`|2|Moves the data: the other program deletes its own.|
+|`fmDropEffectMove`|2|Moves the data: where the drag comes from deletes its own.|
 |`fmDropEffectCopyOrMove`|3|Is the one `Effect` arrived with.|
 
-`Effect` arrives in each DragOver as a copy, or as a move where the other program allows no copy. A form that handles DragDrop alone takes the drop. A DragOver handler that sets `Effect` to None refuses the drop there, and so does one that sets an effect the other program does not allow: DragDrop is not raised.
+`Effect` arrives in each DragOver filled in. A drag inside the program is a move, or a copy while Ctrl is held, and a drag from another program is a copy. Where the source allows only one of the two, it is that one. A form that handles DragDrop alone takes the drop. A DragOver handler that sets `Effect` to None refuses the drop there, and so does one that sets an effect the source does not allow: DragDrop is not raised.
 
-In DragDrop, `Effect` is what the last DragOver left. The other program is told the one the DragDrop handler leaves, so a handler that could not use the data sets it to None.
+In DragDrop, `Effect` is what the last DragOver left. The one the DragDrop handler leaves is the `Effect` of the control's DragEnd, or what the other program is told, so a handler that could not use the data sets it to None.
 
 ```vb
 Private Sub Text1_DragOver(Source As RDForms.Control, Data As RDForms.DataObject, X As Single, Y As Single, _
@@ -69,7 +106,7 @@ End Sub
 
 ## The data
 
-`Data` holds a copy of the drag's text, in the text format, and in `Files` the full path of each file and folder. RDForms opens none of them. A program can keep `Data` after the drop, in a module's variable for example. An item with no file on the disk, such as an attachment dragged from a mail program, has no path and is absent from `Files`.
+For a drag from another program, `Data` holds a copy of the text, in the text format, and in `Files` the full path of each file and folder. RDForms opens none of them. A program can keep `Data` after the drop, in a module's variable for example. An item with no file on the disk, such as an attachment dragged from a mail program, has no path and is absent from `Files`.
 
 The other program waits while a handler runs. A handler with a long loop or a `MsgBox` keeps it waiting: a DragDrop handler can keep `Data`, and a Timer do the work after it.
 
@@ -79,8 +116,9 @@ The other program waits while a handler runs. A handler with a long loop or a `M
 |---|---|
 |MSForms' BeforeDragOver and BeforeDropOrPaste|DragOver and DragDrop, with other arguments. RDForms has no event for a paste.|
 |VB6's DragOver and DragDrop|The same names, with other arguments.|
+|VB6's `Drag`, and MSForms' `StartDrag` of a DataObject|The control's `StartDrag`.|
 
-A VB6 form that is not ported raises neither. The port doesn't rewrite these handlers.
+A VB6 form that is not ported raises none of these events, and the `DragMode` in its file does nothing. The port rewrites neither the handlers nor the `DragMode`.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | [CONTROLS](index.md) | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

@@ -63,7 +63,7 @@ A VB6 form that is not ported hears the events VB6 raises, under VB6's names, fr
 - Change is raised for a TextBox's text, for a ComboBox's text typed or set by `Value` or `SelText`, which leave `SelectedIndex` at -1, where its style has an edit box, and for a scroll bar's `Value`, a DriveListBox's `Drive`, a DirListBox's `Path`, a Label's `Caption` and a PictureBox's `Picture`.
 - A CheckBox, an OptionButton and a ListBox raise no Change, as in VB6: a `Check1_Change` sub never runs.
 - `RemoveItem` and `Clear` on a ListBox or a ComboBox raise nothing, even where the selected item goes.
-- Validated and SelectionChanged, which VB6's controls do not have, are not raised, nor a Frame's GotFocus and Validate, a CommandButton's Validate or a form's ViewScroll. DragOver and DragDrop are not raised either.
+- Validated and SelectionChanged, which VB6's controls do not have, are not raised, nor a Frame's GotFocus and Validate, a CommandButton's Validate or a form's ViewScroll. The events of a [drag](drag-and-drop.md) are not raised either.
 
 ### SetFocus
 
