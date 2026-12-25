@@ -25,8 +25,8 @@ public sealed class RDFormsProgram
     /// </summary>
     public static RDFormsProgram Default { get; } = new();
 
-    // The window an Activate was last raised for: the program's active form.
-    internal RDFormsFormWindow? Active { get; set; }
+    // The form an Activate was last raised for: the program's active form.
+    internal RDFormsFormInside? Active { get; set; }
 
     // The program's windows, the front one last, in the order they were opened, activated or moved by a form's ZOrder.
     private readonly List<RDFormsFormWindow> stack = [];

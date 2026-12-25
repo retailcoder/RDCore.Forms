@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -31,19 +32,6 @@ internal enum DblClick
     AfterMouseDown,
 }
 
-// A form's window, which raises its controls' GotFocus and LostFocus as the program's active form changes, and as the focus moves
-// between its controls while it is the active one.
-internal interface IFormFocus
-{
-    // A control of the window took the focus, or lost it, in the window system: to no element, where toNone is true, as the window
-    // system takes the focus from the window, or to the control `to`, where the element that took it is one.
-    void FocusMoved(Control control, bool got, bool toNone, Control? to = null);
-
-    // The value of a control of the window changed. Where the control has the focus, the change is an edit that the control's Validated
-    // reports as the focus leaves it, and that its Modified shows meanwhile; elsewhere the change is no edit.
-    void Edited(Control control);
-}
-
 // The focus, click and mouse events VB raises for a control, as measured with VB6: native and p-code builds agree.
 internal static class ControlEvents
 {
@@ -54,7 +42,7 @@ internal static class ControlEvents
     // The control's own focus. GotFocus and LostFocus bubble, and the focus moving between a control and a part of it, such as a
     // ListBox's item or a ComboBox's text box, is neither: VB raises one GotFocus as the control is entered and one LostFocus as it
     // is left. A control inside a container is its own, so a PictureBox loses the focus to a TextBox it holds. In a form's window, the
-    // window decides what VB raises (IFormFocus): the window system's activation moves the focus too, where VB raises nothing.
+    // form decides what VB raises (RDFormsFormInside): the window system's activation moves the focus too, where VB raises nothing.
     public static void AttachFocus<T>() where T : Control
     {
         InputElement.GotFocusEvent.AddClassHandler<T>((control, e) =>
@@ -77,8 +65,8 @@ internal static class ControlEvents
 
     private static void FocusMoved(Control control, bool got, bool toNone = false, Control? to = null)
     {
-        if (TopLevel.GetTopLevel(control) is IFormFocus form)
-            form.FocusMoved(control, got, toNone, to);
+        if (IFormFrame.Of(control) is { } frame)
+            frame.Inside.FocusMoved(control, got, toNone, to);
         else
             RDFormsControl.Raise(control, got ? Events.GotFocus : Events.LostFocus);
     }
