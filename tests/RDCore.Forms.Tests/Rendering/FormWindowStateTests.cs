@@ -1,4 +1,5 @@
-﻿using Avalonia;
+﻿using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -6,6 +7,8 @@ using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using RDCore.Forms.Tests.Controls;
+using FormState = RDCore.Forms.Model.WindowState;
+using M = RDCore.Forms.Model.Methods;
 using P = RDCore.Forms.Model.Properties;
 using PlatformState = Avalonia.Controls.WindowState;
 using UI = RDCore.Forms.Tests.Headless.Headless;
@@ -21,7 +24,7 @@ public sealed class FormWindowStateTests
     private static ComponentInstance Root(double width = 320) =>
         new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, width).Set(P.Height, 240d);
 
-    private static RDFormsFormWindow Window(ComponentInstance root, RecordingSink sink)
+    private static RDFormsFormWindow Loaded(ComponentInstance root, RecordingSink sink)
     {
         var window = new RDFormsFormWindow(new FormDefinition(root));
         RDFormsControl.SetEventSink(window, sink);
@@ -30,7 +33,7 @@ public sealed class FormWindowStateTests
 
     private static RDFormsFormWindow Open(ComponentInstance root, RecordingSink sink)
     {
-        var window = Window(root, sink);
+        var window = Loaded(root, sink);
         Show(window);
         sink.Raised.Clear();
         return window;
@@ -68,6 +71,22 @@ public sealed class FormWindowStateTests
         TellSize(window, client ?? new Size(320, 240));
         TellState(window, PlatformState.Normal);
         Dispatcher.UIThread.RunJobs();
+    }
+
+    private static int StateOf(RDFormsFormWindow window) => Convert.ToInt32(window.Invoke(window.Root, M.WindowState, []).ClrValue, CultureInfo.InvariantCulture);
+
+    private static void Assign(RDFormsFormWindow window, FormValue state) => window.Assign(window.Root, M.WindowState, [], state);
+
+    // The states given to the window's platform implementation, in order: the window system changes the window for each.
+    private static List<PlatformState> Asked(Window window)
+    {
+        var asked = new List<PlatformState>();
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Window.WindowStateProperty)
+                asked.Add((PlatformState)e.NewValue!);
+        };
+        return asked;
     }
 
     private static string SizeOf(ComponentInstance component) =>
@@ -256,7 +275,7 @@ public sealed class FormWindowStateTests
         var (shown, restored, again) = UI.Run(() =>
         {
             var sink = new RecordingSink();
-            var window = Window(Root(), sink);
+            var window = Loaded(Root(), sink);
             window.WindowState = PlatformState.Minimized;
             Show(window);
             var first = Raised(sink);
@@ -272,5 +291,183 @@ public sealed class FormWindowStateTests
         Assert.AreEqual("Form1.Resize, Form1.Activate", shown);
         Assert.AreEqual("Form1.Resize, Form1.GotFocus", restored);
         Assert.AreEqual("Form1.Resize, Form1.Resize", again);
+    }
+
+    // A form's file and its Load ask for a state, which is 0 to the program until the form is shown.
+    [TestMethod]
+    [DataRow(2, null, 2, DisplayName = "The file's 2")]
+    [DataRow(0, 1, 1, DisplayName = "1 in Load")]
+    [DataRow(2, 0, 0, DisplayName = "0 in Load of a form whose file has 2")]
+    public void NotShown_AFormsStateReadsZero_AndTheFormOpensInTheOneAskedFor(int file, int? load, int expected)
+    {
+        var (before, after, inside, resizes) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var window = Loaded(Root().Set(P.WindowState, (FormState)file), sink);
+            if (load is { } asked)
+                Assign(window, FormValue.FromInteger((short)asked));
+            var read = StateOf(window);
+            var seen = -1;
+            sink.Handler = (_, raised, _) => seen = ReferenceEquals(raised, Events.Resize) ? StateOf(window) : seen;
+            Show(window);
+            var result = (read, StateOf(window), seen, sink.Raised.Count(e => e == "Form1.Resize"));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(0, before);
+        Assert.AreEqual(expected, after);
+        Assert.AreEqual(expected, inside);
+        Assert.AreEqual(1, resizes);
+    }
+
+    [TestMethod]
+    [DataRow(new[] { 1 }, DisplayName = "0 to 1")]
+    [DataRow(new[] { 2 }, DisplayName = "0 to 2")]
+    [DataRow(new[] { 1, 0 }, DisplayName = "1 to 0")]
+    [DataRow(new[] { 2, 1 }, DisplayName = "2 to 1")]
+    [DataRow(new[] { 1, 2 }, DisplayName = "1 to 2")]
+    [DataRow(new[] { 2, 1, 0 }, DisplayName = "2 to 1 to 0")]
+    public void Assigned_AStateRaisesOneResize_InsideTheAssignment(int[] states)
+    {
+        var (inside, after, model) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var window = Open(Root(), sink);
+            foreach (var state in states[..^1])
+                Assign(window, FormValue.FromInteger((short)state));
+            Dispatcher.UIThread.RunJobs();
+            sink.Raised.Clear();
+            Assign(window, FormValue.FromInteger((short)states[^1]));
+            var first = Raised(sink);
+            Dispatcher.UIThread.RunJobs();
+            var result = ((first, Raised(sink)), StateOf(window), window.Root.Get(P.WindowState));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(("Form1.Resize", ""), inside);
+        Assert.AreEqual(states[^1], after);
+        Assert.AreEqual((FormState)states[^1], model);
+    }
+
+    // Windows restores a window minimised from maximised to maximised.
+    [TestMethod]
+    public void MinimisedFromMaximised_AFormAssignedNormal_GoesThroughMaximised()
+    {
+        var asked = UI.Run(() =>
+        {
+            var window = Open(Root(), new RecordingSink());
+            Maximize(window);
+            Minimize(window);
+            var result = Asked(window);
+            Assign(window, FormValue.FromInteger(0));
+            window.Close();
+            return result;
+        });
+
+        CollectionAssert.AreEqual(new[] { PlatformState.Maximized, PlatformState.Normal }, asked);
+    }
+
+    [TestMethod]
+    public void TheUserMaximising_SetsTheStateAProgramReads()
+    {
+        var (read, model) = UI.Run(() =>
+        {
+            var window = Open(Root(), new RecordingSink());
+            Maximize(window);
+            var result = (StateOf(window), window.Root.Get(P.WindowState));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(2, read);
+        Assert.AreEqual(FormState.Maximized, model);
+    }
+
+    private static IEnumerable<object[]> Values =>
+    [
+        [FormValue.FromInteger(3), 380, 2], [FormValue.FromInteger(-1), 380, 2], [FormValue.FromBoolean(true), 380, 2],
+        [FormValue.FromLong(32768), 6, 2], [FormValue.Null, 94, 2], [FormValue.FromString("x"), 13, 2],
+        [FormValue.FromInteger(2), 0, 2], [FormValue.FromDouble(1.6), 0, 2], [FormValue.FromDouble(0.5), 0, 0],
+        [FormValue.FromString("0"), 0, 0], [FormValue.Empty, 0, 0],
+    ];
+
+    [TestMethod]
+    [DynamicData(nameof(Values))]
+    public void AStateOfAnotherValue_IsCoercedOrRefused_AndARefusedOneChangesNothing(FormValue value, int error, int expected)
+    {
+        var (number, state, raised) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var window = Open(Root(), sink);
+            Assign(window, FormValue.FromInteger(2));
+            sink.Raised.Clear();
+            var refused = 0;
+            try
+            {
+                Assign(window, value);
+            }
+            catch (FormErrorException exception)
+            {
+                refused = exception.Error.Number;
+            }
+            Dispatcher.UIThread.RunJobs();
+            var result = (refused, StateOf(window), Raised(sink));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(error, number);
+        Assert.AreEqual(expected, state);
+        Assert.AreEqual(expected == 2 ? "" : "Form1.Resize", raised);
+    }
+
+    [TestMethod]
+    public void Hidden_AFormKeepsTheStateItReads_AndIsShownInTheOneAskedForMeanwhile()
+    {
+        var (hidden, asked, shown, raised) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var window = Open(Root(), sink);
+            Maximize(window);
+            sink.Raised.Clear();
+            window.Hide();
+            // The platform implementation holds the state Windows shows the window in.
+            var kept = (PlatformState)typeof(IWindowImpl).GetProperty("WindowState")!.GetValue(window.PlatformImpl)!;
+            Assign(window, FormValue.FromInteger(0));
+            var read = (StateOf(window), Raised(sink));
+            Show(window);
+            var result = (kept, read, StateOf(window), sink.Raised.Count(e => e == "Form1.Resize"));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(PlatformState.Maximized, hidden);
+        Assert.AreEqual((2, ""), asked);
+        Assert.AreEqual(0, shown);
+        Assert.AreEqual(1, raised);
+    }
+
+    // The size is taken, with its own Resize, and is the one the form is restored to.
+    [TestMethod]
+    public void ASizeSetInLoadOfAFormThatOpensMaximised_IsTheRestoredOne()
+    {
+        var (loaded, restored) = UI.Run(() =>
+        {
+            var root = Root().Set(P.WindowState, FormState.Maximized);
+            var sink = new RecordingSink();
+            var window = Loaded(root, sink);
+            window.SetExtent(P.Width, 400, CodeUnit.Pixel);
+            var first = Raised(sink);
+            Show(window);
+            Assign(window, FormValue.FromInteger(0));
+            var result = (first, window.ExtentOf(P.Width, CodeUnit.Pixel));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual("Form1.Resize", loaded);
+        Assert.AreEqual(400d, restored);
     }
 }
