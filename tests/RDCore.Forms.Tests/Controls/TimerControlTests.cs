@@ -81,8 +81,8 @@ public sealed class TimerControlTests
         };
     }
 
-    // VB6, measured: a Timer never ticks inside its own event, even under DoEvents, and queues no tick. After an event that outlasted
-    // its interval, it ticks next an interval after the event returns.
+    // VB6, measured: a Timer never ticks inside its own event, even under DoEvents, and queues no tick. It ticks next an interval
+    // after the event returns.
     [TestMethod]
     [DataRow(false, DisplayName = "the handler is only busy")]
     [DataRow(true, DisplayName = "the handler runs the waiting work, as DoEvents, a MsgBox or a modal form does")]
@@ -113,19 +113,22 @@ public sealed class TimerControlTests
         Assert.AreEqual(1, onTime);
     }
 
-    // The first row is as this library has always had it: VB6 is not measured for an event shorter than its interval.
+    // VB6, measured: the interval runs from the event's return, a new one set inside the event too.
     [TestMethod]
-    [DataRow(50, 0, DisplayName = "an event that returns within the interval")]
-    [DataRow(0, 250, DisplayName = "ticks that came before the event was raised")]
-    public void ATimerWhoseEventDidNotOutlastItsInterval_KeepsItsPace(int busy, int waited)
+    [DataRow(1000, 600, DisplayName = "an event shorter than the interval")]
+    [DataRow(500, 200, DisplayName = "a new Interval set inside the event")]
+    public void ATimerWhoseEventTakesTime_TicksNextAWholeIntervalAfterItReturns(int interval, int busy)
     {
         var (early, onTime) = UI.Run(() =>
         {
-            var shown = Show(100);
-            OnFirstTick(shown, () => shown.Clock.Advance(TimeSpan.FromMilliseconds(busy)));
-            shown.Advance(waited > 0 ? waited : 100);
-            // The clock is at 250 or 150: the next tick is due at 300 or 200.
-            var early = shown.Advance(49);
+            var shown = Show(1000);
+            OnFirstTick(shown, () =>
+            {
+                shown.Instance.Set(P.Interval, interval);
+                shown.Clock.Advance(TimeSpan.FromMilliseconds(busy));
+            });
+            shown.Advance(1000);
+            var early = shown.Advance(interval - 1);
             var onTime = shown.Advance(1);
             shown.Window.Close();
             return (early, onTime);
