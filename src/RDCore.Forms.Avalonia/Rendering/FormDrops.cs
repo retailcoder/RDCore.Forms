@@ -11,8 +11,8 @@ using P = RDCore.Forms.Model.Properties;
 namespace RDCore.Forms.Avalonia.Rendering;
 
 // What the user drags over a form's view, from another program or from one of this program's forms (FormDrag), as the DragOver and DragDrop of its
-// components. The outermost view hears the drags over the
-// views of the UserControls placed on it too, so that one component at a time has the drag.
+// components. The outermost view hears the drags over the views of the UserControls placed on it too: a form that has the drag keeps it over a
+// UserControl where nothing takes drops.
 internal sealed class FormDrops
 {
     private readonly RDFormsFormView view;

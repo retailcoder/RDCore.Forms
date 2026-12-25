@@ -154,9 +154,9 @@ public sealed class FormDropsTests
             "Text1 Enter 75,75 0"], raised);
     }
 
-    // The view of a UserControl is inside its form's, which hears the drag for both: the one component is left before the other is entered.
+    // The view of a UserControl is inside its form's, which hears the drag for both: the form is not left and entered again between the two.
     [TestMethod]
-    public void ADragFromAControlOfAPlacedUserControl_ToTheForm_LeavesTheOne_ThenEntersTheOther()
+    public void ADragOverAPlacedUserControl_StaysItsForms_WhereNothingInItTakesDrops()
     {
         var userControl = new ComponentInstance(ComponentClasses.UserControl, "UserControl1").Set(P.Width, 200d).Set(P.Height, 100d);
         Add(userControl, ComponentClasses.TextBox, "Text1", 10, 10, 100, 40, allowDrop: true);
@@ -165,11 +165,12 @@ public sealed class FormDropsTests
 
         var raised = RaisedOver(form, dragged =>
         {
-            dragged.Enter(35, 40);
-            dragged.Over(300, 200);
+            dragged.Enter(300, 200);
+            dragged.Over(150, 100);
+            dragged.Over(35, 40);
         });
 
-        Expect.Lines(["Text1 Enter 75,150 0", "Text1 Leave 75,150 0", "Form1 Enter 4500,3000 0"], raised);
+        Expect.Lines(["Form1 Enter 4500,3000 0", "Form1 Over 2250,1500 0", "Form1 Leave 2250,1500 0", "Text1 Enter 75,150 0"], raised);
     }
 
     [TestMethod]
