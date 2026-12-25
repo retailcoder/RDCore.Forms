@@ -1,8 +1,10 @@
+using System.Collections;
+
 namespace RDCore.Forms.Model;
 
 /// <summary>
 /// The data a drag carries, or a cut, copy or paste: <c>RDForms.DataObject</c>, the <c>Data</c> of a <c>BeforeDragOver</c> and a
-/// <c>BeforeDropOrPaste</c>. It holds text in formats: the text format, and custom formats a program names.
+/// <c>BeforeDropOrPaste</c>. It holds text in formats (the text format, and custom formats a program names) and the paths of files.
 /// </summary>
 /// <remarks>
 /// RDForms does not implement drag and drop, so no event gives a program one; a program can make one with <c>New</c>. Its
@@ -23,9 +25,18 @@ public sealed class DataObject
         [.. texts.Keys.OrderBy(key => key.Length == 0 ? 0 : 1).Select(key => key.Length == 0 ? null : key)];
 
     /// <summary>
-    /// Takes out the text of every format.
+    /// The full paths of the files the object carries.
     /// </summary>
-    public void Clear() => texts.Clear();
+    public DataObjectFiles Files { get; } = new();
+
+    /// <summary>
+    /// Takes out the text of every format, and the paths of the files.
+    /// </summary>
+    public void Clear()
+    {
+        texts.Clear();
+        Files.Clear();
+    }
 
     /// <summary>
     /// Whether the object holds text in a format.
@@ -63,6 +74,56 @@ public sealed class DataObject
         ArgumentException.ThrowIfNullOrEmpty(format);
         return format;
     }
+}
+
+/// <summary>
+/// The full paths of the files a <see cref="DataObject"/> carries, in the order they were added: <c>RDForms.DataObjectFiles</c>, its <c>Files</c>.
+/// Nothing opens them.
+/// </summary>
+public sealed class DataObjectFiles : IEnumerable<string>
+{
+    private readonly List<string> paths = [];
+
+    /// <summary>
+    /// How many paths there are.
+    /// </summary>
+    public int Count => paths.Count;
+
+    /// <summary>
+    /// The path at a position, counted from 1.
+    /// </summary>
+    /// <param name="index">The position, from 1 to <see cref="Count"/>.</param>
+    /// <returns>The path.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">There is no path at <paramref name="index"/>.</exception>
+    public string Item(int index) => paths[index - 1];
+
+    /// <summary>
+    /// Adds a path after the others.
+    /// </summary>
+    /// <param name="path">The full path of a file.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
+    public void Add(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        paths.Add(path);
+    }
+
+    /// <summary>
+    /// Takes out the path at a position, counted from 1.
+    /// </summary>
+    /// <param name="index">The position, from 1 to <see cref="Count"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException">There is no path at <paramref name="index"/>.</exception>
+    public void Remove(int index) => paths.RemoveAt(index - 1);
+
+    /// <summary>
+    /// Takes out every path.
+    /// </summary>
+    public void Clear() => paths.Clear();
+
+    /// <inheritdoc/>
+    public IEnumerator<string> GetEnumerator() => paths.GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
 /// <summary>

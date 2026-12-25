@@ -2,7 +2,7 @@ using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Tests.Model;
 
-// A DataObject's text, in the text format and in custom formats, and a ReturnEffect's value.
+// A DataObject's text, in the text format and in custom formats, its files, and a ReturnEffect's value.
 [TestClass]
 public sealed class DataObjectTests
 {
@@ -43,6 +43,31 @@ public sealed class DataObjectTests
 
         Assert.ThrowsExactly<ArgumentException>(() => data.SetText("x", ""));
         Assert.ThrowsExactly<ArgumentException>(() => data.GetFormat(""));
+    }
+
+    [TestMethod]
+    public void Files_AreKeptInOrder_AndReadAndRemovedFromOne()
+    {
+        var data = new DataObject();
+        data.Files.Add("C:\\a.txt");
+        data.Files.Add("C:\\b.txt");
+        data.Files.Add("C:\\c.txt");
+        data.Files.Remove(2);
+
+        Assert.AreEqual(2, data.Files.Count);
+        Assert.AreEqual("C:\\a.txt", data.Files.Item(1));
+        CollectionAssert.AreEqual(new[] { "C:\\a.txt", "C:\\c.txt" }, data.Files.ToArray());
+    }
+
+    [TestMethod]
+    public void Clear_TakesOutTheFilesToo()
+    {
+        var data = new DataObject();
+        data.Files.Add("C:\\a.txt");
+
+        data.Clear();
+
+        Assert.AreEqual(0, data.Files.Count);
     }
 
     [TestMethod]

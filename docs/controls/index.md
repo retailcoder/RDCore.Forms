@@ -100,6 +100,14 @@ Me.Height = y + (Me.Height - Me.ScaleHeight)
 
 On Linux, RDForms asks the window manager for the place, and the window manager can put the window elsewhere, as a tiling one does: `Left` and `Top` then read where the window is. The frame's size is known once the window is shown. Wayland doesn't let a program place its windows: under Wayland, forms run through XWayland, where the window manager has the last word.
 
+## DataObject
+
+A program makes an `RDForms.DataObject` with `New`. `SetText` and `GetText` keep text in it, in the text format or in a format the program names, `GetFormat` says whether it holds text in one, and `Clear` empties it. `GetText` of a format the object doesn't hold is `""`. The number 1 is the text format; `GetText` and `SetText` with another number are error 460.
+
+Its `Files` is an `RDForms.DataObjectFiles`: the full paths of files, with `Count`, `Item` (from 1), `Add`, `Remove`, `Clear` and `For Each`. A position with no file is error 9. Nothing opens the files. `Clear` of the object takes them out too.
+
+`New RDForms.DataObject` is error 429 where the program's host has no RDForms, as `Clipboard` is.
+
 ## Theme
 
 A form is shown in the light theme variant, whatever the application's theme, as VB6 shows a form in Windows' light colours. RD-VBA's `App.KeepSystemTheme` set to True shows it in the application's theme variant instead, and follows that variant as it changes. The host gives each window it makes its value, as [`RDFormsFormWindow.KeepSystemTheme`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsFormWindow.yml). Each window has its own value, and a change of it draws the form again in its new variant.

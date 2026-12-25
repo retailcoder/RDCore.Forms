@@ -693,7 +693,7 @@ public sealed class RDFormsLibrariesTests
 
         Assert.AreSame(library, RDForms());
         CollectionAssert.AreEqual(ComponentClasses.All.Select(modelled => modelled.ClassName).ToArray(), names.Take(ComponentClasses.All.Count).ToArray());
-        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem", "TreeItems", "TreeItem", "ListImages", "ListImage" },
+        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "DataObjectFiles", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem", "TreeItems", "TreeItem", "ListImages", "ListImage" },
             names.Skip(ComponentClasses.All.Count).ToArray());
         Assert.IsNull(library.Origin);
         Assert.IsTrue(library.Classes.All(declared => declared.DefaultInterface is null));
@@ -913,11 +913,12 @@ public sealed class RDFormsLibrariesTests
     }
 
     [TestMethod]
-    [DataRow("DataObject", "Clear GetFormat GetText SetText PutInClipboard GetFromClipboard StartDrag")]
+    [DataRow("DataObject", "Clear GetFormat GetText SetText PutInClipboard GetFromClipboard StartDrag Files")]
+    [DataRow("DataObjectFiles", "Count Item _NewEnum Add Remove Clear")]
     [DataRow("ReturnEffect", "Value")]
     [DataRow("Tab", "Name Tag Caption ToolTipText Enabled Visible Index")]
     [DataRow("Font", "Name Size Bold Italic Underline Strikethrough Weight Charset")]
-    public void AHelperClassOfMSForms_HasFM20sMembers(string className, string members)
+    public void AHelperClass_HasFM20sMembers_AndADataObjectItsFiles(string className, string members)
         => Assert.AreEqual(members, string.Join(" ", Own(className).Members.Select(member => member.Name).Distinct()));
 
     [TestMethod]

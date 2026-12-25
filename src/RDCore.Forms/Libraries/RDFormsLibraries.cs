@@ -36,7 +36,7 @@ namespace RDCore.Forms.Libraries;
 /// <para>
 /// <c>RDForms</c> has a class for each of the model's forms and controls, named as the model names it (<c>RDForms.Form</c>,
 /// <c>RDForms.TextBox</c>), and one for each other class a port map ports a legacy class to, such as <c>RDForms.Control</c> and
-/// <c>RDForms.DataObject</c>. It has the objects a ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
+/// <c>RDForms.DataObject</c>, whose <c>Files</c> is an <c>RDForms.DataObjectFiles</c>. It has the objects a ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
 /// <c>RDForms.ListItem</c>, those of a StatusBar's, <c>RDForms.StatusBarItems</c> and <c>RDForms.StatusBarItem</c>, those of a TreeView's,
 /// <c>RDForms.TreeItems</c> and <c>RDForms.TreeItem</c>, and those an ImageList's <c>ListImages</c> gives, <c>RDForms.ListImages</c> and
 /// <c>RDForms.ListImage</c>, which no legacy class ports to, and a TabStrip's <c>RDForms.Tabs</c> and <c>RDForms.Tab</c>. The model describes
@@ -208,7 +208,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             DependsOn = [.. new[] { LibraryIdentity.Of(vb) }.Concat(vb.DependsOn).Append(LibraryIdentity.Of(msforms)).Concat(msforms.DependsOn)
                 .DistinctBy(dependency => dependency.Name, StringComparer.OrdinalIgnoreCase)],
             Enums = [.. enums.Select(declared => declared with { IsAddition = false })],
-            Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms))), .. itemClasses.Select(Owned)],
+            Classes = [.. classNames.Select(name => WithFiles(Owned(OwnClass(name, vb, exported, msforms)))), Owned(DataObjectFiles), .. itemClasses.Select(Owned)],
             Modules = [Globals],
         };
     }
@@ -234,6 +234,27 @@ public sealed class RDFormsLibraries : ILibrarySource
                 Type = "VB.Screen",
                 Description = "The primary screen, as VB6's Screen object.",
             },
+        ],
+    };
+
+    // RDForms' DataObject carries files too (DataObject.Files), which MSForms' does not.
+    private static ClassDescription WithFiles(ClassDescription declared) => declared.Name != nameof(Model.DataObject) ? declared : declared with
+    {
+        Members = [.. declared.Members, new() { Name = "Files", Kind = MemberKind.PropertyGet, Type = nameof(Model.DataObjectFiles) }],
+    };
+
+    private static readonly ClassDescription DataObjectFiles = new()
+    {
+        Name = nameof(Model.DataObjectFiles),
+        Description = "The full paths of the files a DataObject carries.",
+        Members =
+        [
+            new() { Name = "Count", Kind = MemberKind.PropertyGet, Type = "Long" },
+            new() { Name = "Item", Kind = MemberKind.PropertyGet, Type = "String", DispId = 0, Parameters = [Parameter("Index", "Long", byVal: true)] },
+            new() { Name = "_NewEnum", Kind = MemberKind.PropertyGet, Type = "Object", DispId = -4, IsHidden = true },
+            new() { Name = "Add", Kind = MemberKind.Method, Parameters = [Parameter("Path", "String", byVal: true)] },
+            new() { Name = "Remove", Kind = MemberKind.Method, Parameters = [Parameter("Index", "Long", byVal: true)] },
+            new() { Name = "Clear", Kind = MemberKind.Method },
         ],
     };
 
