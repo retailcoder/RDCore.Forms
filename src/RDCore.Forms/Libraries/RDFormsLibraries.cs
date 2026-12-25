@@ -351,9 +351,10 @@ public sealed class RDFormsLibraries : ILibrarySource
                     && modelled.Property(members[at].Name) is { } property)
                     members[at] = Typed(members[at], TypeOf(property.ValueType));
         }
-        // The legacy events RDForms replaced: Change by Changed, BeforeUpdate and AfterUpdate by Validated, and a Click or a TabClick the model's
-        // class has none of, where its value is the one concept (RDForms.Changed).
-        bool Replaced(EventDescription legacy) => legacy.Name is "BeforeUpdate" or "AfterUpdate"
+        // The legacy events RDForms replaced: Change by Changed, BeforeUpdate and AfterUpdate by Validated, VB's DragOver and DragDrop and MSForms'
+        // BeforeDragOver and BeforeDropOrPaste by the model's DragOver and DragDrop, and a Click or a TabClick the model's class has none of, where
+        // its value is the one concept (RDForms.Changed).
+        bool Replaced(EventDescription legacy) => legacy.Name is "BeforeUpdate" or "AfterUpdate" or "DragOver" or "DragDrop" or "BeforeDragOver" or "BeforeDropOrPaste"
             || legacy.Name == "Change" && modelled is not null && modelled.Events.Any(raised => raised.Name == "Changed")
             || modelled is not null && legacy.Name == "Click" && !modelled.Events.Any(raised => raised.Name == "Click");
         var events = fromVB?.Events.Where(legacy => !Replaced(legacy)).ToList() ?? [];
@@ -423,8 +424,10 @@ public sealed class RDFormsLibraries : ILibrarySource
     }
 
     // Whether RDForms renames a member of VB6.OLB's class to the name, its values unchanged, or holds in a property of the name what VB says by its
-    // class: a scroll bar's Orientation. The VB library describes forms that are not ported, so it gains no member of such a name.
-    private static bool IsRDFormsNewName(string legacyClass, string name) => FormsPortMap.VB6.Members.Any(port => port.IsRenamed && port.Value is null
+    // class: a scroll bar's Orientation. The VB library describes forms that are not ported, so it gains no member of such a name, and no AllowDrop,
+    // whose events such a form does not hear (FormsPortMap.LegacyNameOf).
+    private static bool IsRDFormsNewName(string legacyClass, string name) => string.Equals(P.AllowDrop.Name, name, StringComparison.OrdinalIgnoreCase)
+        || FormsPortMap.VB6.Members.Any(port => port.IsRenamed && port.Value is null
         && string.Equals(port.LegacyClass, legacyClass, StringComparison.OrdinalIgnoreCase)
         && string.Equals(port.RDFormsName, name, StringComparison.OrdinalIgnoreCase))
         || FormsPortMap.VB6.TypeOf(legacyClass) is { Orientation: not null } && string.Equals(P.Orientation.Name, name, StringComparison.OrdinalIgnoreCase);

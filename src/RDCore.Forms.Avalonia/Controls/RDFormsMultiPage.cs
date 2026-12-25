@@ -201,7 +201,8 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
 /// <see cref="RDFormsMultiPage"/> sizes it, shows it while it is selected, and shows its caption on its tab.
 /// </summary>
 /// <remarks>
-/// It draws no background of its own: the MultiPage's shows through. It raises no events: a press on its empty area is its MultiPage's.
+/// It draws no background of its own: the MultiPage's shows through. It raises DragOver and DragDrop where its <c>AllowDrop</c>
+/// is True, and no other event: a press on its empty area is its MultiPage's.
 /// </remarks>
 public sealed class RDFormsPage : Control, IRDFormsContainer
 {

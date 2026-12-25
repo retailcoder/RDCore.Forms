@@ -4,7 +4,7 @@ using RDCore.Forms.Porting;
 namespace RDCore.Forms.Tests.Model;
 
 // The RDForms events of the classes: Validate where a control takes the focus, Changed and Validated where it has a value, and
-// the drag and drop events and Error where MSForms gives them, with the parameters an MSForms handler ports to.
+// Error where MSForms gives it, with the parameters an MSForms handler ports to, and one DragOver and one DragDrop on every class that takes drops.
 [TestClass]
 public sealed class FormEventDefinitionsTests
 {
@@ -66,21 +66,35 @@ public sealed class FormEventDefinitionsTests
     }
 
     [TestMethod]
-    public void TheDragAndDropEventsAndError_AreOnTheControlsAndContainersMSFormsGivesThem()
+    public void Error_IsOnTheControlsAndContainersMSFormsGivesIt()
     {
-        foreach (var type in Controls)
-            CollectionAssert.IsSubsetOf(new[] { Events.BeforeDragOver, Events.BeforeDropOrPaste, Events.Error }, type.Events.ToArray(), type.TypeName);
-        foreach (var type in new[] { ComponentClasses.Form, ComponentClasses.Frame })
-            CollectionAssert.IsSubsetOf(new[] { Events.ContainerBeforeDragOver, Events.ContainerBeforeDropOrPaste, Events.Error }, type.Events.ToArray(),
-                type.TypeName);
+        foreach (var type in Controls.Concat([ComponentClasses.Form, ComponentClasses.Frame]))
+            CollectionAssert.Contains(type.Events.ToArray(), Events.Error, type.TypeName);
+    }
+
+    // One event and one shape for each, whatever the class. What is not drawn, or takes no click, takes no drop, nor does an MDI form's window.
+    [TestMethod]
+    public void EveryClassThatTakesDrops_HasAllowDrop_FalseByDefault_AndTheSameDragOverAndDragDrop()
+    {
+        var without = new[] { ComponentClasses.Timer, ComponentClasses.ImageList, ComponentClasses.CommonDialog, ComponentClasses.Menu,
+            ComponentClasses.Line, ComponentClasses.Shape, ComponentClasses.MDIForm };
+
+        foreach (var type in ComponentClasses.All)
+        {
+            var takesDrops = !without.Contains(type);
+            Assert.AreEqual(takesDrops, type.Has(Properties.AllowDrop), type.TypeName);
+            Assert.AreSame(takesDrops ? Events.DragOver : null, type.Event("DragOver"), type.TypeName);
+            Assert.AreSame(takesDrops ? Events.DragDrop : null, type.Event("DragDrop"), type.TypeName);
+        }
+        Assert.IsFalse(new ComponentInstance(ComponentClasses.TextBox, "Text1").Get(Properties.AllowDrop));
     }
 
     [TestMethod]
-    public void AMultiPageAndATabStrip_HaveChangedAndValidated_AndAPage_WhoseEventsAreItsMultiPages_HasNone()
+    public void AMultiPageAndATabStrip_HaveChangedAndValidated_AndAPage_WhoseOtherEventsAreItsMultiPages_HasTheDragsAlone()
     {
         foreach (var type in new[] { ComponentClasses.MultiPage, ComponentClasses.TabStrip })
             CollectionAssert.IsSubsetOf(new[] { Events.Validate, Events.Changed, Events.Validated }, type.Events.ToArray(), type.TypeName);
-        Assert.IsEmpty(ComponentClasses.Page.Events);
+        CollectionAssert.AreEquivalent(new[] { Events.DragOver, Events.DragDrop }, ComponentClasses.Page.Events.ToArray());
         Assert.IsFalse(ComponentClasses.Page.Has(Properties.CausesValidation));
         Assert.AreSame(Events.Error, ComponentClasses.TabStrip.Event("Error"));
         Assert.AreSame(Events.PageError, ComponentClasses.MultiPage.Event("Error"));
@@ -96,24 +110,15 @@ public sealed class FormEventDefinitionsTests
     // An MSForms handler ports to the RDForms event of the same parameters: the port map and the model agree.
     [TestMethod]
     [DataRow("TextBox", "Exit", "RDForms.TextBox", "Validate")]
-    [DataRow("TextBox", "BeforeDragOver", "RDForms.TextBox", "BeforeDragOver")]
-    [DataRow("CommandButton", "BeforeDropOrPaste", "RDForms.CommandButton", "BeforeDropOrPaste")]
     [DataRow("Label", "Error", "RDForms.Label", "Error")]
-    [DataRow("UserForm", "BeforeDragOver", "RDForms.Form", "BeforeDragOver")]
-    [DataRow("UserForm", "BeforeDropOrPaste", "RDForms.Form", "BeforeDropOrPaste")]
-    [DataRow("Frame", "BeforeDragOver", "RDForms.Frame", "BeforeDragOver")]
     [DataRow("Frame", "Error", "RDForms.Frame", "Error")]
     [DataRow("MultiPage", "Exit", "RDForms.MultiPage", "Validate")]
-    [DataRow("MultiPage", "BeforeDragOver", "RDForms.MultiPage", "BeforeDragOver")]
-    [DataRow("MultiPage", "BeforeDropOrPaste", "RDForms.MultiPage", "BeforeDropOrPaste")]
     [DataRow("MultiPage", "Error", "RDForms.MultiPage", "Error")]
     [DataRow("MultiPage", "AddControl", "RDForms.MultiPage", "AddControl")]
     [DataRow("MultiPage", "RemoveControl", "RDForms.MultiPage", "RemoveControl")]
     [DataRow("MultiPage", "DblClick", "RDForms.MultiPage", "DblClick")]
     [DataRow("MultiPage", "MouseDown", "RDForms.MultiPage", "MouseDown")]
     [DataRow("TabStrip", "Exit", "RDForms.TabStrip", "Validate")]
-    [DataRow("TabStrip", "BeforeDragOver", "RDForms.TabStrip", "BeforeDragOver")]
-    [DataRow("TabStrip", "BeforeDropOrPaste", "RDForms.TabStrip", "BeforeDropOrPaste")]
     [DataRow("TabStrip", "Error", "RDForms.TabStrip", "Error")]
     [DataRow("TabStrip", "MouseUp", "RDForms.TabStrip", "MouseUp")]
     public void AnMSFormsHandler_PortsToTheEventOfItsClass_WithTheSameParameters(string legacyClass, string legacyEvent, string rdformsClass,
@@ -127,11 +132,11 @@ public sealed class FormEventDefinitionsTests
     }
 
     [TestMethod]
-    public void TheDragAndDropEvents_NameTheirRDFormsTypes()
+    public void DragOverAndDragDrop_NameTheirRDFormsTypes()
     {
-        Assert.AreEqual("Cancel As Boolean, Data As RDForms.DataObject, X As Single, Y As Single, DragState As RDForms.fmDragState, "
-                        + "Effect As RDForms.ReturnEffect, Shift As Integer", Signature(Events.BeforeDragOver));
-        Assert.AreEqual("Cancel As Boolean, Control As RDForms.Control, Action As RDForms.fmAction, Data As RDForms.DataObject, X As Single, "
-                        + "Y As Single, Effect As RDForms.ReturnEffect, Shift As Integer", Signature(Events.ContainerBeforeDropOrPaste));
+        Assert.AreEqual("Source As RDForms.Control, Data As RDForms.DataObject, X As Single, Y As Single, DragState As RDForms.fmDragState, "
+                        + "Effect As RDForms.fmDropEffect, Shift As Integer", Signature(Events.DragOver));
+        Assert.AreEqual("Source As RDForms.Control, Data As RDForms.DataObject, X As Single, Y As Single, Effect As RDForms.fmDropEffect, "
+                        + "Shift As Integer", Signature(Events.DragDrop));
     }
 }

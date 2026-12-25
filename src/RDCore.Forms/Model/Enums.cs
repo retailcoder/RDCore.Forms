@@ -887,7 +887,7 @@ public enum TabOrientation
 }
 
 /// <summary>
-/// Where a drag is, as a <c>BeforeDragOver</c> gives it.
+/// Where a drag is, as a <see cref="Events.DragOver"/> gives it: the <c>fmDragState</c> of a program's code.
 /// </summary>
 public enum DragState
 {
@@ -906,12 +906,13 @@ public enum DragState
 }
 
 /// <summary>
-/// What a drop or a paste does with its data: a <see cref="ReturnEffect"/>'s <c>Value</c>.
+/// What a drop does with its data: the <c>Effect</c> of a <see cref="Events.DragOver"/> and a <see cref="Events.DragDrop"/>, and the
+/// <c>fmDropEffect</c> of a program's code.
 /// </summary>
 public enum DropEffect
 {
     /// <summary>
-    /// 0: nothing.
+    /// 0: nothing. The drop is refused.
     /// </summary>
     None = 0,
     /// <summary>
@@ -923,14 +924,14 @@ public enum DropEffect
     /// </summary>
     Move = 2,
     /// <summary>
-    /// 3: it copies or moves the data.
+    /// 3: it copies or moves the data. A handler that sets it takes the effect the event proposed.
     /// </summary>
     CopyOrMove = 3,
 }
 
 /// <summary>
-/// What a <c>BeforeDropOrPaste</c> is about to do: the <c>fmAction</c> of a program's code. Its C# name keeps it apart from
-/// <see cref="System.Action"/>.
+/// What MSForms' <c>BeforeDropOrPaste</c> is about to do: the <c>fmAction</c> of a program's code. No event of RDForms gives one. Its C# name
+/// keeps it apart from <see cref="System.Action"/>.
 /// </summary>
 public enum DropAction
 {

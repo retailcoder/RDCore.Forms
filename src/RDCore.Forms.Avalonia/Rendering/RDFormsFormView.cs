@@ -54,6 +54,11 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// Click after MouseUp, for every button, where the release is over the root again and over none of its controls. A double click's
 /// second press raises DblClick in place of its MouseDown, and its release raises MouseUp and no Click.
 /// </para>
+/// <para>
+/// Text and files that another program drags over the view raise DragOver, and DragDrop as they are dropped, on the innermost component under
+/// the pointer whose <c>AllowDrop</c> is True. Where there is none, the pointer shows that they cannot be dropped. A view with no event sink
+/// takes no drop, and leaves a drag over it to the host.
+/// </para>
 /// </remarks>
 public sealed class RDFormsFormView : Canvas
 {
@@ -72,6 +77,7 @@ public sealed class RDFormsFormView : Canvas
     private readonly List<ComponentInstance> shown = [];
     private readonly RDFormsPicture.Holder picture = new();
     private readonly PictureLayer pictureLayer = new() { ZIndex = int.MinValue };
+    private readonly FormDrops drops;
     private bool keepSystemTheme;
 
     /// <summary>
@@ -113,6 +119,7 @@ public sealed class RDFormsFormView : Canvas
         SetValue(ThemeVariantScope.ActualThemeVariantProperty, ThemeVariant.Light);
         ComponentBinding.Bind(this, form.Root, form.Root.Class, Apply);
         AddHandler(KeyDownEvent, OnKeyDown);
+        drops = new FormDrops(this);
     }
 
     /// <summary>
@@ -153,6 +160,21 @@ public sealed class RDFormsFormView : Canvas
     /// it is drawn or there is none.
     /// </summary>
     public FormError? PictureError => picture.Error;
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == RDFormsControl.EventSinkProperty)
+            FormDrops.SinkChanged(this);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        drops.Forget();
+    }
 
     /// <inheritdoc/>
     protected override Size ArrangeOverride(Size finalSize)

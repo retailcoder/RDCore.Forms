@@ -401,7 +401,8 @@ public sealed class RDFormsLibrariesTests
     }
 
     // The step test: a member a running program reaches on a modelled class is in the description, an addition where VB6.OLB lacks it.
-    // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name.
+    // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name. Nor is AllowDrop, whose events such a
+    // form does not hear.
     [TestMethod]
     public void EveryMemberAProgramReaches_IsDescribed()
     {
@@ -420,7 +421,8 @@ public sealed class RDFormsLibrariesTests
             var declaredByVB6 = exported.Classes.Single(declared => declared.Name == name);
             var reached = modelled.Properties.Where(property => !modelled.IsNotAvailableAtRunTime(property)).Select(property => property.Name)
                 .Concat(modelled.Methods.Select(method => method.Name));
-            foreach (var member in reached.Where(member => !DesignerSettings.Contains($"{name}.{member}") && !RDFormsNames.Contains($"{name}.{member}")))
+            foreach (var member in reached.Where(member => !DesignerSettings.Contains($"{name}.{member}") && !RDFormsNames.Contains($"{name}.{member}")
+                && member != "AllowDrop"))
             {
                 var found = described.Members.Where(candidate => string.Equals(candidate.Name, member, StringComparison.OrdinalIgnoreCase)).ToList();
                 Assert.IsNotEmpty(found, $"{name}.{member}");
@@ -731,12 +733,38 @@ public sealed class RDFormsLibrariesTests
             .Distinct().ToArray();
 
         CollectionAssert.AreEqual(members, own.Members.Select(member => member.Name).Distinct().Take(members.Length).ToArray());
-        // The events RDForms replaced are not among the first: Change by Changed, BeforeUpdate and AfterUpdate by Validated, and a Click the class has none of.
-        var kept = described.Events.Where(raised => !(raised.Name is "BeforeUpdate" or "AfterUpdate")
+        // The events RDForms replaced are not among the first: Change by Changed, BeforeUpdate and AfterUpdate by Validated, DragOver and DragDrop by its own,
+        // and a Click the class has none of.
+        var kept = described.Events.Where(raised => !(raised.Name is "BeforeUpdate" or "AfterUpdate" or "DragOver" or "DragDrop")
             && !(raised.Name == "Change" && own.Events.Any(x => x.Name == "Changed"))
             && !(raised.Name == "Click" && !own.Events.Any(x => x.Name == "Click"))).Select(raised => raised.Name).ToArray();
         CollectionAssert.AreEqual(kept, own.Events.Take(kept.Length).Select(raised => raised.Name).ToArray());
         Assert.AreEqual((described.Description, described.IsCreatable), (own.Description, own.IsCreatable));
+    }
+
+    // The two events of a drag replace VB's of the same names, and the BeforeDragOver and BeforeDropOrPaste that MSForms gives four shapes of. The MSForms
+    // library keeps its own.
+    [TestMethod]
+    [DataRow("Form")]
+    [DataRow("TextBox")]
+    [DataRow("Frame")]
+    [DataRow("TabStrip")]
+    [DataRow("MultiPage")]
+    [DataRow("Page")]
+    public void ADragsEvents_AreOneDragOverAndOneDragDrop_OnAnyClass(string className)
+    {
+        var own = Own(className);
+        var drags = own.Events.Where(raised => raised.Name is "DragOver" or "DragDrop" or "BeforeDragOver" or "BeforeDropOrPaste")
+            .Select(raised => $"{raised.Name}({string.Join(", ", raised.Parameters.Select(parameter => $"{parameter.Name} As {parameter.Type}"))})");
+
+        CollectionAssert.AreEqual(new[]
+        {
+            "DragOver(Source As Control, Data As DataObject, X As Single, Y As Single, DragState As fmDragState, Effect As fmDropEffect, Shift As Integer)",
+            "DragDrop(Source As Control, Data As DataObject, X As Single, Y As Single, Effect As fmDropEffect, Shift As Integer)",
+        }, drags.Select(drag => drag.Replace("RDForms.", "")).ToArray());
+        CollectionAssert.AreEqual(new[] { "Boolean", "Boolean" }, own.Members.Where(member => member.Name == "AllowDrop")
+            .Select(member => member.Type ?? member.Parameters.Single().Type).ToArray());
+        Assert.IsTrue(MSForms().Classes.Single(declared => declared.Name == "TextBox").Events.Any(raised => raised.Name == "BeforeDropOrPaste"));
     }
 
     // Where VB's class and MSForms' have a member of one name, it is writable where either is: the Property Let only MSForms has, of VB's

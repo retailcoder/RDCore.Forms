@@ -154,11 +154,17 @@ internal static class ControlEvents
         // VB has no event for the other buttons.
         if (button == 0 && !moved)
             return null;
-        double x = Twips(point.Position.X), y = Twips(point.Position.Y);
+        var (x, y) = Coordinates(control, point.Position, inScale);
+        return [FormValue.FromInteger((short)button), FormValue.FromInteger(ShiftOf(e.KeyModifiers)), FormValue.FromSingle(x), FormValue.FromSingle(y)];
+    }
+
+    // The X and Y of an event at a point of the control: its MouseMove's, and its DragOver's.
+    public static (float X, float Y) Coordinates(Control control, Point position, bool inScale)
+    {
+        double x = Twips(position.X), y = Twips(position.Y);
         if (inScale)
             (x, y) = RDFormsDrawingLayer.ScaleOf(RDFormsControl.GetInstance(control)).FromTwips(x, y);
-        return [FormValue.FromInteger((short)button), FormValue.FromInteger(ShiftOf(e.KeyModifiers)), FormValue.FromSingle((float)x),
-            FormValue.FromSingle((float)y)];
+        return ((float)x, (float)y);
     }
 
     private static float Twips(double pixels) => (float)(Math.Floor(pixels) * ScaleModeExtensions.TwipsPerPixel);

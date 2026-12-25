@@ -14,8 +14,8 @@ public static class Events
     private static readonly EventParameter Cancel = new("Cancel", "Boolean");
     private static readonly EventParameter DroppedControl = new("Control", "RDForms.Control");
     private static readonly EventParameter Data = new("Data", "RDForms.DataObject");
-    private static readonly EventParameter Effect = new("Effect", "RDForms.ReturnEffect");
-    private static readonly EventParameter Action = new("Action", "RDForms.fmAction");
+    private static readonly EventParameter Source = new("Source", "RDForms.Control");
+    private static readonly EventParameter Effect = new("Effect", "RDForms.fmDropEffect");
     private static readonly EventParameter Button = new("Button", "Integer");
     private static readonly EventParameter X = new("X", "Single");
     private static readonly EventParameter Y = new("Y", "Single");
@@ -178,14 +178,23 @@ public static class Events
     public static readonly EventDefinition AsyncReadProgress = new("AsyncReadProgress", new EventParameter("AsyncProp", "AsyncProperty")) { IsRaised = false };
 
     /// <summary>
-    /// A drag ended over the component.
+    /// The user dropped what they dragged on a component whose <see cref="Properties.AllowDrop"/> is True, and the last
+    /// <see cref="DragOver"/> did not refuse it. <c>Source</c> is Nothing where another program started the drag. <c>Data</c> is an object
+    /// (<see cref="FormValue.FromObject"/>), the <see cref="DataObject"/> its DragOver had, and <c>X</c> and <c>Y</c> are those of the component's
+    /// <see cref="MouseMove"/>. <c>Effect</c>, a <see cref="DropEffect"/>, is what the last DragOver left: the handler can change it, and the program
+    /// the drag comes from is told the one it leaves.
     /// </summary>
-    public static readonly EventDefinition DragDrop = new("DragDrop", new EventParameter("Source", "Control"), X, Y) { IsRaised = false };
+    public static readonly EventDefinition DragDrop = new("DragDrop", Source, Data, X, Y, Effect, Shift);
 
     /// <summary>
-    /// A drag moved over the component.
+    /// A drag entered, moved over or left a component whose <see cref="Properties.AllowDrop"/> is True, as <c>DragState</c>, a
+    /// <see cref="Model.DragState"/>, says. Only the innermost such component under the pointer raises it. <c>Source</c> is Nothing where another
+    /// program started the drag, <c>Data</c> is an object (<see cref="FormValue.FromObject"/>), its <see cref="DataObject"/>, and <c>X</c> and
+    /// <c>Y</c> are those of the component's <see cref="MouseMove"/>. <c>Effect</c>, a <see cref="DropEffect"/>, is what a drop would do, and the
+    /// handler can change it: None, or an effect the drag's source does not allow, refuses the drop.
     /// </summary>
-    public static readonly EventDefinition DragOver = new("DragOver", new EventParameter("Source", "Control"), X, Y, new EventParameter("State", "Integer")) { IsRaised = false };
+    public static readonly EventDefinition DragOver = new("DragOver",
+        Source, Data, X, Y, new EventParameter("DragState", "RDForms.fmDragState"), Effect, Shift);
 
     /// <summary>
     /// The focus entered a UserControl or one of its controls.
@@ -396,31 +405,6 @@ public static class Events
     public static readonly EventDefinition Validated = new("Validated");
 
     /// <summary>
-    /// Something is dragged over a control. Declared and not raised: RDForms does not implement drag and drop.
-    /// </summary>
-    public static readonly EventDefinition BeforeDragOver = new("BeforeDragOver",
-        Cancel, Data, X, Y, new EventParameter("DragState", "RDForms.fmDragState"), Effect, Shift) { IsRaised = false };
-
-    /// <summary>
-    /// Something is dragged over a form, a Frame or a control in it, which <c>Control</c> names. Declared and not raised: RDForms does
-    /// not implement drag and drop.
-    /// </summary>
-    public static readonly EventDefinition ContainerBeforeDragOver = new("BeforeDragOver",
-        Cancel, DroppedControl, Data, X, Y, new EventParameter("State", "RDForms.fmDragState"), Effect, Shift) { IsRaised = false };
-
-    /// <summary>
-    /// Something is about to be dropped or pasted on a control. Declared and not raised: RDForms does not implement drag and drop.
-    /// </summary>
-    public static readonly EventDefinition BeforeDropOrPaste = new("BeforeDropOrPaste", Cancel, Action, Data, X, Y, Effect, Shift) { IsRaised = false };
-
-    /// <summary>
-    /// Something is about to be dropped or pasted on a form, a Frame or a control in it, which <c>Control</c> names. Declared and not
-    /// raised: RDForms does not implement drag and drop.
-    /// </summary>
-    public static readonly EventDefinition ContainerBeforeDropOrPaste = new("BeforeDropOrPaste",
-        Cancel, DroppedControl, Action, Data, X, Y, Effect, Shift) { IsRaised = false };
-
-    /// <summary>
     /// A control met an error it cannot return to code, such as one while it draws. A handler that sets <c>CancelDisplay</c> to True
     /// keeps the error's message from being shown. Declared and not raised.
     /// </summary>
@@ -428,30 +412,6 @@ public static class Events
         new EventParameter("Number", "Integer"), new EventParameter("Description", "String"), new EventParameter("SCode", "Long"),
         new EventParameter("Source", "String"), new EventParameter("HelpFile", "String"), new EventParameter("HelpContext", "Long"),
         new EventParameter("CancelDisplay", "Boolean")) { IsRaised = false };
-
-    /// <summary>
-    /// Something is dragged over a TabStrip. <c>Index</c> is the tab under the pointer's, or -1 over none. Declared and not raised:
-    /// RDForms does not implement drag and drop.
-    /// </summary>
-    public static readonly EventDefinition TabBeforeDragOver = new("BeforeDragOver", [Index, .. BeforeDragOver.Parameters]) { IsRaised = false };
-
-    /// <summary>
-    /// Something is about to be dropped or pasted on a TabStrip. <c>Index</c> is the tab under the pointer's, or -1 over none. Declared
-    /// and not raised: RDForms does not implement drag and drop.
-    /// </summary>
-    public static readonly EventDefinition TabBeforeDropOrPaste = new("BeforeDropOrPaste", [Index, .. BeforeDropOrPaste.Parameters]) { IsRaised = false };
-
-    /// <summary>
-    /// Something is dragged over a page of a MultiPage or a control on it, which <c>Control</c> names. <c>Index</c> is the page's.
-    /// Declared and not raised: RDForms does not implement drag and drop.
-    /// </summary>
-    public static readonly EventDefinition PageBeforeDragOver = new("BeforeDragOver", [Index, .. ContainerBeforeDragOver.Parameters]) { IsRaised = false };
-
-    /// <summary>
-    /// Something is about to be dropped or pasted on a page of a MultiPage or a control on it, which <c>Control</c> names. <c>Index</c>
-    /// is the page's. Declared and not raised: RDForms does not implement drag and drop.
-    /// </summary>
-    public static readonly EventDefinition PageBeforeDropOrPaste = new("BeforeDropOrPaste", [Index, .. ContainerBeforeDropOrPaste.Parameters]) { IsRaised = false };
 
     /// <summary>
     /// A MultiPage met an error it cannot return to code. <c>Index</c> is the page's; a handler that sets <c>CancelDisplay</c> to True

@@ -3,12 +3,12 @@ using System.Collections;
 namespace RDCore.Forms.Model;
 
 /// <summary>
-/// The data a drag carries, or a cut, copy or paste: <c>RDForms.DataObject</c>, the <c>Data</c> of a <c>BeforeDragOver</c> and a
-/// <c>BeforeDropOrPaste</c>. It holds text in formats (the text format, and custom formats a program names) and the paths of files.
+/// The data a drag carries: <c>RDForms.DataObject</c>, the <c>Data</c> of a <see cref="Events.DragOver"/> and a
+/// <see cref="Events.DragDrop"/>. It holds text in formats (the text format, and custom formats a program names) and the paths of files.
 /// </summary>
 /// <remarks>
-/// RDForms does not implement drag and drop, so no event gives a program one; a program can make one with <c>New</c>. MSForms'
-/// <c>DataObject</c> has <c>PutInClipboard</c>, <c>GetFromClipboard</c> and <c>StartDrag</c>; RDForms' class has none of the three.
+/// The one an event gives holds a copy of the drag's text and paths, which a program can keep after the drop. A program can make one with
+/// <c>New</c>. MSForms' <c>DataObject</c> has <c>PutInClipboard</c>, <c>GetFromClipboard</c> and <c>StartDrag</c>; RDForms' class has none of the three.
 /// </remarks>
 public sealed class DataObject
 {
@@ -127,8 +127,8 @@ public sealed class DataObjectFiles : IEnumerable<string>
 }
 
 /// <summary>
-/// What a drop or a paste does with its data, which a handler can change: <c>RDForms.ReturnEffect</c>, the <c>Effect</c> of a
-/// <c>BeforeDragOver</c> and a <c>BeforeDropOrPaste</c>.
+/// What a drop or a paste does with its data, which a handler can change: <c>RDForms.ReturnEffect</c>, for MSForms' <c>ReturnEffect</c>. No
+/// event of RDForms gives one: the <c>Effect</c> of a <see cref="Events.DragOver"/> and a <see cref="Events.DragDrop"/> is a <see cref="DropEffect"/>.
 /// </summary>
 /// <param name="value">The effect the event proposes.</param>
 public sealed class ReturnEffect(DropEffect value = DropEffect.None)

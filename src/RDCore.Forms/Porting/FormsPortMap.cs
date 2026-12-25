@@ -197,6 +197,8 @@ public sealed class FormsPortMap
     /// A Changed that a selection raised (an item of a list or a combo, a page, a tab) is <see langword="null"/> on every class:
     /// VB6 raises a Click alone for an item chosen, and the control raises that Click. It raises no event for a selected item that
     /// <c>RemoveItem</c> or <c>Clear</c> takes away, so the Click a ListBox raises for such a <c>RemoveItem</c> is <see langword="null"/> too.
+    /// <see cref="RDCore.Forms.Model.Events.DragOver"/> and <see cref="RDCore.Forms.Model.Events.DragDrop"/> are <see langword="null"/> on every class:
+    /// VB6's events of those names take other arguments.
     /// </para>
     /// <para>
     /// Where no class of the legacy library ports to it, such as a UserControl the project defines, the event's own name, and
@@ -210,7 +212,8 @@ public sealed class FormsPortMap
         ArgumentNullException.ThrowIfNull(definition);
         var changed = ReferenceEquals(definition, RDCore.Forms.Model.Events.Changed);
         if (changed && source.ChangedBySelection
-            || source.ClickByRemoval && ReferenceEquals(definition, RDCore.Forms.Model.Events.Click))
+            || source.ClickByRemoval && ReferenceEquals(definition, RDCore.Forms.Model.Events.Click)
+            || ReferenceEquals(definition, RDCore.Forms.Model.Events.DragOver) || ReferenceEquals(definition, RDCore.Forms.Model.Events.DragDrop))
             return null;
         var name = changed ? "Change" : definition.Name;
         if (LegacyTypeOf(source) is not { } type)

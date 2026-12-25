@@ -316,6 +316,12 @@ public static class Properties
     };
 
     /// <summary>
+    /// Whether the component takes what is dragged onto it: it raises <see cref="Events.DragOver"/> and <see cref="Events.DragDrop"/>. False by
+    /// default: a drag over the component is the container's that holds it, where the container's is True.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> AllowDrop = new("AllowDrop", PropertyCategory.Behavior);
+
+    /// <summary>
     /// The image shown while the control is dragged, as the bytes of its icon file, or <see langword="null"/> for none.
     /// </summary>
     public static readonly PropertyDefinition<byte[]?> DragIcon = new("DragIcon", PropertyCategory.Behavior, null);

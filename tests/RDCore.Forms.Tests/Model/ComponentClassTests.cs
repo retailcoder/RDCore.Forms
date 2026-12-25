@@ -45,9 +45,9 @@ public sealed class ComponentClassTests
 
     // The Data control declares events that nothing raises, its mouse events among them, which other controls raise.
     [TestMethod]
-    public void TheDataControl_RaisesItsResizeAlone_AndKeepsItsContextMenu()
+    public void TheDataControl_RaisesItsResizeAndDragsAlone_AndKeepsItsContextMenu()
     {
-        Assert.AreEqual("Resize", string.Join(", ", ComponentClasses.Data.Events.Where(e => e.IsRaised).Select(e => e.Name)));
+        Assert.AreEqual("Resize, DragOver, DragDrop", string.Join(", ", ComponentClasses.Data.Events.Where(e => e.IsRaised).Select(e => e.Name)));
         Assert.IsTrue(ComponentClasses.Data.Has(Properties.ContextMenu));
     }
 
@@ -239,7 +239,7 @@ public sealed class ComponentClassTests
         var bar = ComponentClasses.ByTypeName(typeName)!;
 
         CollectionAssert.AreEquivalent(new[] { "Changed", "GotFocus", "KeyDown", "KeyPress", "KeyUp", "LostFocus", "Scroll", "Validate", "Validated",
-            "BeforeDragOver", "BeforeDropOrPaste", "Error" },
+            "Error", "DragOver", "DragDrop" },
             bar.Events.Select(e => e.Name).ToArray());
         Assert.AreSame(Events.KeyPress, bar.Event("keypress"));
     }

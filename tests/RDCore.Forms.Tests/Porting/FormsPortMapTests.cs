@@ -980,12 +980,14 @@ public sealed class FormsPortMapTests
     public void LegacyNameOf_SelectionChanged_IsVB6s_OnItsPropertyPageOnly(string typeName, string? expected) =>
         Assert.AreEqual(expected, VB6.LegacyNameOf(Instance(typeName), Events.SelectionChanged));
 
-    // The events RDForms raises on these classes that VB6.OLB does not declare on them.
+    // The events RDForms raises on these classes that VB6.OLB does not declare on them, or declares with other arguments.
     [TestMethod]
     [DataRow("RDForms.Frame", "GotFocus")]
     [DataRow("RDForms.Frame", "Validate")]
     [DataRow("RDForms.CommandButton", "Validate")]
     [DataRow("RDForms.Form", "ViewScroll")]
+    [DataRow("RDForms.TextBox", "DragOver")]
+    [DataRow("RDForms.TextBox", "DragDrop")]
     public void LegacyNameOf_AnEventVB6DoesNotDeclareOnTheClass_IsNone(string typeName, string eventName)
     {
         var definition = ComponentClasses.ByTypeName(typeName)!.Events.Single(raised => raised.Name == eventName);
