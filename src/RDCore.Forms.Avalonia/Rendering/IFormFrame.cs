@@ -1,5 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using RDCore.Forms.Model;
 using FormState = RDCore.Forms.Model.WindowState;
 
 namespace RDCore.Forms.Avalonia.Rendering;
@@ -16,6 +18,20 @@ internal interface IFormFrame
 
     // The state the form last followed: Normal until it is shown, whatever was asked for.
     FormState State { get; }
+
+    // Its Left, Top, Width or Height as a whole, in pixels.
+    double ExtentOf(PropertyDefinition<double> property);
+
+    void SetExtent(PropertyDefinition<double> property, double outer);
+
+    // Sets as many of the four as it is given, in their order: the form raises one Resize for them all.
+    void Move(IReadOnlyList<(PropertyDefinition<double> Property, double Outer)> moves);
+
+    // Over the program's other frames, or under them, without activating it.
+    void ZOrder(bool toFront);
+
+    // The system's file dialogs. A form that is not shown yet is in no window, and can open one.
+    IStorageProvider StorageProvider { get; }
 
     void Activate();
 

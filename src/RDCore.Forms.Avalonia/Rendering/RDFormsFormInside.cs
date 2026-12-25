@@ -9,18 +9,23 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
+using RDCore.Forms.Avalonia.Dialogs;
 using RDCore.Forms.Drawing;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
 using FormState = RDCore.Forms.Model.WindowState;
+using ItemCollection = RDCore.Forms.Model.ItemCollection;
 using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Avalonia.Rendering;
 
-// A form without its window: its client area in its scroller, its menu bar above it, its focus, its keys and its unload. What its public
-// members do is documented on the window's, which call them (RDFormsFormWindow).
+// A form without its window: its client area in its scroller, its menu bar above it, its focus, its keys, its unload, and its
+// members as a program calls them. What its public members do is documented on the window's, which call them (RDFormsFormWindow).
 internal sealed class RDFormsFormInside : DockPanel
 {
+    // The root's four values that a program reads as the window's.
+    public static readonly PropertyDefinition<double>[] Extents = [P.Left, P.Top, P.Width, P.Height];
+
     private readonly IFormFrame frame;
     // Where the pointer was last seen, in the client area's pixels: where a menu pops up when no point is given.
     private Point pointer;
@@ -229,10 +234,392 @@ internal sealed class RDFormsFormInside : DockPanel
     // The control that has the focus on the form, or that a move its handlers allowed is giving it to.
     private Control? Holder => move is { Stage: not MoveStage.Asking } moving ? moving.To : activeControl;
 
-    public bool IsEdited(Control control) => edits.Contains(control);
+    public FormValue Invoke(ComponentInstance component, MethodDefinition method, IReadOnlyList<FormValue?> arguments, CodeUnit unit = CodeUnit.Pixel)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(method);
+        ArgumentNullException.ThrowIfNull(arguments);
+        Dispatcher.UIThread.VerifyAccess();
+        if (IsAnsweredByTheForm(component, method))
+        {
+            MethodArguments.Of(method, arguments);
+            return ReferenceEquals(method, Methods.Count) ? Integer(View.Form.Controls.Count)
+                : ReferenceEquals(method, Methods.FileTitle) ? FormValue.FromString(Path.GetFileName(component.Get(P.FileName)))
+                : FormValue.FromObject(ItemsOf(component, method) is { } items ? items
+                    : ReferenceEquals(method, Methods.SelectedTab) ? Tabs.Of(component).SelectedItem
+                    : ReferenceEquals(method, Methods.ActiveControl) ? ActiveControl
+                    : unit == CodeUnit.VB6 ? Root : component.Container);
+        }
+        var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
+            ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
+        if (!ReferenceEquals(component.Class.Method(method.Name), method))
+            throw new ArgumentException($"{component.Class.TypeName} has no method {method.Name}.", nameof(method));
+        var given = MethodArguments.Of(method, arguments);
+        if (ReferenceEquals(method, Methods.Move))
+            Move(component, control, given, unit);
+        else if (ReferenceEquals(method, Methods.SetFocus))
+            SetFocus(control);
+        else if (ReferenceEquals(method, Methods.ZOrder))
+        {
+            var toFront = given[0] is not { } position || ToFront(position);
+            if (!ReferenceEquals(control, View))
+                View.ZOrder(control, toFront);
+            else if (frame.IsVisible)
+                frame.ZOrder(toFront);
+        }
+        else if (ReferenceEquals(method, Methods.ValidateControls))
+            ValidateControls();
+        else if (ReferenceEquals(method, Methods.Refresh))
+            Refresh(component, control);
+        else if (ReferenceEquals(method, Methods.UpdateRecord) && control is RDFormsData updated)
+            updated.UpdateRecord();
+        else if (ReferenceEquals(method, Methods.UpdateControls) && control is RDFormsData updating)
+            updating.UpdateControls();
+        else if (ReferenceEquals(method, Methods.Modified))
+            return FormValue.FromBoolean(edits.Contains(control));
+        else if (ReferenceEquals(method, Methods.WindowState))
+            return Integer((int)frame.State);
+        else if (ScaleMember(component, control, method, given) is { } length)
+            return length;
+        else if (control is IRDFormsList list && ListMember(component, list, method, given) is { } result)
+            return result;
+        else if (control is RDFormsDataGrid grid && GridMember(grid, method) is { } read)
+            return read;
+        else if (control is IFileSystemList files && FileSystemMember(files, method, given) is { } held)
+            return held;
+        else if (control is RDFormsTreeView tree && TreeMember(component, tree, method, given) is { } answer)
+            return answer;
+        else
+            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
+        return FormValue.Empty;
+    }
+
+    // The items of a component, where the property is the one that gives them: Items, Tabs or ListImages.
+    private static ItemCollection? ItemsOf(ComponentInstance component, MethodDefinition property) =>
+        ItemClass.ItemsOf(component) is { } items && property.Value?.TypeName == items.Class.CollectionName ? items : null;
+
+    // Whether the form itself answers a property of a component of it, one with no control among them: a Timer's Parent, an ImageList's
+    // ListImages. All are read-only.
+    private bool IsAnsweredByTheForm(ComponentInstance component, MethodDefinition method) =>
+        (ReferenceEquals(method, Methods.Parent) || ReferenceEquals(method, Methods.ActiveControl) || ReferenceEquals(method, Methods.Count)
+            || ReferenceEquals(method, Methods.SelectedTab) || ReferenceEquals(method, Methods.FileTitle) || ItemsOf(component, method) is not null)
+        && ReferenceEquals(component.Class.Method(method.Name), method) && IsOfTheForm(component);
+
+    private bool IsOfTheForm(ComponentInstance component)
+    {
+        var outermost = component;
+        while (outermost.Container is { } container)
+            outermost = container;
+        return ReferenceEquals(outermost, Root);
+    }
+
+    public void InvokeItem(ComponentInstance component, ComponentItem item, ItemMember member)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(member);
+        Dispatcher.UIThread.VerifyAccess();
+        var control = View.ControlOf(component) ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
+        if (control is not RDFormsTreeView tree || item is not TreeItem branch || !ReferenceEquals(member, ItemClass.EnsureVisible))
+            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
+        tree.EnsureVisible(branch);
+    }
+
+    public Task<bool> ShowCommonDialogAsync(ComponentInstance dialog, MethodDefinition method, IReadOnlyList<FormValue?> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+        ArgumentNullException.ThrowIfNull(method);
+        ArgumentNullException.ThrowIfNull(arguments);
+        Dispatcher.UIThread.VerifyAccess();
+        if (!ReferenceEquals(dialog.Class, ComponentClasses.CommonDialog) || !IsOfTheForm(dialog))
+            throw new ArgumentException($"'{dialog.Name}' is not a CommonDialog of the form.", nameof(dialog));
+        if (!(ReferenceEquals(method, Methods.ShowOpen) || ReferenceEquals(method, Methods.ShowSave) || ReferenceEquals(method, Methods.ShowPrinter)))
+            throw new ArgumentException($"{method.Name} shows no dialog.", nameof(method));
+        return CommonDialogs.ShowAsync(dialog, method, arguments, PickFile ?? (request => CommonDialogs.PickAsync(frame.StorageProvider, request)));
+    }
+
+    public Func<FileRequest, Task<FileAnswer?>>? PickFile { get; set; }
+
+    public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(property);
+        ArgumentNullException.ThrowIfNull(arguments);
+        Dispatcher.UIThread.VerifyAccess();
+        if (IsAnsweredByTheForm(component, property))
+        {
+            MethodArguments.Of(property, arguments);
+            if (ReferenceEquals(property, Methods.Count))
+                MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+            throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
+        }
+        var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
+            ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
+        if (!property.IsProperty || !ReferenceEquals(component.Class.Method(property.Name), property))
+            throw new ArgumentException($"{component.Class.TypeName} has no property {property.Name} that its window answers.", nameof(property));
+        var given = MethodArguments.Of(property, arguments);
+        if (ReferenceEquals(property, Methods.WindowState))
+        {
+            var wanted = (FormState)MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+            if (!P.WindowState.Accepts(wanted))
+                throw new FormErrorException(FormError.InvalidPropertyValue);
+            Root.Set(P.WindowState, wanted);
+            return;
+        }
+        if (control is RDFormsDataGrid grid)
+        {
+            AssignGrid(grid, property, value);
+            return;
+        }
+        if (control is not (IRDFormsList or IFileSystemList or RDFormsTreeView))
+            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
+        if (property.IsReadOnly)
+        {
+            // The value is coerced first, to the property's type: a value of the wrong type is 13, as measured with VB6. No value is coerced to
+            // an object.
+            if (property.Value!.TypeName == "Long")
+                MethodArguments.Long(value);
+            else if (property.Value.TypeName == "Integer")
+                MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+            throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
+        }
+        if (control is IFileSystemList files)
+        {
+            AssignFileSystem(files, property, given, value);
+            return;
+        }
+        if (control is RDFormsTreeView tree)
+        {
+            AssignTree(tree, property, value);
+            return;
+        }
+        var list = (IRDFormsList)control;
+        if (ReferenceEquals(property, Methods.List))
+            list.SetList(Index(given[0]!.Value), MethodArguments.String(value));
+        else if (ReferenceEquals(property, Methods.ItemData))
+            list.SetItemData(Index(given[0]!.Value), MethodArguments.Long(value));
+        else if (ReferenceEquals(property, Methods.ItemIcon))
+            list.SetItemIcon(Index(given[0]!.Value), MethodArguments.Picture(value));
+        else if (ReferenceEquals(property, Methods.Selected) && list is RDFormsListBox selecting)
+            selecting.SetSelected(Index(given[0]!.Value), MethodArguments.Boolean(value));
+        else if (ReferenceEquals(property, Methods.SelectedIndex))
+            list.ListIndex = MethodArguments.Long(value);
+        else if (ReferenceEquals(property, Methods.SelectedValue))
+            list.SelectedValue = value;
+        else if (ReferenceEquals(property, Methods.ListValue))
+            list.SetText(MethodArguments.String(value));
+        else if (ReferenceEquals(property, Methods.TopIndex))
+            list.TopIndex = MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+        else
+            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
+    }
+
+    // A DataGrid's own property, read, or null for a method that is not one.
+    private static FormValue? GridMember(RDFormsDataGrid grid, MethodDefinition property)
+    {
+        if (ReferenceEquals(property, Methods.ItemsSource))
+            return grid.ItemsSource is { } rows ? FormValue.FromObject(rows) : FormValue.Empty;
+        if (ReferenceEquals(property, Methods.SelectedIndex))
+            return FormValue.FromLong(grid.SelectedIndex);
+        return ReferenceEquals(property, Methods.ItemCount) ? FormValue.FromLong(grid.ItemCount) : null;
+    }
+
+    private static void AssignGrid(RDFormsDataGrid grid, MethodDefinition property, FormValue value)
+    {
+        if (ReferenceEquals(property, Methods.ItemsSource))
+        {
+            grid.ItemsSource = value switch
+            {
+                { Kind: FormValueKind.Empty } or { Kind: FormValueKind.Object, ClrValue: null } => null,
+                { Kind: FormValueKind.Object, ClrValue: string[,] rows } => rows,
+                _ => throw new FormErrorException(FormError.InvalidPropertyValue),
+            };
+            return;
+        }
+        var number = MethodArguments.Long(value);
+        if (property.IsReadOnly)
+            throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
+        grid.SelectedIndex = number;
+    }
+
+    // A TreeView's own member, or null for a method that is not one.
+    private static FormValue? TreeMember(ComponentInstance component, RDFormsTreeView tree, MethodDefinition method, FormValue?[] given)
+    {
+        if (ReferenceEquals(method, Methods.FindItem))
+            return FormValue.FromObject(TreeItems.Of(component).FindItem(MethodArguments.String(given[0]!.Value)));
+        if (ReferenceEquals(method, Methods.SelectedTreeItem))
+            return tree.SelectedItem is { } item ? FormValue.FromObject(item) : FormValue.Nothing;
+        return ReferenceEquals(method, Methods.SelectedValue) ? tree.SelectedValue : null;
+    }
+
+    private static void AssignTree(RDFormsTreeView tree, MethodDefinition property, FormValue value)
+    {
+        if (ReferenceEquals(property, Methods.SelectedValue))
+            tree.SelectedValue = value;
+        else
+            tree.SelectedItem = value switch
+            {
+                { Kind: FormValueKind.Object, ClrValue: null } => null,
+                { Kind: FormValueKind.Object, ClrValue: TreeItem item } => item,
+                _ => throw new FormErrorException(FormError.TypeMismatch),
+            };
+    }
+
+    // A property of a DriveListBox, a DirListBox or a FileListBox, read, or null for a method that is not one.
+    private static FormValue? FileSystemMember(IFileSystemList list, MethodDefinition property, FormValue?[] given)
+    {
+        if (ReferenceEquals(property, Methods.SelectedIndex))
+            return FormValue.FromLong(list.ListIndex);
+        if (ReferenceEquals(property, Methods.ItemCount))
+            return FormValue.FromLong(list.ListCount);
+        if (ReferenceEquals(property, Methods.ReadOnlyList))
+            return FormValue.FromString(list.GetList(Index(given[0]!.Value)));
+        return list switch
+        {
+            RDFormsDriveListBox drives when ReferenceEquals(property, Methods.Drive) => FormValue.FromString(drives.Drive),
+            RDFormsDirListBox folders when ReferenceEquals(property, Methods.Path) => FormValue.FromString(folders.Path),
+            RDFormsFileListBox files when ReferenceEquals(property, Methods.Path) => FormValue.FromString(files.Path),
+            RDFormsFileListBox files when ReferenceEquals(property, Methods.FileName) => FormValue.FromString(files.FileName),
+            RDFormsFileListBox files when ReferenceEquals(property, Methods.Selected) => FormValue.FromBoolean(files.GetSelected(Index(given[0]!.Value))),
+            _ => null,
+        };
+    }
+
+    private static void AssignFileSystem(IFileSystemList list, MethodDefinition property, FormValue?[] given, FormValue value)
+    {
+        if (ReferenceEquals(property, Methods.SelectedIndex))
+            list.ListIndex = MethodArguments.Long(value);
+        else if (ReferenceEquals(property, Methods.Drive) && list is RDFormsDriveListBox drives)
+            drives.Drive = MethodArguments.String(value);
+        else if (ReferenceEquals(property, Methods.Path) && list is RDFormsDirListBox folders)
+            folders.Path = MethodArguments.String(value);
+        else if (ReferenceEquals(property, Methods.Path) && list is RDFormsFileListBox listing)
+            listing.Path = MethodArguments.String(value);
+        else if (ReferenceEquals(property, Methods.FileName) && list is RDFormsFileListBox naming)
+            naming.FileName = MethodArguments.String(value);
+        else if (ReferenceEquals(property, Methods.Selected) && list is RDFormsFileListBox selecting)
+            selecting.SetSelected(Index(given[0]!.Value), MethodArguments.Boolean(value));
+        else
+            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
+    }
+
+    // A list member's call or read, or null for a method that is not one.
+    private static FormValue? ListMember(ComponentInstance component, IRDFormsList list, MethodDefinition method, FormValue?[] given)
+    {
+        if (ReferenceEquals(method, Methods.AddItem))
+            list.AddItem(MethodArguments.String(given[0]!.Value), given[1] is { } index ? Index(index) : null);
+        else if (ReferenceEquals(method, Methods.RemoveItem))
+            list.RemoveItem(Index(given[0]!.Value));
+        else if (ReferenceEquals(method, Methods.Clear))
+            list.Clear();
+        else if (ReferenceEquals(method, Methods.List))
+            return FormValue.FromString(list.GetList(Index(given[0]!.Value)));
+        else if (ReferenceEquals(method, Methods.ItemData))
+            return FormValue.FromLong(list.GetItemData(Index(given[0]!.Value)));
+        else if (ReferenceEquals(method, Methods.ItemIcon))
+            return FormValue.FromObject(list.GetItemIcon(Index(given[0]!.Value)));
+        else if (ReferenceEquals(method, Methods.SelectedItem))
+        {
+            // An empty multi-select list's focus is at 0, where it has no item.
+            var items = ListItems.Of(component);
+            return list.ListIndex is var selectedIndex && selectedIndex >= 0 && selectedIndex < items.Count
+                ? FormValue.FromObject(items[selectedIndex]) : FormValue.Nothing;
+        }
+        else if (ReferenceEquals(method, Methods.Selected) && list is RDFormsListBox selected)
+            return FormValue.FromBoolean(selected.GetSelected(Index(given[0]!.Value)));
+        else if (ReferenceEquals(method, Methods.SelectedIndex))
+            return FormValue.FromLong(list.ListIndex);
+        else if (ReferenceEquals(method, Methods.SelectedValue))
+            return list.SelectedValue;
+        else if (ReferenceEquals(method, Methods.ItemCount))
+            return FormValue.FromLong(list.ListCount);
+        else if (ReferenceEquals(method, Methods.NewIndex))
+            return Integer(list.NewIndex);
+        else if (ReferenceEquals(method, Methods.SelCount) && list is RDFormsListBox counted)
+            return Integer(counted.SelCount);
+        else if (ReferenceEquals(method, Methods.ListValue))
+            return FormValue.FromString(list.Text);
+        else if (ReferenceEquals(method, Methods.TopIndex))
+            return Integer(list.TopIndex);
+        else
+            return null;
+        return FormValue.Empty;
+    }
+
+    // An item's index, an Integer: Null is 94.
+    private static short Index(FormValue index) => MethodArguments.Integer(index, ofNull: FormError.InvalidUseOfNull);
+
+    // A count or an index of a list, an Integer as VB6 types it, or a Long past an Integer's range.
+    private static FormValue Integer(int value) =>
+        value is >= short.MinValue and <= short.MaxValue ? FormValue.FromInteger((short)value) : FormValue.FromLong(value);
+
+    public double ExtentOf(PropertyDefinition<double> property, CodeUnit unit)
+    {
+        CheckExtent(property);
+        return CodeUnits.ToCode(Root, property, frame.ExtentOf(property), unit);
+    }
+
+    public void SetExtent(PropertyDefinition<double> property, double value, CodeUnit unit)
+    {
+        CheckExtent(property);
+        CheckCanMove();
+        frame.SetExtent(property, CodeUnits.FromCode(Root, property, value, unit));
+    }
+
+    // A program can't move or size a window that is minimised or maximised, as measured with VB6. Before the window is shown, it is neither,
+    // whatever state was asked for.
+    private void CheckCanMove()
+    {
+        if (frame.State != FormState.Normal)
+            throw new FormErrorException(FormError.FormCantBeMovedOrSized);
+    }
+
+    private static void CheckExtent(PropertyDefinition<double> property)
+    {
+        ArgumentNullException.ThrowIfNull(property);
+        Dispatcher.UIThread.VerifyAccess();
+        if (!CodeUnits.IsExtent(property))
+            throw new ArgumentException($"{property.Name} is not a position or a size of the window.", nameof(property));
+    }
+
+    private void Move(ComponentInstance component, Control control, FormValue?[] given, CodeUnit unit)
+    {
+        var root = ReferenceEquals(component, Root);
+        if (root)
+            CheckCanMove();
+        // Every value is checked before any is set.
+        var moves = new List<(PropertyDefinition<double> Property, double Pixels)>();
+        for (var i = 0; i < given.Length && given[i] is { } value; i++)
+        {
+            var coded = (double)MethodArguments.Single(value);
+            if (i >= 2 && coded < 0)
+                throw new FormErrorException(FormError.InvalidProcedureCall);
+            var twips = CodeUnits.FromCode(component, Extents[i], coded, unit) * ScaleModeExtensions.TwipsPerPixel;
+            if (unit == CodeUnit.VB6)
+                twips = Math.Round(twips);
+            if (twips is < int.MinValue or > int.MaxValue)
+                throw new FormErrorException(FormError.Overflow);
+            moves.Add((Extents[i], twips / ScaleModeExtensions.TwipsPerPixel));
+        }
+        // The root's two sizes raise one Resize, and so do a PictureBox's.
+        if (root)
+        {
+            frame.Move(moves);
+            return;
+        }
+        void SetAll()
+        {
+            foreach (var (property, pixels) in moves)
+                component.Set(property, pixels);
+        }
+        if (control is RDFormsPictureBox box)
+            box.Resizing(SetAll);
+        else
+            SetAll();
+    }
 
     // The focus moves after the call, as Windows posts its focus messages; ActiveControl names the control at once.
-    public void SetFocus(Control control)
+    private void SetFocus(Control control)
     {
         if (!frame.IsVisible)
             throw new FormErrorException(FormError.InvalidProcedureCall);
@@ -291,7 +678,7 @@ internal sealed class RDFormsFormInside : DockPanel
     }
 
     // Asks the active control as if the focus left the form. The focus stays where it is, or goes where a handler sends it.
-    public void ValidateControls()
+    private void ValidateControls()
     {
         // As before a second SetFocus, a move its handlers allowed ends first.
         if (move is { Stage: MoveStage.Asked } asked)
@@ -316,6 +703,65 @@ internal sealed class RDFormsFormInside : DockPanel
 
     private static bool CanTakeTheFocus(Control control) =>
         control is { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true };
+
+    private static bool ToFront(FormValue position) =>
+        MethodArguments.Integer(position, ofNull: FormError.TypeMismatch) switch
+        {
+            0 => true,
+            1 => false,
+            _ => throw new FormErrorException(FormError.InvalidProcedureCall),
+        };
+
+    // A length that a form or a PictureBox measures or converts in its scale, or null for a method that is not one.
+    private static FormValue? ScaleMember(ComponentInstance component, Control control, MethodDefinition method, FormValue?[] given)
+    {
+        var across = ReferenceEquals(method, Methods.ScaleX);
+        if (across || ReferenceEquals(method, Methods.ScaleY))
+        {
+            var length = MethodArguments.Single(given[0]!.Value);
+            var from = TwipsPerUnit(component, given[1], Himetric, across);
+            var to = TwipsPerUnit(component, given[2], (short)ScaleMode.User, across);
+            return LengthOf(length * from / to);
+        }
+        if ((control is RDFormsFormView view ? view.Drawing : (control as RDFormsPictureBox)?.Drawing) is not { } surface)
+            return null;
+        return ReferenceEquals(method, Methods.TextWidth) ? LengthOf(surface.TextWidth(MethodArguments.String(given[0]!.Value)))
+            : ReferenceEquals(method, Methods.TextHeight) ? LengthOf(surface.TextHeight(MethodArguments.String(given[0]!.Value)))
+            : null;
+    }
+
+    // vbHimetric, a scale of ScaleX and ScaleY that no ScaleMode is: 2540 to the inch.
+    private const short Himetric = 8;
+
+    // The twips in one unit of a scale ScaleX or ScaleY is given. 0, User, is the component's own scale, whatever its ScaleMode.
+    private static double TwipsPerUnit(ComponentInstance component, FormValue? given, short leftOut, bool across)
+    {
+        var number = given is { } value ? MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull) : leftOut;
+        if (number == Himetric)
+            return Units.TwipsPerDip * 96 / 2540;
+        if (number == (short)ScaleMode.User)
+        {
+            var own = DrawingScale.Of(component);
+            return Math.Abs(across ? own.TwipsAcross : own.TwipsDown);
+        }
+        if (!Enum.IsDefined((ScaleMode)number))
+            throw new FormErrorException(FormError.InvalidProcedureCall);
+        var (width, height) = ((ScaleMode)number).TwipsPerUnit();
+        return across ? width : height;
+    }
+
+    // A Single, or error 6 for a length past its range, as one is in a user scale over an inside of no size.
+    private static FormValue LengthOf(double length) =>
+        Math.Abs(length) <= float.MaxValue ? FormValue.FromSingle((float)length) : throw new FormErrorException(FormError.Overflow);
+
+    private static void Refresh(ComponentInstance component, Control control)
+    {
+        (control as IFileSystemList)?.Refresh();
+        control.InvalidateVisual();
+        foreach (var visual in control.GetVisualDescendants())
+            visual.InvalidateVisual();
+        (DrawingSurfaces.Of(component) as RDFormsDrawingLayer)?.PaintNow();
+    }
 
     // The focus as VB moves it between forms: the old form's control's LostFocus, the old form's Deactivate, the new form's Activate,
     // then the new form's control's GotFocus. A form with no control to take the focus raises its own GotFocus and LostFocus.
