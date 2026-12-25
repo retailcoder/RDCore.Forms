@@ -86,6 +86,9 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// </remarks>
 public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
 {
+    // The form itself: what it shows, and what its keys do. The window gives it a place, a size and a state.
+    private readonly RDFormsFormInside inside;
+
     // Whether the window has been shown, and its state and the root's size when Resize was last raised.
     private bool opened;
     private (PlatformState State, double Width, double Height) resizedAt;
@@ -109,10 +112,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     private Size clientAt;
     // Set while QueryUnload and Unload are raised, and once the form has unloaded.
     private bool unloading;
-    // Where the pointer was last seen, in the client area's pixels: where a menu pops up when no point is given.
-    private Point pointer;
-    // Enter or Esc, while a button took it, or an open list kept it, and its KeyUp is to raise nothing.
-    private Key? keyUpTaken;
     // The root's Icon the window's icon was made from, once it was made.
     private byte[]? iconFrom;
     private bool iconMade;
@@ -171,13 +170,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         ArgumentNullException.ThrowIfNull(fileSystem);
         if (!ReferenceEquals(form.Root.Class, ComponentClasses.Form))
             throw new ArgumentException($"The form's root is a {form.Root.Class.TypeName}, not an RDForms.Form.", nameof(form));
-        View = new RDFormsFormView(form, fileSystem);
-        MenuBar = new RDFormsMenuBar(form.Root);
-        DockPanel.SetDock(MenuBar, Dock.Top);
-        // The client area scrolls by the form's ScrollLeft and ScrollTop, and keeps the form's size.
-        Scroller = new RDFormsScroller(form.Root, View, View, followsSize: true);
-        // A window of no pixels has no surface to draw: closing it fails as it renders a last frame. The window takes its content's size.
-        Content = new DockPanel { MinWidth = 1, MinHeight = 1, Children = { MenuBar, Scroller } };
+        inside = new RDFormsFormInside(form, fileSystem);
+        Content = inside;
         // Light, whatever the application's theme, until the host keeps the system's.
         RequestedThemeVariant = ThemeVariant.Light;
         SizeToContent = SizeToContent.WidthAndHeight;
@@ -193,15 +187,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             if (opened)
                 FollowPosition();
         };
-        AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
-        AddHandler(KeyDownEvent, OnDialogKey, RoutingStrategies.Tunnel);
-        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
-        AddHandler(KeyUpEvent, OnDialogKeyUp, RoutingStrategies.Tunnel);
-        AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel);
-        AddHandler(TextInputEvent, OnTextInput, RoutingStrategies.Tunnel);
-        AddHandler(PointerMovedEvent, (_, e) => pointer = e.GetPosition(View), RoutingStrategies.Tunnel, handledEventsToo: true);
-        AddHandler(PointerPressedEvent, (_, e) => pointer = e.GetPosition(View), RoutingStrategies.Tunnel, handledEventsToo: true);
-        AddHandler(PointerReleasedEvent, OnPointerReleasedOverForm, RoutingStrategies.Bubble, handledEventsToo: true);
+        inside.ListenTo(this);
         Apply();
         SetState(form.Root.Get(P.WindowState));
         // A form loaded and not shown raises Resize as its size changes, as VB6's does.
@@ -212,7 +198,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <summary>
     /// The form's client area.
     /// </summary>
-    public RDFormsFormView View { get; }
+    public RDFormsFormView View => inside.View;
 
     /// <summary>
     /// The program the form is one of, whose windows share one active form: Activate, Deactivate, and the GotFocus and LostFocus that come with them, follow
@@ -253,12 +239,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// The scroll viewer the client area is in: its size is the form's <c>Width</c> and <c>Height</c>, and its offset the form's
     /// <c>ScrollLeft</c> and <c>ScrollTop</c>.
     /// </summary>
-    public ScrollViewer Scroller { get; }
+    public ScrollViewer Scroller => inside.Scroller;
 
     /// <summary>
     /// The form's menu bar, above its client area: hidden while none of the bar's items is visible.
     /// </summary>
-    public RDFormsMenuBar MenuBar { get; }
+    public RDFormsMenuBar MenuBar => inside.MenuBar;
 
     /// <summary>
     /// Whether the window keeps the system's theme: RD-VBA's <c>App.KeepSystemTheme</c>, which the host gives each window it makes.
@@ -308,50 +294,13 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="ArgumentNullException"><paramref name="menu"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="menu"/> is not one of the form's menus.</exception>
     public Task PopupMenu(FormMenuItem menu, double? x = null, double? y = null, PopupMenuAlignment alignment = PopupMenuAlignment.Left,
-        FormMenuItem? boldItem = null)
-    {
-        ArgumentNullException.ThrowIfNull(menu);
-        if (!MenuBar.Menu.AllItems.Contains(menu))
-            throw new ArgumentException($"'{menu.Component.Name}' is not one of the form's menus.", nameof(menu));
-        if (menu.Items.Count == 0)
-            return Task.CompletedTask;
-        var at = PointOf(x, y);
-        MenuBar.RaiseClick(menu);
-        var popup = new ContextMenu
-        {
-            Placement = PlacementMode.AnchorAndGravity,
-            PlacementAnchor = PopupAnchor.TopLeft,
-            PlacementGravity = alignment switch
-            {
-                PopupMenuAlignment.Center => PopupGravity.Bottom,
-                PopupMenuAlignment.Right => PopupGravity.BottomLeft,
-                _ => PopupGravity.BottomRight,
-            },
-            PlacementRect = new Rect(at, new Size(1, 1)),
-        };
-        foreach (var item in menu.Items)
-            popup.Items.Add(MenuBar.Create(item));
-        if (boldItem is not null)
-            foreach (var shown in popup.GetLogicalDescendants().OfType<RDFormsMenuItem>().Where(shown => ReferenceEquals(shown.Item, boldItem)))
-                shown.FontWeight = FontWeight.Bold;
-        var closed = new TaskCompletionSource();
-        popup.Closed += (_, _) =>
-        {
-            // The items leave the popup, so that they stop following their components.
-            popup.Items.Clear();
-            if (ReferenceEquals(PoppedUpMenu, popup))
-                PoppedUpMenu = null;
-            closed.TrySetResult();
-        };
-        PoppedUpMenu = popup;
-        popup.Open(View);
-        return closed.Task;
-    }
+        FormMenuItem? boldItem = null) =>
+        inside.PopupMenuAsync(menu, x, y, alignment, boldItem);
 
     /// <summary>
     /// The menu <see cref="PopupMenu"/> last popped up, while it is open: <see langword="null"/> once it has closed.
     /// </summary>
-    public ContextMenu? PoppedUpMenu { get; private set; }
+    public ContextMenu? PoppedUpMenu => inside.PoppedUpMenu;
 
     /// <summary>
     /// What handles a close the user or the system asks for, in place of the window's own QueryUnload and Unload: <see langword="null"/>,
@@ -1209,13 +1158,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         MenuHosts.Register(this);
         Root.PropertyChanged -= OnRootChanged;
         Root.PropertyChanged += OnRootChanged;
-        foreach (var component in Controls)
-        {
-            component.PropertyChanged -= OnControlChanged;
-            component.PropertyChanged += OnControlChanged;
-        }
+        inside.FollowControls();
         Apply();
-        ShowTheDefault();
+        inside.ShowTheDefault();
         // While it is open, the window lays out the aligned boxes after it raises the form's Resize.
         Aligned.FollowsTheForm = false;
         frameKnown = FrameSize is not null;
@@ -1273,8 +1218,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     protected override void OnClosed(EventArgs e)
     {
         Root.PropertyChanged -= OnRootChanged;
-        foreach (var component in Controls)
-            component.PropertyChanged -= OnControlChanged;
+        inside.LeaveControls();
         Aligned.FollowsTheForm = true;
         MenuHosts.Unregister(this);
         ProgressDrawing.Forget(this);
@@ -1461,32 +1405,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         }
     }
 
-    // The form's components other than its root.
-    private IEnumerable<ComponentInstance> Controls => View.Form.Components.Where(component => !ReferenceEquals(component, Root));
-
-    // A Default, an Enabled or a Visible can move the default look.
-    private void OnControlChanged(object? sender, ComponentPropertyChangedEventArgs e)
-    {
-        if (e.Property.Name is nameof(P.Default) or nameof(P.Enabled) or nameof(P.Visible))
-            ShowTheDefault();
-    }
-
-    // The button Enter clicks has the default look: the focused CommandButton, or else the form's default button.
-    private void ShowTheDefault()
-    {
-        var wearer = ControlKeys.Owner(FocusManager?.GetFocusedElement()) as RDFormsCommandButton ?? ButtonFor(P.Default);
-        foreach (var component in Controls.Where(component => ReferenceEquals(component.Class, ComponentClasses.CommandButton)))
-        {
-            if (View.ControlOf(component) is RDFormsCommandButton button)
-                button.ShowAsDefault(ReferenceEquals(button, wearer));
-        }
-    }
-
     private void OnRootChanged(object? sender, ComponentPropertyChangedEventArgs e)
     {
         Apply();
         if (e.Property.Name is nameof(P.Enabled) or nameof(P.Visible))
-            ShowTheDefault();
+            inside.ShowTheDefault();
         if (following)
             return;
         if (ReferenceEquals(e.Property, P.Left) || ReferenceEquals(e.Property, P.Top))
@@ -1712,7 +1635,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     // form, the focus raises LostFocus and GotFocus as it moves.
     void IFormFocus.FocusMoved(Control control, bool got, bool toNone, Control? to)
     {
-        ShowTheDefault();
+        inside.ShowTheDefault();
         if (got)
         {
             // The window system's focus, on its way to where the move goes: the control keeps VB's until then. A move made while a handler
@@ -1919,137 +1842,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
 
     private static bool Cancelled(FormValue[]? after) =>
         after is { } arguments && arguments[0].Kind == FormValueKind.Integer && arguments[0].AsInteger() != 0;
-
-    // Whether a key is the root's: none of the form's controls has the focus, or, where the root's KeyPreview is True, one that
-    // raises no key events of its own does. A control that raises its own gives the root the key first itself.
-    private bool KeyIsTheRoots(object? source)
-    {
-        if (!View.IsEffectivelyEnabled)
-            return false;
-        // The key's own element first: a combo's open list is in a popup, whose focus is not the window's, and whose element is the
-        // combo's.
-        var owner = ControlKeys.Owner(source) ?? ControlKeys.Owner(FocusManager?.GetFocusedElement());
-        if (ReferenceEquals(owner, View))
-            owner = null;
-        return owner is not IRaisesKeyEvents && (owner is null || Root.Get(P.KeyPreview));
-    }
-
-    // A menu item's shortcut chooses it before any control or the root sees the key. Where two items share one, the first in the
-    // form's order has it.
-    private void OnShortcut(object? sender, KeyEventArgs e)
-    {
-        if (e.Handled || !View.IsEffectivelyEnabled || ShortcutKeys.Of(e.Key, e.KeyModifiers) is not { } pressed
-            || MenuBar.Menu.AllItems.FirstOrDefault(item => item.Shortcut == pressed && !item.IsSeparator) is not { } chosen)
-            return;
-        e.Handled = true;
-        MenuBar.Choose(chosen);
-    }
-
-    // A point in the root's scale as the client area's pixels, the pointer's coordinate for one not given.
-    private Point PointOf(double? x, double? y)
-    {
-        var (across, down) = RDFormsDrawingLayer.ScaleOf(Root).ToTwips(x ?? 0, y ?? 0);
-        return new Point(x is null ? pointer.X : across / ScaleModeExtensions.TwipsPerPixel,
-            y is null ? pointer.Y : down / ScaleModeExtensions.TwipsPerPixel);
-    }
-
-    // A right release over a component whose ContextMenu names one of the form's menus pops it up, at the pointer, after the
-    // component's own MouseUp, and its Click where it raises one.
-    private void OnPointerReleasedOverForm(object? sender, PointerReleasedEventArgs e)
-    {
-        if (e.InitialPressMouseButton != MouseButton.Right || !View.IsEffectivelyEnabled || ComponentUnder(e.Source) is not { } component
-            || !component.Class.Has(P.ContextMenu) || component.Get(P.ContextMenu) is not { Length: > 0 } name
-            || MenuBar.Menu.AllItems.FirstOrDefault(item => string.Equals(item.Component.Name, name, StringComparison.OrdinalIgnoreCase))
-                is not { } menu)
-            return;
-        pointer = e.GetPosition(View);
-        _ = PopupMenu(menu);
-    }
-
-    // The innermost component of the client area a pointer event came from: the root for the area itself, none outside it.
-    private ComponentInstance? ComponentUnder(object? source)
-    {
-        for (var visual = source as Visual; visual is not null; visual = visual.GetVisualParent())
-        {
-            if (ReferenceEquals(visual, View))
-                return Root;
-            if (visual is Control control && RDFormsControl.GetInstance(control) is { } instance && !ReferenceEquals(instance, Root))
-                return View.IsVisualAncestorOf(control) ? instance : null;
-        }
-        return null;
-    }
-
-    private void OnKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Handled || !KeyIsTheRoots(e.Source) || KeyCodes.Of(e) is not { } code)
-            return;
-        FormKeys.Raise(View, Events.KeyDown, code, ControlEvents.ShiftOf(e.KeyModifiers));
-        // Backspace and Ctrl+A type a character with no text, as in a TextBox, and so do Enter and Esc.
-        if (e.Key == Key.Back)
-            FormKeys.Raise(View, Events.KeyPress, 8);
-        else if (e.Key == Key.A && e.KeyModifiers == KeyModifiers.Control)
-            FormKeys.Raise(View, Events.KeyPress, 1);
-        else if (ControlKeys.AsciiOf(e) is { } ascii)
-            FormKeys.Raise(View, Events.KeyPress, ascii);
-    }
-
-    // Enter clicks the focused CommandButton, or else the form's default button, and Esc the form's cancel button, before any key
-    // event, the root's included, and the key raises no KeyUp after it. An open list keeps both keys, and raises no KeyUp for one
-    // where the form has a button for it.
-    private void OnDialogKey(object? sender, KeyEventArgs e)
-    {
-        if (e.Key is not (Key.Enter or Key.Escape))
-            return;
-        keyUpTaken = null;
-        if (e.Handled || e.KeyModifiers != KeyModifiers.None || !View.IsEffectivelyEnabled)
-            return;
-        var owner = ControlKeys.Owner(e.Source) ?? ControlKeys.Owner(FocusManager?.GetFocusedElement());
-        var button = ButtonFor(e.Key == Key.Enter ? P.Default : P.Cancel);
-        if (owner is RDFormsComboBox { IsDropDownOpen: true })
-        {
-            if (button is not null)
-                keyUpTaken = e.Key;
-            return;
-        }
-        if (e.Key == Key.Enter && owner is RDFormsCommandButton focused)
-            button = focused;
-        if (button is null)
-            return;
-        e.Handled = true;
-        keyUpTaken = e.Key;
-        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-    }
-
-    private void OnDialogKeyUp(object? sender, KeyEventArgs e)
-    {
-        if (keyUpTaken != e.Key)
-            return;
-        keyUpTaken = null;
-        e.Handled = true;
-    }
-
-    // The button that Enter or Esc clicks: the first of the form's CommandButtons whose Default or Cancel is True, while it is shown
-    // and enabled. One that is hidden or disabled takes no key.
-    private RDFormsCommandButton? ButtonFor(PropertyDefinition<bool> property) =>
-        View.Form.Components.FirstOrDefault(component => ReferenceEquals(component.Class, ComponentClasses.CommandButton) && component.Get(property))
-            is { } chosen && View.ControlOf(chosen) is RDFormsCommandButton { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } button
-            ? button
-            : null;
-
-    private void OnKeyUp(object? sender, KeyEventArgs e)
-    {
-        if (!e.Handled && KeyIsTheRoots(e.Source) && KeyCodes.Of(e) is { } code)
-            FormKeys.Raise(View, Events.KeyUp, code, ControlEvents.ShiftOf(e.KeyModifiers));
-    }
-
-    private void OnTextInput(object? sender, TextInputEventArgs e)
-    {
-        // A character outside ASCII raises no KeyPress, as in a TextBox.
-        if (e.Handled || string.IsNullOrEmpty(e.Text) || e.Text.Any(character => character > 127) || !KeyIsTheRoots(e.Source))
-            return;
-        foreach (var character in e.Text)
-            FormKeys.Raise(View, Events.KeyPress, (short)character);
-    }
 
     private void Apply()
     {
