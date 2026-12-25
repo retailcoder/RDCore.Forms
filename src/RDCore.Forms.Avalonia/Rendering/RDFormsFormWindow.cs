@@ -533,10 +533,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <see cref="ActiveControl"/>, and in a call from a Validate handler.
     /// </para>
     /// <para>
-    /// The root's <c>WindowState</c> is an Integer, a <see cref="RDCore.Forms.Model.WindowState"/>'s number: 0 until the window is shown, whatever was asked for, and
-    /// while it is hidden, the state it was hidden in (measured with VB6). Assigned while the window shows, it is error 380 outside 0 to 2, and
-    /// minimises, maximises or restores the window, with the form's Resize inside the call. The state assigned before the window is shown, or
-    /// while it is hidden, is the one it is shown in. X11 answers later: the form reads its new state, and raises its Resize, once the window
+    /// The root's <c>WindowState</c> is an Integer, a <see cref="RDCore.Forms.Model.WindowState"/>'s number: 0 until the window is shown, whatever was
+    /// asked for, and while it is hidden, the state it was hidden in (measured with VB6). Assigned while the window shows, it is error 380 outside
+    /// 0 to 2, and minimises, maximises or restores the window, with the form's Resize inside the call. The state assigned before the window is
+    /// shown, or while it is hidden, is the one it is shown in. X11 answers later: the form reads its new state, and raises its Resize, once the window
     /// manager has changed it.
     /// </para>
     /// <para>
