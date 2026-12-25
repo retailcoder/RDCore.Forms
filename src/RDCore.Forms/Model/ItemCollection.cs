@@ -38,7 +38,7 @@ public abstract class ItemCollection
     /// </summary>
     /// <param name="index">The item's index.</param>
     /// <returns>The item.</returns>
-    /// <exception cref="FormErrorException">No item has the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>.</exception>
+    /// <exception cref="FormErrorException">No item has the index: 381, Invalid property array index.</exception>
     public ComponentItem this[int index] => ItemAt(index);
 
     /// <summary>
@@ -47,7 +47,7 @@ public abstract class ItemCollection
     /// <param name="name">The item's name.</param>
     /// <returns>The item.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FormErrorException">No item has the name: 381, Invalid property array index, or 5 for <see cref="Tabs"/>.</exception>
+    /// <exception cref="FormErrorException">No item has the name: 381, Invalid property array index.</exception>
     public ComponentItem this[string name] => ItemNamed(name);
 
     /// <summary>
@@ -60,7 +60,7 @@ public abstract class ItemCollection
     /// <returns>The item added.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="arguments"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormErrorException">
-    /// No item can be added at the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>. Another item has the name, compared
+    /// No item can be added at the index: 381, Invalid property array index. Another item has the name, compared
     /// without regard to case: 5, Invalid procedure call or argument. An argument is of another type: 13, Type mismatch, or 94 for <c>Null</c>.
     /// There are too many: 450, Wrong number of arguments. A picture is refused, or a picture of <see cref="ListImages"/> is given none: 481,
     /// Invalid picture. The items are a list's (<see cref="ListItems"/>): 438, Object doesn't support this property or method. Nothing changes.
@@ -72,7 +72,7 @@ public abstract class ItemCollection
     /// </summary>
     /// <param name="index">The item's index.</param>
     /// <exception cref="FormErrorException">
-    /// No item has the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>. The items are a list's (<see cref="ListItems"/>):
+    /// No item has the index: 381, Invalid property array index. The items are a list's (<see cref="ListItems"/>):
     /// 438, Object doesn't support this property or method.
     /// </exception>
     public abstract void Remove(int index);
@@ -82,7 +82,7 @@ public abstract class ItemCollection
     /// </summary>
     /// <param name="name">The item's name.</param>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FormErrorException">No item has the name: 381, or 5 for <see cref="Tabs"/>. Otherwise as <see cref="Remove(int)"/>.</exception>
+    /// <exception cref="FormErrorException">No item has the name: 381. Otherwise as <see cref="Remove(int)"/>.</exception>
     public void Remove(string name) => Remove(IndexOf(this[name]));
 
     /// <summary>
@@ -160,14 +160,12 @@ public abstract class ItemCollection
 public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where T : ComponentItem
 {
     private readonly PropertyDefinition<IReadOnlyList<T>> property;
-    private readonly FormError notFound;
 
-    // The items of one property of a component. notFound is the error of an index or a name no item has.
-    private protected ItemCollection(ComponentInstance component, PropertyDefinition<IReadOnlyList<T>> property, FormError notFound)
+    // The items of one property of a component.
+    private protected ItemCollection(ComponentInstance component, PropertyDefinition<IReadOnlyList<T>> property)
         : base(component)
     {
         this.property = property;
-        this.notFound = notFound;
     }
 
     /// <inheritdoc/>
@@ -190,12 +188,12 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
     /// </summary>
     /// <param name="index">The item's index.</param>
     /// <returns>The item.</returns>
-    /// <exception cref="FormErrorException">No item has the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>.</exception>
+    /// <exception cref="FormErrorException">No item has the index: 381, Invalid property array index.</exception>
     public new T this[int index]
     {
         get
         {
-            var item = index >= 0 && index < Count ? All[index] : throw new FormErrorException(notFound);
+            var item = index >= 0 && index < Count ? All[index] : throw new FormErrorException(FormError.InvalidPropertyArrayIndex);
             ((ItemIdentity)item.Identity).LastIndex = index;
             return item;
         }
@@ -207,7 +205,7 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
     /// <param name="name">The item's name.</param>
     /// <returns>The item.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FormErrorException">No item has the name: 381, Invalid property array index, or 5 for <see cref="Tabs"/>.</exception>
+    /// <exception cref="FormErrorException">No item has the name: 381, Invalid property array index.</exception>
     public new T this[string name] => this[IndexOf(name)];
 
     /// <summary>
@@ -243,7 +241,7 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
     /// <param name="item">The item to put there.</param>
     /// <exception cref="ArgumentNullException"><paramref name="item"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormErrorException">
-    /// No item has the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>. Another item has the new one's name, compared
+    /// No item has the index: 381, Invalid property array index. Another item has the new one's name, compared
     /// without regard to case: 5, Invalid procedure call or argument. An item's class refuses other values with errors of its own. Nothing changes.
     /// </exception>
     public void Replace(int index, T item) => Put(index, item);
@@ -312,7 +310,7 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
         var items = Kept;
         var at = index ?? items.Count;
         if (at < 0 || at > items.Count)
-            throw new FormErrorException(notFound);
+            throw new FormErrorException(FormError.InvalidPropertyArrayIndex);
         RefuseNameOfAnother(item, null);
         Store(items.Insert(at, item), item, null);
         return item;
