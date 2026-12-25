@@ -175,7 +175,7 @@ internal sealed class FormDrags
     private static bool IsHeld(PointerPressedEventArgs press) =>
         press.Pointer.Captured is not null && press.Source is Visual pressed && TopLevel.GetTopLevel(pressed) is not null;
 
-    // A drag inside the program needs no text: its DragOver has the DataObject itself. An item of no format is no item, so it has one of its own.
+    // A format of its own, for a drag that carries no text: one inside the program, whose DragOver has the DataObject itself.
     private static readonly DataFormat<DataObject> InProcess = DataFormat.CreateInProcessFormat<DataObject>("RDCore.Forms.DataObject");
 
     // What other programs are given: the text.
