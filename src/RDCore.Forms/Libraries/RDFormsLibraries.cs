@@ -208,7 +208,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             DependsOn = [.. new[] { LibraryIdentity.Of(vb) }.Concat(vb.DependsOn).Append(LibraryIdentity.Of(msforms)).Concat(msforms.DependsOn)
                 .DistinctBy(dependency => dependency.Name, StringComparer.OrdinalIgnoreCase)],
             Enums = [.. enums.Select(declared => declared with { IsAddition = false })],
-            Classes = [.. classNames.Select(name => WithFiles(Owned(OwnClass(name, vb, exported, msforms)))), Owned(DataObjectFiles), .. itemClasses.Select(Owned)],
+            Classes = [.. classNames.Select(name => AsRDForms(Owned(OwnClass(name, vb, exported, msforms)))), Owned(DataObjectFiles), .. itemClasses.Select(Owned)],
             Modules = [Globals],
         };
     }
@@ -237,10 +237,11 @@ public sealed class RDFormsLibraries : ILibrarySource
         ],
     };
 
-    // RDForms' DataObject carries files too (DataObject.Files), which MSForms' does not.
-    private static ClassDescription WithFiles(ClassDescription declared) => declared.Name != nameof(Model.DataObject) ? declared : declared with
+    // RDForms' DataObject carries files too (DataObject.Files), which MSForms' does not, and has no clipboard methods and no StartDrag, which MSForms' has.
+    private static ClassDescription AsRDForms(ClassDescription declared) => declared.Name != nameof(Model.DataObject) ? declared : declared with
     {
-        Members = [.. declared.Members, new() { Name = "Files", Kind = MemberKind.PropertyGet, Type = nameof(Model.DataObjectFiles) }],
+        Members = [.. declared.Members.Where(member => member.Name is not ("PutInClipboard" or "GetFromClipboard" or "StartDrag")),
+            new() { Name = "Files", Kind = MemberKind.PropertyGet, Type = nameof(Model.DataObjectFiles) }],
     };
 
     private static readonly ClassDescription DataObjectFiles = new()

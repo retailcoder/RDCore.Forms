@@ -913,7 +913,7 @@ public sealed class RDFormsLibrariesTests
     }
 
     [TestMethod]
-    [DataRow("DataObject", "Clear GetFormat GetText SetText PutInClipboard GetFromClipboard StartDrag Files")]
+    [DataRow("DataObject", "Clear GetFormat GetText SetText Files")]
     [DataRow("DataObjectFiles", "Count Item _NewEnum Add Remove Clear")]
     [DataRow("ReturnEffect", "Value")]
     [DataRow("Tab", "Name Tag Caption ToolTipText Enabled Visible Index")]

@@ -7,8 +7,8 @@ namespace RDCore.Forms.Model;
 /// <c>BeforeDropOrPaste</c>. It holds text in formats (the text format, and custom formats a program names) and the paths of files.
 /// </summary>
 /// <remarks>
-/// RDForms does not implement drag and drop, so no event gives a program one; a program can make one with <c>New</c>. Its
-/// clipboard methods (<c>PutInClipboard</c>, <c>GetFromClipboard</c>) and <c>StartDrag</c> are not implemented.
+/// RDForms does not implement drag and drop, so no event gives a program one; a program can make one with <c>New</c>. MSForms'
+/// <c>DataObject</c> has <c>PutInClipboard</c>, <c>GetFromClipboard</c> and <c>StartDrag</c>; RDForms' class has none of the three.
 /// </remarks>
 public sealed class DataObject
 {
