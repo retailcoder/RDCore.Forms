@@ -801,7 +801,7 @@ internal sealed class RDFormsFormInside : DockPanel
             RDFormsControl.Raise(View, Events.GotFocus);
             return;
         }
-        // The window system's focus raises it, where it moves; where it already is on the control, the window raises it.
+        // The window system's focus raises it, where it moves; where it already is on the control, the form raises it.
         focused = null;
         control.Focus();
         if (focused is null)
