@@ -344,18 +344,17 @@ public sealed class FormDragsTests
         var raised = Run(DragMode.Manual, first =>
         {
             var second = new Dragging(DragMode.Manual);
-            var raised = new List<string>();
+            var heard = new List<string>();
             foreach (var (form, name) in new[] { (first, "first"), (second, "second") })
                 form.Handler = (happened, arguments) =>
                 {
                     if (happened == "DragOver")
-                        raised.Add($"{name} {(DragState)arguments[4].AsLong()}");
+                        heard.Add($"{name} {(DragState)arguments[4].AsLong()}");
                 };
             var data = new DataTransfer();
             Tell(first, DragDrop.DragEnterEvent, data);
             Tell(first, DragDrop.DragLeaveEvent, data);
             Tell(second, DragDrop.DragEnterEvent, data);
-            var heard = raised.ToList();
             RDFormsControl.SetEventSink(second.Window, null);
             second.Window.Close();
             return heard;
