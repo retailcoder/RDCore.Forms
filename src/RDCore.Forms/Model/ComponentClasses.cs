@@ -64,11 +64,11 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass Form = Root("RDForms.Form", "Form",
         [P.Caption, P.BackColor, P.Enabled, P.ForeColor, P.Icon, P.Picture, P.MousePointer, P.MouseIcon, P.ShowInTaskbar, P.Font, P.FontTransparent,
-         P.StartUpPosition, P.KeyPreview, P.MaxButton, P.MinButton, P.Visible, P.AutoRedraw, P.DrawMode, P.DrawStyle, P.LineWidth, P.FillColor,
-         P.FillStyle, P.ContextMenu, .. ScrollingProperties],
+         P.StartUpPosition, P.WindowState, P.KeyPreview, P.MaxButton, P.MinButton, P.Visible, P.AutoRedraw, P.DrawMode, P.DrawStyle, P.LineWidth,
+         P.FillColor, P.FillStyle, P.ContextMenu, .. ScrollingProperties],
         [.. KeyAndMouse, Initialize, Load, Resize, Activate, Deactivate, GotFocus, LostFocus, Paint, QueryUnload, Unload, Terminate, ViewScroll,
          ContainerBeforeDragOver, ContainerBeforeDropOrPaste, Error],
-        [M.Move, M.Refresh, M.ZOrder, M.ActiveControl, M.Count, M.ValidateControls, M.SetFocus, .. ScaleMethods]);
+        [M.Move, M.Refresh, M.ZOrder, M.ActiveControl, M.Count, M.ValidateControls, M.SetFocus, M.WindowState, .. ScaleMethods]);
 
     /// <summary>
     /// <c>RDForms.MDIForm</c>: an MDI form's designer root. Its background defaults to the application workspace's colour. It has no font,

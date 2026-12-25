@@ -51,6 +51,12 @@ public static class Methods
     public static readonly MethodDefinition ValidateControls = new("ValidateControls");
 
     /// <summary>
+    /// <c>WindowState</c>, a property: whether a form's window is minimised or maximised, a <see cref="Model.WindowState"/>'s number. The window
+    /// answers it: 0 until the form is shown, and while the form is hidden, the state it was hidden in.
+    /// </summary>
+    public static readonly MethodDefinition WindowState = new("WindowState") { Value = new MethodParameter("WindowState", "Integer") };
+
+    /// <summary>
     /// <c>Refresh</c>: draws a component and its contents again.
     /// </summary>
     public static readonly MethodDefinition Refresh = new("Refresh");

@@ -129,6 +129,25 @@ public enum StartUpPosition
 }
 
 /// <summary>
+/// Whether a VB form's window is minimised or maximised: its <c>WindowState</c>.
+/// </summary>
+public enum WindowState
+{
+    /// <summary>
+    /// Neither: the window has the form's own place and size (<c>vbNormal</c>).
+    /// </summary>
+    Normal = 0,
+    /// <summary>
+    /// Reduced to its button on the task bar (<c>vbMinimized</c>).
+    /// </summary>
+    Minimized = 1,
+    /// <summary>
+    /// Over the whole of the screen's work area (<c>vbMaximized</c>).
+    /// </summary>
+    Maximized = 2,
+}
+
+/// <summary>
 /// Which edge of its form a VB PictureBox, Data control or <c>Alignable</c> UserControl is docked to: its <c>Align</c>.
 /// </summary>
 public enum Align

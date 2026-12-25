@@ -795,6 +795,13 @@ public static class Properties
         new("StartUpPosition", PropertyCategory.Position, Model.StartUpPosition.Manual) { ReadOnlyAtRunTime = true };
 
     /// <summary>
+    /// Whether a form's window is minimised or maximised. In a form's file, it is the state the form opens in. A program reads and assigns it
+    /// through the window (<see cref="Methods.WindowState"/>), which answers <see cref="Model.WindowState.Normal"/> until the form is shown.
+    /// </summary>
+    public static readonly PropertyDefinition<WindowState> WindowState =
+        new("WindowState", PropertyCategory.Position, Model.WindowState.Normal) { Valid = Enum.IsDefined };
+
+    /// <summary>
     /// Whether a form has a button on the task bar.
     /// </summary>
     public static readonly PropertyDefinition<bool> ShowInTaskbar = new("ShowInTaskbar", PropertyCategory.Misc, true) { ReadOnlyAtRunTime = true };
