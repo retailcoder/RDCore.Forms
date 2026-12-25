@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -17,7 +18,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 //    Its KeyAscii is the space typed after it, where one is.
 //  - On a button, a check box and an option button, an arrow moves the focus and raises no key event, the form's included. A button,
 //    check box or option button that takes the focus raises no KeyUp for it either; another control raises its KeyUp alone.
-//  - Enter and Esc raise KeyPress 13 and 27, and Ctrl+Enter 10, where no button takes them (RDFormsFormWindow).
+//  - Enter and Esc raise KeyPress 13 and 27, and Ctrl+Enter 10, where no button takes them (RDFormsFormInside).
 //  - On a scroll bar, a KeyCode of 0 that the form's KeyDown or the bar's own leaves cancels the key: it moves nothing.
 // The handlers go on the way down, so that they come before the control's own handling of the key.
 internal static class ControlKeys
@@ -68,11 +69,11 @@ internal static class ControlKeys
     }
 
     // A popup's host, in its own window or in the window's overlay, goes on from its popup, in the control that opened it. A window
-    // ends the walk: its host's logical parent is the window again.
+    // ends the walk: its host's logical parent is the window again. So does the frame of a form.
     private static StyledElement? Up(StyledElement step) => step switch
     {
         PopupRoot or OverlayPopupHost when step.Parent is { } popup => popup,
-        TopLevel => null,
+        TopLevel or IFormFrame => null,
         Visual visual => visual.GetVisualParent() ?? step.Parent,
         _ => step.Parent,
     };
