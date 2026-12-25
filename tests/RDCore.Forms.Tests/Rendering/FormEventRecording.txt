@@ -1,1 +1,1340 @@
-not recorded yet
+-- load: Width set before the form is shown
+Toolbar1.Resize
+Form1.Resize
+-- show
+Form1.Resize
+Toolbar1.Resize
+Form1.Activate
+Toolbar1.GotFocus
+Form1.Paint
+Toolbar1.Paint
+PictureBox1.Paint
+Gauge.Paint
+-- the Timer's interval
+Timer1.Timer
+-- Tab 1
+Toolbar1.Validate(Boolean False)
+Toolbar1.LostFocus
+TextBox1.GotFocus
+-- Tab 2
+TextBox1.Validate(Boolean False)
+TextBox1.LostFocus
+OK.GotFocus
+-- Tab 3
+OK.Validate(Boolean False)
+OK.LostFocus
+Close.GotFocus
+-- Tab 4
+Close.Validate(Boolean False)
+Close.LostFocus
+CheckBox1.GotFocus
+-- Tab 5
+CheckBox1.Validate(Boolean False)
+CheckBox1.LostFocus
+OptionButton1.GotFocus
+OptionButton1.Changed
+OptionButton1.Click
+-- Tab 6
+OptionButton1.Validate(Boolean False)
+OptionButton1.Validated
+OptionButton1.LostFocus
+ListBox1.GotFocus
+-- Tab 7
+ListBox1.Validate(Boolean False)
+ListBox1.LostFocus
+ComboBox1.GotFocus
+-- Tab 8
+ComboBox1.Validate(Boolean False)
+ComboBox1.LostFocus
+ComboBox2.GotFocus
+-- Tab 9
+ComboBox2.Validate(Boolean False)
+ComboBox2.LostFocus
+DriveListBox1.GotFocus
+-- Tab 10
+DriveListBox1.Validate(Boolean False)
+DriveListBox1.LostFocus
+DirListBox1.GotFocus
+-- Tab 11
+DirListBox1.Validate(Boolean False)
+DirListBox1.LostFocus
+FileListBox1.GotFocus
+-- Tab 12
+FileListBox1.Validate(Boolean False)
+FileListBox1.LostFocus
+Frame1.GotFocus
+TextBox2.GotFocus
+-- Tab 13
+TextBox2.Validate(Boolean False)
+Frame1.Validate(Boolean False)
+TextBox2.LostFocus
+PictureBox1.GotFocus
+-- Tab 14
+PictureBox1.Validate(Boolean False)
+PictureBox1.LostFocus
+CheckBox2.GotFocus
+-- Tab 15
+CheckBox2.Validate(Boolean False)
+CheckBox2.LostFocus
+ScrollBar1.GotFocus
+-- Tab 16
+ScrollBar1.Validate(Boolean False)
+ScrollBar1.LostFocus
+ToggleButton1.GotFocus
+-- Tab 17
+ToggleButton1.Validate(Boolean False)
+ToggleButton1.LostFocus
+SpinButton1.GotFocus
+-- Tab 18
+SpinButton1.Validate(Boolean False)
+SpinButton1.LostFocus
+MultiPage1.GotFocus
+-- Tab 19
+MultiPage1.Validate(Boolean False)
+MultiPage1.LostFocus
+Page1Text.GotFocus
+-- Tab 20
+Page1Text.Validate(Boolean False)
+Page1Text.LostFocus
+TabStrip1.GotFocus
+-- Tab 21
+TabStrip1.Validate(Boolean False)
+TabStrip1.LostFocus
+TreeView1.GotFocus
+-- Tab 22
+TreeView1.Validate(Boolean False)
+TreeView1.LostFocus
+DataGrid1.GotFocus
+-- Tab 23
+DataGrid1.Validate(Boolean False)
+DataGrid1.LostFocus
+Toolbar1.GotFocus
+-- Tab 24
+Toolbar1.Validate(Boolean False)
+Toolbar1.LostFocus
+TextBox1.GotFocus
+-- Tab 25
+TextBox1.Validate(Boolean False)
+TextBox1.LostFocus
+OK.GotFocus
+-- Tab 26
+OK.Validate(Boolean False)
+OK.LostFocus
+Close.GotFocus
+-- Tab 27
+Close.Validate(Boolean False)
+Close.LostFocus
+CheckBox1.GotFocus
+-- Tab 28
+CheckBox1.Validate(Boolean False)
+CheckBox1.LostFocus
+OptionButton1.GotFocus
+-- Tab 29
+OptionButton1.Validate(Boolean False)
+OptionButton1.LostFocus
+ListBox1.GotFocus
+-- Shift+Tab
+ListBox1.Validate(Boolean False)
+ListBox1.LostFocus
+OptionButton1.GotFocus
+-- SetFocus TextBox2
+OptionButton1.Validate(Boolean False)
+OptionButton1.LostFocus
+Frame1.GotFocus
+TextBox2.GotFocus
+-- SetFocus TextBox1, then OK before the focus has moved
+TextBox2.Validate(Boolean False)
+Frame1.Validate(Boolean False)
+TextBox2.LostFocus
+TextBox1.GotFocus
+TextBox1.Validate(Boolean False)
+TextBox1.LostFocus
+OK.GotFocus
+-- SetFocus TextBox1
+OK.Validate(Boolean False)
+OK.LostFocus
+TextBox1.GotFocus
+-- SetFocus OK, which TextBox1's Validate cancels
+TextBox1.Validate(Boolean False)
+error -2147467259
+-- Tab, which TextBox1's Validate cancels
+TextBox1.Validate(Boolean False)
+-- ValidateControls
+TextBox1.Validate(Boolean False)
+-- ValidateControls, cancelled
+TextBox1.Validate(Boolean False)
+error 380
+-- SetFocus Form1, the active form
+-- click Toolbar1
+TextBox1.Validate(Boolean False)
+TextBox1.LostFocus
+Toolbar1.GotFocus
+Toolbar1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+Toolbar1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+Toolbar1.Click
+-- click StatusBar1
+StatusBar1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+StatusBar1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+StatusBar1.ItemClick(Object StatusBarItem { Name = a, Tag = , Identity = RDCore.Forms.Model.ItemIdentity, Caption = Ready, ToolTipText = , Enabled = True, Visible = True, Width = 96, AutoSize = False, Spring = False, Alignment = LeftJustify, Icon =  })
+-- click TextBox1
+Toolbar1.Validate(Boolean False)
+Toolbar1.LostFocus
+TextBox1.GotFocus
+TextBox1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+TextBox1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+TextBox1.Click
+-- click OK
+TextBox1.Validate(Boolean False)
+TextBox1.LostFocus
+OK.GotFocus
+OK.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+OK.Click
+OK.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+-- click Close
+OK.Validate(Boolean False)
+OK.LostFocus
+Close.GotFocus
+Close.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+Close.Click
+Close.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+-- click Label1
+Label1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+Label1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+Label1.Click
+-- click CheckBox1
+Close.Validate(Boolean False)
+Close.LostFocus
+CheckBox1.GotFocus
+CheckBox1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+CheckBox1.Changed
+CheckBox1.Click
+CheckBox1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+-- click OptionButton1
+CheckBox1.Validate(Boolean False)
+CheckBox1.Validated
+CheckBox1.LostFocus
+OptionButton1.GotFocus
+OptionButton1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+OptionButton1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+-- click OptionButton2
+OptionButton1.Validate(Boolean False)
+OptionButton1.LostFocus
+OptionButton2.GotFocus
+OptionButton2.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+OptionButton1.Changed
+OptionButton2.Changed
+OptionButton2.Click
+OptionButton2.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+-- click ListBox1
+OptionButton2.Validate(Boolean False)
+OptionButton2.Validated
+OptionButton2.LostFocus
+ListBox1.GotFocus
+ListBox1.Changed
+ListBox1.SelectionChanged
+ListBox1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+ListBox1.Click
+ListBox1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+-- click ComboBox1
+ListBox1.Validate(Boolean False)
+ListBox1.Validated
+ListBox1.LostFocus
+ComboBox1.GotFocus
+ComboBox1.DropDown
+-- Enter, with its list open
+ComboBox1.KeyDown(Integer 13, Integer 0)
+ComboBox1.KeyPress(Integer 13)
+-- click ComboBox2
+ComboBox1.Validate(Boolean False)
+ComboBox1.LostFocus
+ComboBox2.GotFocus
+ComboBox2.DropDown
+-- Enter, with its list open
+ComboBox2.KeyDown(Integer 13, Integer 0)
+ComboBox2.KeyPress(Integer 13)
+-- click DriveListBox1
+ComboBox2.Validate(Boolean False)
+ComboBox2.LostFocus
+DriveListBox1.GotFocus
+-- Enter, with its list open
+OK.Click
+-- click DirListBox1
+DriveListBox1.Validate(Boolean False)
+DriveListBox1.LostFocus
+DirListBox1.GotFocus
+DirListBox1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+DirListBox1.Click
+DirListBox1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+-- click FileListBox1
+DirListBox1.Validate(Boolean False)
+DirListBox1.LostFocus
+FileListBox1.GotFocus
+FileListBox1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+FileListBox1.Click
+FileListBox1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+-- click Frame1
+Frame1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+Frame1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+Frame1.Click
+-- click TextBox2
+FileListBox1.Validate(Boolean False)
+FileListBox1.LostFocus
+Frame1.GotFocus
+TextBox2.GotFocus
+TextBox2.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+TextBox2.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+TextBox2.Click
+-- click PictureBox1
+TextBox2.Validate(Boolean False)
+Frame1.Validate(Boolean False)
+TextBox2.LostFocus
+PictureBox1.GotFocus
+PictureBox1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+PictureBox1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+PictureBox1.Click
+-- click CheckBox2
+PictureBox1.Validate(Boolean False)
+PictureBox1.LostFocus
+CheckBox2.GotFocus
+CheckBox2.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+CheckBox2.Changed
+CheckBox2.Click
+CheckBox2.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+-- click Image1
+Image1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+Image1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+Image1.Click
+-- click ProgressBar1
+ProgressBar1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+ProgressBar1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+-- click Shape1
+Form1.MouseDown(Integer 1, Integer 0, Single 300, Single 4920)
+Form1.MouseUp(Integer 1, Integer 0, Single 300, Single 4920)
+Form1.Click
+-- click Data1
+-- click ToggleButton1
+CheckBox2.Validate(Boolean False)
+CheckBox2.Validated
+CheckBox2.LostFocus
+ToggleButton1.GotFocus
+ToggleButton1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+ToggleButton1.Changed
+ToggleButton1.Click
+ToggleButton1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+-- click MultiPage1
+ToggleButton1.Validate(Boolean False)
+ToggleButton1.Validated
+ToggleButton1.LostFocus
+MultiPage1.GotFocus
+MultiPage1.MouseDown(Long 0, Integer 1, Integer 0, Single 180, Single 120)
+MultiPage1.MouseUp(Long 0, Integer 1, Integer 0, Single 180, Single 120)
+MultiPage1.Click(Long 0)
+-- click Page1Text
+MultiPage1.Validate(Boolean False)
+MultiPage1.LostFocus
+Page1Text.GotFocus
+Page1Text.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+Page1Text.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+Page1Text.Click
+-- click TabStrip1
+Page1Text.Validate(Boolean False)
+Page1Text.LostFocus
+TabStrip1.GotFocus
+TabStrip1.MouseDown(Long 0, Integer 1, Integer 0, Single 180, Single 120)
+TabStrip1.MouseUp(Long 0, Integer 1, Integer 0, Single 180, Single 120)
+TabStrip1.Click(Long 0)
+-- click TreeView1
+TabStrip1.Validate(Boolean False)
+TabStrip1.LostFocus
+TreeView1.GotFocus
+TreeView1.Changed
+TreeView1.SelectionChanged
+TreeView1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+TreeView1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+TreeView1.ItemClick(Object TreeItem { Name = a, Tag = , Identity = RDCore.Forms.Model.ItemIdentity, Text = apple, Value = String apple, Expanded = False, Items = System.Collections.Immutable.ImmutableList`1[RDCore.Forms.Model.TreeItem] })
+-- click DataGrid1
+TreeView1.Validate(Boolean False)
+TreeView1.Validated
+TreeView1.LostFocus
+DataGrid1.GotFocus
+DataGrid1.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+DataGrid1.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+-- click Gauge1
+Gauge.MouseDown(Integer 1, Integer 0, Single 180, Single 120)
+Gauge.MouseUp(Integer 1, Integer 0, Single 180, Single 120)
+Gauge.Click
+-- click Line1
+DataGrid1.Validate(Boolean False)
+DataGrid1.LostFocus
+Toolbar1.GotFocus
+Toolbar1.MouseDown(Integer 1, Integer 0, Single 150, Single 90)
+Toolbar1.MouseUp(Integer 1, Integer 0, Single 150, Single 90)
+Toolbar1.Click
+-- click GaugeText, inside Gauge1
+Toolbar1.Validate(Boolean False)
+Toolbar1.LostFocus
+GaugeText.GotFocus
+GaugeText.MouseDown(Integer 1, Integer 0, Single 300, Single 120)
+GaugeText.MouseUp(Integer 1, Integer 0, Single 300, Single 120)
+GaugeText.Click
+-- click the form
+Form1.MouseDown(Integer 1, Integer 0, Single 9630, Single 3000)
+Form1.MouseUp(Integer 1, Integer 0, Single 9630, Single 3000)
+Form1.Click
+-- click OK, which TextBox1's Validate cancels
+GaugeText.Validate(Boolean False)
+GaugeText.LostFocus
+TextBox1.GotFocus
+TextBox1.Validate(Boolean False)
+OK.MouseDown(Integer 1, Integer 0, Single 450, Single 300)
+OK.MouseUp(Integer 1, Integer 0, Single 450, Single 300)
+-- right click Label1, whose ContextMenu pops up
+Label1.MouseDown(Integer 2, Integer 0, Single 450, Single 300)
+Label1.MouseUp(Integer 2, Integer 0, Single 450, Single 300)
+Label1.Click
+mnuPopup.Click
+TextBox1.LostFocus
+-- choose mnuCut
+mnuCut.Click
+TextBox1.GotFocus
+-- ProgressBar1.Value
+ProgressBar1.Changed
+-- ScrollBar1.Value
+ScrollBar1.Changed
+-- ListBox1.SelectedIndex
+ListBox1.Changed
+ListBox1.SelectionChanged
+ListBox1.Click
+-- MultiPage1.SelectedIndex
+MultiPage1.Changed
+MultiPage1.SelectionChanged
+-- TextBox1 changed while it has the focus, then left
+TextBox1.Changed
+Modified: Boolean True
+TextBox1.Validate(Boolean False)
+TextBox1.Validated
+TextBox1.LostFocus
+CheckBox1.GotFocus
+-- a control added, given the focus and removed
+CheckBox1.Validate(Boolean False)
+CheckBox1.LostFocus
+Added1.GotFocus
+Toolbar1.GotFocus
+-- the control that has the focus hidden, then shown
+Toolbar1.Validate(Boolean False)
+Toolbar1.LostFocus
+CheckBox1.GotFocus
+-- KeyPreview False: a, then Space, in Toolbar1
+CheckBox1.Validate(Boolean False)
+CheckBox1.LostFocus
+Toolbar1.GotFocus
+Toolbar1.KeyDown(Integer 65, Integer 0)
+Toolbar1.KeyPress(Integer 97)
+Toolbar1.KeyUp(Integer 65, Integer 0)
+Toolbar1.KeyDown(Integer 32, Integer 0)
+Toolbar1.KeyPress(Integer 32)
+Toolbar1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in TextBox1
+Toolbar1.Validate(Boolean False)
+Toolbar1.LostFocus
+TextBox1.GotFocus
+TextBox1.KeyDown(Integer 65, Integer 0)
+TextBox1.KeyPress(Integer 97)
+TextBox1.Changed
+TextBox1.KeyUp(Integer 65, Integer 0)
+TextBox1.KeyDown(Integer 32, Integer 0)
+TextBox1.KeyPress(Integer 32)
+TextBox1.Changed
+TextBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in OK
+TextBox1.Validate(Boolean False)
+TextBox1.Validated
+TextBox1.LostFocus
+OK.GotFocus
+OK.KeyDown(Integer 65, Integer 0)
+OK.KeyPress(Integer 97)
+OK.KeyUp(Integer 65, Integer 0)
+OK.KeyDown(Integer 32, Integer 0)
+OK.KeyPress(Integer 32)
+OK.KeyUp(Integer 32, Integer 0)
+OK.Click
+-- KeyPreview False: a, then Space, in Close
+OK.Validate(Boolean False)
+OK.LostFocus
+Close.GotFocus
+Close.KeyDown(Integer 65, Integer 0)
+Close.KeyPress(Integer 97)
+Close.KeyUp(Integer 65, Integer 0)
+Close.KeyDown(Integer 32, Integer 0)
+Close.KeyPress(Integer 32)
+Close.KeyUp(Integer 32, Integer 0)
+Close.Click
+-- KeyPreview False: a, then Space, in CheckBox1
+Close.Validate(Boolean False)
+Close.LostFocus
+CheckBox1.GotFocus
+CheckBox1.KeyDown(Integer 65, Integer 0)
+CheckBox1.KeyPress(Integer 97)
+CheckBox1.KeyUp(Integer 65, Integer 0)
+CheckBox1.KeyDown(Integer 32, Integer 0)
+CheckBox1.KeyPress(Integer 32)
+CheckBox1.KeyUp(Integer 32, Integer 0)
+CheckBox1.Changed
+CheckBox1.Click
+-- KeyPreview False: a, then Space, in OptionButton1
+CheckBox1.Validate(Boolean False)
+CheckBox1.Validated
+CheckBox1.LostFocus
+OptionButton2.Changed
+OptionButton1.GotFocus
+OptionButton1.Changed
+OptionButton1.Click
+OptionButton1.KeyDown(Integer 65, Integer 0)
+OptionButton1.KeyPress(Integer 97)
+OptionButton1.KeyUp(Integer 65, Integer 0)
+OptionButton1.KeyDown(Integer 32, Integer 0)
+OptionButton1.KeyPress(Integer 32)
+OptionButton1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in OptionButton2
+OptionButton1.Validate(Boolean False)
+OptionButton1.Validated
+OptionButton1.LostFocus
+OptionButton1.Changed
+OptionButton2.GotFocus
+OptionButton2.Changed
+OptionButton2.Click
+OptionButton2.KeyDown(Integer 65, Integer 0)
+OptionButton2.KeyPress(Integer 97)
+OptionButton2.KeyUp(Integer 65, Integer 0)
+OptionButton2.KeyDown(Integer 32, Integer 0)
+OptionButton2.KeyPress(Integer 32)
+OptionButton2.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in ListBox1
+OptionButton2.Validate(Boolean False)
+OptionButton2.Validated
+OptionButton2.LostFocus
+ListBox1.GotFocus
+ListBox1.KeyDown(Integer 65, Integer 0)
+ListBox1.KeyPress(Integer 97)
+ListBox1.Changed
+ListBox1.SelectionChanged
+ListBox1.Click
+ListBox1.KeyUp(Integer 65, Integer 0)
+ListBox1.KeyDown(Integer 32, Integer 0)
+ListBox1.KeyPress(Integer 32)
+ListBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in ComboBox1
+ListBox1.Validate(Boolean False)
+ListBox1.Validated
+ListBox1.LostFocus
+ComboBox1.GotFocus
+ComboBox1.KeyDown(Integer 65, Integer 0)
+ComboBox1.KeyPress(Integer 97)
+ComboBox1.Changed
+ComboBox1.DropDown
+ComboBox1.KeyUp(Integer 65, Integer 0)
+ComboBox1.KeyDown(Integer 32, Integer 0)
+ComboBox1.KeyPress(Integer 32)
+ComboBox1.Changed
+ComboBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in ComboBox2
+ComboBox1.Validate(Boolean False)
+ComboBox1.Validated
+ComboBox1.LostFocus
+ComboBox2.GotFocus
+ComboBox2.KeyDown(Integer 65, Integer 0)
+ComboBox2.KeyPress(Integer 97)
+ComboBox2.Changed
+ComboBox2.SelectionChanged
+ComboBox2.Click
+ComboBox2.KeyUp(Integer 65, Integer 0)
+ComboBox2.KeyDown(Integer 32, Integer 0)
+ComboBox2.KeyPress(Integer 32)
+ComboBox2.DropDown
+ComboBox2.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in DriveListBox1
+ComboBox2.Validate(Boolean False)
+ComboBox2.Validated
+ComboBox2.LostFocus
+DriveListBox1.GotFocus
+DriveListBox1.KeyDown(Integer 65, Integer 0)
+DriveListBox1.KeyPress(Integer 97)
+DriveListBox1.KeyUp(Integer 65, Integer 0)
+DriveListBox1.KeyDown(Integer 32, Integer 0)
+DriveListBox1.KeyPress(Integer 32)
+DriveListBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in DirListBox1
+DriveListBox1.Validate(Boolean False)
+DriveListBox1.LostFocus
+DirListBox1.GotFocus
+DirListBox1.KeyDown(Integer 65, Integer 0)
+DirListBox1.KeyPress(Integer 97)
+DirListBox1.KeyUp(Integer 65, Integer 0)
+DirListBox1.KeyDown(Integer 32, Integer 0)
+DirListBox1.KeyPress(Integer 32)
+DirListBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in FileListBox1
+DirListBox1.Validate(Boolean False)
+DirListBox1.LostFocus
+FileListBox1.GotFocus
+FileListBox1.KeyDown(Integer 65, Integer 0)
+FileListBox1.KeyPress(Integer 97)
+FileListBox1.KeyUp(Integer 65, Integer 0)
+FileListBox1.KeyDown(Integer 32, Integer 0)
+FileListBox1.KeyPress(Integer 32)
+FileListBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in TextBox2
+FileListBox1.Validate(Boolean False)
+FileListBox1.LostFocus
+Frame1.GotFocus
+TextBox2.GotFocus
+TextBox2.KeyDown(Integer 65, Integer 0)
+TextBox2.KeyPress(Integer 97)
+TextBox2.Changed
+TextBox2.KeyUp(Integer 65, Integer 0)
+TextBox2.KeyDown(Integer 32, Integer 0)
+TextBox2.KeyPress(Integer 32)
+TextBox2.Changed
+TextBox2.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in PictureBox1
+TextBox2.Validate(Boolean False)
+Frame1.Validate(Boolean False)
+TextBox2.Validated
+TextBox2.LostFocus
+PictureBox1.GotFocus
+PictureBox1.KeyDown(Integer 65, Integer 0)
+PictureBox1.KeyPress(Integer 97)
+PictureBox1.KeyUp(Integer 65, Integer 0)
+PictureBox1.KeyDown(Integer 32, Integer 0)
+PictureBox1.KeyPress(Integer 32)
+PictureBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in CheckBox2
+PictureBox1.Validate(Boolean False)
+PictureBox1.LostFocus
+CheckBox2.GotFocus
+CheckBox2.KeyDown(Integer 65, Integer 0)
+CheckBox2.KeyPress(Integer 97)
+CheckBox2.KeyUp(Integer 65, Integer 0)
+CheckBox2.KeyDown(Integer 32, Integer 0)
+CheckBox2.KeyPress(Integer 32)
+CheckBox2.KeyUp(Integer 32, Integer 0)
+CheckBox2.Changed
+CheckBox2.Click
+-- KeyPreview False: a, then Space, in ScrollBar1
+CheckBox2.Validate(Boolean False)
+CheckBox2.Validated
+CheckBox2.LostFocus
+ScrollBar1.GotFocus
+ScrollBar1.KeyDown(Integer 65, Integer 0)
+ScrollBar1.KeyPress(Integer 97)
+ScrollBar1.KeyUp(Integer 65, Integer 0)
+ScrollBar1.KeyDown(Integer 32, Integer 0)
+ScrollBar1.KeyPress(Integer 32)
+ScrollBar1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in ToggleButton1
+ScrollBar1.Validate(Boolean False)
+ScrollBar1.LostFocus
+ToggleButton1.GotFocus
+ToggleButton1.KeyDown(Integer 65, Integer 0)
+ToggleButton1.KeyPress(Integer 97)
+ToggleButton1.KeyUp(Integer 65, Integer 0)
+ToggleButton1.KeyDown(Integer 32, Integer 0)
+ToggleButton1.KeyPress(Integer 32)
+ToggleButton1.KeyUp(Integer 32, Integer 0)
+ToggleButton1.Changed
+ToggleButton1.Click
+-- KeyPreview False: a, then Space, in SpinButton1
+ToggleButton1.Validate(Boolean False)
+ToggleButton1.Validated
+ToggleButton1.LostFocus
+SpinButton1.GotFocus
+SpinButton1.KeyDown(Integer 65, Integer 0)
+SpinButton1.KeyPress(Integer 97)
+SpinButton1.KeyUp(Integer 65, Integer 0)
+SpinButton1.KeyDown(Integer 32, Integer 0)
+SpinButton1.KeyPress(Integer 32)
+SpinButton1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in MultiPage1
+SpinButton1.Validate(Boolean False)
+SpinButton1.LostFocus
+MultiPage1.GotFocus
+MultiPage1.KeyDown(Integer 65, Integer 0)
+MultiPage1.KeyPress(Integer 97)
+MultiPage1.KeyUp(Integer 65, Integer 0)
+MultiPage1.KeyDown(Integer 32, Integer 0)
+MultiPage1.KeyPress(Integer 32)
+MultiPage1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in Page1Text
+error 5
+-- KeyPreview False: a, then Space, in Page2Text
+MultiPage1.Validate(Boolean False)
+MultiPage1.LostFocus
+Page2Text.GotFocus
+Page2Text.KeyDown(Integer 65, Integer 0)
+Page2Text.KeyPress(Integer 97)
+Page2Text.Changed
+Page2Text.KeyUp(Integer 65, Integer 0)
+Page2Text.KeyDown(Integer 32, Integer 0)
+Page2Text.KeyPress(Integer 32)
+Page2Text.Changed
+Page2Text.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in TabStrip1
+Page2Text.Validate(Boolean False)
+Page2Text.Validated
+Page2Text.LostFocus
+TabStrip1.GotFocus
+TabStrip1.KeyDown(Integer 65, Integer 0)
+TabStrip1.KeyPress(Integer 97)
+TabStrip1.KeyUp(Integer 65, Integer 0)
+TabStrip1.KeyDown(Integer 32, Integer 0)
+TabStrip1.KeyPress(Integer 32)
+TabStrip1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in TreeView1
+TabStrip1.Validate(Boolean False)
+TabStrip1.LostFocus
+TreeView1.GotFocus
+TreeView1.KeyDown(Integer 65, Integer 0)
+TreeView1.KeyPress(Integer 97)
+TreeView1.KeyUp(Integer 65, Integer 0)
+TreeView1.KeyDown(Integer 32, Integer 0)
+TreeView1.KeyPress(Integer 32)
+TreeView1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in DataGrid1
+TreeView1.Validate(Boolean False)
+TreeView1.LostFocus
+DataGrid1.GotFocus
+DataGrid1.KeyDown(Integer 65, Integer 0)
+DataGrid1.KeyPress(Integer 97)
+DataGrid1.KeyUp(Integer 65, Integer 0)
+DataGrid1.KeyDown(Integer 32, Integer 0)
+DataGrid1.KeyPress(Integer 32)
+DataGrid1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview False: a, then Space, in Gauge1
+error 5
+-- KeyPreview False: Backspace, Down, Enter, then Esc, in TextBox1
+DataGrid1.Validate(Boolean False)
+DataGrid1.LostFocus
+TextBox1.GotFocus
+TextBox1.KeyDown(Integer 8, Integer 0)
+TextBox1.KeyPress(Integer 8)
+TextBox1.Changed
+TextBox1.KeyUp(Integer 8, Integer 0)
+TextBox1.KeyDown(Integer 40, Integer 0)
+TextBox1.KeyUp(Integer 40, Integer 0)
+OK.Click
+Close.Click
+-- KeyPreview False: Backspace, Down, Enter, then Esc, in OK
+TextBox1.Validate(Boolean False)
+TextBox1.Validated
+TextBox1.LostFocus
+OK.GotFocus
+OK.KeyDown(Integer 8, Integer 0)
+OK.KeyPress(Integer 8)
+OK.KeyUp(Integer 8, Integer 0)
+OK.Validate(Boolean False)
+OK.LostFocus
+Close.GotFocus
+Close.Click
+Close.Click
+-- KeyPreview False: Backspace, Down, Enter, then Esc, in ListBox1
+Close.Validate(Boolean False)
+Close.LostFocus
+ListBox1.GotFocus
+ListBox1.KeyDown(Integer 8, Integer 0)
+ListBox1.KeyPress(Integer 8)
+ListBox1.KeyUp(Integer 8, Integer 0)
+ListBox1.KeyDown(Integer 40, Integer 0)
+ListBox1.Changed
+ListBox1.SelectionChanged
+ListBox1.Click
+ListBox1.KeyUp(Integer 40, Integer 0)
+OK.Click
+Close.Click
+-- KeyPreview True: a, then Space, in Toolbar1
+ListBox1.Validate(Boolean False)
+ListBox1.Validated
+ListBox1.LostFocus
+Toolbar1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+Toolbar1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+Toolbar1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+Toolbar1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+Toolbar1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+Toolbar1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+Toolbar1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in TextBox1
+Toolbar1.Validate(Boolean False)
+Toolbar1.LostFocus
+TextBox1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+TextBox1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+TextBox1.KeyPress(Integer 97)
+TextBox1.Changed
+Form1.KeyUp(Integer 65, Integer 0)
+TextBox1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+TextBox1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+TextBox1.KeyPress(Integer 32)
+TextBox1.Changed
+Form1.KeyUp(Integer 32, Integer 0)
+TextBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in OK
+TextBox1.Validate(Boolean False)
+TextBox1.Validated
+TextBox1.LostFocus
+OK.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+OK.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+OK.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+OK.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+OK.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+OK.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+OK.KeyUp(Integer 32, Integer 0)
+OK.Click
+-- KeyPreview True: a, then Space, in Close
+OK.Validate(Boolean False)
+OK.LostFocus
+Close.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+Close.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+Close.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+Close.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+Close.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+Close.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+Close.KeyUp(Integer 32, Integer 0)
+Close.Click
+-- KeyPreview True: a, then Space, in CheckBox1
+Close.Validate(Boolean False)
+Close.LostFocus
+CheckBox1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+CheckBox1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+CheckBox1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+CheckBox1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+CheckBox1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+CheckBox1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+CheckBox1.KeyUp(Integer 32, Integer 0)
+CheckBox1.Changed
+CheckBox1.Click
+-- KeyPreview True: a, then Space, in OptionButton1
+CheckBox1.Validate(Boolean False)
+CheckBox1.Validated
+CheckBox1.LostFocus
+OptionButton2.Changed
+OptionButton1.GotFocus
+OptionButton1.Changed
+OptionButton1.Click
+Form1.KeyDown(Integer 65, Integer 0)
+OptionButton1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+OptionButton1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+OptionButton1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+OptionButton1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+OptionButton1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+OptionButton1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in OptionButton2
+OptionButton1.Validate(Boolean False)
+OptionButton1.Validated
+OptionButton1.LostFocus
+OptionButton1.Changed
+OptionButton2.GotFocus
+OptionButton2.Changed
+OptionButton2.Click
+Form1.KeyDown(Integer 65, Integer 0)
+OptionButton2.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+OptionButton2.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+OptionButton2.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+OptionButton2.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+OptionButton2.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+OptionButton2.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in ListBox1
+OptionButton2.Validate(Boolean False)
+OptionButton2.Validated
+OptionButton2.LostFocus
+ListBox1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+ListBox1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+ListBox1.KeyPress(Integer 97)
+ListBox1.Changed
+ListBox1.SelectionChanged
+ListBox1.Click
+Form1.KeyUp(Integer 65, Integer 0)
+ListBox1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+ListBox1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+ListBox1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+ListBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in ComboBox1
+ListBox1.Validate(Boolean False)
+ListBox1.Validated
+ListBox1.LostFocus
+ComboBox1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+ComboBox1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+ComboBox1.KeyPress(Integer 97)
+ComboBox1.Changed
+ComboBox1.DropDown
+Form1.KeyUp(Integer 65, Integer 0)
+ComboBox1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+ComboBox1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+ComboBox1.KeyPress(Integer 32)
+ComboBox1.Changed
+Form1.KeyUp(Integer 32, Integer 0)
+ComboBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in ComboBox2
+ComboBox1.Validate(Boolean False)
+ComboBox1.Validated
+ComboBox1.LostFocus
+ComboBox2.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+ComboBox2.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+ComboBox2.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+ComboBox2.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+ComboBox2.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+ComboBox2.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+ComboBox2.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in DriveListBox1
+ComboBox2.Validate(Boolean False)
+ComboBox2.LostFocus
+DriveListBox1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+DriveListBox1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+DriveListBox1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+DriveListBox1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+DriveListBox1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+DriveListBox1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+DriveListBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in DirListBox1
+DriveListBox1.Validate(Boolean False)
+DriveListBox1.LostFocus
+DirListBox1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+DirListBox1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+DirListBox1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+DirListBox1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+DirListBox1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+DirListBox1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+DirListBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in FileListBox1
+DirListBox1.Validate(Boolean False)
+DirListBox1.LostFocus
+FileListBox1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+FileListBox1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+FileListBox1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+FileListBox1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+FileListBox1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+FileListBox1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+FileListBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in TextBox2
+FileListBox1.Validate(Boolean False)
+FileListBox1.LostFocus
+Frame1.GotFocus
+TextBox2.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+TextBox2.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+TextBox2.KeyPress(Integer 97)
+TextBox2.Changed
+Form1.KeyUp(Integer 65, Integer 0)
+TextBox2.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+TextBox2.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+TextBox2.KeyPress(Integer 32)
+TextBox2.Changed
+Form1.KeyUp(Integer 32, Integer 0)
+TextBox2.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in PictureBox1
+TextBox2.Validate(Boolean False)
+Frame1.Validate(Boolean False)
+TextBox2.Validated
+TextBox2.LostFocus
+PictureBox1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+PictureBox1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+PictureBox1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+PictureBox1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+PictureBox1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+PictureBox1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+PictureBox1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in CheckBox2
+PictureBox1.Validate(Boolean False)
+PictureBox1.LostFocus
+CheckBox2.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+CheckBox2.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+CheckBox2.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+CheckBox2.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+CheckBox2.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+CheckBox2.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+CheckBox2.KeyUp(Integer 32, Integer 0)
+CheckBox2.Changed
+CheckBox2.Click
+-- KeyPreview True: a, then Space, in ScrollBar1
+CheckBox2.Validate(Boolean False)
+CheckBox2.Validated
+CheckBox2.LostFocus
+ScrollBar1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+ScrollBar1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+ScrollBar1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+ScrollBar1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+ScrollBar1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+ScrollBar1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+ScrollBar1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in ToggleButton1
+ScrollBar1.Validate(Boolean False)
+ScrollBar1.LostFocus
+ToggleButton1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+ToggleButton1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+ToggleButton1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+ToggleButton1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+ToggleButton1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+ToggleButton1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+ToggleButton1.KeyUp(Integer 32, Integer 0)
+ToggleButton1.Changed
+ToggleButton1.Click
+-- KeyPreview True: a, then Space, in SpinButton1
+ToggleButton1.Validate(Boolean False)
+ToggleButton1.Validated
+ToggleButton1.LostFocus
+SpinButton1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+SpinButton1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+SpinButton1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+SpinButton1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+SpinButton1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+SpinButton1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+SpinButton1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in MultiPage1
+SpinButton1.Validate(Boolean False)
+SpinButton1.LostFocus
+MultiPage1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+MultiPage1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+MultiPage1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+MultiPage1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+MultiPage1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+MultiPage1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+MultiPage1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in Page1Text
+error 5
+-- KeyPreview True: a, then Space, in Page2Text
+MultiPage1.Validate(Boolean False)
+MultiPage1.LostFocus
+Page2Text.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+Page2Text.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+Page2Text.KeyPress(Integer 97)
+Page2Text.Changed
+Form1.KeyUp(Integer 65, Integer 0)
+Page2Text.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+Page2Text.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+Page2Text.KeyPress(Integer 32)
+Page2Text.Changed
+Form1.KeyUp(Integer 32, Integer 0)
+Page2Text.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in TabStrip1
+Page2Text.Validate(Boolean False)
+Page2Text.Validated
+Page2Text.LostFocus
+TabStrip1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+TabStrip1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+TabStrip1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+TabStrip1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+TabStrip1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+TabStrip1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+TabStrip1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in TreeView1
+TabStrip1.Validate(Boolean False)
+TabStrip1.LostFocus
+TreeView1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+TreeView1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+TreeView1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+TreeView1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+TreeView1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+TreeView1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+TreeView1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in DataGrid1
+TreeView1.Validate(Boolean False)
+TreeView1.LostFocus
+DataGrid1.GotFocus
+Form1.KeyDown(Integer 65, Integer 0)
+DataGrid1.KeyDown(Integer 65, Integer 0)
+Form1.KeyPress(Integer 97)
+DataGrid1.KeyPress(Integer 97)
+Form1.KeyUp(Integer 65, Integer 0)
+DataGrid1.KeyUp(Integer 65, Integer 0)
+Form1.KeyDown(Integer 32, Integer 0)
+DataGrid1.KeyDown(Integer 32, Integer 0)
+Form1.KeyPress(Integer 32)
+DataGrid1.KeyPress(Integer 32)
+Form1.KeyUp(Integer 32, Integer 0)
+DataGrid1.KeyUp(Integer 32, Integer 0)
+-- KeyPreview True: a, then Space, in Gauge1
+error 5
+-- KeyPreview True: Backspace, Down, Enter, then Esc, in TextBox1
+DataGrid1.Validate(Boolean False)
+DataGrid1.LostFocus
+TextBox1.GotFocus
+Form1.KeyDown(Integer 8, Integer 0)
+TextBox1.KeyDown(Integer 8, Integer 0)
+Form1.KeyPress(Integer 8)
+TextBox1.KeyPress(Integer 8)
+TextBox1.Changed
+Form1.KeyUp(Integer 8, Integer 0)
+TextBox1.KeyUp(Integer 8, Integer 0)
+Form1.KeyDown(Integer 40, Integer 0)
+TextBox1.KeyDown(Integer 40, Integer 0)
+Form1.KeyUp(Integer 40, Integer 0)
+TextBox1.KeyUp(Integer 40, Integer 0)
+OK.Click
+Close.Click
+-- KeyPreview True: Backspace, Down, Enter, then Esc, in OK
+TextBox1.Validate(Boolean False)
+TextBox1.Validated
+TextBox1.LostFocus
+OK.GotFocus
+Form1.KeyDown(Integer 8, Integer 0)
+OK.KeyDown(Integer 8, Integer 0)
+Form1.KeyPress(Integer 8)
+OK.KeyPress(Integer 8)
+Form1.KeyUp(Integer 8, Integer 0)
+OK.KeyUp(Integer 8, Integer 0)
+OK.Validate(Boolean False)
+OK.LostFocus
+Close.GotFocus
+Close.Click
+Close.Click
+-- KeyPreview True: Backspace, Down, Enter, then Esc, in ListBox1
+Close.Validate(Boolean False)
+Close.LostFocus
+ListBox1.GotFocus
+Form1.KeyDown(Integer 8, Integer 0)
+ListBox1.KeyDown(Integer 8, Integer 0)
+Form1.KeyPress(Integer 8)
+ListBox1.KeyPress(Integer 8)
+Form1.KeyUp(Integer 8, Integer 0)
+ListBox1.KeyUp(Integer 8, Integer 0)
+Form1.KeyDown(Integer 40, Integer 0)
+ListBox1.KeyDown(Integer 40, Integer 0)
+ListBox1.Changed
+ListBox1.SelectionChanged
+ListBox1.Click
+Form1.KeyUp(Integer 40, Integer 0)
+ListBox1.KeyUp(Integer 40, Integer 0)
+OK.Click
+Close.Click
+-- Down in ScrollBar1, then in SpinButton1
+ListBox1.Validate(Boolean False)
+ListBox1.Validated
+ListBox1.LostFocus
+ScrollBar1.GotFocus
+Form1.KeyDown(Integer 40, Integer 0)
+ScrollBar1.KeyDown(Integer 40, Integer 0)
+ScrollBar1.Changed
+Form1.KeyUp(Integer 40, Integer 0)
+ScrollBar1.KeyUp(Integer 40, Integer 0)
+ScrollBar1.Validate(Boolean False)
+ScrollBar1.Validated
+ScrollBar1.LostFocus
+SpinButton1.GotFocus
+Form1.KeyDown(Integer 40, Integer 0)
+SpinButton1.KeyDown(Integer 40, Integer 0)
+SpinButton1.SpinDown
+Form1.KeyUp(Integer 40, Integer 0)
+SpinButton1.KeyUp(Integer 40, Integer 0)
+-- Ctrl+Q, mnuOpen's shortcut
+mnuFile.Click
+mnuOpen.Click
+Form1.KeyUp(Integer 81, Integer 2)
+SpinButton1.KeyUp(Integer 81, Integer 2)
+-- click mnuFile
+SpinButton1.LostFocus
+mnuFile.Click
+-- Down, then Enter, with the menu open
+Form1.KeyDown(Integer 40, Integer 0)
+Form1.KeyUp(Integer 40, Integer 0)
+Form1.KeyDown(Integer 13, Integer 0)
+Form1.KeyPress(Integer 13)
+OK.Click
+Form1.KeyUp(Integer 13, Integer 0)
+-- the menus closed
+SpinButton1.GotFocus
+-- mnuTick chosen
+mnuTick.Click
+-- show Form2
+Form2.Resize
+SpinButton1.LostFocus
+Form1.Deactivate
+Form2.Activate
+Form2.GotFocus
+Form2.Paint
+-- a, Enter, then Esc, in Form2
+Form2.KeyDown(Integer 65, Integer 0)
+Form2.KeyPress(Integer 97)
+Form2.KeyUp(Integer 65, Integer 0)
+Form2.KeyDown(Integer 13, Integer 0)
+Form2.KeyPress(Integer 13)
+Form2.KeyUp(Integer 13, Integer 0)
+Form2.KeyDown(Integer 27, Integer 0)
+Form2.KeyPress(Integer 27)
+Form2.KeyUp(Integer 27, Integer 0)
+-- Form1.SetFocus
+Form2.LostFocus
+Form2.Deactivate
+Form1.Activate
+SpinButton1.GotFocus
+-- TextBox1.SetFocus, with Form2 active
+SpinButton1.LostFocus
+Form1.Deactivate
+Form2.Activate
+Form2.GotFocus
+Form2.LostFocus
+Form2.Deactivate
+Form1.Activate
+TextBox1.GotFocus
+-- Form1.ZOrder 1, then 0
+-- Form2 closed from code
+-- Form1.Move 30, 40, 660, 600
+Form1.Resize
+Toolbar1.Resize
+Form1.Paint
+Toolbar1.Paint
+Left, Top, Width, Height: 30 40 660 600
+-- Form1.Width = 650
+Form1.Resize
+Toolbar1.Resize
+-- minimise
+Form1.Resize
+Left, Top, Width, Height: -32000 -32000 160 28
+-- Form1.Move, minimised
+error 384
+-- restore
+Form1.Resize
+Form1.Paint
+Left, Top, Width, Height: 30 40 650 600
+-- maximise
+Form1.Resize
+-- restore again
+Form1.Resize
+-- hide
+-- SetFocus TextBox1, hidden
+error 5
+-- show again
+-- the close box, cancelled in QueryUnload
+Form1.QueryUnload(Integer 0, Integer 0)
+-- the close box, cancelled in Unload
+Form1.QueryUnload(Integer 0, Integer 0)
+Form1.Unload(Integer 0)
+-- Unload, cancelled in QueryUnload
+Form1.QueryUnload(Integer 0, Integer 1)
+unloaded: False
+-- Unload
+Form1.QueryUnload(Integer 0, Integer 1)
+Form1.Unload(Integer 0)
+unloaded: True

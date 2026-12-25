@@ -32,6 +32,7 @@ namespace RDCore.Forms.Tests.Rendering;
 public sealed class FormEventRecordingTests
 {
     [TestMethod]
+    [TestCategory("Slow")]
     public void AFormWithEveryControl_RaisesTheRecordedEvents_FromItsLoadToItsUnload()
     {
         var recorded = UI.Run(() => new Recording().Run());
