@@ -36,6 +36,8 @@
     <None Include="Import\VB6\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Import\MSForms\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Controls\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- the text FormEventRecordingTests compares with. -->
+    <EmbeddedResource Include="Rendering\FormEventRecording.txt" LogicalName="FormEventRecording.txt" />
   </ItemGroup>
 
 </Project>
