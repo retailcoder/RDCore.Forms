@@ -40,5 +40,5 @@ internal interface IFormFrame
 
     // The frame of the form a control is on: the nearest one around it, or null for a control in no window. One whose window has closed is in no
     // window, whatever is still around it.
-    static IFormFrame? Of(Control control) => TopLevel.GetTopLevel(control) is null ? null : control.FindAncestorOfType<IFormFrame>();
+    static IFormFrame? Of(Control control) => TopLevel.GetTopLevel(control) is null ? null : control.FindAncestorOfType<IFormFrame>(includeSelf: true);
 }
