@@ -16,7 +16,7 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 
 |Class|Methods|
 |---|---|
-|Form|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `ValidateControls`, `ActiveControl`, `Count`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
+|Form|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `ValidateControls`, `ActiveControl`, `Count`, `WindowState`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
 |MDIForm|`Move`, `SetFocus`|
 |UserControl, PropertyPage|`Refresh`|
 |A control that can take the focus|`Move`, `Refresh`, `SetFocus`, `ZOrder`|
@@ -46,7 +46,7 @@ The items of a list, a StatusBar, a TreeView, an ImageList and a TabStrip are da
 |Calls a method of an item, `EnsureVisible`|`InvokeItem(component, item, member)` of the form's window.|
 |Compares two items, or two collections, with `Is`|The `Identity` of each, by reference. An item keeps its own when it is changed or moved.|
 
-An item that was removed keeps its values, and its `Index` is -1. Assigning a property of it that is not read-only is error 381, or 5 for a tab.
+An item that was removed keeps its values, and its `Index` is -1. Assigning a property of it that is not read-only is error 381.
 
 ## Move
 
@@ -57,6 +57,7 @@ An item that was removed keeps its values, and its `Index` is -1. Assigning a pr
 |Unit|The call's unit ([Units](index.md#placement)). In VB6's, a control's values are in its container's scale, and a form's are twips whatever its `ScaleMode`. On a form, the values are the whole window's.|
 |Rounding|In VB6's unit, each value is a whole number of twips, rounded half to even.|
 |Checks|Every value is checked before any is set. A negative width or height is error 5, a value past a Long in twips is error 6, and Null is error 94.|
+|A minimised or maximised form|Its `Move` is error 384, whatever the values.|
 |Arguments|`Left` is required (449). An argument left out before one given, as in `Move 600, , 4800`, is error 448.|
 |Resize|On the root and on a PictureBox, a `Move` that changes the size raises one Resize, where setting `Width` and then `Height` raises two. A `Move` to the size it already has raises none.|
 

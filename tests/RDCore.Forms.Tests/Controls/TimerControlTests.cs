@@ -68,25 +68,187 @@ public sealed class TimerControlTests
         Assert.AreEqual(1, ticks);
     }
 
-    [TestMethod]
-    public void ATickThatComesWhileTheTimerEventRuns_IsRaisedOnceItReturns()
+    // Runs handler in the first event only.
+    private static void OnFirstTick(Shown shown, Action handler)
     {
-        var raised = UI.Run(() =>
+        var first = true;
+        shown.Sink.Handler = (_, _, _) =>
+        {
+            if (!first)
+                return;
+            first = false;
+            handler();
+        };
+    }
+
+    // VB6, measured: a Timer never ticks inside its own event, even under DoEvents, and queues no tick. It ticks next an interval
+    // after the event returns.
+    [TestMethod]
+    [DataRow(false, DisplayName = "the handler is only busy")]
+    [DataRow(true, DisplayName = "the handler runs the waiting work, as DoEvents, a MsgBox or a modal form does")]
+    public void ATickThatComesWhileTheTimerEventRuns_IsDropped_AndTheNextComesAWholeIntervalAfterItReturns(bool runsWaitingWork)
+    {
+        var (inside, atReturn, early, onTime) = UI.Run(() =>
         {
             var shown = Show(100);
-            var calls = 0;
-            shown.Sink.Handler = (_, _, _) =>
+            var inside = -1;
+            OnFirstTick(shown, () =>
             {
-                // The first event takes three intervals.
-                if (calls++ == 0)
-                    shown.Clock.Advance(TimeSpan.FromMilliseconds(300));
-            };
-            shown.Advance(100);
+                var before = shown.Sink.Raised.Count;
+                shown.Clock.Advance(TimeSpan.FromMilliseconds(250));
+                if (runsWaitingWork)
+                    Dispatcher.UIThread.RunJobs();
+                inside = shown.Sink.Raised.Count - before;
+            });
+            var atReturn = shown.Advance(100);
+            var early = shown.Advance(99);
+            var onTime = shown.Advance(1);
             shown.Window.Close();
-            return shown.Sink.Raised.Count;
+            return (inside, atReturn, early, onTime);
         });
 
-        Assert.AreEqual(2, raised);
+        Assert.AreEqual(0, inside);
+        Assert.AreEqual(1, atReturn);
+        Assert.AreEqual(0, early);
+        Assert.AreEqual(1, onTime);
+    }
+
+    // VB6, measured: the interval runs from the event's return, a new one set inside the event too.
+    [TestMethod]
+    [DataRow(1000, 600, DisplayName = "an event shorter than the interval")]
+    [DataRow(500, 200, DisplayName = "a new Interval set inside the event")]
+    public void ATimerWhoseEventTakesTime_TicksNextAWholeIntervalAfterItReturns(int interval, int busy)
+    {
+        var (early, onTime) = UI.Run(() =>
+        {
+            var shown = Show(1000);
+            OnFirstTick(shown, () =>
+            {
+                shown.Instance.Set(P.Interval, interval);
+                shown.Clock.Advance(TimeSpan.FromMilliseconds(busy));
+            });
+            shown.Advance(1000);
+            var early = shown.Advance(interval - 1);
+            var onTime = shown.Advance(1);
+            shown.Window.Close();
+            return (early, onTime);
+        });
+
+        Assert.AreEqual(0, early);
+        Assert.AreEqual(1, onTime);
+    }
+
+    [TestMethod]
+    public void AnotherTimer_TicksInsideATimerEventThatRunsTheWaitingWork()
+    {
+        var inside = UI.Run(() =>
+        {
+            var shown = Show(100);
+            var other = new ComponentInstance(ComponentClasses.Timer, "Timer2").Set(P.Interval, 130).Set(P.Enabled, true);
+            shown.Canvas.Children.Add(new RDFormsTimer(other));
+            var inside = new List<string>();
+            OnFirstTick(shown, () =>
+            {
+                var before = shown.Sink.Raised.Count;
+                shown.Clock.Advance(TimeSpan.FromMilliseconds(100));
+                Dispatcher.UIThread.RunJobs();
+                inside.AddRange(shown.Sink.Raised.Skip(before));
+            });
+            shown.Advance(100);
+            shown.Window.Close();
+            return inside;
+        });
+
+        Expect.Lines(new[] { "Timer2.Timer" }, inside);
+    }
+
+    [TestMethod]
+    [DataRow(300, false, DisplayName = "a new Interval")]
+    [DataRow(100, true, DisplayName = "Enabled set to False, then True")]
+    public void ATimerRestartedByItsOwnEvent_TicksAWholeIntervalAfterItReturns(int interval, bool offAndOn)
+    {
+        var (inside, atReturn, early, onTime) = UI.Run(() =>
+        {
+            var shown = Show(100);
+            var inside = -1;
+            OnFirstTick(shown, () =>
+            {
+                if (offAndOn)
+                    shown.Instance.Set(P.Enabled, false).Set(P.Enabled, true);
+                else
+                    shown.Instance.Set(P.Interval, interval);
+                var before = shown.Sink.Raised.Count;
+                shown.Clock.Advance(TimeSpan.FromMilliseconds(500));
+                Dispatcher.UIThread.RunJobs();
+                inside = shown.Sink.Raised.Count - before;
+            });
+            var atReturn = shown.Advance(100);
+            var early = shown.Advance(interval - 1);
+            var onTime = shown.Advance(1);
+            shown.Window.Close();
+            return (inside, atReturn, early, onTime);
+        });
+
+        Assert.AreEqual(0, inside);
+        Assert.AreEqual(1, atReturn);
+        Assert.AreEqual(0, early);
+        Assert.AreEqual(1, onTime);
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "disabled")]
+    [DataRow(true, DisplayName = "its form closed")]
+    public void ATimerStoppedInAnEventThatOutlastedItsInterval_StaysStopped(bool closes)
+    {
+        var (raised, running) = UI.Run(() =>
+        {
+            var shown = Show(100);
+            OnFirstTick(shown, () =>
+            {
+                shown.Clock.Advance(TimeSpan.FromMilliseconds(250));
+                if (closes)
+                    shown.Window.Close();
+                else
+                    shown.Instance.Set(P.Enabled, false);
+            });
+            shown.Advance(100);
+            shown.Advance(1000);
+            var result = (shown.Sink.Raised.Count, shown.Timer.IsRunning);
+            if (!closes)
+                shown.Window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(1, raised);
+        Assert.IsFalse(running);
+    }
+
+    [TestMethod]
+    public void ATimerWhoseEventThrows_TicksAgain()
+    {
+        var (early, onTime) = UI.Run(() =>
+        {
+            var shown = Show(100);
+            OnFirstTick(shown, () =>
+            {
+                shown.Clock.Advance(TimeSpan.FromMilliseconds(250));
+                throw new InvalidOperationException("from the handler");
+            });
+            try
+            {
+                shown.Advance(100);
+            }
+            catch (InvalidOperationException)
+            {
+            }
+            var early = shown.Advance(99);
+            var onTime = shown.Advance(1);
+            shown.Window.Close();
+            return (early, onTime);
+        });
+
+        Assert.AreEqual(0, early);
+        Assert.AreEqual(1, onTime);
     }
 
     [TestMethod]

@@ -18,9 +18,12 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// The interval is counted on the clock <see cref="RDFormsControl.GetTimeProvider"/> gives, the system's timer unless one is set, so a
 /// tick is as precise as that timer: on Windows it lands on the system clock's tick, about every 15.6 milliseconds, as a VB6 Timer's
-/// does. A tick is raised on the UI thread after its input and rendering. A tick that comes while the one before it is still waiting
-/// to be raised is dropped, so a Timer whose event takes longer than its interval raises it again once that event returns, never
-/// several times in a row.
+/// does. A tick is raised on the UI thread after its input and rendering.
+/// </para>
+/// <para>
+/// As in VB6, a Timer never raises its event inside that event, even where the handler runs the UI thread's waiting work, and no tick
+/// is queued: one that comes while another waits to be raised, or while the event runs, is dropped. The interval runs from the
+/// handler's return, also for an <c>Interval</c> the handler sets.
 /// </para>
 /// </remarks>
 public sealed class RDFormsTimer : Control
@@ -31,7 +34,8 @@ public sealed class RDFormsTimer : Control
     private ITimer? timer;
     // The running timer's token: a tick posted by a timer since stopped is not raised.
     private object? running;
-    // 1 while a tick waits to be raised. The clock's callback sets it on a thread of its own.
+    // 1 from a tick of the clock until its event returns, so that none is queued or raised inside it. The clock's callback sets it
+    // on a thread of its own.
     private int pending;
 
     /// <summary>
@@ -120,8 +124,19 @@ public sealed class RDFormsTimer : Control
 
     private void Tick(object token)
     {
-        Volatile.Write(ref pending, 0);
-        if (ReferenceEquals(token, running))
+        if (!ReferenceEquals(token, running))
+        {
+            Volatile.Write(ref pending, 0);
+            return;
+        }
+        try
+        {
             RDFormsControl.Raise(this, Events.Timer);
+        }
+        finally
+        {
+            Volatile.Write(ref pending, 0);
+            Restart(); // VB6 counts the next interval from the event's return
+        }
     }
 }

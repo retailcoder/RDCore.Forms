@@ -51,8 +51,8 @@ public sealed class MethodDefinitionTests
         Assert.AreEqual("Move, Refresh, ZOrder, Parent", methods(ComponentClasses.Image));
         Assert.AreEqual("Move, Refresh, SetFocus, ZOrder, Parent, Modified", methods(ComponentClasses.TextBox));
         Assert.AreEqual("Refresh, ZOrder, Parent", methods(ComponentClasses.Line));
-        Assert.AreEqual("Move, Refresh, ZOrder, ActiveControl, Count, ValidateControls, SetFocus, TextWidth, TextHeight, ScaleX, ScaleY",
-            methods(ComponentClasses.Form));
+        Assert.AreEqual("Move, Refresh, ZOrder, ActiveControl, Count, ValidateControls, SetFocus, WindowState, TextWidth, TextHeight, ScaleX, "
+            + "ScaleY", methods(ComponentClasses.Form));
         Assert.AreEqual("Move, Refresh, SetFocus, ZOrder, Parent, TextWidth, TextHeight, ScaleX, ScaleY", methods(ComponentClasses.PictureBox));
         Assert.AreEqual("Move, SetFocus", methods(ComponentClasses.MDIForm));
         Assert.AreEqual("Parent", methods(ComponentClasses.Menu));

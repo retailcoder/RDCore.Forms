@@ -88,16 +88,32 @@ public static class Properties
     /// <summary>
     /// The inside width of a form or a PictureBox, in its own scale. A designer file writes it for every Form, UserControl and
     /// PropertyPage; in a scale other than <see cref="Model.ScaleMode.User"/> it follows from the component's size
-    /// (<see cref="Drawing.ScaleRules"/>). It is never 0; a negative width runs the scale right to left.
+    /// (<see cref="Drawing.ScaleRules"/>). A program cannot set it to 0; a negative
+    /// width runs the scale right to left. While a form is minimised, it reads 0 in a unit scale and keeps its value in a user scale, and a
+    /// program cannot set it (380).
     /// </summary>
-    public static readonly PropertyDefinition<double> ScaleWidth = new("ScaleWidth", PropertyCategory.Position) { Valid = static width => width != 0 };
+    public static readonly PropertyDefinition<double> ScaleWidth = new("ScaleWidth", PropertyCategory.Position)
+    {
+        Valid = static width => width != 0,
+        ValidOn = HasAnInside,
+    };
 
     /// <summary>
     /// The inside height of a form or a PictureBox, in its own scale. A designer file writes it for every Form, UserControl and
     /// PropertyPage; in a scale other than <see cref="Model.ScaleMode.User"/> it follows from the component's size
-    /// (<see cref="Drawing.ScaleRules"/>). It is never 0; a negative height runs the scale bottom to top.
+    /// (<see cref="Drawing.ScaleRules"/>). A program cannot set it to 0; a negative
+    /// height runs the scale bottom to top. While a form is minimised, it reads 0 in a unit scale and keeps its value in a user scale, and a
+    /// program cannot set it (380).
     /// </summary>
-    public static readonly PropertyDefinition<double> ScaleHeight = new("ScaleHeight", PropertyCategory.Position) { Valid = static height => height != 0 };
+    public static readonly PropertyDefinition<double> ScaleHeight = new("ScaleHeight", PropertyCategory.Position)
+    {
+        Valid = static height => height != 0,
+        ValidOn = HasAnInside,
+    };
+
+    // Whether a component has an inside for a scale of its own: a form's window has none while it is minimised.
+    private static bool HasAnInside(ComponentInstance component, double scale) =>
+        !component.Class.Has(WindowState) || component.Get(WindowState) != Model.WindowState.Minimized || component.Get(Width) != 0;
 
     /// <summary>
     /// The text of a form's title bar, a property page's tab, a button's face, a label, a frame's title or a menu item, or the text
@@ -793,6 +809,13 @@ public static class Properties
     /// </summary>
     public static readonly PropertyDefinition<StartUpPosition> StartUpPosition =
         new("StartUpPosition", PropertyCategory.Position, Model.StartUpPosition.Manual) { ReadOnlyAtRunTime = true };
+
+    /// <summary>
+    /// Whether a form's window is minimised or maximised. In a form's file, it is the state the form opens in. A program reads and assigns it
+    /// through the window (<see cref="Methods.WindowState"/>), which answers <see cref="Model.WindowState.Normal"/> until the form is shown.
+    /// </summary>
+    public static readonly PropertyDefinition<WindowState> WindowState =
+        new("WindowState", PropertyCategory.Position, Model.WindowState.Normal) { Valid = Enum.IsDefined };
 
     /// <summary>
     /// Whether a form has a button on the task bar.

@@ -292,16 +292,17 @@ public sealed class PagesAndTabsTests
     }
 
     [TestMethod]
-    public void ATabOfAnotherTabsName_OrAnIndexPastTheTabs_Raises5()
+    public void ATabOfAnotherTabsName_Raises5_AndAnUnknownTab381()
     {
         var tabs = Tabs.Of(new ComponentInstance(ComponentClasses.TabStrip, "TabStrip1"));
 
         Assert.AreEqual(5, CodeOf(() => tabs.Add("TAB2")));
-        Assert.AreEqual(5, CodeOf(() => tabs.Add(index: 3)));
         Assert.AreEqual(5, CodeOf(() => tabs.Replace(0, new Tab("Tab2", "x"))));
-        Assert.AreEqual(5, CodeOf(() => _ = tabs[2]));
-        Assert.AreEqual(5, CodeOf(() => _ = tabs["Tab9"]));
-        Assert.AreEqual(5, CodeOf(() => tabs.Remove("Tab9")));
+        Assert.AreEqual(381, CodeOf(() => tabs.Add(index: 3)));
+        Assert.AreEqual(381, CodeOf(() => tabs.Replace(2, new Tab("Tab9", "x"))));
+        Assert.AreEqual(381, CodeOf(() => _ = tabs[2]));
+        Assert.AreEqual(381, CodeOf(() => _ = tabs["Tab9"]));
+        Assert.AreEqual(381, CodeOf(() => tabs.Remove("Tab9")));
     }
 
     [TestMethod]

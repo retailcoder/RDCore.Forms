@@ -21,7 +21,7 @@ public sealed class TreeItems : ItemCollection<TreeItem>
     private readonly TreeItem? parent;
 
     private TreeItems(ComponentInstance component, TreeItem? parent)
-        : base(component, Properties.TreeItems, FormError.InvalidPropertyArrayIndex) => this.parent = parent;
+        : base(component, Properties.TreeItems) => this.parent = parent;
 
     /// <summary>
     /// The items of a TreeView, or those under one of its items.

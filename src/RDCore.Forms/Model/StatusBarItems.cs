@@ -11,7 +11,7 @@ namespace RDCore.Forms.Model;
 public sealed class StatusBarItems : ItemCollection<StatusBarItem>
 {
     private StatusBarItems(ComponentInstance component)
-        : base(component, Properties.StatusBarItems, FormError.InvalidPropertyArrayIndex)
+        : base(component, Properties.StatusBarItems)
     {
     }
 

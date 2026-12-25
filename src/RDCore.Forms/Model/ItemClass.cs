@@ -217,7 +217,7 @@ public sealed class ItemMember
     /// The assignment is refused with VB's error, and changes nothing:
     /// <list type="bullet">
     /// <item><description>438 for a method, and 383 for a read-only property, whatever the value;</description></item>
-    /// <item><description>381 for an item that was removed, or 5 for a <see cref="Tab"/>;</description></item>
+    /// <item><description>381 for an item that was removed;</description></item>
     /// <item><description>13 for a value of another type, 94 for <c>Null</c>, and 6 for a number past the type's range;</description></item>
     /// <item><description>5 for a name another item has;</description></item>
     /// <item><description>380 for a value the property cannot hold, and 481 for a picture that is refused.</description></item>

@@ -219,6 +219,18 @@ public sealed class VB6FormReaderTests
     }
 
     [TestMethod]
+    public void AFormsWindowState_IsRead_AndOneVBDoesNotHaveIsReported()
+    {
+        var read = VB6FormReader.Read(Form("   WindowState     =   2  'Maximized"));
+        var refused = VB6FormReader.Read(Form("   WindowState     =   3"));
+
+        Assert.IsEmpty(read.Diagnostics);
+        Assert.AreEqual(WindowState.Maximized, read.Form!.Root.Get(Properties.WindowState));
+        Assert.AreEqual(VB6ImportDiagnosticKind.InvalidValue, refused.Diagnostics.Single().Kind);
+        Assert.IsFalse(refused.Form!.Root.IsSet(Properties.WindowState));
+    }
+
+    [TestMethod]
     public void APaletteColour_IsNoColourTheModelHolds_SoItIsKeptAsText()
     {
         var import = VB6FormReader.Read(Form(Label("BackColor       =   &H02C0C0C0&")));

@@ -114,6 +114,18 @@ public sealed class FormXamlTests
     }
 
     [TestMethod]
+    public void AFormsWindowState_IsWrittenByItsName_AndReadBack()
+    {
+        var written = FormXaml.Write(new FormDefinition(
+            new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.WindowState, WindowState.Maximized)));
+        var read = FormXaml.Read(written);
+
+        StringAssert.Contains(written, " WindowState=\"Maximized\"");
+        Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
+        Assert.AreEqual(WindowState.Maximized, read.Form!.Root.Get(P.WindowState));
+    }
+
+    [TestMethod]
     [DataRow("<ComboBox Name=\"Combo1\" Style=\"SimpleCombo\" DropDownStyle=\"DropdownList\" />")]
     [DataRow("<ComboBox Name=\"Combo1\" DropDownStyle=\"DropdownList\" Style=\"SimpleCombo\" />")]
     [DataRow("<ComboBox Name=\"Combo1\" DropDownStyle=\"DropdownList\"><ComboBox.Style>SimpleCombo</ComboBox.Style></ComboBox>")]

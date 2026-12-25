@@ -15,7 +15,7 @@ public sealed class Tabs : ItemCollection<Tab>
     // The tabs of a TabStrip that has been given none: its own, for no other to have an item of the same identity.
     private static readonly ConditionalWeakTable<ComponentInstance, IReadOnlyList<Tab>> defaults = [];
 
-    private Tabs(ComponentInstance tabStrip) : base(tabStrip, Properties.Tabs, FormError.InvalidProcedureCall)
+    private Tabs(ComponentInstance tabStrip) : base(tabStrip, Properties.Tabs)
     {
     }
 
@@ -47,8 +47,8 @@ public sealed class Tabs : ItemCollection<Tab>
     /// <param name="index">Where among the tabs to add it, from 0; <see langword="null"/> adds it last.</param>
     /// <returns>The tab added.</returns>
     /// <exception cref="FormErrorException">
-    /// <paramref name="index"/> is below 0 or past the last tab's, or another tab has the name, compared without regard to case: 5,
-    /// Invalid procedure call or argument.
+    /// <paramref name="index"/> is below 0 or past the last tab's: 381, Invalid property array index. Another tab has the name, compared without
+    /// regard to case: 5, Invalid procedure call or argument.
     /// </exception>
     public Tab Add(string? name = null, string? caption = null, int? index = null)
     {

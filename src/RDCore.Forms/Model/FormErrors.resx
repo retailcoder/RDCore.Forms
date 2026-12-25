@@ -69,6 +69,9 @@
   <data name="Error383" xml:space="preserve">
     <value>Set not supported (read-only property)</value>
   </data>
+  <data name="Error384" xml:space="preserve">
+    <value>A form can't be moved or sized while minimized or maximized</value>
+  </data>
   <data name="Error387" xml:space="preserve">
     <value>'{0}' property can't be set on this control</value>
   </data>

@@ -89,12 +89,12 @@ public sealed class ItemClassTests
     }
 
     [TestMethod]
-    [DataRow("ListItem", 381)]
-    [DataRow("StatusBarItem", 381)]
-    [DataRow("TreeItem", 381)]
-    [DataRow("ListImage", 381)]
-    [DataRow("Tab", 5)]
-    public void AnItemThatWasRemoved_KeepsItsValues_HasNoIndex_AndTakesNone(string className, int error)
+    [DataRow("ListItem")]
+    [DataRow("StatusBarItem")]
+    [DataRow("TreeItem")]
+    [DataRow("ListImage")]
+    [DataRow("Tab")]
+    public void AnItemThatWasRemoved_KeepsItsValues_HasNoIndex_AndTakesNone(string className)
     {
         var component = Components[className]();
         var held = ItemsOf(component)[1];
@@ -108,7 +108,7 @@ public sealed class ItemClassTests
 
         Assert.AreEqual(FormValue.FromLong(-1), itemClass.Member("Index")!.Read(component, held));
         Assert.AreEqual(FormValue.FromString("b"), itemClass.Member("Name")!.Read(component, held));
-        Assert.AreEqual(error, CodeOf(() => itemClass.Member("Tag")!.Assign(component, held, FormValue.FromString("x"))));
+        Assert.AreEqual(381, CodeOf(() => itemClass.Member("Tag")!.Assign(component, held, FormValue.FromString("x"))));
         Assert.IsNull(itemClass.Member("Key"));
     }
 

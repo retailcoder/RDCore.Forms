@@ -17,7 +17,7 @@ namespace RDCore.Forms.Model;
 public sealed class ListItems : ItemCollection<ListItem>
 {
     private ListItems(ComponentInstance component)
-        : base(component, Properties.Items, FormError.InvalidPropertyArrayIndex)
+        : base(component, Properties.Items)
     {
     }
 
