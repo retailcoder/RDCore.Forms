@@ -102,7 +102,7 @@ On Linux, RDForms asks the window manager for the place, and the window manager 
 
 ## DataObject
 
-A program makes an `RDForms.DataObject` with `New`. `SetText` and `GetText` keep text in it, in the text format or in a format the program names, `GetFormat` says whether it holds text in one, and `Clear` empties it. `GetText` of a format the object doesn't hold is `""`. The number 1 is the text format; `GetText` and `SetText` with another number are error 460, and 438 with 15, the format of files.
+A program makes an `RDForms.DataObject` with `New`. `SetText` and `GetText` keep text in it, in the text format or in a format the program names, `GetFormat` says whether it holds text in one, and `Clear` empties it. `GetText` of a format the object doesn't hold is `""`. The number 1 is the text format; `GetText` and `SetText` with another number are error 460. `GetFormat(15)`, the format of files, says whether `Files` has any.
 
 Its `Files` is an `RDForms.DataObjectFiles`: the full paths of files, with `Count`, `Item` (from 1), `Add`, `Remove`, `Clear` and `For Each`. A position with no file is error 9. Nothing opens the files. `Clear` of the object takes them out too.
 
