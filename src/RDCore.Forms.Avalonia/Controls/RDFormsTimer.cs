@@ -134,7 +134,7 @@ public sealed class RDFormsTimer : Control
             Volatile.Write(ref pending, 0);
             return;
         }
-        // Those missed while this one only waited leave the pace as it is.
+        // Ticks dropped while this one only waited leave the pace as it is.
         missed = false;
         try
         {

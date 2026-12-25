@@ -81,8 +81,8 @@ public sealed class TimerControlTests
         };
     }
 
-    // VB6, measured: a Timer never ticks inside its own event, even under DoEvents, queues no tick, and ticks next an interval after
-    // the event returns.
+    // VB6, measured: a Timer never ticks inside its own event, even under DoEvents, and queues no tick. After an event that outlasted
+    // its interval, it ticks next an interval after the event returns.
     [TestMethod]
     [DataRow(false, DisplayName = "the handler is only busy")]
     [DataRow(true, DisplayName = "the handler runs the waiting work, as DoEvents, a MsgBox or a modal form does")]
