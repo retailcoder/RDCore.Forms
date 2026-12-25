@@ -16,6 +16,7 @@ using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
 using ItemCollection = RDCore.Forms.Model.ItemCollection;
 using P = RDCore.Forms.Model.Properties;
+using PlatformState = Avalonia.Controls.WindowState;
 
 namespace RDCore.Forms.Avalonia.Rendering;
 
@@ -25,8 +26,9 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// <remarks>
 /// <para>
 /// The window's client area is the form's: its size is the root's <c>Width</c> and <c>Height</c>, in pixels, and follows them. A user
-/// who resizes the window sets them, and so does one who maximises, restores or snaps it on Windows; under X11 a size the user gives the
-/// window does not set them. A program's <c>Left</c>, <c>Top</c>, <c>Width</c> and <c>Height</c> of the form are the whole
+/// who resizes the window sets them, and so does one who maximises or restores it, or on Windows snaps it; under X11 another size the user
+/// gives the window does not set them. While the window is minimised, both are 0. A restored window has the size it had before, and so has the
+/// root, or the size the root was set to meanwhile. A program's <c>Left</c>, <c>Top</c>, <c>Width</c> and <c>Height</c> of the form are the whole
 /// window's, with its title bar, borders and menu bar, as measured with VB6: a host reads and sets them with <see cref="ExtentOf"/> and
 /// <see cref="SetExtent"/>. The client area scrolls in its <see cref="Scroller"/>, by the root's <c>ScrollLeft</c> and
 /// <c>ScrollTop</c>, over at least its <c>ScrollWidth</c> by <c>ScrollHeight</c>, and raises the root's Scroll. The form's menus are on its
@@ -47,9 +49,9 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// </para>
 /// <list type="bullet">
 /// <item><description>
-/// Resize, once for each change of the root's <c>Width</c> or <c>Height</c>, whether or not the window is shown, and inside
-/// <see cref="Window.Show()"/> the first time the window is shown, whatever its size. A size the root already has raises none, and
-/// neither does showing the window again after it was hidden.
+/// Resize, once for each change of the root's <c>Width</c> or <c>Height</c>, whether or not the window is shown, once as the window is
+/// minimised, maximised or restored, and inside <see cref="Window.Show()"/> the first time the window is shown, whatever its size. A size the
+/// root already has raises none, and neither does showing the window again after it was hidden, in the state it had.
 /// </description></item>
 /// <item><description>
 /// Activate, as the window becomes the active one of its <see cref="Program"/>'s form windows, after the Resize that shows it; Deactivate
@@ -59,7 +61,8 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// <item><description>
 /// The focus, as the window is activated: after the Activate, the control that last had the focus on the form takes it again, or the
 /// first control of the tab order that can take it, with a GotFocus. A form with none raises its own GotFocus. The control that has the
-/// focus raises its LostFocus before the form's Deactivate, and a form with none its own.
+/// focus raises its LostFocus before the form's Deactivate, and a form with none its own. A form that is activated while it is minimised gives
+/// the focus as it is restored. Minimising and restoring the active form moves no focus.
 /// </description></item>
 /// <item><description>
 /// DblClick, on a double click's second press on none of the form's controls, in place of its MouseDown.
@@ -81,9 +84,18 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// </remarks>
 public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
 {
-    // Whether the window has been shown, and the root's size when Resize was last raised.
+    // Whether the window has been shown, and its state and the root's size when Resize was last raised.
     private bool opened;
-    private (double Width, double Height) resizedAt;
+    private (PlatformState State, double Width, double Height) resizedAt;
+    // The window's state as the form last followed it, Normal, Minimized or Maximized.
+    private PlatformState state;
+    // What the window goes back to as it is restored: null while its state is Normal.
+    private NormalSize? normal;
+    // What the window system told since the form last followed the window: a follow is posted, the user dragged a border, and the client size
+    // before the first change.
+    private bool followPosted;
+    private bool dragged;
+    private Size? resizedFrom;
     // The window system activated the window before it was shown: Activate follows the Resize that shows it.
     private bool activatePending;
     // Set while the window's size goes to the root, so that the two values raise one Resize.
@@ -187,7 +199,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         AddHandler(PointerReleasedEvent, OnPointerReleasedOverForm, RoutingStrategies.Bubble, handledEventsToo: true);
         Apply();
         // A form loaded and not shown raises Resize as its size changes, as VB6's does.
-        resizedAt = SizeOfRoot();
+        resizedAt = StateAndSize();
         Root.PropertyChanged += OnRootChanged;
     }
 
@@ -377,11 +389,14 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
     /// <remarks>
     /// The root holds the client area's position and size. The window's differ from them by its frame and its menu bar, while the bar is
-    /// shown. A platform can leave the frame's size unknown until the window is shown, as X11 does: the frame then counts for none.
+    /// shown. A platform can leave the frame's size unknown until the window is shown, as X11 does: the frame then counts for none. A
+    /// minimised window is 160 by 28 pixels, at -32000 across and down, on any platform (measured with VB6).
     /// </remarks>
     public double ExtentOf(PropertyDefinition<double> property, CodeUnit unit)
     {
         CheckExtent(property);
+        if (state == PlatformState.Minimized)
+            return CodeUnits.ToCode(Root, property, ReferenceEquals(property, P.Width) ? 160 : ReferenceEquals(property, P.Height) ? 28 : -32000, unit);
         var stored = Root.Get(property);
         var around = Around(property);
         // A menu bar that appears moves the client area down, not the window.
@@ -983,7 +998,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         }
         // The root's two sizes raise one Resize, and so do a PictureBox's.
         var root = ReferenceEquals(component, Root);
-        following = root;
+        following = root && normal is null;
         void SetAll()
         {
             foreach (var (property, pixels) in moves)
@@ -1005,7 +1020,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         {
             following = false;
         }
-        if (root && moves.Count > 2)
+        if (root && normal is null && moves.Count > 2)
         {
             SizeToContent = SizeToContent.WidthAndHeight;
             RaiseResize();
@@ -1175,13 +1190,19 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         // While it is open, the window lays out the aligned boxes after it raises the form's Resize.
         Aligned.FollowsTheForm = false;
         frameKnown = FrameSize is not null;
+        clientAt = ClientSize;
         Settle();
         FollowPosition();
         Program.IsInFront(this);
         if (opened)
+        {
+            // Its state can have been set while it was hidden.
+            FollowWindow();
             return;
+        }
+        TakeState();
         opened = true;
-        resizedAt = SizeOfRoot();
+        resizedAt = StateAndSize();
         RDFormsControl.Raise(View, Events.Resize);
         // The first Show raises each aligned box's Resize after the form's, the top and bottom ones first: each box whose class has VB's
         // Resize. A placed UserControl's class has only the events its code declares, and the platform raises none of them, Resize included.
@@ -1250,30 +1271,126 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             frameKnown = true;
             Settle();
         }
-        // A drag is the User's. Maximised, restored or snapped, the window says Unspecified, and so does X11 as it confirms a size code set:
-        // X11's are not followed. The other reasons answer the form's own layout, or a change of scaling.
-        var dragged = e.Reason == WindowResizeReason.User;
-        if (!opened || !(dragged || e.Reason == WindowResizeReason.Unspecified && TryGetPlatformHandle()?.HandleDescriptor != "XID"))
+        if (!opened || !IsFollowed(e.Reason))
             return;
-        following = true;
-        try
-        {
-            Follow(P.Width, before.Width, e.ClientSize.Width, 0);
-            Follow(P.Height, before.Height, e.ClientSize.Height, BarHeight());
-        }
-        finally
-        {
-            following = false;
-        }
-        RaiseResize();
+        dragged |= e.Reason == WindowResizeReason.User;
+        resizedFrom ??= before;
+        PostFollow();
+    }
 
-        // Unless it is dragged, a side the window did not change keeps the root's value, and so does one within a screen pixel of it: the
-        // root can hold a fraction, and the window has whole screen pixels.
-        void Follow(PropertyDefinition<double> property, double last, double client, double bar)
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == WindowStateProperty)
+            PostFollow();
+    }
+
+    // The window's state, and the root's size with it.
+    //
+    // The window system tells a new state and a new size one after the other, in an order of its own. The form follows both at once, in
+    // FollowWindow: one Resize is raised, and its handler reads the new state and the new size.
+
+    // The state of the window now. Full screen, which macOS has, is the form's Maximized.
+    private PlatformState StateNow() => WindowState == PlatformState.FullScreen ? PlatformState.Maximized : WindowState;
+
+    private bool IsOnX11 => TryGetPlatformHandle()?.HandleDescriptor == "XID";
+
+    // Whether a size the window system tells is one the root takes. A drag is the User's. Restored or snapped, the window says Unspecified, and
+    // so does X11 as it confirms a size code set: X11's are not followed. A maximised window's size is never the form's own, whatever the
+    // reason. A window that has the form's own size keeps it through a change of scaling, by its layout, and another window's follows it. The
+    // other reasons answer the form's own layout.
+    private bool IsFollowed(WindowResizeReason reason) =>
+        reason == WindowResizeReason.User
+        || state == PlatformState.Maximized || StateNow() == PlatformState.Maximized
+        || reason == WindowResizeReason.Unspecified && !IsOnX11
+        || reason == WindowResizeReason.DpiChange && SizeToContent != SizeToContent.WidthAndHeight;
+
+    // Follows the window once the window system has told all of a change. A hidden window is followed as it is shown again.
+    private void PostFollow()
+    {
+        if (!opened || !IsVisible || followPosted)
+            return;
+        followPosted = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            var follows = followPosted && IsVisible;
+            followPosted = false;
+            if (follows)
+                FollowWindow();
+        }, DispatcherPriority.Send);
+    }
+
+    // The form follows the window, whose state or size may have changed, and raises one Resize if either did.
+    private void FollowWindow()
+    {
+        followPosted = false;
+        var from = state;
+        TakeState();
+        RaiseResize();
+        // A form activated while it was minimised gives the focus now, as measured with VB6.
+        if (from == PlatformState.Minimized && state != PlatformState.Minimized && ReferenceEquals(Program.Active, this)
+            && focused is null && !rootFocused)
+            TakeFocus();
+    }
+
+    // The root takes the window's state and size, and raises nothing.
+    private void TakeState()
+    {
+        var (last, whole) = (resizedFrom ?? clientAt, dragged);
+        (resizedFrom, dragged) = (null, false);
+        var now = StateNow();
+        if (now != state)
+        {
+            state = now;
+            FollowPosition();
+        }
+        if (state != PlatformState.Normal)
+        {
+            if (normal is null)
+            {
+                normal = new NormalSize(Root.Get(P.Width), Root.Get(P.Height), opened ? last : null, SizeToContent);
+                // The root's size is not one to give the window meanwhile.
+                SizeToContent = SizeToContent.Manual;
+            }
+            if (state == PlatformState.Maximized)
+            {
+                FollowSize(null, whole);
+                return;
+            }
+            SetFollowing(P.Width, 0);
+            SetFollowing(P.Height, 0);
+            return;
+        }
+        if (normal is not { } kept)
+        {
+            FollowSize(last, whole);
+            return;
+        }
+        normal = null;
+        SetFollowing(P.Width, kept.Width);
+        SetFollowing(P.Height, kept.Height);
+        // The window can come back at another size, as one snapped from maximised does. X11 can tell its size after its state: the root's is right.
+        if (kept.Client is { } client && !IsOnX11)
+            FollowSize(client, whole: false);
+        if (Root.Get(P.Width) == kept.Width && Root.Get(P.Height) == kept.Height)
+            SizeToContent = kept.SizeToContent;
+        // A maximised window's frame can be another one.
+        Settle();
+    }
+
+    // The root takes the client area's size. Unless it is taken whole, as from a drag, a side that is the last one's keeps the root's value, and
+    // so does one within a screen pixel of it: the root can hold a fraction, and the window has whole screen pixels.
+    private void FollowSize(Size? last, bool whole)
+    {
+        Follow(P.Width, last?.Width, clientAt.Width, 0);
+        Follow(P.Height, last?.Height, clientAt.Height, BarHeight());
+
+        void Follow(PropertyDefinition<double> property, double? before, double client, double bar)
         {
             var inside = client - bar;
-            if (dragged || client != last && Math.Abs(inside - Root.Get(property)) >= 1 / RenderScaling)
-                Root.Set(property, Math.Max(0, Math.Round(inside)));
+            if (whole || client != before && Math.Abs(inside - Root.Get(property)) >= 1 / RenderScaling)
+                SetFollowing(property, Math.Max(0, Math.Round(inside)));
         }
     }
 
@@ -1312,12 +1429,20 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         }
         if (e.Property.Name is not (nameof(P.Width) or nameof(P.Height)))
             return;
+        if (normal is { } kept)
+        {
+            // The window takes it as it is restored, and the root has the window's size until then.
+            var later = kept with { Client = null, SizeToContent = SizeToContent.WidthAndHeight };
+            normal = ReferenceEquals(e.Property, P.Width) ? later with { Width = (double)e.After! } : later with { Height = (double)e.After! };
+            SetFollowing((PropertyDefinition<double>)e.Property, (double)e.Before!);
+            return;
+        }
         // A size set from code is the window's again, after the user resized it.
         SizeToContent = SizeToContent.WidthAndHeight;
         RaiseResize();
     }
 
-    private (double Width, double Height) SizeOfRoot() => (Root.Get(P.Width), Root.Get(P.Height));
+    private (PlatformState State, double Width, double Height) StateAndSize() => (state, Root.Get(P.Width), Root.Get(P.Height));
 
     private static bool IsSize(PropertyDefinition property) => ReferenceEquals(property, P.Width) || ReferenceEquals(property, P.Height);
 
@@ -1406,7 +1531,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     {
         // Windows puts a minimised window at -32000, and says that it moved before it says that it is minimised.
         var at = Position;
-        if (WindowState == WindowState.Minimized || at is { X: <= -32000, Y: <= -32000 } || asked == at)
+        if (StateNow() == PlatformState.Minimized || at is { X: <= -32000, Y: <= -32000 } || asked == at)
             return;
         asked = null;
         SetFollowing(P.Left, Keep(P.Left, at.X / DesktopScaling, Around(P.Left)));
@@ -1414,10 +1539,13 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     }
 
     // The frame's size, or the menu bar's, can be known only as the window is shown: the client area is worked out again from what the
-    // window was given. A bar shown or hidden since then leaves the client area its size, and the window grows or shrinks.
+    // window was given. A bar shown or hidden since then leaves the client area its size, and the window grows or shrinks. A window that is
+    // minimised or maximised has none of this until it is restored.
     private void Settle()
     {
-        var size = SizeOfRoot();
+        if (normal is not null || StateNow() != PlatformState.Normal)
+            return;
+        var size = StateAndSize();
         foreach (var property in Extents)
         {
             var around = Around(property);
@@ -1427,7 +1555,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             var toggled = ReferenceEquals(property, P.Height) && (last.Bar == 0) != (bar == 0);
             SetFollowing(property, Keep(property, toggled ? last.Outer + bar - last.Bar : last.Outer, around));
         }
-        if (SizeOfRoot() == size)
+        if (StateAndSize() == size)
             return;
         SizeToContent = SizeToContent.WidthAndHeight;
         // The first Show raises its own Resize.
@@ -1437,15 +1565,16 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
 
     private AlignLayout Aligned => AlignLayout.Of(View.Form);
 
-    // The aligned boxes follow the form's size after its Resize, and raise theirs after it.
+    // The aligned boxes follow the form's size after its Resize, and raise theirs after it. They keep their places while the form is minimised.
     private void RaiseResize()
     {
-        if (SizeOfRoot() != resizedAt)
+        if (StateAndSize() != resizedAt)
         {
-            resizedAt = SizeOfRoot();
+            resizedAt = StateAndSize();
             RDFormsControl.Raise(View, Events.Resize);
         }
-        Aligned.LayOut();
+        if (state != PlatformState.Minimized)
+            Aligned.LayOut();
     }
 
     private void OnWindowActivated()
@@ -1471,7 +1600,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             RDFormsControl.Raise(previous.View, Events.Deactivate);
         }
         RDFormsControl.Raise(View, Events.Activate);
-        TakeFocus();
+        if (state != PlatformState.Minimized)
+            TakeFocus();
     }
 
     // The form's ActiveControl takes the focus again, or else the first control of the tab order, or else the root.
@@ -1923,4 +2053,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     // One of the window's four values, in pixels: as it was given, what the root held for it, and what was then around the client area on
     // that side, with the menu bar's height in it.
     private readonly record struct WindowExtent(double Outer, double Stored, double Around, double Bar);
+
+    // The root's size as the window left Normal, or as it was set since, the client size the window had with it, null where the window never had
+    // it, and whether the window took the size of its content.
+    private readonly record struct NormalSize(double Width, double Height, Size? Client, SizeToContent SizeToContent);
 }
