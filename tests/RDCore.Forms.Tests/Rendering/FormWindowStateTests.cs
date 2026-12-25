@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
@@ -177,6 +178,52 @@ public sealed class FormWindowStateTests
         Assert.AreEqual("Form1.Resize", raised);
         Assert.AreEqual("320.4 240", size);
         Assert.AreEqual(SizeToContent.WidthAndHeight, sized);
+    }
+
+    // Windows then restores the size it knows, the one before the program's.
+    [TestMethod]
+    public void MaximisedBeforeTheWindowHasTheSizeAProgramSet_TheFormIsRestoredToThatSize()
+    {
+        var (client, form) = UI.Run(() =>
+        {
+            var window = Open(Root(), new RecordingSink());
+            window.SetExtent(P.Width, 500, CodeUnit.Pixel);
+            Maximize(window);
+            Restore(window);
+            var result = (window.ClientSize.Width, window.ExtentOf(P.Width, CodeUnit.Pixel));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(500d, client);
+        Assert.AreEqual(500d, form);
+    }
+
+    // The headless window is given the handle of an X11 one, whose size for no stated reason is not the form's: the form stays as it was.
+    [TestMethod]
+    [DataRow(false, "400 300", DisplayName = "A border dragged")]
+    [DataRow(true, "320 240", DisplayName = "A size X11 gave")]
+    public void ASizeTheUserGaveTheWindow_IsTheWindowsStill_OnceMaximisedAndRestored(bool x11, string expected)
+    {
+        var (client, form, sized) = UI.Run(() =>
+        {
+            var root = Root();
+            var window = Open(root, new RecordingSink());
+            if (x11)
+                window.PlatformImpl!.GetType().GetField("<Handle>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(window.PlatformImpl, new PlatformHandle(IntPtr.Zero, "XID"));
+            TellSize(window, new Size(400, 300), x11 ? WindowResizeReason.Unspecified : WindowResizeReason.User);
+            Dispatcher.UIThread.RunJobs();
+            Maximize(window);
+            Restore(window, new Size(400, 300));
+            var result = (window.ClientSize, SizeOf(root), window.SizeToContent);
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(new Size(400, 300), client);
+        Assert.AreEqual(expected, form);
+        Assert.AreEqual(SizeToContent.Manual, sized);
     }
 
     [TestMethod]
