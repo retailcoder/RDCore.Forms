@@ -46,7 +46,7 @@ The items of a list, a StatusBar, a TreeView, an ImageList and a TabStrip are da
 |Calls a method of an item, `EnsureVisible`|`InvokeItem(component, item, member)` of the form's window.|
 |Compares two items, or two collections, with `Is`|The `Identity` of each, by reference. An item keeps its own when it is changed or moved.|
 
-An item that was removed keeps its values, and its `Index` is -1. Assigning a property of it that is not read-only is error 381, or 5 for a tab.
+An item that was removed keeps its values, and its `Index` is -1. Assigning a property of it that is not read-only is error 381.
 
 ## Move
 

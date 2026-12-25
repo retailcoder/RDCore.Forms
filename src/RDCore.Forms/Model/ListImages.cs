@@ -10,7 +10,7 @@ namespace RDCore.Forms.Model;
 public sealed class ListImages : ItemCollection<ListImage>
 {
     private ListImages(ComponentInstance component)
-        : base(component, Properties.ListImages, FormError.InvalidPropertyArrayIndex)
+        : base(component, Properties.ListImages)
     {
     }
 

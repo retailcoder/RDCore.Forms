@@ -15,7 +15,7 @@ public sealed class Tabs : ItemCollection<Tab>
     // The tabs of a TabStrip that has been given none: its own, for no other to have an item of the same identity.
     private static readonly ConditionalWeakTable<ComponentInstance, IReadOnlyList<Tab>> defaults = [];
 
-    private Tabs(ComponentInstance tabStrip) : base(tabStrip, Properties.Tabs, FormError.InvalidProcedureCall)
+    private Tabs(ComponentInstance tabStrip) : base(tabStrip, Properties.Tabs)
     {
     }
 
