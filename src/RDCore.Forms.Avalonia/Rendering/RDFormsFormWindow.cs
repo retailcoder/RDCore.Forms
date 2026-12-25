@@ -95,7 +95,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     // What the window goes back to as it is restored: null while its state is Normal.
     private NormalSize? normal;
     // What the window system told since the form last followed the window: a follow is posted, the user dragged a border, and the client size
-    // before the first change. Avalonia clears SizeToContent before it tells a size: the value it had, where the window had the form's own size.
+    // before the first change. Avalonia clears SizeToContent before it tells a size, so sizedBefore keeps WidthAndHeight where the window had
+    // the form's own size.
     private bool followPosted;
     private bool dragged;
     private Size? resizedFrom;
@@ -395,7 +396,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <remarks>
     /// The root holds the client area's position and size. The window's differ from them by its frame and its menu bar, while the bar is
     /// shown. A platform can leave the frame's size unknown until the window is shown, as X11 does: the frame then counts for none. A
-    /// minimised window is 160 by 28 pixels, at -32000 across and down, on any platform (measured with VB6).
+    /// minimised window reads 160 by 28 pixels, at -32000 across and down, on every platform: VB6's values.
     /// </remarks>
     public double ExtentOf(PropertyDefinition<double> property, CodeUnit unit)
     {
@@ -538,10 +539,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// </para>
     /// <para>
     /// The root's <c>WindowState</c> is an Integer, a <see cref="RDCore.Forms.Model.WindowState"/>'s number: 0 until the window is shown, whatever was
-    /// asked for, and while it is hidden, the state it was hidden in (measured with VB6). Assigned while the window shows, it is error 380 outside
-    /// 0 to 2, and minimises, maximises or restores the window, with the form's Resize inside the call. The state assigned before the window is
-    /// shown, or while it is hidden, is the one it is shown in. X11 answers later: the form reads its new state, and raises its Resize, once the window
-    /// manager has changed it.
+    /// asked for, and while it is hidden, the state it was hidden in (measured with VB6). Assigned a value outside 0 to 2, it is error 380. Assigned
+    /// while the window shows, it minimises, maximises or restores the window, with the form's Resize inside the call. The state assigned before
+    /// the window is shown, or while it is hidden, is the one it is shown in. X11 answers later: the form
+    /// reads its new state, and raises its Resize, once the window manager has changed it.
     /// </para>
     /// <para>
     /// <c>Refresh</c> draws the component and its contents again. On the root or a PictureBox whose <c>AutoRedraw</c> is False, it raises
@@ -789,8 +790,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
     /// <exception cref="FormErrorException">
     /// The assignment is refused with VB's error, and changes nothing: the errors of <see cref="Invoke"/> for the arguments and for the
-    /// value, then 383 for a read-only property, and those of the list members, a DataGrid's, a TreeView's and a file system list's
-    /// (see <see cref="Invoke"/>). <c>Items</c>, <c>ListImages</c>, <c>Tabs</c>, a list's or a TabStrip's <c>SelectedItem</c>,
+    /// value, 380 for a <c>WindowState</c> outside 0 to 2, then 383 for a read-only property, and those of the list members,
+    /// a DataGrid's, a TreeView's and a file system list's (see <see cref="Invoke"/>). <c>Items</c>, <c>ListImages</c>, <c>Tabs</c>, a list's or a TabStrip's <c>SelectedItem</c>,
     /// <c>ActiveControl</c>, <c>Parent</c> and <c>FileTitle</c> are 383 whatever the value.
     /// </exception>
     public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value)

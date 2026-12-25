@@ -88,8 +88,9 @@ public static class Properties
     /// <summary>
     /// The inside width of a form or a PictureBox, in its own scale. A designer file writes it for every Form, UserControl and
     /// PropertyPage; in a scale other than <see cref="Model.ScaleMode.User"/> it follows from the component's size
-    /// (<see cref="Drawing.ScaleRules"/>). It is never set to 0, and reads 0 while a form is minimised, where a program cannot set it (380); a
-    /// negative width runs the scale right to left.
+    /// (<see cref="Drawing.ScaleRules"/>). A program cannot set it to 0; a negative
+    /// width runs the scale right to left. While a form is minimised, it reads 0 in a unit scale and keeps its value in a user scale, and a
+    /// program cannot set it (380).
     /// </summary>
     public static readonly PropertyDefinition<double> ScaleWidth = new("ScaleWidth", PropertyCategory.Position)
     {
@@ -100,8 +101,9 @@ public static class Properties
     /// <summary>
     /// The inside height of a form or a PictureBox, in its own scale. A designer file writes it for every Form, UserControl and
     /// PropertyPage; in a scale other than <see cref="Model.ScaleMode.User"/> it follows from the component's size
-    /// (<see cref="Drawing.ScaleRules"/>). It is never set to 0, and reads 0 while a form is minimised, where a program cannot set it (380); a
-    /// negative height runs the scale bottom to top.
+    /// (<see cref="Drawing.ScaleRules"/>). A program cannot set it to 0; a negative
+    /// height runs the scale bottom to top. While a form is minimised, it reads 0 in a unit scale and keeps its value in a user scale, and a
+    /// program cannot set it (380).
     /// </summary>
     public static readonly PropertyDefinition<double> ScaleHeight = new("ScaleHeight", PropertyCategory.Position)
     {

@@ -11,7 +11,7 @@ Initialize, Load and Terminate are the program's: the window raises none of them
 |The window is shown for the first time|Resize, inside `Show`, then Activate. It is raised whatever the size, even one a Resize was raised for before the window was shown.|
 |The root's `Width` or `Height` changes|One Resize for each change, inside the assignment; one for a `Move` that sets both. A size the root already has raises nothing.|
 |The user resizes the window, or on Windows snaps it|The root's `Width` and `Height` take the size of the inside, in whole pixels, and one Resize is raised for both. The form's code reads the whole window's.|
-|The window is minimised, maximised or restored, by the user or by an assignment to `WindowState`|One Resize. In its handler, `WindowState` is the new state, and the size the new one: `ScaleWidth` and `ScaleHeight` are 0 in a minimised form. An assignment raises it before it returns, except on Linux.|
+|The window is minimised, maximised or restored, by the user or by an assignment to `WindowState`|One Resize. In its handler, `WindowState` is the new state, and the size the new one. In a minimised form, `ScaleWidth` and `ScaleHeight` are 0, or keep their values in a scale of the program's own. An assignment to a shown form raises it before it returns, except on Linux.|
 |`WindowState` is assigned the state the form has|Nothing.|
 |The window is shown again after `Hide`|No Resize, unless `WindowState` was assigned another state meanwhile.|
 
@@ -29,7 +29,7 @@ The root raises Resize for a change of size whether its window is shown, hidden,
 |Another application, or another program's form window in the same process, takes the activation and gives it back|Nothing. Each program has its own active form.|
 |A window whose root is disabled is shown|No Activate: it is shown without being activated.|
 |The window is shown minimised|Activate. The GotFocus is raised when the window is restored, after its Resize.|
-|The active form is minimised, then restored|No LostFocus and no GotFocus.|
+|The active form is minimised, then restored, and no other of the program's form windows becomes active meanwhile|No LostFocus and no GotFocus.|
 
 Each form keeps the control that last had the focus on it: that control takes the focus again, with a GotFocus, when the form is activated again. A form with no control that can take the focus raises its own GotFocus after its Activate, and its own LostFocus before its Deactivate. That LostFocus was not measured with VB6: its place before the Deactivate is RDForms' own.
 
