@@ -55,9 +55,17 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// second press raises DblClick in place of its MouseDown, and its release raises MouseUp and no Click.
 /// </para>
 /// <para>
-/// Text and files that another program drags over the view raise DragOver, and DragDrop as they are dropped, on the innermost component under
-/// the pointer whose <c>AllowDrop</c> is True. Where there is none, the pointer shows that they cannot be dropped. A view with no event sink
+/// What the user drags over the view, a component of one of the program's forms or another program's text and files, raises DragOver, and DragDrop
+/// as it is dropped, on the innermost component under
+/// the pointer whose <c>AllowDrop</c> is True. Where there is none, the pointer shows that it cannot be dropped. A view with no event sink
 /// takes no drop, and leaves a drag over it to the host.
+/// </para>
+/// <para>
+/// A component whose <c>DragMode</c> is Automatic is dragged once the pointer has moved 4 pixels from a press of the left button on it, across or
+/// down, and a shorter move is a click. A TextBox is dragged by its selected text. A component raises DragStart before its drag, and
+/// DragEnd once, after it. The drag starts once the form's handlers have returned, and a press starts one drag at most. As it starts, the component
+/// loses the pointer: it raises no MouseUp and no Click for that press. Other programs are given the text of the DragStart's <c>Data</c>. A view that
+/// loses its event sink during a drag of one of its components raises the DragEnd to that sink, with an effect of None.
 /// </para>
 /// </remarks>
 public sealed class RDFormsFormView : Canvas
@@ -79,6 +87,9 @@ public sealed class RDFormsFormView : Canvas
     private readonly PictureLayer pictureLayer = new() { ZIndex = int.MinValue };
     private readonly FormDrops drops;
     private bool keepSystemTheme;
+
+    // The drags of the form's components.
+    internal FormDrags Drags { get; }
 
     /// <summary>
     /// Creates the client area of a form.
@@ -120,6 +131,7 @@ public sealed class RDFormsFormView : Canvas
         ComponentBinding.Bind(this, form.Root, form.Root.Class, Apply);
         AddHandler(KeyDownEvent, OnKeyDown);
         drops = new FormDrops(this);
+        Drags = new FormDrags(this);
     }
 
     /// <summary>
@@ -165,8 +177,11 @@ public sealed class RDFormsFormView : Canvas
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == RDFormsControl.EventSinkProperty)
-            FormDrops.SinkChanged(this);
+        if (change.Property != RDFormsControl.EventSinkProperty)
+            return;
+        FormDrops.SinkChanged(this);
+        if (change.NewValue is null)
+            Drags.End();
     }
 
     /// <inheritdoc/>
@@ -174,6 +189,7 @@ public sealed class RDFormsFormView : Canvas
     {
         base.OnDetachedFromVisualTree(e);
         drops.Forget();
+        Drags.Forget();
     }
 
     /// <inheritdoc/>

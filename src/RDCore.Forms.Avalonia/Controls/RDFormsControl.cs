@@ -1,6 +1,7 @@
 ﻿// Derived from HexIDE (https://github.com/hexide-io/HexIDE), commit ae17f1db.
 // Copyright (c) 2024 Bartosz Korczyński. Copyright (c) 2026 The HexIDE Authors. MIT License; see NOTICE.md.
 
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
@@ -87,6 +88,10 @@ public static class RDFormsControl
         return arguments;
     }
 
+    // An event of a component to a sink it had: its control can have left the form since.
+    internal static void RaiseTo(IComponentEventSink sink, ComponentInstance instance, EventDefinition definition, params FormValue[] arguments) =>
+        Send(sink, instance, definition, arguments, byRemoval: false);
+
     // The Click of a list's RemoveItem, which VB6 does not raise (ComponentInstance.ClickByRemoval).
     internal static void RaiseRemovalClick(Control control)
     {
@@ -101,7 +106,7 @@ public static class RDFormsControl
         instance.ClickByRemoval = byRemoval;
         try
         {
-            sink.Raise(instance, definition, arguments);
+            Call(sink, instance, definition, arguments);
         }
         finally
         {
@@ -109,11 +114,53 @@ public static class RDFormsControl
         }
     }
 
+    // The handlers of each sink, which is a form's, that run now, and what waits for the outermost to return. UI thread only.
+    private static readonly ConditionalWeakTable<IComponentEventSink, Handlers> handlers = new();
+
+    private sealed class Handlers
+    {
+        public int Running { get; set; }
+
+        public Action? Then { get; set; }
+    }
+
+    // Every event goes to its sink here.
+    private static void Call(IComponentEventSink sink, ComponentInstance instance, EventDefinition definition, FormValue[] arguments)
+    {
+        var called = handlers.GetValue(sink, _ => new Handlers());
+        called.Running++;
+        try
+        {
+            sink.Raise(instance, definition, arguments);
+        }
+        finally
+        {
+            called.Running--;
+            if (called is { Running: 0, Then: { } then })
+            {
+                called.Then = null;
+                then();
+            }
+        }
+    }
+
+    // Whether a handler of the sink's form runs.
+    internal static bool IsInHandler(IComponentEventSink sink) => handlers.TryGetValue(sink, out var called) && called.Running > 0;
+
+    // Runs an action once no handler of the sink's form runs: at once, where none does.
+    internal static void AfterHandlers(IComponentEventSink sink, Action action)
+    {
+        if (IsInHandler(sink))
+            handlers.GetValue(sink, _ => new Handlers()).Then += action;
+        else
+            action();
+    }
+
     // An event of a component a part of its control raises, such as its drawing surface, to the sink the part has.
     internal static void RaiseFor(Control part, ComponentInstance instance, EventDefinition definition)
     {
         if (GetEventSink(part) is { } sink)
-            sink.Raise(instance, definition, []);
+            Call(sink, instance, definition, []);
     }
 
     // Whether control is the innermost component under the pointer. A routed pointer event bubbles, so a press on a button inside a

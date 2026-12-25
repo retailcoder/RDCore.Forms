@@ -10,7 +10,8 @@ using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Avalonia.Rendering;
 
-// What another program drags over a form's view, as the DragOver and DragDrop of its components. The outermost view hears the drags over the
+// What the user drags over a form's view, from another program or from one of this program's forms (FormDrag), as the DragOver and DragDrop of its
+// components. The outermost view hears the drags over the
 // views of the UserControls placed on it too, so that one component at a time has the drag.
 internal sealed class FormDrops
 {
@@ -21,8 +22,11 @@ internal sealed class FormDrops
     private (float X, float Y, short Shift) at;
     private DropEffect effect;
 
-    // The drag's data, copied from the other program as the first event needs it: one object for the whole drag.
+    // The drag's data: the one its DragStart had, or a copy of another program's, made as the first event needs it. One object for the whole drag.
     private DataObject? data;
+
+    // The component dragged, or Nothing where another program started the drag.
+    private FormValue source = FormValue.Nothing;
 
     // Set while a DragOver's handler runs, which no other DragOver interrupts.
     private bool raising;
@@ -52,6 +56,7 @@ internal sealed class FormDrops
     {
         target = null;
         data = null;
+        source = FormValue.Nothing;
         effect = DropEffect.None;
         leaving = false;
     }
@@ -96,10 +101,10 @@ internal sealed class FormDrops
         }
 
         // The drag is over: the control hears its DragDrop, and no Leave.
-        var (answered, dropped) = (effect, data);
+        var (answered, dropped, from) = (effect, data, source);
         at = Place(control, e);
         Forget();
-        var after = RDFormsControl.Raise(control, Events.DragDrop, FormValue.Nothing, FormValue.FromObject(dropped), FormValue.FromSingle(at.X),
+        var after = RDFormsControl.Raise(control, Events.DragDrop, from, FormValue.FromObject(dropped), FormValue.FromSingle(at.X),
             FormValue.FromSingle(at.Y), FormValue.FromLong((int)answered), FormValue.FromInteger(at.Shift));
         e.DragEffects = (DragDropEffects)Answer(after?[4], answered, allowed);
     }
@@ -110,17 +115,26 @@ internal sealed class FormDrops
         if (raising)
             return;
         var allowed = e.DragEffects;
-        var over = TargetOf(e.Source);
+        var drag = FormDrag.Over(view);
+        // The form a drag comes from can have unloaded under it: nothing takes that drag any more.
+        var over = drag is { IsOver: true } ? null : TargetOf(e.Source);
         var entered = !ReferenceEquals(over, target);
         var (left, was) = (target, at);
         var proposed = DropEffect.None;
         if (over is not null)
         {
-            data ??= Copy(e.DataTransfer);
+            if (data is null)
+                (data, source) = drag is null ? (Copy(e.DataTransfer), FormValue.Nothing) : (drag.Data, FormValue.FromObject(drag.Source));
             at = Place(over, e);
-            // Another program's data is copied, where the program allows it.
-            proposed = allowed.HasFlag(DragDropEffects.Copy) ? DropEffect.Copy
-                : allowed.HasFlag(DragDropEffects.Move) ? DropEffect.Move : DropEffect.None;
+            // A drag inside the program moves its data, or copies it with Ctrl, and another program's is copied: where the source allows it.
+            var copies = drag is null || e.KeyModifiers.HasFlag(KeyModifiers.Control);
+            proposed = (allowed.HasFlag(DragDropEffects.Copy), allowed.HasFlag(DragDropEffects.Move)) switch
+            {
+                (true, true) => copies ? DropEffect.Copy : DropEffect.Move,
+                (true, false) => DropEffect.Copy,
+                (false, true) => DropEffect.Move,
+                _ => DropEffect.None,
+            };
         }
 
         if (entered)
@@ -171,7 +185,7 @@ internal sealed class FormDrops
         raising = true;
         try
         {
-            after = RDFormsControl.Raise(control, Events.DragOver, FormValue.Nothing, FormValue.FromObject(data), FormValue.FromSingle(place.X),
+            after = RDFormsControl.Raise(control, Events.DragOver, source, FormValue.FromObject(data), FormValue.FromSingle(place.X),
                 FormValue.FromSingle(place.Y), FormValue.FromLong((int)state), FormValue.FromLong((int)proposed), FormValue.FromInteger(place.Shift));
         }
         finally

@@ -515,6 +515,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// shown form that is not the active one: these two rules were not measured, and RDForms sets them.
     /// </para>
     /// <para>
+    /// <c>StartDrag</c> asks for a drag of the component, and returns at once. The drag starts once no handler of the form runs, with the component's
+    /// DragStart, where a mouse button pressed on the form is still down, whatever the component's <c>DragMode</c>. Otherwise, and where
+    /// the press started a drag already, the call does nothing.
+    /// </para>
+    /// <para>
     /// <c>ZOrder</c> brings a control to the front of its plane in its container, for a <c>Position</c> of 0 or none, and sends it to the
     /// back for 1. A windowless control stays under every windowed one, and a container takes its controls with it. The position is an
     /// Integer, rounded half to even: another number is error 5, and a string that is not a number, or Null, is error 13.
@@ -628,6 +633,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             Move(component, control, given, unit);
         else if (ReferenceEquals(method, Methods.SetFocus))
             SetFocus(control);
+        else if (ReferenceEquals(method, Methods.StartDrag))
+            View.Drags.Request(control);
         else if (ReferenceEquals(method, Methods.ZOrder))
         {
             var toFront = given[0] is not { } position || ToFront(position);
@@ -1902,14 +1909,17 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         _ => null,
     };
 
-    // Raises QueryUnload, then Unload, and answers whether neither handler cancelled.
+    // Raises QueryUnload, then Unload, and answers whether neither handler cancelled. A drag of one of the form's components ends with the form.
     private bool Unloads(int mode)
     {
         unloading = true;
         try
         {
-            return !Cancelled(RDFormsControl.Raise(View, Events.QueryUnload, FormValue.FromInteger(0), FormValue.FromInteger((short)mode)))
-                   && !Cancelled(RDFormsControl.Raise(View, Events.Unload, FormValue.FromInteger(0)));
+            if (Cancelled(RDFormsControl.Raise(View, Events.QueryUnload, FormValue.FromInteger(0), FormValue.FromInteger((short)mode)))
+                || Cancelled(RDFormsControl.Raise(View, Events.Unload, FormValue.FromInteger(0))))
+                return false;
+            View.Drags.End();
+            return true;
         }
         finally
         {
