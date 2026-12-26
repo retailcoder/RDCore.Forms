@@ -53,6 +53,11 @@ namespace RDCore.Forms.Libraries;
 /// <item>the model's methods, the properties a program reaches and the model's events, typed as <c>VB</c> types its additions.</item>
 /// </list>
 /// <para>
+/// An object of a class of the model is an <c>RDForms.Control</c> as well (<see cref="ClassDescription.Implements"/>), the form included: a variable of
+/// that type takes it. An <c>RDForms.Font</c> is a <c>stdole.StdFont</c> as well. No class of <c>VB</c>, <c>MSComctlLib</c> or <c>MSForms</c> is described
+/// as another one.
+/// </para>
+/// <para>
 /// A class that no legacy class ports to takes the model's default member as its own. <c>RDForms</c> declares MSForms' enumerations by
 /// their names and values (<c>fmScrollAction</c>, <c>fmScrollActionNoChange</c>), so their members are constants a program names as it names
 /// MSForms'; it does not declare <c>fmPicPosition</c>, which no member takes. A type of MSForms takes the type that MSForms' port map ports it
@@ -396,7 +401,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             Description = isScrollBar ? ScrollBarDescription : described.Description,
             DefaultInterface = null,
             IsDefaultInterfaceHidden = false,
-            Implements = AlsoIs(name),
+            Implements = AlsoIs(name, modelled),
             Members = [.. members],
             Events = [.. events],
         };
@@ -410,8 +415,10 @@ public sealed class RDFormsLibraries : ILibrarySource
         "Renames a control that a program added with Controls.Add. A control of the form's file keeps its name: assigning it is error 382.";
 
     // The classes an object of an RDForms class is as well. A control's font is one object for VB's Font, a stdole.StdFont, and for MSForms', an RDForms.Font.
-    private static ImmutableArray<string> AlsoIs(string name) =>
-        string.Equals(name, "Font", StringComparison.OrdinalIgnoreCase) ? ["stdole.StdFont"] : [];
+    // A form, a page and a control are each what a drag's Source can be, which is declared as RDForms.Control.
+    private static ImmutableArray<string> AlsoIs(string name, ComponentClass? modelled) =>
+        modelled is not null ? [FormsPortMap.ExtenderClass]
+        : string.Equals(name, "Font", StringComparison.OrdinalIgnoreCase) ? ["stdole.StdFont"] : [];
 
     private static bool IsCreated(string msformsClass) => FormsPortMap.MSForms.ProgIdOf($"Forms.{msformsClass}.1") is not null;
 

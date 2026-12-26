@@ -1108,6 +1108,18 @@ public sealed class RDFormsLibrariesTests
             "only the font is a stdole.StdFont");
     }
 
+    // A form as well: it is the Source of a drag its StartDrag starts.
+    [TestMethod]
+    public void AFormAPageAndEachControl_IsAControlAsWell_InRDFormsAlone()
+    {
+        var symbols = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms()]).OfType<VBClassModuleSymbol>().ToArray();
+
+        var controls = symbols.Where(declared => declared.ImplementedInterfaces.Any(implemented => implemented.Name == "Control")).ToArray();
+
+        CollectionAssert.AreEquivalent(ComponentClasses.All.Select(modelled => modelled.ClassName).ToArray(), controls.Select(control => control.Name).ToArray());
+        Assert.IsTrue(VB().Classes.Concat(MSForms().Classes).All(declared => declared.Implements.IsEmpty));
+    }
+
     [TestMethod]
     public void AListBoxsColumns_IsVBsNumber_AndNoMemberOfRDForms()
     {
