@@ -153,8 +153,8 @@ internal sealed class FormDrags
             var effect = DropEffect.None;
             try
             {
-                // The handler can have unloaded the form, or the user released the button while it ran.
-                if (!drag.IsOver && IsHeld(held))
+                // The handler can have unloaded, hidden or disabled the form, or the user released the button while it ran.
+                if (!drag.IsOver && IsHeld(held) && IsUsable)
                     effect = (DropEffect)await Run(held, Carried(drag.Data), (DragDropEffects)arguments[1].AsLong() & CopyOrMove) & DropEffect.CopyOrMove;
             }
             finally
@@ -170,6 +170,9 @@ internal sealed class FormDrags
     }
 
     private const DragDropEffects CopyOrMove = DragDropEffects.Copy | DragDropEffects.Move;
+
+    // The form is one the user can drag from. Hiding or disabling a window leaves it the pointer it has.
+    private bool IsUsable => view is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true };
 
     // The button is still down: Avalonia gives a press the pointer, and takes it back as the button is released.
     private static bool IsHeld(PointerPressedEventArgs press) =>

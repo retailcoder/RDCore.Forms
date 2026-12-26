@@ -270,6 +270,33 @@ public sealed class FormDragsTests
         CollectionAssert.AreEqual(new[] { DropEffect.None }, ended);
     }
 
+    // The button is still down, and the form is not one the user can drag from any more.
+    [TestMethod]
+    [DataRow("hidden")]
+    [DataRow("disabled")]
+    [DataRow("unloaded")]
+    public void ADragStart_ThatLeavesItsFormUnusable_StartsNoDrag_AndHasItsDragEnd(string left)
+    {
+        var raised = RaisedBy(DragMode.Automatic, dragging =>
+        {
+            dragging.Handler = (name, _) =>
+            {
+                if (name != "DragStart")
+                    return;
+                if (left == "hidden")
+                    dragging.Window.Hide();
+                else if (left == "disabled")
+                    dragging.Window.Root.Set(P.Enabled, false);
+                else
+                    dragging.Window.Unload();
+            };
+            dragging.Press(20, 20);
+            dragging.Move(30, 20);
+        });
+
+        Expect.Lines(["Label1.DragStart", "Label1.DragEnd"], raised.Where(line => line is "drag" or "Label1.DragStart" or "Label1.DragEnd").ToList());
+    }
+
     // Label1 dragged onto Text1.
     [TestMethod]
     [DataRow(RawInputModifiers.None, DropEffect.Move)]
