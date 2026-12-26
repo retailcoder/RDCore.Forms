@@ -27,7 +27,8 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 |ListBox, ComboBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, and the list members: see [Lists](lists.md#a-programs-calls)|
 |StatusBar|`Move`, `Refresh`, `ZOrder`, `Items`: see [StatusBar](status-bar.md#items)|
 |TreeView|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Items`, `FindItem`, `SelectedItem`, `SelectedValue`: see [TreeView](tree-view.md#the-tree)|
-|TabStrip|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Tabs`, `SelectedItem`: see [TabStrip](containers.md#tabstrip)|
+|TabStrip|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Tabs`, `SelectedItem`, `IndexAt`: see [TabStrip](containers.md#tabstrip)|
+|MultiPage|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `IndexAt`: see [MultiPage](containers.md#multipage)|
 |ImageList|`ListImages`: see [ImageList](image-list.md#listimages)|
 |CommonDialog|`ShowOpen`, `ShowSave`, `ShowPrinter`, `FileTitle`: see [CommonDialog](common-dialog.md)|
 |Page|`StartDrag`|

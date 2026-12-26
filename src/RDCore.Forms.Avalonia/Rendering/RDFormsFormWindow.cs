@@ -520,6 +520,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// the press started a drag already, the call does nothing.
     /// </para>
     /// <para>
+    /// <c>IndexAt</c> of a ListBox, a FileListBox, a TabStrip and a MultiPage is a Long: the index of the item or the tab at a point, or -1 where the
+    /// control shows none there. <c>X</c> and <c>Y</c> are twips from the control's top left corner, as its MouseMove, DragOver and DragDrop have them,
+    /// whatever <paramref name="unit"/> is.
+    /// </para>
+    /// <para>
     /// <c>ZOrder</c> brings a control to the front of its plane in its container, for a <c>Position</c> of 0 or none, and sends it to the
     /// back for 1. A windowless control stays under every windowed one, and a container takes its controls with it. The position is an
     /// Integer, rounded half to even: another number is error 5, and a string that is not a number, or Null, is error 13.
@@ -655,6 +660,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             return FormValue.FromBoolean(edits.Contains(control));
         else if (ReferenceEquals(method, Methods.WindowState))
             return Integer((int)state);
+        else if (ReferenceEquals(method, Methods.IndexAt) && control is IItemsAtPoints pointed)
+            return FormValue.FromLong(pointed.IndexAt(ControlEvents.PointOf(MethodArguments.Single(given[0]!.Value), MethodArguments.Single(given[1]!.Value))));
         else if (ScaleMember(component, control, method, given) is { } length)
             return length;
         else if (control is IRDFormsList list && ListMember(component, list, method, given) is { } result)
@@ -1967,7 +1974,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     // component's own MouseUp, and its Click where it raises one.
     private void OnPointerReleasedOverForm(object? sender, PointerReleasedEventArgs e)
     {
-        if (e.InitialPressMouseButton != MouseButton.Right || !View.IsEffectivelyEnabled || ComponentUnder(e.Source) is not { } component
+        if (e.InitialPressMouseButton != MouseButton.Right || FormDrags.IsDragged(e) || !View.IsEffectivelyEnabled || ComponentUnder(e.Source) is not { } component
             || !component.Class.Has(P.ContextMenu) || component.Get(P.ContextMenu) is not { Length: > 0 } name
             || MenuBar.Menu.AllItems.FirstOrDefault(item => string.Equals(item.Component.Name, name, StringComparison.OrdinalIgnoreCase))
                 is not { } menu)

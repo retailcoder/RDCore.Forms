@@ -1,12 +1,21 @@
 ﻿using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
+
+// A control whose items or tabs a program finds by a point, with IndexAt.
+internal interface IItemsAtPoints
+{
+    // The index of the item at a point of the control, or -1 where there is none.
+    int IndexAt(Point point);
+}
 
 // A list whose SelectionMode can be Multiple or Extended: its selection where it is, none where it is Single.
 internal interface IMultiSelectList
@@ -22,10 +31,18 @@ internal interface IMultiSelectList
 //  - A character typed selects the next item whose text starts with it, without regard to case, and raises Click.
 // On a multi-select list the press, the drag and the keys go to its MultiSelection instead, every key it takes raises Click, and a
 // character typed does nothing.
+// On a list whose DragMode is Automatic, a press drags the selected items: the selection does not follow the pointer, and a press on a
+// selected item leaves the selection as it is until the release, which then does what the press does on another list. The release of a press that
+// became a drag does nothing, on any list (FormDrags.IsDragged).
 internal static class ListClicks
 {
     private static readonly ConditionalWeakTable<ListBox, object> pressedOnItem = [];
     private static readonly object marker = new();
+
+    // A press on a selected item, whose effect on the selection waits for the release, and the items selected at the press.
+    private sealed record WaitingPress(int Index, KeyModifiers Modifiers, int ClickCount, int[] Selected);
+
+    private static readonly ConditionalWeakTable<ListBox, WaitingPress> waiting = [];
 
     // Before the control's mouse events, so that Click comes before MouseUp; after its key events, so that KeyDown comes first.
     public static void Attach<T>() where T : ListBox
@@ -34,7 +51,8 @@ internal static class ListClicks
         // take handled presses too. A left press on a multi-select list is taken here, for the same reason.
         InputElement.PointerPressedEvent.AddClassHandler<T>((list, e) =>
         {
-            if (!e.GetCurrentPoint(list).Properties.IsLeftButtonPressed)
+            waiting.Remove(list);
+            if (!e.GetCurrentPoint(list).Properties.IsLeftButtonPressed || Waits(list, e))
                 e.Handled = true;
             else if (Multi(list) is { } multi)
             {
@@ -65,7 +83,8 @@ internal static class ListClicks
         }, handledEventsToo: true);
         InputElement.PointerMovedEvent.AddClassHandler<T>((list, e) =>
         {
-            if (!pressedOnItem.TryGetValue(list, out _) || !e.GetCurrentPoint(list).Properties.IsLeftButtonPressed)
+            if (!pressedOnItem.TryGetValue(list, out _) || !e.GetCurrentPoint(list).Properties.IsLeftButtonPressed
+                || FormDrags.IsAutomatic(list) || FormDrags.IsDragged(e))
                 return;
             // Over the empty area, or outside the list, the selection stays on the last item reached.
             var index = IndexAt(list, list.InputHitTest(e.GetPosition(list)));
@@ -81,11 +100,47 @@ internal static class ListClicks
             var click = pressedOnItem.TryGetValue(list, out _) && e.InitialPressMouseButton == MouseButton.Left
                         && !ControlEvents.IsSecondPress(list);
             pressedOnItem.Remove(list);
+            if (FormDrags.IsDragged(e))
+                return;
+            if (e.InitialPressMouseButton == MouseButton.Left)
+                EndWait(list);
             Multi(list)?.Release();
             if (click)
                 RDFormsControl.Raise(list, Events.Click);
         }, handledEventsToo: true);
     }
+
+    // Whether a press waits for its release, which it then does.
+    private static bool Waits(ListBox list, PointerPressedEventArgs e)
+    {
+        var index = IndexAt(list, e.Source);
+        if (index < 0 || !list.Selection.IsSelected(index) || !FormDrags.IsAutomatic(list))
+            return false;
+        waiting.Add(list, new(index, e.KeyModifiers, e.ClickCount, [.. list.Selection.SelectedIndexes]));
+        if (Multi(list) is { } multi)
+            multi.Focus = index;
+        list.ContainerFromIndex(index)?.Focus(NavigationMethod.Pointer);
+        return true;
+    }
+
+    // The press that waits was a click. Where a key or code changed the selection meanwhile, that one stays.
+    private static void EndWait(ListBox list)
+    {
+        if (!waiting.TryGetValue(list, out var press))
+            return;
+        waiting.Remove(list);
+        if (!press.Selected.SequenceEqual(list.Selection.SelectedIndexes))
+            return;
+        if (Multi(list) is { } multi)
+            multi.Press(press.Index, press.Modifiers, press.ClickCount);
+        // Avalonia's own list clears its item on a press with Ctrl.
+        else if ((press.Modifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
+            list.SelectedIndex = -1;
+    }
+
+    // The texts of the selected items, a line each, from the top: what a drag of the list carries.
+    public static string SelectedText(ListBox list) =>
+        string.Join("\r\n", list.Selection.SelectedIndexes.Order().Select(index => list.Items[index]?.ToString()));
 
     // The press now held raises no Click at its release: it was taken for something else, such as opening a folder.
     public static void Forget(ListBox list) => pressedOnItem.Remove(list);
@@ -170,6 +225,16 @@ internal static class ListClicks
             if (visual is ListBoxItem item)
                 return list.IndexFromContainer(item);
         return -1;
+    }
+
+    // The index of the item a point of the list is on, or -1. It is found by the items' places, so that a disabled list has it too, and once what code
+    // changed is laid out. A row the list scrolled out, or cuts short, counts only where it shows.
+    public static int IndexAt(ListBox list, Point point)
+    {
+        list.UpdateLayout();
+        bool IsOn(Visual part) => list.TranslatePoint(point, part) is { } at && new Rect(part.Bounds.Size).ContainsExclusive(at);
+        return list.GetVisualDescendants().OfType<ScrollContentPresenter>().FirstOrDefault() is { } shown && IsOn(shown)
+            && list.GetRealizedContainers().FirstOrDefault(IsOn) is { } item ? list.IndexFromContainer(item) : -1;
     }
 
     private static MultiSelection? Multi(ListBox list) => (list as IMultiSelectList)?.Multi;

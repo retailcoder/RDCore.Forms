@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -116,8 +117,11 @@ internal static class ControlEvents
             if (second)
                 RDFormsControl.Raise(control, Events.DblClick, FormValue.FromBoolean(false));
         }, handledEventsToo: true);
-        InputElement.PointerReleasedEvent.AddClassHandler<T>((control, e) => RaiseMouse(control, e, Events.MouseUp, inScale),
-            handledEventsToo: true);
+        InputElement.PointerReleasedEvent.AddClassHandler<T>((control, e) =>
+        {
+            if (!FormDrags.IsDragged(e))
+                RaiseMouse(control, e, Events.MouseUp, inScale);
+        }, handledEventsToo: true);
         InputElement.PointerMovedEvent.AddClassHandler<T>((control, e) => RaiseMouse(control, e, Events.MouseMove, inScale),
             handledEventsToo: true);
     }
@@ -166,6 +170,10 @@ internal static class ControlEvents
             (x, y) = RDFormsDrawingLayer.ScaleOf(RDFormsControl.GetInstance(control)).FromTwips(x, y);
         return ((float)x, (float)y);
     }
+
+    // The point of a control that is not a form, for the X and Y its events have: the middle of their pixel, so that it is in one item alone.
+    public static Point PointOf(float x, float y) =>
+        new(Math.Floor(x / ScaleModeExtensions.TwipsPerPixel) + 0.5, Math.Floor(y / ScaleModeExtensions.TwipsPerPixel) + 0.5);
 
     private static float Twips(double pixels) => (float)(Math.Floor(pixels) * ScaleModeExtensions.TwipsPerPixel);
 

@@ -164,8 +164,8 @@ public sealed class RDFormsLibraries : ILibrarySource
     /// <param name="component">The component, such as an <c>RDForms.ListBox</c>.</param>
     /// <param name="member">The member's name in RDForms, compared without regard to case.</param>
     /// <returns>
-    /// <see langword="false"/> for a name that is no member a running program reaches on the component's class, and, a drag's members apart, for any
-    /// member of a component whose class no class of <c>VB</c> ports to, such as a ProgressBar.
+    /// <see langword="false"/> for a name that is not a member a running program reaches on the component's class. Apart from a drag's members, it is also
+    /// <see langword="false"/> for every member of a component that no class of <c>VB</c> ports to, such as a ProgressBar.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="component"/> or <paramref name="member"/> is <see langword="null"/>.</exception>
     public static bool IsRDFormsOwn(ComponentInstance component, string member)
@@ -477,9 +477,9 @@ public sealed class RDFormsLibraries : ILibrarySource
 
     // Whether RDForms renames a member of VB6.OLB's class to the name, its values unchanged, or holds in a property of the name what VB says by its
     // class: a scroll bar's Orientation. The VB library describes forms that are not ported, so it gains no member of such a name, and none of a drag's,
-    // whose events such a form does not hear (FormsPortMap.LegacyNameOf).
+    // whose events such a form does not hear (FormsPortMap.LegacyNameOf): IndexAt is for their handlers.
     private static bool IsRDFormsNewName(string legacyClass, string name) =>
-        DragMembers.Contains(name)
+        DragMembers.Contains(name) || string.Equals(Methods.IndexAt.Name, name, StringComparison.OrdinalIgnoreCase)
         || FormsPortMap.VB6.Members.Any(port => port.IsRenamed && port.Value is null
         && string.Equals(port.LegacyClass, legacyClass, StringComparison.OrdinalIgnoreCase)
         && string.Equals(port.RDFormsName, name, StringComparison.OrdinalIgnoreCase))

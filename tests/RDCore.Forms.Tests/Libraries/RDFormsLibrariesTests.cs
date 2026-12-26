@@ -402,7 +402,7 @@ public sealed class RDFormsLibrariesTests
 
     // The step test: a member a running program reaches on a modelled class is in the description, an addition where VB6.OLB lacks it.
     // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name. Nor are AllowDrop, DragMode and StartDrag
-    // where VB6.OLB has none, as such a form does not hear their events.
+    // where VB6.OLB has none, as such a form does not hear their events, nor IndexAt, which is for their handlers.
     [TestMethod]
     public void EveryMemberAProgramReaches_IsDescribed()
     {
@@ -422,7 +422,7 @@ public sealed class RDFormsLibrariesTests
             var reached = modelled.Properties.Where(property => !modelled.IsNotAvailableAtRunTime(property)).Select(property => property.Name)
                 .Concat(modelled.Methods.Select(method => method.Name));
             foreach (var member in reached.Where(member => !DesignerSettings.Contains($"{name}.{member}") && !RDFormsNames.Contains($"{name}.{member}")
-                && member is not ("AllowDrop" or "StartDrag")
+                && member is not ("AllowDrop" or "StartDrag" or "IndexAt")
                 && (member != "DragMode" || declaredByVB6.Members.Any(candidate => candidate.Name == member))))
             {
                 var found = described.Members.Where(candidate => string.Equals(candidate.Name, member, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -1130,6 +1130,7 @@ public sealed class RDFormsLibrariesTests
     [DataRow("RDForms.ProgressBar", "DragMode", true)]
     [DataRow("RDForms.ListBox", "SelectedIndex", true)]
     [DataRow("RDForms.ScrollBar", "Orientation", true)]
+    [DataRow("RDForms.ListBox", "IndexAt", true)]
     [DataRow("RDForms.ListBox", "Opacity", false, DisplayName = "an addition to VB")]
     [DataRow("RDForms.TextBox", "MultiLine", false)]
     [DataRow("RDForms.ProgressBar", "Orientation", false, DisplayName = "not of a class of VB's")]
@@ -1137,6 +1138,19 @@ public sealed class RDFormsLibrariesTests
     [DataRow("RDForms.TextBox", "NoSuchMember", false)]
     public void IsRDFormsOwn_IsWhatVBsClassDoesNotHave_AndEachMemberOfADrag(string typeName, string member, bool expected) =>
         Assert.AreEqual(expected, RDFormsLibraries.IsRDFormsOwn(new(ComponentClasses.ByTypeName(typeName)!, "Control1"), member));
+
+    // On the controls that have it: a ComboBox and a TreeView have none, nor any class of VB.
+    [TestMethod]
+    public void IndexAt_IsALongOfTwoSingles_OnTheListsAndTheTabs()
+    {
+        var having = RDForms().Classes.Where(declared => Has(declared, "IndexAt")).ToDictionary(declared => declared.Name,
+            declared => declared.Members.Single(member => member.Name == "IndexAt"));
+
+        CollectionAssert.AreEquivalent(new[] { "ListBox", "FileListBox", "TabStrip", "MultiPage" }, having.Keys.ToArray());
+        Assert.IsTrue(having.Values.All(member => member is { Kind: MemberKind.Method, Type: "Long" }
+            && member.Parameters.Select(parameter => $"{parameter.Name} {parameter.Type}").SequenceEqual(new[] { "X Single", "Y Single" })));
+        Assert.IsFalse(VB().Classes.Any(declared => Has(declared, "IndexAt")));
+    }
 
     // Its DragMode is its extender's, and starts nothing.
     [TestMethod]

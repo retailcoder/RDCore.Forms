@@ -131,6 +131,7 @@ internal sealed class MultiSelection(ListBox list, Model.SelectionMode mode)
             SelectRange(index);
     }
 
+    // The button is released, or a drag of the list starts: the range of a Shift press comes now.
     public void Release()
     {
         if (!shiftPressed)

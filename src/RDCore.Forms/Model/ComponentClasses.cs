@@ -179,7 +179,7 @@ public static class ComponentClasses
     /// <c>RDForms.ListBox</c>. Its colors default to the window's. A program reaches its items through its list members, which its window
     /// answers: <c>AddItem</c>, <c>RemoveItem</c>, <c>Clear</c>, <c>List</c>, <c>ItemData</c>, <c>ItemIcon</c>, <c>Items</c>,
     /// <c>SelectedItem</c>, <c>SelectedValue</c>, <c>Selected</c>, <c>SelectedIndex</c>, <c>ItemCount</c>, <c>NewIndex</c>, <c>SelCount</c>,
-    /// <c>Value</c> and <c>TopIndex</c>.
+    /// <c>Value</c>, <c>TopIndex</c> and <c>IndexAt</c>.
     /// </summary>
     public static readonly ComponentClass ListBox = Control("RDForms.ListBox", "List",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Items, P.SelectionMode, P.CheckBoxes, P.IntegralHeight, P.Sorted,
@@ -189,12 +189,12 @@ public static class ComponentClasses
          Validate, Validated, Error],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
         methods: [M.AddItem, M.RemoveItem, M.Clear, M.List, M.ItemData, M.ItemIcon, M.Items, M.SelectedItem, M.SelectedValue, M.Selected,
-            M.SelectedIndex, M.ItemCount, M.NewIndex, M.SelCount, M.ListValue, M.TopIndex],
+            M.SelectedIndex, M.ItemCount, M.NewIndex, M.SelCount, M.ListValue, M.TopIndex, M.IndexAt],
         writableOnAnRDFormsForm: [P.SelectionMode, P.CheckBoxes, P.IntegralHeight]);
 
     /// <summary>
     /// <c>RDForms.ComboBox</c>. Its colors default to the window's. A program reaches its items through the list members of a ListBox
-    /// (<see cref="ListBox"/>), except <c>Selected</c> and <c>SelCount</c>.
+    /// (<see cref="ListBox"/>), except <c>Selected</c>, <c>SelCount</c> and <c>IndexAt</c>.
     /// </summary>
     public static readonly ComponentClass ComboBox = Control("RDForms.ComboBox", "Combo",
         [P.TextValue, P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Items, P.Locked, P.DropDownStyle, P.IntegralHeight,
@@ -230,8 +230,8 @@ public static class ComponentClasses
 
     /// <summary>
     /// <c>RDForms.FileListBox</c>: the files of its <c>Path</c> that its <c>Pattern</c> and its attribute properties let through.
-    /// Its colours default to the window's. Its window answers <c>Path</c>, <c>FileName</c>, <c>SelectedIndex</c>, <c>ItemCount</c>, <c>List</c>
-    /// and <c>Selected</c>.
+    /// Its colours default to the window's. Its window answers <c>Path</c>, <c>FileName</c>, <c>SelectedIndex</c>, <c>ItemCount</c>, <c>List</c>,
+    /// <c>Selected</c> and <c>IndexAt</c>.
     /// </summary>
     public static readonly ComponentClass FileListBox = Control("RDForms.FileListBox", "File",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Pattern, P.Archive, P.Hidden, P.Normal, P.ReadOnly, P.SystemFiles, P.SelectionMode,
@@ -239,7 +239,7 @@ public static class ComponentClasses
         [Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, PathChange, PatternChange,
          Validate],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
-        methods: [M.Path, M.FileName, M.SelectedIndex, M.ItemCount, M.ReadOnlyList, M.Selected]);
+        methods: [M.Path, M.FileName, M.SelectedIndex, M.ItemCount, M.ReadOnlyList, M.Selected, M.IndexAt]);
 
     /// <summary>
     /// <c>RDForms.PictureBox</c>, a container. It has a single-line border by default.
@@ -385,7 +385,7 @@ public static class ComponentClasses
          P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
         [Changed, SelectionChanged, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp,
          PageLayout, PageAddControl, PageRemoveControl, Validate, Validated, PageError],
-        isContainer: true);
+        isContainer: true, methods: [M.IndexAt]);
 
     /// <summary>
     /// <c>RDForms.Page</c>: a page of a <see cref="MultiPage"/>, and nothing else holds one. It fills its MultiPage's client area, so it has
@@ -405,7 +405,7 @@ public static class ComponentClasses
         [P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MouseIcon, P.MousePointer, P.MultiRow, P.TabStyle, P.TabOrientation, P.Tabs, P.SelectedIndex,
          P.TabFixedWidth, P.TabFixedHeight, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
         [Changed, SelectionChanged, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp,
-         Validate, Validated, Error], methods: [M.Tabs, M.SelectedTab]);
+         Validate, Validated, Error], methods: [M.Tabs, M.SelectedTab, M.IndexAt]);
 
     /// <summary>
     /// <c>RDForms.StatusBar</c>: a bar of items, docked to the bottom of its form by default. A program reaches its items through its

@@ -24,7 +24,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// its other events name the tab they are about first, as <see cref="ComponentClasses.MultiPage"/> lists them.
 /// </para>
 /// </remarks>
-public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEvents
+public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEvents, IItemsAtPoints
 {
     private readonly RDFormsTabHeaders headers = new();
     private readonly Border body;
@@ -105,6 +105,8 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
 
     /// <inheritdoc/>
     public override void Render(DrawingContext context) => context.FillRectangle(background, new Rect(body.Bounds.Position, body.Bounds.Size));
+
+    int IItemsAtPoints.IndexAt(Point point) => headers.IndexAt(this, point);
 
     // A press on the MultiPage, on its tabs, or on a page's empty area is the MultiPage's.
     private bool Owns(object? source) =>

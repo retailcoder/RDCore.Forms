@@ -50,6 +50,10 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// Every key such a list takes raises Click, whether or not anything changed.
 /// </para>
 /// <para>
+/// With a <c>DragMode</c> of Automatic, a press on an item drags the selected items: the selection does not follow the pointer, and a press on a
+/// selected item changes the selection at its release, and not where a drag started.
+/// </para>
+/// <para>
 /// It raises DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp and Scroll (see
 /// <see cref="TopIndex"/>). A key's Click comes after its KeyDown, and its KeyPress where it types a character, and before its KeyUp.
 /// Where its <c>SelectionMode</c> is Single, a character typed selects the next item that starts with it, after the selected one and from
@@ -60,7 +64,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// snapped to whole rows, at least one, as measured with VB6.
 /// </para>
 /// </remarks>
-public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList, IRDFormsList
+public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList, IRDFormsList, IItemsAtPoints
 {
     private readonly ComponentInstance instance;
     // A multi-select list's selection; none where its SelectionMode is Single.
@@ -176,6 +180,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     private bool IsMultiSelect => multi is not null;
 
     MultiSelection? IMultiSelectList.Multi => multi;
+
+    int IItemsAtPoints.IndexAt(Point point) => ListClicks.IndexAt(this, point);
 
     /// <summary>
     /// The number of items.

@@ -22,14 +22,14 @@ public sealed class FormDragsTests
 {
     private const DragDropEffects CopyOrMove = DragDropEffects.Copy | DragDropEffects.Move;
 
-    // A shown form with Label1, 100 by 40 at 8, 8, and Text1 under it, "Hello world", which takes drops. Its events are "Name.Event", without the
-    // mouse's moves, and "drag" where the window system's drag starts.
+    // A shown form with Label1, a Label or another control, 100 by 40 at 8, 8, and Text1 under it, "Hello world", which takes drops. Its events are
+    // "Name.Event", without the mouse's moves, and "drag" where the window system's drag starts.
     private sealed class Dragging
     {
-        public Dragging(DragMode mode)
+        public Dragging(DragMode mode, ComponentClass type)
         {
             var form = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
-            Label = Add(form, ComponentClasses.Label, "Label1", 8, mode);
+            Label = Add(form, type, "Label1", 8, mode);
             Text = Add(form, ComponentClasses.TextBox, "Text1", 60, mode).Set(P.TextValue, "Hello world").Set(P.AllowDrop, true);
             Window = new RDFormsFormWindow(new FormDefinition(form));
             RDFormsControl.SetEventSink(Window, new RecordingSink { Handler = Heard });
@@ -89,9 +89,9 @@ public sealed class FormDragsTests
         }
     }
 
-    private static T Run<T>(DragMode mode, Func<Dragging, T> test) => UI.Run(() =>
+    private static T Run<T>(DragMode mode, Func<Dragging, T> test, ComponentClass? type = null) => UI.Run(() =>
     {
-        var dragging = new Dragging(mode);
+        var dragging = new Dragging(mode, type ?? ComponentClasses.Label);
         var result = test(dragging);
         RDFormsControl.SetEventSink(dragging.Window, null);
         // A test that unloads the form closed it already.
@@ -100,11 +100,11 @@ public sealed class FormDragsTests
         return result;
     });
 
-    private static List<string> RaisedBy(DragMode mode, Action<Dragging> test) => Run(mode, dragging =>
+    private static List<string> RaisedBy(DragMode mode, Action<Dragging> test, ComponentClass? type = null) => Run(mode, dragging =>
     {
         test(dragging);
         return dragging.Raised.ToList();
-    });
+    }, type);
 
     // 3 pixels across and 3 down is under the threshold, though the pointer is 4.2 pixels away.
     [TestMethod]
@@ -205,6 +205,36 @@ public sealed class FormDragsTests
         });
 
         Expect.Lines(["Label1.MouseDown", "Label1.DragStart", "Label1.MouseUp", "Label1.Click"], raised);
+    }
+
+    // The drag is over with the button still down, as by Esc: its release is over the control, or over another one. A press of another button before it
+    // has its own MouseUp, and the next press is a click.
+    [TestMethod]
+    [DataRow("RDForms.Label", 20)]
+    [DataRow("RDForms.Label", 70)]
+    [DataRow("RDForms.CommandButton", 20)]
+    [DataRow("RDForms.CommandButton", 70)]
+    public void TheReleaseAfterADragThatEscEnded_RaisesNothing_AndTheNextPressIsAClick(string type, int y)
+    {
+        var (other, released, next) = Run(DragMode.Automatic, dragging =>
+        {
+            dragging.Press(20, 20);
+            dragging.Move(30, 20);
+            dragging.Raised.Clear();
+            dragging.Window.MouseDown(new Point(90, 20), MouseButton.Right);
+            dragging.Window.MouseUp(new Point(90, 20), MouseButton.Right);
+            var other = dragging.Raised.Count(name => name == "Label1.MouseUp");
+            dragging.Raised.Clear();
+            dragging.Release(30, y);
+            var released = dragging.Raised.ToList();
+            dragging.Press(60, 20);
+            dragging.Release(60, 20);
+            return (other, released, dragging.Raised.Where(name => name is "Label1.Click" or "Label1.MouseUp").Order().ToList());
+        }, ComponentClasses.ByTypeName(type));
+
+        Assert.AreEqual(1, other);
+        Assert.IsEmpty(released);
+        Expect.Lines(["Label1.Click", "Label1.MouseUp"], next);
     }
 
     // What the handler leaves is what other programs are given, and what the drop did is the DragEnd's Effect.
@@ -370,7 +400,7 @@ public sealed class FormDragsTests
     {
         var raised = Run(DragMode.Manual, first =>
         {
-            var second = new Dragging(DragMode.Manual);
+            var second = new Dragging(DragMode.Manual, ComponentClasses.Label);
             var heard = new List<string>();
             foreach (var (form, name) in new[] { (first, "first"), (second, "second") })
                 form.Handler = (happened, arguments) =>
