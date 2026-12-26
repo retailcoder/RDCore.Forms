@@ -18,9 +18,9 @@ namespace RDCore.Forms.Avalonia;
 /// platform to show windows, or its headless platform to show none.
 /// </para>
 /// <para>
-/// The default font is the system's. Where the system gives none, as on a machine with no font installed, it is Inter, and a font a form names that the
-/// machine does not have is drawn in it. A host that sets its own <c>FontManagerOptions</c> on the builder keeps them; where the system gives no default
-/// font, they name one, such as <c>fonts:Inter#Inter</c>, the Inter the application carries.
+/// The default font is the system's. Where the system gives none, as on a machine with no font installed, the default is Inter, and Inter also draws a font
+/// that a form names and the machine does not have. A host that sets its own <c>FontManagerOptions</c> on the builder keeps them: where the system gives no
+/// default font, those options must name one, such as <c>fonts:Inter#Inter</c>, the Inter that the application carries.
 /// </para>
 /// <para>
 /// The platform shows the application's <see cref="Application.Name"/> where it names the application, such as the application menu of macOS. It is
