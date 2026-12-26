@@ -80,6 +80,37 @@ public sealed class DesignerFactsTests
         }
     }
 
+    [TestMethod]
+    public void TheDefaultEvents_AreTheTable()
+    {
+        string[] table =
+        [
+            "Form:Load", "MDIForm:Load", "UserControl:", "PropertyPage:",
+            "CommandButton:Click", "Label:Click", "Image:Click", "PictureBox:Click", "Frame:Click", "ListBox:Click", "FileListBox:Click",
+            "Menu:Click",
+            "CheckBox:Changed", "OptionButton:Changed", "ToggleButton:Changed", "TextBox:Changed", "ComboBox:Changed", "ScrollBar:Changed",
+            "SpinButton:Changed", "MultiPage:Changed", "TabStrip:Changed", "DriveListBox:Changed", "DirListBox:Changed", "ProgressBar:Changed",
+            "DataGrid:SelectionChanged", "TreeView:SelectionChanged", "StatusBar:ItemClick", "Timer:Timer",
+            "Data:", "Shape:", "Line:", "ImageList:", "CommonDialog:", "Page:",
+        ];
+
+        CollectionAssert.AreEquivalent(table, ComponentClasses.All.Select(c => $"{c.ClassName}:{c.DefaultEvent?.Name}").ToArray());
+    }
+
+    [TestMethod]
+    public void ADefaultEvent_TheClassLacks_OrThatIsNotRaised_IsRefused()
+    {
+        var click = new EventDefinition("Click");
+        var silent = new EventDefinition("Hide") { IsRaised = false };
+        ComponentClass Widget(EventDefinition defaultEvent) =>
+            new("Test.Widget", "Widget", ComponentKind.Control, [], [click, silent], defaultEvent: defaultEvent);
+
+        Assert.AreSame(click, Widget(click).DefaultEvent);
+        Assert.ThrowsExactly<ArgumentException>(() => Widget(new EventDefinition("Load")));
+        Assert.ThrowsExactly<ArgumentException>(() => Widget(new EventDefinition("Click")));
+        Assert.ThrowsExactly<ArgumentException>(() => Widget(silent));
+    }
+
     // A document with one component of the class, named Sample1, that has the attribute.
     private static string Document(ComponentClass owner, string attribute)
     {

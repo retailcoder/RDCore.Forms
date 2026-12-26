@@ -69,7 +69,7 @@ public static class ComponentClasses
          P.StartUpPosition, P.WindowState, P.KeyPreview, P.MaxButton, P.MinButton, P.Visible, P.AutoRedraw, P.DrawMode, P.DrawStyle, P.LineWidth,
          P.FillColor, P.FillStyle, P.ContextMenu, .. ScrollingProperties],
         [.. KeyAndMouse, Initialize, Load, Resize, Activate, Deactivate, GotFocus, LostFocus, Paint, QueryUnload, Unload, Terminate, ViewScroll, Error],
-        [M.Move, M.Refresh, M.ZOrder, M.ActiveControl, M.Count, M.ValidateControls, M.SetFocus, M.WindowState, .. ScaleMethods]);
+        [M.Move, M.Refresh, M.ZOrder, M.ActiveControl, M.Count, M.ValidateControls, M.SetFocus, M.WindowState, .. ScaleMethods], defaultEvent: Load);
 
     /// <summary>
     /// <c>RDForms.MDIForm</c>: an MDI form's designer root. Its background defaults to the application workspace's colour. It has no font,
@@ -80,7 +80,7 @@ public static class ComponentClasses
          P.HelpContextID, P.Visible, P.Left, P.Top, P.Width, P.Height, P.Tag],
         [Click, DblClick, MouseDown, MouseMove, MouseUp, Initialize, Load, Resize, Activate, Deactivate, QueryUnload, Unload, Terminate],
         Defaults((P.BackColor, FormColor.FromSystem(SystemColor.AppWorkspace))), isContainer: true, methods: [M.Move, M.SetFocus],
-        defaultMember: DefaultMembers["RDForms.MDIForm"]);
+        defaultMember: DefaultMembers["RDForms.MDIForm"], defaultEvent: Load);
 
     /// <summary>
     /// <c>RDForms.UserControl</c>: a UserControl's designer root, with the properties VB6's Properties window lists for it and their
@@ -121,7 +121,7 @@ public static class ComponentClasses
         [P.Caption, P.BackColor, P.Appearance, P.Font, P.MousePointer, P.MouseIcon, P.Picture, P.Enabled, P.TabStop, P.TabIndex, P.ToolTipText,
          P.Default, P.Cancel, P.ButtonStyle, P.DownPicture, P.DisabledPicture, P.CommandButtonValue, P.MaskColor, P.UseMaskColor,
          P.CausesValidation, P.PicturePosition],
-        [Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Error]);
+        [Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Error], defaultEvent: Click);
 
     /// <summary>
     /// <c>RDForms.TextBox</c>. Its colours default to the window's (<c>Window</c>, <c>WindowText</c>), where most controls default to the
@@ -134,7 +134,7 @@ public static class ComponentClasses
          P.CausesValidation, P.ControlSource],
         [KeyDown, KeyPress, KeyUp, Changed, Click, DblClick, GotFocus, LostFocus, MouseDown, MouseMove, MouseUp, Validate, Validated, Error],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.BorderStyle, BorderStyle.FixedSingle)),
-        writableOnAnRDFormsForm: [P.MultiLine, P.ScrollBars]);
+        writableOnAnRDFormsForm: [P.MultiLine, P.ScrollBars], defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.Label</c>, windowless. Its background is opaque by default. Its <c>Picture</c> and <c>PicturePosition</c> are an RD-VBA
@@ -145,7 +145,7 @@ public static class ComponentClasses
          P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.UseMnemonic, P.WhatsThisHelpID, P.WordWrap, P.TabIndex, P.Picture,
          P.PicturePosition],
         [Changed, Click, DblClick, MouseDown, MouseMove, MouseUp, Error],
-        Defaults((P.BackStyle, BackStyle.Opaque)), isWindowless: true);
+        Defaults((P.BackStyle, BackStyle.Opaque)), isWindowless: true, defaultEvent: Click);
 
     /// <summary>
     /// <c>RDForms.CheckBox</c>.
@@ -155,7 +155,8 @@ public static class ComponentClasses
          P.TripleState, P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.CheckAlign, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor,
          P.UseMaskColor,
          P.CausesValidation, P.ControlSource],
-        [Changed, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated, Error]);
+        [Changed, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated, Error],
+        defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.OptionButton</c>.
@@ -164,7 +165,8 @@ public static class ComponentClasses
         [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.OptionButtonValue,
          P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.CheckAlign, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor,
          P.UseMaskColor, P.CausesValidation, P.ControlSource],
-        [Changed, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated, Error]);
+        [Changed, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated, Error],
+        defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.Frame</c>, a container. It takes no focus, and raises GotFocus as the focus enters it and Validate as the focus leaves it,
@@ -173,7 +175,7 @@ public static class ComponentClasses
     public static readonly ComponentClass Frame = Control("RDForms.Frame", "Frame",
         [P.Caption, P.Enabled, P.BackColor, P.ForeColor, P.Font, P.MousePointer, P.MouseIcon, P.TabIndex, P.ToolTipText, P.CausesValidation,
          .. ScrollingProperties],
-        [Click, DblClick, GotFocus, Validate, MouseDown, MouseMove, MouseUp, ViewScroll, Error], isContainer: true);
+        [Click, DblClick, GotFocus, Validate, MouseDown, MouseMove, MouseUp, ViewScroll, Error], isContainer: true, defaultEvent: Click);
 
     /// <summary>
     /// <c>RDForms.ListBox</c>. Its colors default to the window's. A program reaches its items through its list members, which its window
@@ -190,7 +192,7 @@ public static class ComponentClasses
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
         methods: [M.AddItem, M.RemoveItem, M.Clear, M.List, M.ItemData, M.ItemIcon, M.Items, M.SelectedItem, M.SelectedValue, M.Selected,
             M.SelectedIndex, M.ItemCount, M.NewIndex, M.SelCount, M.ListValue, M.TopIndex, M.IndexAt],
-        writableOnAnRDFormsForm: [P.SelectionMode, P.CheckBoxes, P.IntegralHeight]);
+        writableOnAnRDFormsForm: [P.SelectionMode, P.CheckBoxes, P.IntegralHeight], defaultEvent: Click);
 
     /// <summary>
     /// <c>RDForms.ComboBox</c>. Its colors default to the window's. A program reaches its items through the list members of a ListBox
@@ -204,7 +206,7 @@ public static class ComponentClasses
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
         methods: [M.AddItem, M.RemoveItem, M.Clear, M.List, M.ItemData, M.ItemIcon, M.Items, M.SelectedItem, M.SelectedValue, M.SelectedIndex,
             M.ItemCount, M.NewIndex, M.ListValue, M.TopIndex],
-        writableOnAnRDFormsForm: [P.DropDownStyle]);
+        writableOnAnRDFormsForm: [P.DropDownStyle], defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.DriveListBox</c>: the drives, one of which is its <c>Drive</c>. It raises no Click and no mouse events. Its colours
@@ -215,7 +217,7 @@ public static class ComponentClasses
          P.CausesValidation],
         [Changed, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Validate, Validated],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
-        methods: [M.Drive, M.SelectedIndex, M.ItemCount, M.ReadOnlyList]);
+        methods: [M.Drive, M.SelectedIndex, M.ItemCount, M.ReadOnlyList], defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.DirListBox</c>: the directories of its <c>Path</c>, and the directories above it. It raises no DblClick. Its colours
@@ -226,7 +228,7 @@ public static class ComponentClasses
          P.CausesValidation],
         [Changed, Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
-        methods: [M.Path, M.SelectedIndex, M.ItemCount, M.ReadOnlyList]);
+        methods: [M.Path, M.SelectedIndex, M.ItemCount, M.ReadOnlyList], defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.FileListBox</c>: the files of its <c>Path</c> that its <c>Pattern</c> and its attribute properties let through.
@@ -239,7 +241,7 @@ public static class ComponentClasses
         [Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, PathChange, PatternChange,
          Validate],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
-        methods: [M.Path, M.FileName, M.SelectedIndex, M.ItemCount, M.ReadOnlyList, M.Selected, M.IndexAt]);
+        methods: [M.Path, M.FileName, M.SelectedIndex, M.ItemCount, M.ReadOnlyList, M.Selected, M.IndexAt], defaultEvent: Click);
 
     /// <summary>
     /// <c>RDForms.PictureBox</c>, a container. It has a single-line border by default.
@@ -250,14 +252,14 @@ public static class ComponentClasses
          P.DrawStyle, P.LineWidth,
          .. ScaleProperties],
         [Changed, Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Paint, Resize, Validate],
-        Defaults((P.BorderStyle, BorderStyle.FixedSingle)), isContainer: true, methods: ScaleMethods);
+        Defaults((P.BorderStyle, BorderStyle.FixedSingle)), isContainer: true, methods: ScaleMethods, defaultEvent: Click);
 
     /// <summary>
     /// <c>RDForms.Image</c>, windowless: it shows a picture, and holds no controls.
     /// </summary>
     public static readonly ComponentClass Image = Control("RDForms.Image", "Image",
         [P.Picture, P.PictureSizeMode, P.BorderStyle, P.MousePointer, P.MouseIcon, P.Enabled, P.ToolTipText],
-        [Click, DblClick, MouseDown, MouseMove, MouseUp, Error], isWindowless: true);
+        [Click, DblClick, MouseDown, MouseMove, MouseUp, Error], isWindowless: true, defaultEvent: Click);
 
     /// <summary>
     /// <c>RDForms.Timer</c>. It has a place in the designer and no size, and a running program does not show it and can neither read
@@ -265,7 +267,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass Timer = new("RDForms.Timer", "Timer", ComponentKind.Control,
         [P.Enabled, P.Interval, P.Left, P.Top, P.Tag], [Events.Timer], hasExtent: false, notAvailableAtRunTime: [P.Left, P.Top],
-        methods: [M.Parent], defaultMember: DefaultMembers["RDForms.Timer"], hasContainer: false);
+        methods: [M.Parent], defaultMember: DefaultMembers["RDForms.Timer"], hasContainer: false, defaultEvent: Events.Timer);
 
     /// <summary>
     /// <c>RDForms.ImageList</c>, MSComctlLib's: the pictures other controls show, in its <c>ListImages</c>, a
@@ -297,7 +299,7 @@ public static class ComponentClasses
          P.MouseIcon, P.TabStop, P.TabIndex, P.CausesValidation, P.ToolTipText],
         [Changed, SelectionChanged, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated],
         Defaults((P.BorderStyle, BorderStyle.FixedSingle), (P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
-        methods: [M.ItemsSource, M.SelectedIndex, M.ItemCount]);
+        methods: [M.ItemsSource, M.SelectedIndex, M.ItemCount], defaultEvent: SelectionChanged);
 
     /// <summary>
     /// <c>RDForms.ScrollBar</c>, horizontal or vertical by its <c>Orientation</c>. VB6's HScrollBar and VScrollBar and MSForms' ScrollBar
@@ -306,7 +308,7 @@ public static class ComponentClasses
     public static readonly ComponentClass ScrollBar = Control("RDForms.ScrollBar", "ScrollBar",
         [P.CausesValidation, P.Enabled, P.SmallChange, P.MousePointer, P.MouseIcon, P.LargeChange, P.Min, P.ScrollBarValue, P.Max, P.Orientation,
          P.TabStop, P.TabIndex, P.ControlSource],
-        [Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Scroll, Validate, Validated, Error]);
+        [Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Scroll, Validate, Validated, Error], defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.ProgressBar</c>, MSComctlLib's: a bar that fills as its <c>Value</c> goes from <c>Min</c> to <c>Max</c>, horizontal or vertical by
@@ -315,7 +317,7 @@ public static class ComponentClasses
     public static readonly ComponentClass ProgressBar = Control("RDForms.ProgressBar", "ProgressBar",
         [P.ProgressBarMin, P.ProgressBarMax, P.ProgressBarValue, P.Orientation, P.Align, P.Appearance, P.BorderStyle, P.Enabled, P.MousePointer,
          P.MouseIcon, P.ToolTipText],
-        [Changed, MouseDown, MouseMove, MouseUp]);
+        [Changed, MouseDown, MouseMove, MouseUp], defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.Shape</c>, windowless. It raises no events.
@@ -353,7 +355,7 @@ public static class ComponentClasses
     public static readonly ComponentClass Menu = new("RDForms.Menu", "mnu", ComponentKind.Menu,
         [P.Caption, P.Enabled, P.Checked, P.WindowList, P.Visible, P.Shortcut, P.HelpContextID, P.NegotiatePosition, P.CheckOnClick, P.Picture,
          P.Tag], [Click], hasExtent: false, methods: [M.Parent],
-        defaultMember: DefaultMembers["RDForms.Menu"]);
+        defaultMember: DefaultMembers["RDForms.Menu"], defaultEvent: Click);
 
     /// <summary>
     /// <c>RDForms.ToggleButton</c>: a push button that stays down once clicked, and comes up at the next click. Its <c>Value</c> is
@@ -364,7 +366,7 @@ public static class ComponentClasses
          P.TripleState, P.Locked, P.AutoSize, P.BackStyle, P.WordWrap, P.ToolTipText, P.TabStop, P.TabIndex, P.CausesValidation,
          P.ControlSource],
         [DblClick, Changed, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated, Error],
-        Defaults((P.BackStyle, BackStyle.Opaque), (P.WordWrap, true)));
+        Defaults((P.BackStyle, BackStyle.Opaque), (P.WordWrap, true)), defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.SpinButton</c>: two arrows that move a value up and down, one above the other or side by side by its
@@ -373,7 +375,7 @@ public static class ComponentClasses
     public static readonly ComponentClass SpinButton = Control("RDForms.SpinButton", "SpinButton",
         [P.BackColor, P.ForeColor, P.Enabled, P.MousePointer, P.MouseIcon, P.SpinButtonValue, P.SpinButtonMin, P.SpinButtonMax,
          P.SpinButtonSmallChange, P.Orientation, P.Delay, P.ToolTipText, P.TabStop, P.TabIndex, P.CausesValidation, P.ControlSource],
-        [Changed, SpinUp, SpinDown, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Validate, Validated, Error]);
+        [Changed, SpinUp, SpinDown, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Validate, Validated, Error], defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.MultiPage</c>: pages, one shown at a time, chosen by their tabs. It holds only <see cref="Page"/>s, and a page holds the
@@ -385,7 +387,7 @@ public static class ComponentClasses
          P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
         [Changed, SelectionChanged, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp,
          PageLayout, PageAddControl, PageRemoveControl, Validate, Validated, PageError],
-        isContainer: true, methods: [M.IndexAt]);
+        isContainer: true, methods: [M.IndexAt], defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.Page</c>: a page of a <see cref="MultiPage"/>, and nothing else holds one. It fills its MultiPage's client area, so it has
@@ -405,7 +407,7 @@ public static class ComponentClasses
         [P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MouseIcon, P.MousePointer, P.MultiRow, P.TabStyle, P.TabOrientation, P.Tabs, P.SelectedIndex,
          P.TabFixedWidth, P.TabFixedHeight, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
         [Changed, SelectionChanged, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp,
-         Validate, Validated, Error], methods: [M.Tabs, M.SelectedTab, M.IndexAt]);
+         Validate, Validated, Error], methods: [M.Tabs, M.SelectedTab, M.IndexAt], defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.StatusBar</c>: a bar of items, docked to the bottom of its form by default. A program reaches its items through its
@@ -414,7 +416,8 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass StatusBar = Control("RDForms.StatusBar", "StatusBar",
         [P.StatusBarItems, P.Caption, P.Align, P.Font, P.Enabled, P.MousePointer, P.MouseIcon, P.ToolTipText],
-        [StatusBarItemClick, DblClick, MouseDown, MouseMove, MouseUp], Defaults((P.Align, Align.Bottom)), methods: [M.StatusBarItems]);
+        [StatusBarItemClick, DblClick, MouseDown, MouseMove, MouseUp], Defaults((P.Align, Align.Bottom)), methods: [M.StatusBarItems],
+        defaultEvent: StatusBarItemClick);
 
     /// <summary>
     /// <c>RDForms.TreeView</c>: a list of items that have items under them, one selected. A program reaches its items through its <c>Items</c>, a
@@ -427,7 +430,7 @@ public static class ComponentClasses
         [Changed, SelectionChanged, TreeItemClick, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp,
          Validate, Validated],
         Defaults((P.BorderStyle, BorderStyle.FixedSingle), (P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
-        methods: [M.TreeItems, M.SelectedTreeItem, M.SelectedValue, M.FindItem]);
+        methods: [M.TreeItems, M.SelectedTreeItem, M.SelectedValue, M.FindItem], defaultEvent: SelectionChanged);
 
     /// <summary>
     /// Every class of the catalog.
@@ -474,10 +477,10 @@ public static class ComponentClasses
     private static EventDefinition[] DragEvents => [DragStart, DragOver, DragDrop, DragEnd];
 
     private static ComponentClass Root(string typeName, string defaultName, PropertyDefinition[] properties, EventDefinition[] events,
-        MethodDefinition[] methods, IReadOnlyDictionary<PropertyDefinition, object?>? defaults = null) =>
+        MethodDefinition[] methods, IReadOnlyDictionary<PropertyDefinition, object?>? defaults = null, EventDefinition? defaultEvent = null) =>
         new(typeName, defaultName, ComponentKind.Root, [.. properties, P.Left, P.Top, P.Width, P.Height, .. ScaleProperties, .. DragProperties, P.Tag],
             [.. events, .. DragEvents], defaults, isContainer: true, methods: [.. methods, M.StartDrag],
-            defaultMember: DefaultMembers.GetValueOrDefault(typeName));
+            defaultMember: DefaultMembers.GetValueOrDefault(typeName), defaultEvent: defaultEvent);
 
     // An event the class declares and never raises, where other classes raise it.
     private static EventDefinition NotRaised(EventDefinition definition) => new(definition.Name, definition.Parameters) { IsRaised = false };
@@ -491,7 +494,7 @@ public static class ComponentClasses
     // methods follow the ones every control has. One that raises no event, a Shape, takes no drop and is not dragged.
     private static ComponentClass Control(string typeName, string defaultName, PropertyDefinition[] properties, EventDefinition[] events,
         IReadOnlyDictionary<PropertyDefinition, object?>? defaults = null, bool isContainer = false, bool isWindowless = false,
-        MethodDefinition[]? methods = null, PropertyDefinition[]? writableOnAnRDFormsForm = null) =>
+        MethodDefinition[]? methods = null, PropertyDefinition[]? writableOnAnRDFormsForm = null, EventDefinition? defaultEvent = null) =>
         new(typeName, defaultName, ComponentKind.Control,
             [.. properties, P.Left, P.Top, P.Width, P.Height, P.Visible, P.Opacity, P.Tag,
              .. events.Any(IsMouseUp) ? [P.ContextMenu] : Array.Empty<PropertyDefinition>(),
@@ -500,7 +503,8 @@ public static class ComponentClasses
             methods: [M.Move, M.Refresh, .. events.Contains(LostFocus) ? [M.SetFocus] : Array.Empty<MethodDefinition>(),
                       M.ZOrder, M.Parent, .. events.Contains(Validated) ? [M.Modified] : Array.Empty<MethodDefinition>(), .. methods ?? [],
                       .. events.Length > 0 ? [M.StartDrag] : Array.Empty<MethodDefinition>()],
-            defaultMember: DefaultMembers.GetValueOrDefault(typeName), writableAtRunTimeOnAnRDFormsForm: writableOnAnRDFormsForm);
+            defaultMember: DefaultMembers.GetValueOrDefault(typeName), writableAtRunTimeOnAnRDFormsForm: writableOnAnRDFormsForm,
+            defaultEvent: defaultEvent);
 
     private static Dictionary<PropertyDefinition, object?> Defaults(params (PropertyDefinition Property, object? Value)[] defaults) =>
         defaults.ToDictionary(d => d.Property, d => d.Value);
