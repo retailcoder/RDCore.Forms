@@ -16,7 +16,7 @@
     <value>The edge of the form it is docked to. None leaves it where you put it.</value>
   </data>
   <data name="AutoSize" xml:space="preserve">
-    <value>Resizes the control to fit its text or its picture.</value>
+    <value>Resizes a label or a PictureBox to fit its text or picture. A ToggleButton does not act on it.</value>
   </data>
   <data name="Height" xml:space="preserve">
     <value>How tall it is, in pixels.</value>
@@ -31,7 +31,7 @@
     <value>The horizontal coordinate of the left edge of the inside, for code that draws.</value>
   </data>
   <data name="ScaleMode" xml:space="preserve">
-    <value>The unit code uses to draw and measure inside. This window stays in pixels.</value>
+    <value>The unit code draws and measures in, inside it. The window's own size stays in pixels.</value>
   </data>
   <data name="ScaleTop" xml:space="preserve">
     <value>The vertical coordinate of the top edge of the inside, for code that draws.</value>
@@ -79,13 +79,13 @@
     <value>Which side the text is aligned to: left, right or center.</value>
   </data>
   <data name="Appearance" xml:space="preserve">
-    <value>Draws the edges flat, or raised and sunken (ThreeD).</value>
+    <value>Draws edges flat or in 3D (ThreeD). No effect on a TextBox, a button, a check box, an option button or a list.</value>
   </data>
   <data name="BackColor" xml:space="preserve">
     <value>The colour behind the text or the picture.</value>
   </data>
   <data name="BackStyle" xml:space="preserve">
-    <value>Whether the background is filled, or lets what is behind show through.</value>
+    <value>Whether the background is filled, or lets what is behind show through. A ToggleButton does not act on it.</value>
   </data>
   <data name="BorderColor" xml:space="preserve">
     <value>The colour of the line, or of the outline of the shape.</value>
@@ -103,7 +103,7 @@
     <value>Which side of the text the box or the circle is on.</value>
   </data>
   <data name="CheckBoxes" xml:space="preserve">
-    <value>Kept only: RDForms draws no check boxes in a list yet.</value>
+    <value>Kept only: RDForms draws no check boxes in a list.</value>
   </data>
   <data name="Checked" xml:space="preserve">
     <value>Shows a check mark beside the menu item.</value>
@@ -160,7 +160,7 @@
     <value>How thick the lines are, in pixels.</value>
   </data>
   <data name="MaskColor" xml:space="preserve">
-    <value>The colour of the picture that becomes transparent, when UseMaskColor is True.</value>
+    <value>The picture's colour made transparent when UseMaskColor is True. An ImageList and a UserControl only keep it.</value>
   </data>
   <data name="MaxButton" xml:space="preserve">
     <value>Shows the Maximize button in the title bar.</value>
@@ -178,10 +178,10 @@
     <value>Horizontal or vertical. Auto follows the control's shape.</value>
   </data>
   <data name="Picture" xml:space="preserve">
-    <value>The picture shown on it.</value>
+    <value>The picture shown. A CommandButton, CheckBox or OptionButton shows it only when Graphical. A Page does not draw it.</value>
   </data>
   <data name="PicturePosition" xml:space="preserve">
-    <value>Where the picture goes, beside, above or below the text.</value>
+    <value>Where the picture goes, beside, above or below the text. A CommandButton needs Graphical. A Page does not draw it.</value>
   </data>
   <data name="PictureSizeMode" xml:space="preserve">
     <value>Whether the picture is cut off, stretched, or resized without distortion.</value>
@@ -205,13 +205,13 @@
     <value>Shows tabs, buttons in place of the tabs, or neither.</value>
   </data>
   <data name="UseMaskColor" xml:space="preserve">
-    <value>Makes the MaskColor parts of the picture transparent.</value>
+    <value>Makes the MaskColor parts of the picture transparent. An ImageList keeps the setting without acting on it.</value>
   </data>
   <data name="UseMnemonic" xml:space="preserve">
     <value>Uses &amp; in the caption to mark the Alt key. False shows the &amp; itself.</value>
   </data>
   <data name="WordWrap" xml:space="preserve">
-    <value>Continues long text on the next line. A label whose AutoSize is False does so either way.</value>
+    <value>Continues a label's long text on the next line, as when AutoSize is False. A ToggleButton does not act on it.</value>
   </data>
   <data name="AllowDrop" xml:space="preserve">
     <value>Lets the user drop something on it, and raises DragOver and DragDrop.</value>
@@ -220,7 +220,7 @@
     <value>Kept from VB6. It has no effect.</value>
   </data>
   <data name="AutoRedraw" xml:space="preserve">
-    <value>Raises no Paint event. False raises Paint each time it is redrawn.</value>
+    <value>True raises no Paint event and keeps what code draws before the form shows. False raises Paint when shown or grown.</value>
   </data>
   <data name="BOFAction" xml:space="preserve">
     <value>Kept from VB6. It has no effect.</value>
@@ -268,7 +268,7 @@
     <value>Kept from VB6. It has no effect.</value>
   </data>
   <data name="Enabled" xml:space="preserve">
-    <value>Lets the user work with it. False makes it grey, and stops a timer.</value>
+    <value>Lets the user work with it. False stops that, and stops a Timer. Label, Image and PictureBox do not turn grey.</value>
   </data>
   <data name="Exclusive" xml:space="preserve">
     <value>Kept from VB6. It has no effect.</value>
