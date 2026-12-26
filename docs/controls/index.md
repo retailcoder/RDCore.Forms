@@ -231,6 +231,18 @@ A ListBox added is snapped to whole rows as it is added, on a form shown or not,
 > [!NOTE]
 > **Not implemented.** The `Controls` collection itself, error 735 for a control used after its removal, and the controls of a form's file coming back after Unload and Load belong to the runtime that runs the program.
 
+## For a designer
+
+The model says of each class and property what a visual designer needs to show and set them.
+
+|Member|What it gives|
+|---|---|
+|[`PropertyDefinition.Editor`](../api/RDCore.Forms.Model.PropertyDefinition.yml)|The kind of editor that sets the property: text, number, choice, colour, font, picture or list. It comes from the property's value type.|
+|`PropertyDefinition.Choices`|The values of a choice, and the system colours of a colour, as a document writes them.|
+|`PropertyDefinition.RunTimeOnly`|True for a property a designer does not show and a form's file does not hold: `SelStart`, `SelLength`, `SelText` and a CommandButton's `Value`.|
+|[`ComponentClass.DefaultEvent`](../api/RDCore.Forms.Model.ComponentClass.yml)|The event whose handler a double click opens: `Load` for a form, `Click` or `Changed` for most controls. Some classes have none.|
+|[`ComponentClasses.AddableTo`](../api/RDCore.Forms.Model.ComponentClasses.yml)|The controls to offer for a container: a MultiPage is offered the `Page` alone, and a form, a Frame, a PictureBox or a `Page` every control but the `Page` and the Data control.|
+
 ## Control arrays
 
 Controls that share a name and each have an `Index` are a control array, a [`FormControlArray`](../api/RDCore.Forms.Model.FormControlArray.yml): `FormDefinition.ArrayOf` gives it by name, compared without regard to case, and the same object each time. Menu items are in [menu arrays](menus.md#menu-arrays). A program's `Load` and `Unload` of an element are its `Load` and `Unload`.
