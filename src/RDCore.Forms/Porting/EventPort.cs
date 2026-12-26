@@ -67,7 +67,7 @@ public sealed record EventPort(string LegacyClass, string LegacyName, string RDF
 
     /// <summary>
     /// Whether the legacy control raises the event for text the user pastes into it too, as an MSForms TextBox and ComboBox raise
-    /// <c>BeforeDropOrPaste</c>. RDForms raises none for a paste, so a handler that refuses or changes one no longer does. A UserForm and a Frame,
+    /// <c>BeforeDropOrPaste</c>. RDForms raises none for a paste, so in RDForms a handler that refuses or changes a paste does neither. A UserForm and a Frame,
     /// where only a program pastes, and every control the user pastes nothing into have <see langword="false"/>.
     /// </summary>
     public bool IsRaisedByAPaste { get; init; }
