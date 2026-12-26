@@ -1120,6 +1120,33 @@ public sealed class RDFormsLibrariesTests
         Assert.IsTrue(VB().Classes.Concat(MSForms().Classes).All(declared => declared.Implements.IsEmpty));
     }
 
+    // VB declares a DragMode, which starts VB6's drag: RDForms' is another member. A ProgressBar is of no class of VB's, and is dragged too.
+    [TestMethod]
+    [DataRow("RDForms.TextBox", "DragMode", true)]
+    [DataRow("RDForms.TextBox", "allowdrop", true)]
+    [DataRow("RDForms.Form", "StartDrag", true)]
+    [DataRow("RDForms.ProgressBar", "DragMode", true)]
+    [DataRow("RDForms.ListBox", "SelectedIndex", true)]
+    [DataRow("RDForms.ScrollBar", "Orientation", true)]
+    [DataRow("RDForms.ListBox", "Opacity", false, DisplayName = "an addition to VB")]
+    [DataRow("RDForms.TextBox", "MultiLine", false)]
+    [DataRow("RDForms.ProgressBar", "Orientation", false, DisplayName = "not of a class of VB's")]
+    [DataRow("RDForms.Shape", "DragMode", false, DisplayName = "not dragged")]
+    [DataRow("RDForms.TextBox", "NoSuchMember", false)]
+    public void IsRDFormsOwn_IsWhatVBsClassDoesNotHave_AndEachMemberOfADrag(string typeName, string member, bool expected) =>
+        Assert.AreEqual(expected, RDFormsLibraries.IsRDFormsOwn(new(ComponentClasses.ByTypeName(typeName)!, "Control1"), member));
+
+    // Its DragMode is its extender's, and starts nothing.
+    [TestMethod]
+    public void IsRDFormsOwn_IsNotAPlacedUserControlsDragMode()
+    {
+        var control = new FormDefinition(new ComponentInstance(ComponentClasses.UserControl, "Gauge").Set(P.InvisibleAtRuntime, false));
+        var placed = new ComponentInstance(UserControlClasses.Of(control, "Project1"), "Gauge1");
+
+        Assert.IsNotNull(placed.Class.Property("DragMode"));
+        Assert.IsFalse(RDFormsLibraries.IsRDFormsOwn(placed, "DragMode"));
+    }
+
     [TestMethod]
     public void AListBoxsColumns_IsVBsNumber_AndNoMemberOfRDForms()
     {

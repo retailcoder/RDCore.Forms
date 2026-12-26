@@ -110,10 +110,15 @@ public sealed class RDFormsLibraries : ILibrarySource
 
     private readonly Lazy<LibraryDescription> rdforms;
 
+    // The names of the members of each class of VB, RDForms' additions included: a host asks about one at each call its program makes.
+    private readonly Lazy<Dictionary<string, HashSet<string>>> vbMembers;
+
     private RDFormsLibraries()
     {
         vb = new(() => DescribeVB(exportedVB.Value));
         rdforms = new(() => DescribeRDForms(vb.Value, exportedVB.Value, msforms.Value));
+        vbMembers = new(() => vb.Value.Classes.ToDictionary(declared => declared.Name,
+            declared => declared.Members.Select(member => member.Name).ToHashSet(StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase));
     }
 
     /// <inheritdoc/>
@@ -139,6 +144,41 @@ public sealed class RDFormsLibraries : ILibrarySource
         vb.Value.Classes.SelectMany(declared => declared.Members.Where(member => member.IsAddition).Select(member => member.Name)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(name => $"{declared.Name}.{name}"));
+
+    /// <summary>
+    /// Whether a member of a component is RDForms' own, and not one of the class of <c>VB</c> that ports to the component's class. A host of a VB6 form
+    /// that is not ported refuses such a member to the form's code, as VB6 refuses a member its class does not have (error 438).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A member that the component's class has and a running program reaches is RDForms' own where the class of the <c>VB</c> library does not have it: a
+    /// ListBox's <c>SelectedIndex</c> and <c>Items</c>, a scroll bar's <c>Orientation</c>. One that RDForms adds to that class, such as <c>Opacity</c>, is
+    /// not (<see cref="Additions"/>).
+    /// </para>
+    /// <para>
+    /// On a component that can be dragged, <c>AllowDrop</c>, <c>DragMode</c> and <c>StartDrag</c> are RDForms' own whatever its legacy library: VB declares
+    /// a <c>DragMode</c> too, which starts VB6's drag and never RDForms'. A placed UserControl starts no drag of RDForms', so its <c>DragMode</c>
+    /// is its extender's, and not RDForms' own.
+    /// </para>
+    /// </remarks>
+    /// <param name="component">The component, such as an <c>RDForms.ListBox</c>.</param>
+    /// <param name="member">The member's name in RDForms, compared without regard to case.</param>
+    /// <returns>
+    /// <see langword="false"/> for a name that is no member a running program reaches on the component's class, and, a drag's members apart, for any
+    /// member of a component whose class no class of <c>VB</c> ports to, such as a ProgressBar.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="component"/> or <paramref name="member"/> is <see langword="null"/>.</exception>
+    public static bool IsRDFormsOwn(ComponentInstance component, string member)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(member);
+        var modelled = component.Class;
+        if (DragMembers.Contains(member) && modelled.Methods.Contains(Methods.StartDrag))
+            return true;
+        return (modelled.Method(member) is not null || modelled.Property(member) is { } property && !modelled.IsNotAvailableAtRunTime(property))
+            && FormsPortMap.VB6.LegacyTypeOf(component) is { LegacyLibrary: VB, LegacyName: var name }
+            && Instance.vbMembers.Value.TryGetValue(name, out var declared) && !declared.Contains(member);
+    }
 
     // Whether a class of a legacy library (VB, MSForms or MSComctlLib) declares an event, as its type library does, before RDForms' additions.
     internal static bool DeclaresEvent(string library, string className, string eventName) =>
@@ -430,11 +470,15 @@ public sealed class RDFormsLibraries : ILibrarySource
         return port is not null && port.IsRenamed && !IsModelled(legacyName) && IsModelled(port.RDFormsName);
     }
 
+    // The members a program starts and takes RDForms' drags by.
+    private static readonly HashSet<string> DragMembers =
+        new([P.AllowDrop.Name, P.DragMode.Name, Methods.StartDrag.Name], StringComparer.OrdinalIgnoreCase);
+
     // Whether RDForms renames a member of VB6.OLB's class to the name, its values unchanged, or holds in a property of the name what VB says by its
     // class: a scroll bar's Orientation. The VB library describes forms that are not ported, so it gains no member of such a name, and none of a drag's,
     // whose events such a form does not hear (FormsPortMap.LegacyNameOf).
     private static bool IsRDFormsNewName(string legacyClass, string name) =>
-        new[] { P.AllowDrop.Name, P.DragMode.Name, Methods.StartDrag.Name }.Contains(name, StringComparer.OrdinalIgnoreCase)
+        DragMembers.Contains(name)
         || FormsPortMap.VB6.Members.Any(port => port.IsRenamed && port.Value is null
         && string.Equals(port.LegacyClass, legacyClass, StringComparison.OrdinalIgnoreCase)
         && string.Equals(port.RDFormsName, name, StringComparison.OrdinalIgnoreCase))
