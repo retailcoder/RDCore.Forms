@@ -96,6 +96,7 @@ public static class Properties
     public static readonly PropertyDefinition<double> ScaleWidth = new("ScaleWidth", PropertyCategory.Position)
     {
         Valid = static width => width != 0,
+        Takes = new("NotZero"),
         ValidOn = HasAnInside,
     };
 
@@ -109,6 +110,7 @@ public static class Properties
     public static readonly PropertyDefinition<double> ScaleHeight = new("ScaleHeight", PropertyCategory.Position)
     {
         Valid = static height => height != 0,
+        Takes = new("NotZero"),
         ValidOn = HasAnInside,
     };
 
@@ -139,7 +141,13 @@ public static class Properties
     /// events; only <see cref="Visible"/> False stops that. Its place among the other controls is unchanged. A value outside 0 to 1 is refused (380).
     /// </summary>
     public static readonly PropertyDefinition<double> Opacity =
-        new("Opacity", PropertyCategory.Appearance, 1d) { Valid = static opacity => opacity is >= 0 and <= 1 };
+        new("Opacity", PropertyCategory.Appearance, 1d)
+        {
+            Valid = static opacity => opacity is >= LeastOpacity and <= MostOpacity,
+            Takes = new("NumberBetween", LeastOpacity, MostOpacity),
+        };
+
+    private const double LeastOpacity = 0, MostOpacity = 1;
 
     /// <summary>
     /// Whether the component responds to the user.
@@ -303,6 +311,7 @@ public static class Properties
     /// </summary>
     public static readonly PropertyDefinition<byte[]?> Icon = new("Icon", PropertyCategory.Appearance, null)
     {
+        Takes = new("IconOrCursor"),
         Valid = bytes => FormPictures.Inspect(bytes, out var info) is null && info.Format is PictureFormat.Icon or PictureFormat.Cursor,
     };
 
@@ -313,6 +322,7 @@ public static class Properties
     /// </summary>
     public static readonly PropertyDefinition<byte[]?> MouseIcon = new("MouseIcon", PropertyCategory.Behavior, null)
     {
+        Takes = new("IconOrCursor"),
         Valid = bytes => FormPictures.Inspect(bytes, out var info) is null && info.Format is PictureFormat.Icon or PictureFormat.Cursor,
     };
 
@@ -577,7 +587,13 @@ public static class Properties
     /// text already longer stays until it is set again.
     /// </summary>
     public static readonly PropertyDefinition<int> MaxLength =
-        new("MaxLength", PropertyCategory.Behavior) { Valid = length => length is >= 0 and <= 65535 };
+        new("MaxLength", PropertyCategory.Behavior)
+        {
+            Valid = length => length is >= NoLimit and <= MostLength,
+            Takes = new("WholeNumber", NoLimit, MostLength),
+        };
+
+    private const int NoLimit = 0, MostLength = 65535;
 
     /// <summary>
     /// A TextBox's or a ComboBox's <c>Value</c>: the text it holds. A TextBox with a <see cref="MaxLength"/> holds that many
@@ -602,6 +618,7 @@ public static class Properties
     {
         RunTimeOnly = true,
         Valid = Selectable,
+        Takes = new("WholeNumber", LeastSelectable, MostSelectable),
         Present = HasEditBox,
         Assign = StartAssigned,
     };
@@ -617,6 +634,7 @@ public static class Properties
     {
         RunTimeOnly = true,
         Valid = Selectable,
+        Takes = new("WholeNumber", LeastSelectable, MostSelectable),
         Present = HasEditBox,
         Assign = LengthAssigned,
     };
@@ -662,7 +680,7 @@ public static class Properties
     /// The character a TextBox shows for each character of its text, or "" to show its text. One character at most.
     /// </summary>
     public static readonly PropertyDefinition<string> PasswordChar =
-        new("PasswordChar", PropertyCategory.Behavior, "") { Valid = character => character.Length <= 1 };
+        new("PasswordChar", PropertyCategory.Behavior, "") { Valid = character => character.Length <= 1, Takes = new("OneCharacter") };
 
     /// <summary>
     /// Whether a Label's or Shape's background is drawn.
@@ -720,7 +738,13 @@ public static class Properties
     /// a program).
     /// </summary>
     public static readonly PropertyDefinition<short> DrawMode =
-        new("DrawMode", PropertyCategory.Appearance, 13) { Valid = mode => mode is >= 1 and <= 16 };
+        new("DrawMode", PropertyCategory.Appearance, 13)
+        {
+            Valid = mode => mode is >= LeastDrawMode and <= MostDrawMode,
+            Takes = new("WholeNumber", LeastDrawMode, MostDrawMode),
+        };
+
+    private const short LeastDrawMode = 1, MostDrawMode = 16;
 
     /// <summary>
     /// How much a scroll bar's value changes when the user clicks its track.
@@ -966,7 +990,13 @@ public static class Properties
     /// The milliseconds between the repeated moves of a SpinButton's value while one of its arrows is held down; 50 by default. The
     /// first move comes as the arrow is pressed, and the second five times the delay later.
     /// </summary>
-    public static readonly PropertyDefinition<int> Delay = new("Delay", PropertyCategory.Behavior, 50) { Valid = delay => delay >= 0 };
+    public static readonly PropertyDefinition<int> Delay = new("Delay", PropertyCategory.Behavior, 50)
+    {
+        Valid = delay => delay >= LeastDelay,
+        Takes = new("WholeNumberAtLeast", LeastDelay),
+    };
+
+    private const int LeastDelay = 0;
 
     /// <summary>
     /// The scroll bars a form or a Frame shows, named <c>ScrollBars</c>: none by default. A bar shows where its direction has more
@@ -1040,12 +1070,22 @@ public static class Properties
     /// <summary>
     /// The width of every tab of a MultiPage or a TabStrip, in DIP; 0, the default, sizes each tab to its caption.
     /// </summary>
-    public static readonly PropertyDefinition<double> TabFixedWidth = new("TabFixedWidth", PropertyCategory.Appearance) { Valid = w => w >= 0 };
+    public static readonly PropertyDefinition<double> TabFixedWidth = new("TabFixedWidth", PropertyCategory.Appearance)
+    {
+        Valid = w => w >= LeastTabSize,
+        Takes = new("NumberAtLeast", LeastTabSize),
+    };
 
     /// <summary>
     /// The height of every tab of a MultiPage or a TabStrip, in DIP; 0, the default, sizes the tabs to their captions' font.
     /// </summary>
-    public static readonly PropertyDefinition<double> TabFixedHeight = new("TabFixedHeight", PropertyCategory.Appearance) { Valid = h => h >= 0 };
+    public static readonly PropertyDefinition<double> TabFixedHeight = new("TabFixedHeight", PropertyCategory.Appearance)
+    {
+        Valid = h => h >= LeastTabSize,
+        Takes = new("NumberAtLeast", LeastTabSize),
+    };
+
+    private const double LeastTabSize = 0;
 
     /// <summary>
     /// The index of a MultiPage's selected page, or of a TabStrip's selected tab, from 0; -1 when it has none. Setting it selects that
@@ -1054,9 +1094,12 @@ public static class Properties
     /// </summary>
     public static readonly PropertyDefinition<int> SelectedIndex = new("SelectedIndex", PropertyCategory.Behavior)
     {
-        Valid = i => i >= -1,
+        Valid = i => i >= NoSelectedIndex,
+        Takes = new("WholeNumberAtLeast", NoSelectedIndex),
         ValidOn = (component, i) => i < SelectedIndexes.Count(component),
     };
+
+    private const int NoSelectedIndex = -1;
 
     /// <summary>
     /// A TabStrip's tabs, in their order: two, <c>Tab1</c> and <c>Tab2</c>, by default. No two have the same name, compared without
@@ -1101,12 +1144,22 @@ public static class Properties
     /// <summary>
     /// The width of an ImageList's pictures, in pixels; 0 by default, which takes the first picture's.
     /// </summary>
-    public static readonly PropertyDefinition<short> ImageWidth = new("ImageWidth", PropertyCategory.Appearance) { Valid = static w => w >= 0 };
+    public static readonly PropertyDefinition<short> ImageWidth = new("ImageWidth", PropertyCategory.Appearance)
+    {
+        Valid = static w => w >= LeastImageSize,
+        Takes = new("WholeNumber", LeastImageSize, short.MaxValue),
+    };
 
     /// <summary>
     /// The height of an ImageList's pictures, in pixels; 0 by default, which takes the first picture's.
     /// </summary>
-    public static readonly PropertyDefinition<short> ImageHeight = new("ImageHeight", PropertyCategory.Appearance) { Valid = static h => h >= 0 };
+    public static readonly PropertyDefinition<short> ImageHeight = new("ImageHeight", PropertyCategory.Appearance)
+    {
+        Valid = static h => h >= LeastImageSize,
+        Takes = new("WholeNumber", LeastImageSize, short.MaxValue),
+    };
+
+    private const short LeastImageSize = 0;
 
     // Whether there is no null among the items, and no two have the same name, compared without regard to case: "" is no name.
     private static bool HaveUniqueNames<T>(IReadOnlyList<T> items, Func<T, string> nameOf) where T : class =>
@@ -1164,7 +1217,9 @@ public static class Properties
     private static IReadOnlyList<IReadOnlyList<(PropertyDefinition, object?)>> LengthAssigned(ComponentInstance component, int length) =>
         [[(SelLength, Math.Min(length, Math.Max(0, component.Get(TextValue).Length - component.Get(SelStart))))]];
 
-    private static bool Selectable(int value) => value is >= 0 and <= 65535;
+    private const int LeastSelectable = 0, MostSelectable = 65535;
+
+    private static bool Selectable(int value) => value is >= LeastSelectable and <= MostSelectable;
 
     // A Dropdown List shows its item where a ComboBox of another style has its edit box.
     private static bool HasEditBox(ComponentInstance component) =>

@@ -1,6 +1,9 @@
 ﻿// Derived from HexIDE (https://github.com/hexide-io/HexIDE), commit ae17f1db.
 // Copyright (c) 2024 Bartosz Korczyński. Copyright (c) 2026 The HexIDE Authors. MIT License; see NOTICE.md.
 
+using RDCore.Forms.Xaml;
+using RDCore.SDK.Workspace.Pictures;
+
 namespace RDCore.Forms.Model;
 
 /// <summary>
@@ -79,6 +82,39 @@ public abstract class PropertyDefinition
     /// </remarks>
     /// <exception cref="NotSupportedException">No editor is named for the property's value type.</exception>
     public IReadOnlyList<string> Choices => Facts.Choices;
+
+    /// <summary>
+    /// Why a document cannot hold a text as the property's value, in the current UI culture: a sentence that says what to enter.
+    /// </summary>
+    /// <remarks>
+    /// It asks of the text what the XAML reader asks of an attribute's. It does not ask what <see cref="RunTimeOnly"/> says: the
+    /// reader takes no value of such a property from a document.
+    /// </remarks>
+    /// <param name="text">The text, as a document writes it.</param>
+    /// <returns>The reason, or <see langword="null"/> where the text is a value the property can hold.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is <see langword="null"/>.</exception>
+    /// <exception cref="NotSupportedException">The text is refused and no editor is named for the property's value type.</exception>
+    public string? RefusalOf(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return FormXamlValues.TryParse(ValueType, text, out var value) && Accepts(value) ? null : PropertyTexts.Refusal(Takes ?? TypeRule());
+    }
+
+    // What the property's own rule takes, where its value type does not say it.
+    internal ValueRule? Takes { get; init; }
+
+    // What the value type takes. A string that has no rule of its own is never refused, so a refused line of text is a shortcut.
+    private ValueRule TypeRule() => Editor switch
+    {
+        PropertyEditor.Number when ValueType == typeof(double) => new("Number"),
+        PropertyEditor.Number when ValueType == typeof(short) => new("WholeNumber", short.MinValue, short.MaxValue),
+        PropertyEditor.Number => new("WholeNumber", int.MinValue, int.MaxValue),
+        PropertyEditor.Choice => new("Choice", string.Join(", ", Choices)),
+        PropertyEditor.Color => new("Color"),
+        PropertyEditor.Picture => new("Picture", PictureHeader.MaxBytes / (1024 * 1024)),
+        PropertyEditor.Text => new("Shortcut"),
+        _ => new("NotAsText"),
+    };
 
     private ValueFacts? facts;
 

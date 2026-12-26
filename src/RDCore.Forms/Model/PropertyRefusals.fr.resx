@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WholeNumber" xml:space="preserve">
+    <value>Entrez un nombre entier de {0} à {1}.</value>
+  </data>
+  <data name="WholeNumberAtLeast" xml:space="preserve">
+    <value>Entrez un nombre entier, {0} ou plus.</value>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>Entrez un nombre, avec un point devant les décimales, comme 1.5.</value>
+  </data>
+  <data name="NumberBetween" xml:space="preserve">
+    <value>Entrez un nombre de {0} à {1}, avec un point devant les décimales.</value>
+  </data>
+  <data name="NumberAtLeast" xml:space="preserve">
+    <value>Entrez un nombre, {0} ou plus, avec un point devant les décimales.</value>
+  </data>
+  <data name="NotZero" xml:space="preserve">
+    <value>Entrez un nombre autre que 0, avec un point devant les décimales.</value>
+  </data>
+  <data name="Choice" xml:space="preserve">
+    <value>Choisissez l'une de ces valeurs : {0}.</value>
+  </data>
+  <data name="Color" xml:space="preserve">
+    <value>Entrez le nom d'une couleur système, comme ButtonFace, ou une couleur de la forme #RRGGBB.</value>
+  </data>
+  <data name="Picture" xml:space="preserve">
+    <value>Choisissez un fichier d'image d'au plus {0} Mo.</value>
+  </data>
+  <data name="IconOrCursor" xml:space="preserve">
+    <value>Choisissez un fichier d'icône ou de curseur (.ico ou .cur).</value>
+  </data>
+  <data name="OneCharacter" xml:space="preserve">
+    <value>Entrez un seul caractère, ou laissez vide.</value>
+  </data>
+  <data name="Shortcut" xml:space="preserve">
+    <value>Entrez une touche comme VB l'écrit, comme ^O pour Ctrl+O, ou {F2}.</value>
+  </data>
+  <data name="NotAsText" xml:space="preserve">
+    <value>Celle-ci s'écrit en éléments dans le .xaml, pas en texte.</value>
+  </data>
+</root>
