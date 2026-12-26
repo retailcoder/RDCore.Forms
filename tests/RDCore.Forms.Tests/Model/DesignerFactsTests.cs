@@ -145,7 +145,7 @@ public sealed class DesignerFactsTests
     }
 
     // A document with one component of the class, named Sample1, that has the attribute.
-    private static string Document(ComponentClass owner, string attribute)
+    internal static string Document(ComponentClass owner, string attribute)
     {
         const string Start = $"xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"1\"";
         if (owner.Kind == ComponentKind.Root)
