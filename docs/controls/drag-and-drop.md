@@ -152,15 +152,15 @@ The other program waits while a handler runs. A handler with a long loop or a `M
 |Legacy|RDForms|
 |---|---|
 |MSForms' BeforeDragOver and BeforeDropOrPaste|DragOver and DragDrop, with other arguments. RDForms has no event for a paste.|
-|`Cancel = True` in one of the two|Nothing: RDForms always does what `Effect` says.|
+|`Cancel = True` in BeforeDragOver or BeforeDropOrPaste|Nothing: RDForms always does what `Effect` says.|
 |VB6's DragOver and DragDrop|The same names, with other arguments. VB6 raises them for the program's own drags alone, where `Source` is never `Nothing`.|
 |VB6's `Drag`, with no argument or with `vbBeginDrag`|The control's `StartDrag`. Only the user ends a drag: `vbCancel` and `vbEndDrag` have no equivalent.|
-|VB6's `DragMode`|`DragMode`. A press without a move is a click, which VB6 does not raise.|
+|VB6's `DragMode`|`DragMode`. Where it is Automatic, a press without a move is a click, which VB6 does not raise.|
 |MSForms' `StartDrag` of a DataObject|The control's `StartDrag`, and a DragStart handler that fills `Data`.|
 |VB6's OLE events|DragStart, DragOver, DragDrop and DragEnd.|
 |The `Index` of MSForms' BeforeDragOver and BeforeDropOrPaste, on a TabStrip and a MultiPage|`IndexAt(X, Y)`.|
 
-`rdc port` rewrites the handlers of the first and the third rows, sets the control's `AllowDrop`, and warns about what it leaves. It does not rewrite VB6's OLE events yet.
+`rdc port` rewrites the handlers of MSForms' BeforeDragOver and BeforeDropOrPaste and of VB6's DragOver and DragDrop, and calls of VB6's `Drag`. It sets the control's `AllowDrop`, and warns about what it leaves as it is. It does not rewrite VB6's OLE events yet.
 
 A VB6 form that is not ported raises none of these events, and the `DragMode` in its file does nothing.
 
