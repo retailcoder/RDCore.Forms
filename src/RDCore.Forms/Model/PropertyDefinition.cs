@@ -34,6 +34,19 @@ public enum PropertyCategory
 }
 
 /// <summary>
+/// What is said of a <see cref="PropertyCategory"/>.
+/// </summary>
+public static class PropertyCategories
+{
+    /// <summary>
+    /// The category's title, in the current UI culture.
+    /// </summary>
+    /// <param name="category">The category.</param>
+    /// <returns>The title; empty for a value that is not a category.</returns>
+    public static string Title(this PropertyCategory category) => PropertyTexts.Description($"Category.{category}");
+}
+
+/// <summary>
 /// A property of a component class: its name, its value type, and its default.
 /// </summary>
 /// <remarks>
@@ -65,6 +78,16 @@ public abstract class PropertyDefinition
     /// The group a designer shows the property under.
     /// </summary>
     public PropertyCategory Category { get; }
+
+    /// <summary>
+    /// What the property is for, in a sentence for the person who sets it, in the current UI culture. Properties of one name have one
+    /// description.
+    /// </summary>
+    /// <remarks>
+    /// Empty for a property that only a UserControl or a property page has, and for <c>SelStart</c>, <c>SelLength</c> and
+    /// <c>SelText</c>, which a designer does not show.
+    /// </remarks>
+    public string Description => PropertyTexts.Description(Name);
 
     /// <summary>
     /// The kind of editor that sets the property, which comes from <see cref="ValueType"/>.

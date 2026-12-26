@@ -162,7 +162,7 @@ public static class Properties
     /// <summary>
     /// The pointer shown over the component.
     /// </summary>
-    public static readonly PropertyDefinition<MousePointer> MousePointer = new("MousePointer", PropertyCategory.Misc, Model.MousePointer.Default);
+    public static readonly PropertyDefinition<MousePointer> MousePointer = new("MousePointer", PropertyCategory.Behavior, Model.MousePointer.Default);
 
     /// <summary>
     /// Whether the component's text and layout read right to left.
@@ -196,7 +196,7 @@ public static class Properties
     /// <summary>
     /// How the control aligns its text, or its caption.
     /// </summary>
-    public static readonly PropertyDefinition<TextAlignment> Alignment = new("Alignment", PropertyCategory.Misc);
+    public static readonly PropertyDefinition<TextAlignment> Alignment = new("Alignment", PropertyCategory.Appearance);
 
     /// <summary>
     /// Whether the control is drawn flat or with a three-dimensional edge.
@@ -226,13 +226,13 @@ public static class Properties
     /// <summary>
     /// Whether an ampersand in a Label's caption marks the next character as its access key.
     /// </summary>
-    public static readonly PropertyDefinition<bool> UseMnemonic = new("UseMnemonic", PropertyCategory.Misc, true);
+    public static readonly PropertyDefinition<bool> UseMnemonic = new("UseMnemonic", PropertyCategory.Appearance, true);
 
     /// <summary>
     /// Whether a Label whose <see cref="AutoSize"/> is set grows down, wrapping its caption at its width, or across, keeping its caption
     /// on one line. It has no effect when <see cref="AutoSize"/> is not set.
     /// </summary>
-    public static readonly PropertyDefinition<bool> WordWrap = new("WordWrap", PropertyCategory.Misc);
+    public static readonly PropertyDefinition<bool> WordWrap = new("WordWrap", PropertyCategory.Appearance);
 
     /// <summary>
     /// The edge of its form a PictureBox, a Data control, a ProgressBar, a StatusBar or an <c>Alignable</c> UserControl is docked to: see <see cref="AlignLayout"/>.
@@ -580,7 +580,7 @@ public static class Properties
     /// <summary>
     /// The milliseconds between a Timer's events. 0 stops the Timer.
     /// </summary>
-    public static readonly PropertyDefinition<int> Interval = new("Interval", PropertyCategory.Misc);
+    public static readonly PropertyDefinition<int> Interval = new("Interval", PropertyCategory.Behavior);
 
     /// <summary>
     /// The most characters a TextBox holds, from 0 to 65535, or 0 for no limit. Typing stops there, and a text set is cut to it; a
@@ -861,12 +861,12 @@ public static class Properties
     /// Whether Enter clicks the CommandButton from any control of its form but another CommandButton or a combo's open list: the form's default
     /// button.
     /// </summary>
-    public static readonly PropertyDefinition<bool> Default = new("Default", PropertyCategory.Misc);
+    public static readonly PropertyDefinition<bool> Default = new("Default", PropertyCategory.Behavior);
 
     /// <summary>
     /// Whether Esc clicks the CommandButton from any control of its form but a combo's open list: the form's cancel button.
     /// </summary>
-    public static readonly PropertyDefinition<bool> Cancel = new("Cancel", PropertyCategory.Misc);
+    public static readonly PropertyDefinition<bool> Cancel = new("Cancel", PropertyCategory.Behavior);
 
     /// <summary>
     /// Whether a form receives keyboard events before the control that has the focus.
@@ -1045,7 +1045,7 @@ public static class Properties
     /// The data source a list's items come from, as an MSForms form names it, such as a worksheet range (<c>Sheet1!A1:A10</c>). It is
     /// kept as text and fills nothing: nothing resolves it. Empty by default.
     /// </summary>
-    public static readonly PropertyDefinition<string> RowSource = new("RowSource", PropertyCategory.List, "");
+    public static readonly PropertyDefinition<string> RowSource = new("RowSource", PropertyCategory.Misc, "");
 
     /// <summary>
     /// Whether a MultiPage's or a TabStrip's tabs wrap onto more rows when they do not fit in one. When they do not, the tabs that do
