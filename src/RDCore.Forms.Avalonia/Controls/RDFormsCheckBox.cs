@@ -35,7 +35,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// Its <c>CheckAlign</c> puts a Standard box's box on the left of the caption or on the right. A Graphical box ignores it.
 /// </para>
 /// <para>
-/// A Standard box's box has the theme's size. In a control lower or narrower than that, the box and its mark shrink to fit its height and width.
+/// The box of a Standard CheckBox has the theme's size. In a control lower or narrower than that box, the box and its mark shrink to fit in the control.
 /// </para>
 /// </remarks>
 public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents

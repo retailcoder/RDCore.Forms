@@ -39,7 +39,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// Its <c>CheckAlign</c> puts a Standard button's circle on the left of the caption or on the right. A Graphical button ignores it.
 /// </para>
 /// <para>
-/// A Standard button's circle has the theme's size. In a control lower or narrower than that, the circle and its mark shrink to fit its height and width.
+/// The circle of a Standard OptionButton has the theme's size. In a control lower or narrower than that circle, the circle and its mark shrink to fit in the
+/// control.
 /// </para>
 /// </remarks>
 public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKeyEvents
