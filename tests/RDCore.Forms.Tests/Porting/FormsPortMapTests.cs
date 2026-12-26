@@ -525,6 +525,22 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
+    public void AVBControlsDragIcon_HasNoEffect_AndKeepsItsName()
+    {
+        CollectionAssert.AreEqual(new[] { "DragIcon" }, VB6.Members.Where(port => port.HasNoEffect).Select(port => port.LegacyName).ToArray());
+        Assert.IsFalse(VB6.MemberOf("ListBox", "DragIcon")?.IsRenamed);
+        Assert.IsNotNull(ComponentClasses.ListBox.Property("DragIcon"));
+    }
+
+    [TestMethod]
+    [DataRow("TextBox", true)]
+    [DataRow("ComboBox", true)]
+    [DataRow("OptionButton", false)]
+    [DataRow("UserForm", false)]
+    public void ABeforeDropOrPaste_IsRaisedByAPaste_WhereTheUserPastesText(string legacyClass, bool expected) =>
+        Assert.AreEqual(expected, MSForms.EventOf(legacyClass, "BeforeDropOrPaste")?.IsRaisedByAPaste);
+
+    [TestMethod]
     public void AnMSFormsDataObjectsStartDrag_IsTheWorkOfADragStartHandler() =>
         Assert.AreEqual("DragStart", MSForms.MemberOf("DataObject", "StartDrag")?.RDFormsEvent);
 

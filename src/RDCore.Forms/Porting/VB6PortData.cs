@@ -63,6 +63,9 @@ internal static class VB6PortData
                 new Dictionary<string, string> { ["vbBeginDrag"] = "1" }),
         },
 
+        // The system draws the pointer of a drag.
+        Member(Extender, "DragIcon", "DragIcon", None) with { HasNoEffect = true },
+
         // An Image's Stretch is PictureSizeMode's clip or stretch.
         Member("Image", "Stretch", "PictureSizeMode", None, new ValuePort(
             new Dictionary<object, object> { [false] = 0, [true] = 1 },

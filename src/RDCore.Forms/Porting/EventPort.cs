@@ -64,4 +64,11 @@ public sealed record EventPort(string LegacyClass, string LegacyName, string RDF
     /// VB6's <c>DragDrop</c> is. RDForms raises <c>DragDrop</c> for a drag from another program too, with a <c>Source</c> of <c>Nothing</c>.
     /// </summary>
     public bool IsOfTheProgramsDragsOnly { get; init; }
+
+    /// <summary>
+    /// Whether the legacy control raises the event for text the user pastes into it too, as an MSForms TextBox and ComboBox raise
+    /// <c>BeforeDropOrPaste</c>. RDForms raises none for a paste, so a handler that refuses or changes one no longer does. A UserForm and a Frame,
+    /// where only a program pastes, and every control the user pastes nothing into have <see langword="false"/>.
+    /// </summary>
+    public bool IsRaisedByAPaste { get; init; }
 }

@@ -170,6 +170,8 @@ internal static class MSFormsPortData
             Event(Extender, "MouseUp", Mouse, coordinates: true),
             DragOver(Extender, ControlDragOver),
             DropOrPaste(Extender, ControlDropOrPaste),
+            // The two controls the user pastes text into.
+            .. new[] { "TextBox", "ComboBox" }.Select(c => DropOrPaste(c, ControlDropOrPaste) with { IsRaisedByAPaste = true }),
             Event(Extender, "Error", Error),
             Event(Extender, "Enter", "", rdformsName: "GotFocus"),
             Event(Extender, "Exit", "Cancel As MSForms.ReturnBoolean", rdformsName: "Validate", note: PortDiagnostic.ExitPortedToValidate()),
