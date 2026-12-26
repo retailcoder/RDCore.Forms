@@ -65,6 +65,7 @@ A Label's `Picture` and `PicturePosition` are an RD-VBA addition: VB6's Label ha
 |Changed|Raised from the component's `Value`, whichever way it changed, and only when it changed.|
 |A character typed|A KeyPress first, with its `KeyAscii`. A handler that sets it to 0 cancels the character; one that sets another code types that character instead. Backspace is 8, and Ctrl+A is 1.|
 |The form's `KeyPreview`|True raises the form's KeyDown, KeyPress and KeyUp before the box's: see [Form events](form-events.md#keyboard).|
+|`KeyCode` set to 0 in KeyDown|Delete, Insert, the arrows, Home, End, Page Up and Page Down do nothing: see [A control's key events](form-events.md#a-controls-key-events).|
 |`Locked`|The text cannot be edited.|
 |`Alignment`|Aligns the text left, right or centre.|
 |`BorderStyle`|None draws no border.|

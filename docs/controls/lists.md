@@ -241,7 +241,7 @@ On an RDForms form, a program can set `DropDownStyle` (see [Properties set only 
 |DropDown|As the list opens.|
 |Scroll|Where the list scrolls: see [TopIndex](#topindex).|
 |GotFocus, LostFocus|Once as the combo is entered and left, whether the combo or its edit box has the focus.|
-|KeyDown, KeyPress, KeyUp|For the keys of the combo, its edit box and its open list. The form raises its own for them only where its `KeyPreview` is True. A key's Click, Changed or DropDown comes before its KeyUp. Alt+Down raises KeyDown 18, KeyDown 40, DropDown, KeyUp 40, then KeyUp 18.|
+|KeyDown, KeyPress, KeyUp|For the keys of the combo, its edit box and its open list. The form raises its own for them only where its `KeyPreview` is True. A key's Click, Changed or DropDown comes before its KeyUp. Alt+Down raises KeyDown 18, KeyDown 40, DropDown, KeyUp 40, then KeyUp 18. A `KeyCode` of 0 left by KeyDown stops an arrow, F4 or Alt+Down: see [A control's key events](form-events.md#a-controls-key-events).|
 
 ### Selection
 
