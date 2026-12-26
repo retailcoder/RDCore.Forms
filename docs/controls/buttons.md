@@ -15,6 +15,7 @@ The behaviour of the CommandButton, the CheckBox and the OptionButton was measur
 - `Default` True makes it the button Enter clicks, and `Cancel` True the button Esc clicks, from any control of the form: see [Enter and Esc](form-events.md#enter-and-esc).
 - The button Enter clicks has the default look: the default button while no CommandButton has the focus, and the focused CommandButton otherwise.
 - `Value` True from code raises Click before the statement returns, with no focus or mouse event, even where the button is disabled or hidden, or its form is disabled, hidden, or loaded and never shown. Click reads `Value` True, and it is False again after. `Value` False does nothing. Setting `Value` True in Click raises Click again, inside the first.
+- A form's file holds no `Value`: a document that gives one keeps it as an `UnmodelledProperty`.
 
 These are RDForms' own, not measured with VB6:
 

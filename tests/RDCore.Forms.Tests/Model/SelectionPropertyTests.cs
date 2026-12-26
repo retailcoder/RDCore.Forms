@@ -5,7 +5,8 @@ using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Tests.Model;
 
-// SelStart, SelLength and SelText, which only a running program sets: on the component, as the runtime's host reads and sets them.
+// SelStart, SelLength and SelText, which only a running program sets, as it does a CommandButton's Value: on the component, as the
+// runtime's host reads and sets them.
 [TestClass]
 public sealed class SelectionPropertyTests
 {
@@ -19,9 +20,13 @@ public sealed class SelectionPropertyTests
     private static ComponentInstance Combo(DropDownStyle style) => new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.DropDownStyle, style);
 
     [TestMethod]
-    public void TheRunTimeOnlyProperties_AreTheSelections() =>
+    public void TheRunTimeOnlyProperties_AreTheSelections_AndAButtonsValue() =>
         CollectionAssert.AreEqual(
-            new[] { "ComboBox.SelLength", "ComboBox.SelStart", "ComboBox.SelText", "TextBox.SelLength", "TextBox.SelStart", "TextBox.SelText" },
+            new[]
+            {
+                "ComboBox.SelLength", "ComboBox.SelStart", "ComboBox.SelText", "CommandButton.Value", "TextBox.SelLength", "TextBox.SelStart",
+                "TextBox.SelText",
+            },
             ComponentClasses.All.SelectMany(c => c.Properties.Where(p => p.RunTimeOnly).Select(p => $"{c.ClassName}.{p.Name}")).Order().ToArray());
 
     // A run-time-only property is neither read-only nor unavailable: the host lets a program read and set it.

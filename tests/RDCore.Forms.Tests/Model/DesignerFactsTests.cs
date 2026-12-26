@@ -133,6 +133,17 @@ public sealed class DesignerFactsTests
         Assert.IsEmpty(ComponentClasses.AddableTo(ComponentClasses.TextBox));
     }
 
+    [TestMethod]
+    public void ACommandButtonsValue_IsNotReadFromADocument()
+    {
+        var read = FormXaml.Read(Document(ComponentClasses.CommandButton, "Value=\"True\""));
+
+        CollectionAssert.AreEqual(new[] { FormXamlDiagnosticKind.UnknownProperty }, read.Diagnostics.Select(d => d.Kind).ToArray());
+        var button = read.Form!.Find("Sample1")!;
+        CollectionAssert.AreEqual(new[] { new UnmodelledProperty("Value", "True") }, button.UnmodelledProperties);
+        Assert.IsFalse(button.IsSet(P.CommandButtonValue));
+    }
+
     // A document with one component of the class, named Sample1, that has the attribute.
     private static string Document(ComponentClass owner, string attribute)
     {

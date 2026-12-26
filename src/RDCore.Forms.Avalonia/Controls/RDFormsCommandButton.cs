@@ -140,7 +140,7 @@ public sealed class RDFormsCommandButton : Button, IRaisesKeyEvents
         if (ReferenceEquals(e.Property, P.CommandButtonValue))
         {
             // True clicks the button, whether it is shown, enabled or neither, with no focus and no mouse event. Click reads True,
-            // and the Value is False again after it: unset, so that a form's file holds none.
+            // and the Value is False again after it, and unset.
             if (e.After is true)
             {
                 RDFormsControl.Raise(this, Events.Click);
