@@ -111,6 +111,28 @@ public sealed class DesignerFactsTests
         Assert.ThrowsExactly<ArgumentException>(() => Widget(silent));
     }
 
+    [TestMethod]
+    [DataRow("RDForms.Form")]
+    [DataRow("RDForms.Frame")]
+    public void TheToolbox_OfAFormOrAFrame_IsEveryControlButAPageAndTheDataControl(string container)
+    {
+        var expected = ComponentClasses.All
+            .Where(c => c.Kind == ComponentKind.Control && c != ComponentClasses.Page && c != ComponentClasses.Data)
+            .ToArray();
+
+        var offered = ComponentClasses.AddableTo(ComponentClasses.ByTypeName(container)!).ToArray();
+
+        CollectionAssert.AreEqual(expected, offered);
+        CollectionAssert.Contains(offered, ComponentClasses.CommandButton);
+    }
+
+    [TestMethod]
+    public void TheToolbox_OffersAPage_OnlyInAMultiPage()
+    {
+        CollectionAssert.AreEqual(new[] { ComponentClasses.Page }, ComponentClasses.AddableTo(ComponentClasses.MultiPage).ToArray());
+        Assert.IsEmpty(ComponentClasses.AddableTo(ComponentClasses.TextBox));
+    }
+
     // A document with one component of the class, named Sample1, that has the attribute.
     private static string Document(ComponentClass owner, string attribute)
     {

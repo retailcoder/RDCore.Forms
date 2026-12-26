@@ -466,6 +466,23 @@ public static class ComponentClasses
     public static bool CanHold(ComponentClass container, ComponentClass control) =>
         container.IsContainer && ReferenceEquals(control, Page) == ReferenceEquals(container, MultiPage);
 
+    /// <summary>
+    /// The controls a designer can add to a container, in the order of <see cref="All"/>: the classes of <see cref="All"/> whose
+    /// <see cref="ComponentClass.Kind"/> is <see cref="ComponentKind.Control"/> and that <see cref="CanHold"/> lets the container hold.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="Data"/> is not among them. A form's file can hold one.
+    /// </remarks>
+    /// <param name="container">The container's class.</param>
+    /// <returns>The classes; none for a class that holds no controls.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="container"/> is <see langword="null"/>.</exception>
+    public static IReadOnlyList<ComponentClass> AddableTo(ComponentClass container)
+    {
+        ArgumentNullException.ThrowIfNull(container);
+        // A Data control opens no database, so a designer does not offer one.
+        return [.. All.Where(control => control.Kind == ComponentKind.Control && control != Data && CanHold(container, control))];
+    }
+
     // A form's and a Frame's scroll bars and the area they scroll.
     private static PropertyDefinition[] ScrollingProperties =>
         [P.ContainerScrollBars, P.KeepScrollBarsVisible, P.ScrollHeight, P.ScrollWidth, P.ScrollLeft, P.ScrollTop];
