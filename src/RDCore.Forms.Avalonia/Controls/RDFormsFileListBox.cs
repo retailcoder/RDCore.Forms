@@ -1,5 +1,6 @@
 ﻿using System.IO.Abstractions;
 using System.Text.RegularExpressions;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using RDCore.Forms.Model;
@@ -30,10 +31,11 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// It raises Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, PathChange and
-/// PatternChange. A press, a key or a typed character raises Click as a ListBox's does.
+/// PatternChange. A press, a key or a typed character raises Click as a ListBox's does, and a <c>DragMode</c> of Automatic drags its selected files as
+/// a ListBox's does.
 /// </para>
 /// </remarks>
-public sealed class RDFormsFileListBox : ListBox, IRaisesKeyEvents, IMultiSelectList, IFileSystemList
+public sealed class RDFormsFileListBox : ListBox, IRaisesKeyEvents, IMultiSelectList, IFileSystemList, IItemsAtPoints
 {
     private readonly ComponentInstance instance;
     private readonly IFileSystem fileSystem;
@@ -83,6 +85,8 @@ public sealed class RDFormsFileListBox : ListBox, IRaisesKeyEvents, IMultiSelect
         new RDFormsListItem(GetSelected, SetSelected);
 
     MultiSelection? IMultiSelectList.Multi => multi;
+
+    int IItemsAtPoints.IndexAt(Point point) => ListClicks.IndexAt(this, point);
 
     /// <summary>
     /// The folder whose files are listed, without a separator at its end.

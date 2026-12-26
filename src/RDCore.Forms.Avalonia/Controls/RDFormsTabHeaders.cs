@@ -98,6 +98,13 @@ internal sealed class RDFormsTabHeaders : Control
         return -1;
     }
 
+    // The index of the shown tab under a point of the control these are the tabs of, once what code changed is laid out, or -1.
+    public int IndexAt(Control owner, Point point)
+    {
+        owner.UpdateLayout();
+        return owner.TranslatePoint(point, this) is { } at && new Rect(Bounds.Size).ContainsExclusive(at) ? IndexAt(at) : -1;
+    }
+
     // The captions as the shown tabs show them, their access key markers taken out, in their order.
     public IReadOnlyList<string> Captions => [.. shown.Select(h => RDFormsCaption.AsShown(Tabs[(int)h.Tag!].Caption))];
 

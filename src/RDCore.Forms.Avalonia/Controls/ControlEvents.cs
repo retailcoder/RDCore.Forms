@@ -167,6 +167,10 @@ internal static class ControlEvents
         return ((float)x, (float)y);
     }
 
+    // The point of a control that is not a form, for the X and Y its events have: the middle of their pixel, so that it is in one item alone.
+    public static Point PointOf(float x, float y) =>
+        new(Math.Floor(x / ScaleModeExtensions.TwipsPerPixel) + 0.5, Math.Floor(y / ScaleModeExtensions.TwipsPerPixel) + 0.5);
+
     private static float Twips(double pixels) => (float)(Math.Floor(pixels) * ScaleModeExtensions.TwipsPerPixel);
 
     private static bool IsVBButton(PointerPoint point) => point.Properties.PointerUpdateKind

@@ -22,7 +22,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// its other events name the tab they are about first, as <see cref="ComponentClasses.TabStrip"/> lists them.
 /// </para>
 /// </remarks>
-public sealed class RDFormsTabStrip : Control, IRaisesKeyEvents
+public sealed class RDFormsTabStrip : Control, IRaisesKeyEvents, IItemsAtPoints
 {
     private readonly RDFormsTabHeaders headers = new();
     private readonly Border client = new() { BorderThickness = new Thickness(1) };
@@ -79,6 +79,8 @@ public sealed class RDFormsTabStrip : Control, IRaisesKeyEvents
     /// The height of the client area, in DIP: its <c>ClientHeight</c>.
     /// </summary>
     public double ClientHeight => ClientArea.Height;
+
+    int IItemsAtPoints.IndexAt(Point point) => headers.IndexAt(this, point);
 
     // Inside the client area's edge.
     private Rect ClientArea => client.TranslatePoint(default, this) is { } origin

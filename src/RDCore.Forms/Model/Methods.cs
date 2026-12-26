@@ -17,6 +17,15 @@ public static class Methods
     public static readonly MethodDefinition StartDrag = new("StartDrag");
 
     /// <summary>
+    /// <c>IndexAt(X, Y)</c>: the index of the item of a ListBox or a FileListBox, or of the tab of a TabStrip or a MultiPage, at a point of the control,
+    /// from 0, or -1 where there is none. <c>X</c> and <c>Y</c> are those of the control's mouse and drag events.
+    /// </summary>
+    public static readonly MethodDefinition IndexAt = new("IndexAt", new MethodParameter("X", "Single"), new MethodParameter("Y", "Single"))
+    {
+        ReturnType = "Long",
+    };
+
+    /// <summary>
     /// <c>Move Left, [Top], [Width], [Height]</c>: sets a component's position and size in one call.
     /// </summary>
     public static readonly MethodDefinition Move = new("Move",

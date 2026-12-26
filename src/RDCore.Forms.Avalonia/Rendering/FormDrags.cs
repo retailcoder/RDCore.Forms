@@ -91,7 +91,7 @@ internal sealed class FormDrags
     }
 
     // The innermost control under a press of the left button, where its DragMode is Automatic: none for a press in a combo's open list or on a
-    // scroll bar of the control, and for a press on a TextBox that is not on its selected text.
+    // scroll bar of the control, for a press on a TextBox that is not on its selected text, and for one on a list that is not on an item.
     private Control? Draggable(PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(view).Properties.IsLeftButtonPressed || e.Source is not Visual source || !Shows(source)
@@ -99,8 +99,21 @@ internal sealed class FormDrags
             return null;
         if (source.FindAncestorOfType<ScrollBar>(includeSelf: true) is { } bar && control.IsVisualAncestorOf(bar))
             return null;
-        return control is not RDFormsTextBox box || box.IsPressOnDraggedText(e) ? control : null;
+        return control switch
+        {
+            RDFormsTextBox box when !box.IsPressOnDraggedText(e) => null,
+            ListBox list when ListClicks.IndexAt(list, source) < 0 => null,
+            _ => control,
+        };
     }
+
+    // The text a control's drag carries before its DragStart: a TextBox's selected text and a list's selected items, where the DragMode is Automatic.
+    private static string TextOf(Control control) => control switch
+    {
+        RDFormsTextBox box => box.DraggedText,
+        ListBox list when IsAutomatic(list) => ListClicks.SelectedText(list),
+        _ => "",
+    };
 
     // Whether the view has the visual in it: a popup's is in its own window, and one removed is in none.
     private bool Shows(Visual visual) => ReferenceEquals(visual, view) || view.IsVisualAncestorOf(visual);
@@ -127,6 +140,8 @@ internal sealed class FormDrags
             return;
         }
         requested = null;
+        // A Shift press on a multi-select list selects its range at the release, which a drag does not have.
+        (control as IMultiSelectList)?.Multi?.Release();
         if (press is not { } held || !IsHeld(held) || FormDrag.Current is not null || !Shows(control)
             || RDFormsControl.GetInstance(control) is not { } source || RDFormsControl.GetEventSink(control) is not { } sink)
             return;
@@ -143,7 +158,7 @@ internal sealed class FormDrags
         FormDrag.Current = drag;
         try
         {
-            if (control is RDFormsTextBox { DraggedText: { Length: > 0 } text })
+            if (TextOf(control) is { Length: > 0 } text)
                 drag.Data.SetText(text);
             FormValue[] arguments = [FormValue.FromObject(drag.Data), FormValue.FromLong((int)DropEffect.CopyOrMove), FormValue.FromBoolean(false)];
             RDFormsControl.RaiseTo(drag.Sink, drag.Source, Events.DragStart, arguments);
