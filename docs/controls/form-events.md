@@ -201,7 +201,7 @@ The handlers of an MSForms form and its controls take these names and parameters
 |`DblClick(ByVal Cancel As MSForms.ReturnBoolean)`|`DblClick(Cancel As Boolean)`.|
 |`KeyPress(ByVal KeyAscii As MSForms.ReturnInteger)`, and KeyDown's and KeyUp's `KeyCode`|`KeyAscii As Integer`, `KeyCode As Integer`.|
 |MouseDown, MouseMove and MouseUp, `X` and `Y` in points|The same, `X` and `Y` in twips (20 to a point), and a form's own in its scale.|
-|BeforeDragOver and BeforeDropOrPaste|Not ported: the sub never runs. RDForms' events for a drag are [DragOver and DragDrop](drag-and-drop.md).|
+|BeforeDragOver and BeforeDropOrPaste|[DragOver and DragDrop](drag-and-drop.md#old-events), with other arguments.|
 |Error|The same, with ByRef values for the Return* wrappers.|
 
 ---

@@ -10,14 +10,14 @@ namespace RDCore.Forms.Porting;
 /// <param name="LegacyName">The event's legacy name, such as <c>Exit</c>.</param>
 /// <param name="RDFormsName">The RDForms event the handler is renamed to, such as <c>Validate</c>. It is <paramref name="LegacyName"/> for an event that keeps its name.</param>
 /// <param name="Parameters">
-/// The handler's parameters, in order, each with its legacy and its RDForms declaration. A parameter the legacy handler does not
-/// declare (<see cref="ParameterPort.IsAdded"/>) follows the ones it does.
+/// The RDForms handler's parameters, in order, each with its legacy and its RDForms declaration. A parameter the legacy handler does not
+/// declare (<see cref="ParameterPort.IsAdded"/>) follows the ones it does, but where <see cref="LegacyParameters"/> says which those are.
 /// </param>
 /// <param name="CoordinatesInLegacyUnit">
 /// Whether the event's <c>X</c> and <c>Y</c>, or the distances of a form's or a Frame's <c>Scroll</c>, are in the legacy unit: <see cref="FormsPortMap.LegacyUnit"/> for MSForms, the
 /// container's scale for VB6. RDForms raises them in twips, and a form's own in its scale. Where the legacy code expects another
-/// unit, as MSForms code expects points, the code port gives the handler two first lines that convert them, and its body runs as
-/// written.
+/// unit, as MSForms code expects points, the code port converts <c>X</c> and <c>Y</c> where the handler reads them. It leaves a handler
+/// that does anything else with them, and one of a <c>Scroll</c>, as it is, with a warning.
 /// </param>
 /// <param name="Note">
 /// What the code port reports at each handler it ports, where RDForms raises the event differently, or <see langword="null"/>.
@@ -45,4 +45,23 @@ public sealed record EventPort(string LegacyClass, string LegacyName, string RDF
     /// Whether the event's RDForms name differs from its legacy name, compared without regard to case.
     /// </summary>
     public bool IsRenamed => !string.Equals(LegacyName, RDFormsName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The legacy handler's parameters, in its order, where the RDForms handler does not have them all, or has others between them, as a
+    /// <c>DragDrop</c> handler does. Empty where the legacy handler's are the <see cref="Parameters"/> that are not
+    /// <see cref="ParameterPort.IsAdded"/>.
+    /// </summary>
+    public IReadOnlyList<LegacyParameter> LegacyParameters { get; init; } = [];
+
+    /// <summary>
+    /// The Boolean property of a component that must be <c>True</c> for RDForms to raise the event on it, such as <c>AllowDrop</c>, or
+    /// <see langword="null"/> where there is none. The legacy library has no such property: a port of a handler sets it.
+    /// </summary>
+    public string? RaisedWhere { get; init; }
+
+    /// <summary>
+    /// Whether the legacy library raises the event only for a drag that started in the program, so that its <c>Source</c> is always a control, as
+    /// VB6's <c>DragDrop</c> is. RDForms raises <c>DragDrop</c> for a drag from another program too, with a <c>Source</c> of <c>Nothing</c>.
+    /// </summary>
+    public bool IsOfTheProgramsDragsOnly { get; init; }
 }

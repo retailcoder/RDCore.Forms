@@ -16,10 +16,10 @@ public sealed class DataClassTests
         Assert.AreSame(Data, ComponentClasses.ByTypeName("rdforms.data"));
 
     [TestMethod]
-    public void ItsEvents_AreTheOnesOfItsTypeInformation_AndADragsTwo() =>
+    public void ItsEvents_AreTheOnesOfItsTypeInformation_ButTheOLEOnes_AndADragsTwo() =>
         CollectionAssert.AreEquivalent(
-            new[] { "Validate", "Error", "Reposition", "DragDrop", "DragOver", "MouseDown", "MouseMove", "MouseUp", "Resize", "OLEDragOver",
-                "OLEDragDrop", "OLEGiveFeedback", "OLEStartDrag", "OLESetData", "OLECompleteDrag", "DragStart", "DragEnd" },
+            new[] { "Validate", "Error", "Reposition", "DragDrop", "DragOver", "MouseDown", "MouseMove", "MouseUp", "Resize", "DragStart",
+                "DragEnd" },
             Data.Events.Select(e => e.Name).ToArray());
 
     [TestMethod]

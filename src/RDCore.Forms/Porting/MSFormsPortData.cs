@@ -17,7 +17,7 @@ internal static class MSFormsPortData
     // The classes of the same name in RDForms. UserForm is RDForms.Form, NewFont RDForms.Font.
     private static readonly string[] SameNamedClasses =
         [Extender, "CommandButton", "Label", "TextBox", "ComboBox", "ListBox", "CheckBox", "OptionButton", "Frame", "Image", "ToggleButton",
-         "ScrollBar", "SpinButton", "MultiPage", "Page", "TabStrip", "Tab", "Controls", "Pages", "Tabs", "DataObject", "ReturnEffect"];
+         "ScrollBar", "SpinButton", "MultiPage", "Page", "TabStrip", "Tab", "Controls", "Pages", "Tabs", "DataObject"];
 
     // The classes Controls.Add creates by ProgID, Forms.<class>.1.
     private static readonly string[] CreatableControls =
@@ -28,7 +28,8 @@ internal static class MSFormsPortData
     private static readonly string[] ChangedClasses = [.. SameNamedClasses.Where(c => c != Extender)];
 
     private static readonly (string Wrapper, string Type)[] ReturnWrappers =
-        [("ReturnInteger", "Integer"), ("ReturnBoolean", "Boolean"), ("ReturnString", "String"), ("ReturnSingle", "Single")];
+        [("ReturnInteger", "Integer"), ("ReturnBoolean", "Boolean"), ("ReturnString", "String"), ("ReturnSingle", "Single"),
+         ("ReturnEffect", "RDForms.fmDropEffect")];
 
     private static readonly PortDiagnostic Accelerator = PortDiagnostic.AcceleratorAssignment();
 
@@ -128,6 +129,9 @@ internal static class MSFormsPortData
 
         Member("ListBox", "MultiSelect", "SelectionMode"),
 
+        // A drag of RDForms' is a control's, and its DragStart handler fills the data: the data object starts none.
+        Member("DataObject", "StartDrag", "StartDrag") with { RDFormsEvent = Model.Events.DragStart.Name },
+
         // A list's selected item and its number of items have the names a DataGrid's have.
         .. new[] { "ListBox", "ComboBox" }.SelectMany(c => new[]
         {
@@ -164,8 +168,8 @@ internal static class MSFormsPortData
             Event(Extender, "MouseDown", Mouse, coordinates: true),
             Event(Extender, "MouseMove", Mouse, coordinates: true),
             Event(Extender, "MouseUp", Mouse, coordinates: true),
-            Event(Extender, "BeforeDragOver", ControlDragOver, coordinates: true),
-            Event(Extender, "BeforeDropOrPaste", ControlDropOrPaste, coordinates: true),
+            DragOver(Extender, ControlDragOver),
+            DropOrPaste(Extender, ControlDropOrPaste),
             Event(Extender, "Error", Error),
             Event(Extender, "Enter", "", rdformsName: "GotFocus"),
             Event(Extender, "Exit", "Cancel As MSForms.ReturnBoolean", rdformsName: "Validate", note: PortDiagnostic.ExitPortedToValidate()),
@@ -193,8 +197,8 @@ internal static class MSFormsPortData
             // A form's and a Frame's, which name the control they are about.
             .. new[] { "UserForm", "Frame" }.SelectMany(c => new[]
             {
-                Event(c, "BeforeDragOver", ContainerDragOver, coordinates: true),
-                Event(c, "BeforeDropOrPaste", ContainerDropOrPaste, coordinates: true),
+                DragOver(c, ContainerDragOver),
+                DropOrPaste(c, ContainerDropOrPaste),
                 // Its distances are points there and pixels here: a handler of it is not moved to the new name.
                 Event(c, "Scroll", Scroll, coordinates: true, rdformsName: "ViewScroll"),
                 Event(c, "AddControl", "Control As MSForms.Control"),
@@ -205,14 +209,14 @@ internal static class MSFormsPortData
             Event("UserForm", "QueryClose", "Cancel As Integer, CloseMode As Integer", rdformsName: "QueryUnload"),
 
             // A MultiPage's and a TabStrip's, which name the page or tab first.
-            Event("MultiPage", "BeforeDragOver", Index + ContainerDragOver, coordinates: true),
-            Event("MultiPage", "BeforeDropOrPaste", Index + ContainerDropOrPaste, coordinates: true),
+            DragOver("MultiPage", Index + ContainerDragOver),
+            DropOrPaste("MultiPage", Index + ContainerDropOrPaste),
             Event("MultiPage", "Scroll", Index + Scroll),
             Event("MultiPage", "AddControl", Index + "Control As MSForms.Control"),
             Event("MultiPage", "RemoveControl", Index + "Control As MSForms.Control"),
             Event("MultiPage", "Error", Index + Error),
-            Event("TabStrip", "BeforeDragOver", Index + ControlDragOver, coordinates: true),
-            Event("TabStrip", "BeforeDropOrPaste", Index + ControlDropOrPaste, coordinates: true),
+            DragOver("TabStrip", Index + ControlDragOver),
+            DropOrPaste("TabStrip", Index + ControlDropOrPaste),
             .. new[] { "MultiPage", "TabStrip" }.SelectMany(c => new[]
             {
                 Event(c, "DblClick", Index + "Cancel As MSForms.ReturnBoolean"),
@@ -230,6 +234,13 @@ internal static class MSFormsPortData
         PortDiagnostic? note = null, EventCondition when = EventCondition.Always, EventSuppression neverRaisedWhen = EventSuppression.None) =>
         new(legacyClass, name, rdformsName ?? name, PortSignatures.Parse(parameters, RDFormsType), coordinates, note, when, LegacyEventOrder.Of(name),
             neverRaisedWhen);
+
+    private static EventPort DragOver(string legacyClass, string parameters) =>
+        PortSignatures.Drag(legacyClass, "BeforeDragOver", Model.Events.DragOver, parameters, RDFormsType);
+
+    // A drop: RDForms raises no event for a paste.
+    private static EventPort DropOrPaste(string legacyClass, string parameters) =>
+        PortSignatures.Drag(legacyClass, "BeforeDropOrPaste", Model.Events.DragDrop, parameters, RDFormsType);
 
     // The handler of a legacy event of a class, where FM20's description declares the class to raise it. A Change and a Click take no parameter.
     private static IEnumerable<EventPort> Raised(string legacyClass, string legacyName, string rdformsName, EventCondition when,

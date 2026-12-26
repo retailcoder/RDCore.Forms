@@ -140,7 +140,6 @@ public sealed class FormsPortMapTests
     public void MSFormsHelperClasses_PortToTheirRDFormsClasses()
     {
         Assert.AreEqual("RDForms.DataObject", MSForms.TypeOf("MSForms.DataObject")?.RDFormsName);
-        Assert.AreEqual("RDForms.ReturnEffect", MSForms.TypeOf("MSForms.ReturnEffect")?.RDFormsName);
         Assert.AreEqual("RDForms.Font", MSForms.TypeOf("MSForms.NewFont")?.RDFormsName);
         Assert.AreEqual("RDForms.Font", MSForms.TypeOf("MSForms.Font")?.RDFormsName);
     }
@@ -150,6 +149,7 @@ public sealed class FormsPortMapTests
     [DataRow("ReturnBoolean", "Boolean")]
     [DataRow("ReturnString", "String")]
     [DataRow("ReturnSingle", "Single")]
+    [DataRow("ReturnEffect", "RDForms.fmDropEffect")]
     public void AReturnWrapper_PortsToItsValuesType_AsAParameter(string wrapper, string type)
     {
         var port = MSForms.TypeOf("MSForms." + wrapper);
@@ -512,6 +512,23 @@ public sealed class FormsPortMapTests
     // Events
 
     [TestMethod]
+    public void AVBControlsDrag_IsStartDrag_WhereItsArgumentBeginsOne()
+    {
+        var drag = VB6.MemberOf("TextBox", "Drag");
+
+        Assert.AreEqual("StartDrag", drag?.RDFormsName);
+        Assert.IsNull(drag?.Value, "an argument is not a value the member takes");
+        CollectionAssert.AreEqual(new[] { "vbBeginDrag" }, drag?.DroppedArgument?.Constants.Keys.ToArray());
+        Assert.IsTrue(drag?.DroppedArgument?.Convert(1).IsConvertible);
+        Assert.IsFalse(drag?.DroppedArgument?.Convert(0).IsConvertible, "vbCancel");
+        Assert.IsFalse(drag?.DroppedArgument?.Convert(2).IsConvertible, "vbEndDrag");
+    }
+
+    [TestMethod]
+    public void AnMSFormsDataObjectsStartDrag_IsTheWorkOfADragStartHandler() =>
+        Assert.AreEqual("DragStart", MSForms.MemberOf("DataObject", "StartDrag")?.RDFormsEvent);
+
+    [TestMethod]
     public void AVBKeyPressHandler_PortsUnchanged() => Assert.IsNull(VB6.EventOf("TextBox", "KeyPress"));
 
     [TestMethod]
@@ -661,8 +678,11 @@ public sealed class FormsPortMapTests
     [DataRow("PictureBox")]
     [DataRow("Frame")]
     [DataRow("Image")]
-    [DataRow("Form")]
-    public void AVBClickHandler_OfAnotherClass_PortsUnchanged(string legacyClass) => Assert.IsNull(VB6.EventOf(legacyClass, "Click"));
+    public void AVBClickHandler_OfAnotherClass_KeepsItsName(string legacyClass) =>
+        AssertEventPort(VB6, legacyClass, "Click", "Click", EventCondition.Always, renamed: false);
+
+    [TestMethod]
+    public void AVBFormsClickHandler_PortsUnchanged() => Assert.IsNull(VB6.EventOf("Form", "Click"));
 
     // VB6 has no Change on these: a Check1_Change sub never ran, and it stays as it is.
     [TestMethod]
@@ -882,17 +902,32 @@ public sealed class FormsPortMapTests
         Assert.ThrowsExactly<ArgumentNullException>(() => EventSuppression.MultiSelect.Holds(null!));
     }
 
-    // Excel raises no Click of a ListBox that selects more than one item, so that its handler never ran; no other row is of an event
-    // the legacy control never raised.
     [TestMethod]
-    public void OnlyAnMSFormsListBoxsClick_IsNeverRaised_WhereItSelectsMoreThanOneItem()
+    public void NeverRaisedWhenAutomaticDrag_HoldsOfAComponentWhoseDragModeIsAutomatic_AndOfNoOther()
+    {
+        var dragged = new ComponentInstance(ComponentClasses.Label, "Label1").Set(P.DragMode, DragMode.Automatic);
+
+        Assert.IsTrue(EventSuppression.AutomaticDrag.Holds(dragged));
+        Assert.IsFalse(EventSuppression.AutomaticDrag.Holds(new ComponentInstance(ComponentClasses.Label, "Label2")));
+        Assert.IsFalse(EventSuppression.AutomaticDrag.Holds(new ComponentInstance(ComponentClasses.Shape, "Shape1")), "a class with no DragMode");
+        Assert.IsFalse(EventSuppression.MultiSelect.Holds(dragged));
+    }
+
+    // Excel raises no Click of a ListBox that selects more than one item, so that its handler never ran. VB6 raises no MouseDown, MouseUp or Click on a
+    // control whose DragMode is Automatic; a Click that takes another name in RDForms, as a CheckBox's does, is not marked.
+    [TestMethod]
+    public void AnMSFormsListBoxsClick_AndAPressOnAVBControl_AreTheEventsThatCanBeNeverRaised()
     {
         Assert.AreEqual(EventSuppression.MultiSelect, MSForms.EventOf("ListBox", "Click")?.NeverRaisedWhen);
         Assert.AreEqual(EventSuppression.None, new EventPort("TextBox", "Enter", "GotFocus", [], false, null).NeverRaisedWhen);
 
         var others = VB6.Events.Select(port => ("VB", port)).Concat(MSForms.Events.Select(port => ("MSForms", port)))
             .Where(each => each.port.NeverRaisedWhen != EventSuppression.None).Select(each => $"{each.Item1}.{each.port.LegacyClass}.{each.port.LegacyName}");
-        CollectionAssert.AreEqual(new[] { "MSForms.ListBox.Click" }, others.ToArray());
+        CollectionAssert.AreEquivalent(new[]
+        {
+            "VB.Control.MouseDown", "VB.Control.MouseUp", "VB.CommandButton.Click", "VB.TextBox.Click", "VB.Label.Click", "VB.Frame.Click",
+            "VB.ListBox.Click", "VB.PictureBox.Click", "VB.Image.Click", "VB.DirListBox.Click", "VB.FileListBox.Click", "MSForms.ListBox.Click",
+        }, others.ToArray());
     }
 
     // The rows are the port's: what a VB6 form that is not ported hears is VB6.OLB's, as it was.
@@ -1033,7 +1068,7 @@ public sealed class FormsPortMapTests
     [DataRow("TabStrip")]
     public void AMultiPagesAndATabStripsHandlers_NameTheIndexFirst(string legacyClass)
     {
-        foreach (var name in new[] { "MouseDown", "MouseMove", "MouseUp", "DblClick", "BeforeDragOver", "BeforeDropOrPaste" })
+        foreach (var name in new[] { "MouseDown", "MouseMove", "MouseUp", "DblClick" })
         {
             var port = MSForms.EventOf(legacyClass, name);
             Assert.AreEqual(legacyClass, port?.LegacyClass, name);
@@ -1044,23 +1079,40 @@ public sealed class FormsPortMapTests
         Assert.AreEqual("Number", MSForms.EventOf("TabStrip", "Error")?.Parameters[0].Name);
     }
 
+    // The RDForms handler's parameters, a + before each one the port adds, and what becomes of each of the legacy handler's, in its order.
     [TestMethod]
-    public void ADragDropHandler_TakesRDFormsTypes()
+    [DataRow("VB", "TextBox", "DragDrop", "DragDrop(Source, +Data, X, Y, +Effect, +Shift)", "Source: Source, X: X, Y: Y")]
+    [DataRow("VB", "Form", "DragOver", "DragOver(Source, +Data, X, Y, DragState, +Effect, +Shift)", "Source: Source, X: X, Y: Y, State: DragState")]
+    [DataRow("MSForms", "TextBox", "BeforeDragOver", "DragOver(+Source, Data, X, Y, DragState, Effect, Shift)",
+        "Cancel: AppliesEffect, Data: Data, X: X, Y: Y, DragState: DragState, Effect: Effect, Shift: Shift")]
+    [DataRow("MSForms", "ListBox", "BeforeDropOrPaste", "DragDrop(+Source, Data, X, Y, Effect, Shift)",
+        "Cancel: AppliesEffect, Action: Constant fmActionDragDrop, Data: Data, X: X, Y: Y, Effect: Effect, Shift: Shift")]
+    [DataRow("MSForms", "UserForm", "BeforeDragOver", "DragOver(+Source, Data, X, Y, DragState, Effect, Shift)",
+        "Cancel: AppliesEffect, Control: None, Data: Data, X: X, Y: Y, State: DragState, Effect: Effect, Shift: Shift")]
+    [DataRow("MSForms", "Frame", "BeforeDropOrPaste", "DragDrop(+Source, Data, X, Y, Effect, Shift)",
+        "Cancel: AppliesEffect, Control: None, Action: Constant fmActionDragDrop, Data: Data, X: X, Y: Y, Effect: Effect, Shift: Shift")]
+    [DataRow("MSForms", "MultiPage", "BeforeDragOver", "DragOver(+Source, Data, X, Y, DragState, Effect, Shift)",
+        "Index: AtPosition IndexAt, Cancel: AppliesEffect, Control: None, Data: Data, X: X, Y: Y, State: DragState, Effect: Effect, Shift: Shift")]
+    [DataRow("MSForms", "TabStrip", "BeforeDropOrPaste", "DragDrop(+Source, Data, X, Y, Effect, Shift)",
+        "Index: AtPosition IndexAt, Cancel: AppliesEffect, Action: Constant fmActionDragDrop, Data: Data, X: X, Y: Y, Effect: Effect, Shift: Shift")]
+    public void AHandlerOfADrop_HasRDFormsParameters_AndSaysWhatBecomesOfItsOwn(string library, string legacyClass, string legacyEvent, string ported, string legacy)
     {
-        var port = MSForms.EventOf("UserForm", "BeforeDragOver");
-        Assert.IsNotNull(port);
-        Assert.IsTrue(port.CoordinatesInLegacyUnit);
-        var parameters = port.Parameters.ToDictionary(p => p.Name);
-        Assert.AreEqual(new ParameterPort("Cancel", "MSForms.ReturnBoolean", "Boolean", true, true), parameters["Cancel"]);
-        Assert.AreEqual("RDForms.Control", parameters["Control"].RDFormsType);
-        Assert.AreEqual("RDForms.DataObject", parameters["Data"].RDFormsType);
-        Assert.AreEqual("RDForms.fmDragState", parameters["State"].RDFormsType);
-        Assert.AreEqual(new ParameterPort("Effect", "MSForms.ReturnEffect", "RDForms.ReturnEffect", true, false), parameters["Effect"]);
+        var port = (library == "VB" ? VB6 : MSForms).EventOf(legacyClass, legacyEvent);
 
-        var dropOrPaste = MSForms.EventOf("TextBox", "BeforeDropOrPaste");
-        Assert.AreEqual("RDForms.fmAction", dropOrPaste?.Parameters[1].RDFormsType);
-        Assert.AreEqual("DragState", MSForms.EventOf("TextBox", "BeforeDragOver")?.Parameters[4].Name);
+        Assert.IsNotNull(port);
+        Assert.AreEqual(ported, $"{port.RDFormsName}({string.Join(", ", port.Parameters.Select(own => (own.IsAdded ? "+" : "") + own.Name))})");
+        Assert.AreEqual(legacy, string.Join(", ", port.LegacyParameters.Select(own => own.Use == LegacyParameterUse.Kept
+            ? $"{own.Name}: {own.RDFormsName}" : $"{own.Name}: {own.Use} {own.RDFormsName}".TrimEnd())));
+        CollectionAssert.AreEqual(ComponentClasses.TextBox.Event(port.RDFormsName)!.Parameters.Select(own => (own.Name, own.TypeName)).ToArray(),
+            port.Parameters.Select(own => (own.Name, own.RDFormsType)).ToArray());
+        Assert.AreEqual("AllowDrop", port.RaisedWhere);
+        Assert.AreEqual(library == "VB", port.IsOfTheProgramsDragsOnly);
+        Assert.IsTrue(port.CoordinatesInLegacyUnit);
     }
+
+    [TestMethod]
+    public void AnMSFormsEffect_IsItsValue() => Assert.AreEqual(new ParameterPort("Effect", "MSForms.ReturnEffect", "RDForms.fmDropEffect", true, true),
+        MSForms.EventOf("TextBox", "BeforeDragOver")?.Parameters[5]);
 
     [TestMethod]
     public void AnErrorHandler_UnwrapsItsDescriptionAndItsCancelDisplay()

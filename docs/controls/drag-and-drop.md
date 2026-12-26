@@ -117,10 +117,16 @@ The other program waits while a handler runs. A handler with a long loop or a `M
 |Legacy|RDForms|
 |---|---|
 |MSForms' BeforeDragOver and BeforeDropOrPaste|DragOver and DragDrop, with other arguments. RDForms has no event for a paste.|
-|VB6's DragOver and DragDrop|The same names, with other arguments.|
-|VB6's `Drag`, and MSForms' `StartDrag` of a DataObject|The control's `StartDrag`.|
+|`Cancel = True` in one of the two|Nothing: RDForms always does what `Effect` says.|
+|VB6's DragOver and DragDrop|The same names, with other arguments. VB6 raises them for the program's own drags alone, where `Source` is never `Nothing`.|
+|VB6's `Drag`, with no argument or with `vbBeginDrag`|The control's `StartDrag`. Only the user ends a drag: `vbCancel` and `vbEndDrag` have no equivalent.|
+|VB6's `DragMode`|`DragMode`. A press without a move is a click, which VB6 does not raise.|
+|MSForms' `StartDrag` of a DataObject|The control's `StartDrag`, and a DragStart handler that fills `Data`.|
+|VB6's OLE events|DragStart, DragOver, DragDrop and DragEnd.|
 
-A VB6 form that is not ported raises none of these events, and the `DragMode` in its file does nothing. The port rewrites neither the handlers nor the `DragMode`.
+`rdc port` rewrites the handlers of the first and the third rows, sets the control's `AllowDrop`, and warns about what it leaves. It does not rewrite VB6's OLE events yet.
+
+A VB6 form that is not ported raises none of these events, and the `DragMode` in its file does nothing.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | [CONTROLS](index.md) | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

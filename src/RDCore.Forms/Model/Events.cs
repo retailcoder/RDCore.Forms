@@ -250,36 +250,6 @@ public static class Events
     public static readonly EventDefinition InitProperties = new("InitProperties") { IsRaised = false };
 
     /// <summary>
-    /// An OLE drag from the component finished.
-    /// </summary>
-    public static readonly EventDefinition OLECompleteDrag = new("OLECompleteDrag", new EventParameter("Effect", "Long")) { IsRaised = false };
-
-    /// <summary>
-    /// An OLE drag was dropped on the component.
-    /// </summary>
-    public static readonly EventDefinition OLEDragDrop = new("OLEDragDrop", new EventParameter("Data", "DataObject"), new EventParameter("Effect", "Long"), Button, Shift, X, Y) { IsRaised = false };
-
-    /// <summary>
-    /// An OLE drag moved over the component.
-    /// </summary>
-    public static readonly EventDefinition OLEDragOver = new("OLEDragOver", new EventParameter("Data", "DataObject"), new EventParameter("Effect", "Long"), Button, Shift, X, Y, new EventParameter("State", "Integer")) { IsRaised = false };
-
-    /// <summary>
-    /// An OLE drag from the component asks which pointer to show.
-    /// </summary>
-    public static readonly EventDefinition OLEGiveFeedback = new("OLEGiveFeedback", new EventParameter("Effect", "Long"), new EventParameter("DefaultCursors", "Boolean")) { IsRaised = false };
-
-    /// <summary>
-    /// An OLE drop target asks the component for data it did not supply when the drag started.
-    /// </summary>
-    public static readonly EventDefinition OLESetData = new("OLESetData", new EventParameter("Data", "DataObject"), new EventParameter("DataFormat", "Integer")) { IsRaised = false };
-
-    /// <summary>
-    /// An OLE drag from the component started.
-    /// </summary>
-    public static readonly EventDefinition OLEStartDrag = new("OLEStartDrag", new EventParameter("Data", "DataObject"), new EventParameter("AllowedEffects", "Long")) { IsRaised = false };
-
-    /// <summary>
     /// The component must be redrawn.
     /// </summary>
     public static readonly EventDefinition Paint = new("Paint");

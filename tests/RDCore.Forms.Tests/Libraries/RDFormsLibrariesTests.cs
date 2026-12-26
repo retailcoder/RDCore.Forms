@@ -696,7 +696,7 @@ public sealed class RDFormsLibrariesTests
 
         Assert.AreSame(library, RDForms());
         CollectionAssert.AreEqual(ComponentClasses.All.Select(modelled => modelled.ClassName).ToArray(), names.Take(ComponentClasses.All.Count).ToArray());
-        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "DataObjectFiles", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem", "TreeItems", "TreeItem", "ListImages", "ListImage" },
+        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "DataObjectFiles", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem", "TreeItems", "TreeItem", "ListImages", "ListImage" },
             names.Skip(ComponentClasses.All.Count).ToArray());
         Assert.IsNull(library.Origin);
         Assert.IsTrue(library.Classes.All(declared => declared.DefaultInterface is null));
@@ -729,22 +729,23 @@ public sealed class RDFormsLibrariesTests
     {
         var described = VB().Classes.Single(declared => declared.Name == name);
         var own = Own(name);
-        // A member the port renames (VB's DrawWidth, RDForms' LineWidth) is declared where VB has it, under its RDForms name.
-        var members = described.Members.Select(member => FormsPortMap.VB6.MemberOf(name, member.Name) is { IsRenamed: true } port ? port.RDFormsName : member.Name)
+        // A member the port renames (VB's DrawWidth, RDForms' LineWidth) is declared where VB has it, under its RDForms name. VB's Drag, whose argument
+        // RDForms' StartDrag does not have, is not.
+        var members = described.Members.Where(member => member.Name != "Drag").Select(member => FormsPortMap.VB6.MemberOf(name, member.Name) is { IsRenamed: true } port ? port.RDFormsName : member.Name)
             .Distinct().ToArray();
 
         CollectionAssert.AreEqual(members, own.Members.Select(member => member.Name).Distinct().Take(members.Length).ToArray());
-        // The events RDForms replaced are not among the first: Change by Changed, BeforeUpdate and AfterUpdate by Validated, DragOver and DragDrop by its own,
-        // and a Click the class has none of.
-        var kept = described.Events.Where(raised => !(raised.Name is "BeforeUpdate" or "AfterUpdate" or "DragOver" or "DragDrop")
+        // The events RDForms replaced are not among the first: Change by Changed, BeforeUpdate and AfterUpdate by Validated, DragOver, DragDrop and the
+        // OLE events by its own, and a Click the class has none of.
+        var kept = described.Events.Where(raised => !(raised.Name is "BeforeUpdate" or "AfterUpdate" or "DragOver" or "DragDrop" || raised.Name.StartsWith("OLE"))
             && !(raised.Name == "Change" && own.Events.Any(x => x.Name == "Changed"))
             && !(raised.Name == "Click" && !own.Events.Any(x => x.Name == "Click"))).Select(raised => raised.Name).ToArray();
         CollectionAssert.AreEqual(kept, own.Events.Take(kept.Length).Select(raised => raised.Name).ToArray());
         Assert.AreEqual((described.Description, described.IsCreatable), (own.Description, own.IsCreatable));
     }
 
-    // The events of a drag replace VB's DragOver and DragDrop, and the BeforeDragOver and BeforeDropOrPaste that MSForms gives four shapes of. The MSForms
-    // library keeps its own. A class VB6.OLB has no DragMode for, such as Form, has the others' Integer.
+    // The events of a drag replace VB's DragOver, DragDrop and OLE events, and the BeforeDragOver and BeforeDropOrPaste that MSForms gives four shapes of.
+    // The VB and MSForms libraries keep their own. A class VB6.OLB has no DragMode for, such as Form, has the others' Integer.
     [TestMethod]
     [DataRow("Form")]
     [DataRow("TextBox")]
@@ -755,7 +756,7 @@ public sealed class RDFormsLibrariesTests
     public void ADragsMembers_AreTheSame_OnAnyClass(string className)
     {
         var own = Own(className);
-        var drags = own.Events.Where(raised => raised.Name is "DragStart" or "DragOver" or "DragDrop" or "DragEnd" or "BeforeDragOver" or "BeforeDropOrPaste")
+        var drags = own.Events.Where(raised => raised.Name.Contains("Drag") || raised.Name.Contains("Drop") || raised.Name.StartsWith("OLE"))
             .Select(raised => $"{raised.Name}({string.Join(", ", raised.Parameters.Select(parameter => $"{parameter.Name} As {parameter.Type}"))})");
 
         CollectionAssert.AreEqual(new[]
@@ -770,7 +771,9 @@ public sealed class RDFormsLibrariesTests
         CollectionAssert.AreEqual(new[] { "Integer", "Integer" }, own.Members.Where(member => member.Name == "DragMode")
             .Select(member => member.Type ?? member.Parameters.Single().Type).ToArray());
         Assert.AreEqual(MemberKind.Method, own.Members.Single(member => member.Name == "StartDrag").Kind);
+        Assert.IsFalse(Has(own, "Drag"));
         Assert.IsFalse(VB().Classes.Any(declared => Has(declared, "StartDrag")));
+        Assert.HasCount(6, VB().Classes.Single(declared => declared.Name == "TextBox").Events.Where(raised => raised.Name.StartsWith("OLE")));
         Assert.IsTrue(MSForms().Classes.Single(declared => declared.Name == "TextBox").Events.Any(raised => raised.Name == "BeforeDropOrPaste"));
     }
 
@@ -950,7 +953,6 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     [DataRow("DataObject", "Clear GetFormat GetText SetText Files")]
     [DataRow("DataObjectFiles", "Count Item _NewEnum Add Remove Clear")]
-    [DataRow("ReturnEffect", "Value")]
     [DataRow("Tab", "Name Tag Caption ToolTipText Enabled Visible Index")]
     [DataRow("Font", "Name Size Bold Italic Underline Strikethrough Weight Charset")]
     public void AHelperClass_HasFM20sMembers_AndADataObjectItsFiles(string className, string members)

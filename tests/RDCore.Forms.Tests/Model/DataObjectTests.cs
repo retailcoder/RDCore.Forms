@@ -2,7 +2,7 @@ using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Tests.Model;
 
-// A DataObject's text, in the text format and in custom formats, its files, and a ReturnEffect's value.
+// A DataObject's text, in the text format and in custom formats, and its files.
 [TestClass]
 public sealed class DataObjectTests
 {
@@ -68,15 +68,5 @@ public sealed class DataObjectTests
         data.Clear();
 
         Assert.AreEqual(0, data.Files.Count);
-    }
-
-    [TestMethod]
-    public void AReturnEffect_HoldsTheEffectAHandlerSets()
-    {
-        var effect = new ReturnEffect(DropEffect.Copy);
-        effect.Value = DropEffect.Move;
-
-        Assert.AreEqual(DropEffect.Move, effect.Value);
-        Assert.AreEqual(DropEffect.None, new ReturnEffect().Value);
     }
 }

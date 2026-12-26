@@ -55,6 +55,14 @@ internal static class VB6PortData
         .. Place.Select(m => Member("Form", m, m, Length)),
         .. Place.Select(m => Member("MDIForm", m, m, Length)),
 
+        // Drag with no argument begins a drag, as vbBeginDrag does. vbCancel and vbEndDrag end one, which only the user does in RDForms.
+        Member(Extender, "Drag", "StartDrag", None) with
+        {
+            DroppedArgument = new ValuePort(
+                new Dictionary<object, object> { [1] = 1 },
+                new Dictionary<string, string> { ["vbBeginDrag"] = "1" }),
+        },
+
         // An Image's Stretch is PictureSizeMode's clip or stretch.
         Member("Image", "Stretch", "PictureSizeMode", None, new ValuePort(
             new Dictionary<object, object> { [false] = 0, [true] = 1 },
@@ -107,17 +115,20 @@ internal static class VB6PortData
         Member(ProgressBar, "Scrolling", "Scrolling", None),
     ];
 
-    // The events whose X and Y are in the container's scale, DblClick, whose RDForms handler takes Cancel, as an MSForms one does, and
-    // the Change and Click handlers that RDForms hears as Changed and SelectionChanged. Every other event ports unchanged.
+    // The events whose X and Y are in the container's scale, DblClick, whose RDForms handler takes Cancel, as an MSForms one does, those of a
+    // drag, whose RDForms handlers take more, and the Change and Click handlers that RDForms hears as Changed and SelectionChanged. Every other
+    // event ports unchanged.
     private static EventPort[] Events() =>
     [
         new(Extender, "DblClick", "DblClick", [new ParameterPort("Cancel", LegacyType: null, "Boolean", ByRef: true, UnwrapsValue: false)],
             CoordinatesInLegacyUnit: false, Note: null),
-        Event(Extender, "MouseDown", "Button As Integer, Shift As Integer, X As Single, Y As Single"),
+        Event(Extender, "MouseDown", "Button As Integer, Shift As Integer, X As Single, Y As Single") with { NeverRaisedWhen = EventSuppression.AutomaticDrag },
         Event(Extender, "MouseMove", "Button As Integer, Shift As Integer, X As Single, Y As Single"),
-        Event(Extender, "MouseUp", "Button As Integer, Shift As Integer, X As Single, Y As Single"),
-        Event(Extender, "DragDrop", "Source As Control, X As Single, Y As Single"),
-        Event(Extender, "DragOver", "Source As Control, X As Single, Y As Single, State As Integer"),
+        Event(Extender, "MouseUp", "Button As Integer, Shift As Integer, X As Single, Y As Single") with { NeverRaisedWhen = EventSuppression.AutomaticDrag },
+        PortSignatures.Drag(Extender, "DragDrop", Model.Events.DragDrop, "Source As Control, X As Single, Y As Single", RDFormsType)
+            with { IsOfTheProgramsDragsOnly = true },
+        PortSignatures.Drag(Extender, "DragOver", Model.Events.DragOver, "Source As Control, X As Single, Y As Single, State As Integer", RDFormsType)
+            with { IsOfTheProgramsDragsOnly = true },
         Event(Extender, "OLEDragDrop", "Data As DataObject, Effect As Long, Button As Integer, Shift As Integer, X As Single, Y As Single"),
         Event(Extender, "OLEDragOver", "Data As DataObject, Effect As Long, Button As Integer, Shift As Integer, X As Single, Y As Single, State As Integer"),
         Event("UserControl", "HitTest", "X As Single, Y As Single, HitResult As Integer"),
@@ -133,8 +144,8 @@ internal static class VB6PortData
         // every click on an item and keep it in RDForms, after the selection's Changed: the handler keeps its name. The other classes keep their Click.
         .. Raised("CheckBox", "Click", "Changed", EventCondition.Always),
         .. Raised("OptionButton", "Click", "Changed", EventCondition.ValueIsTrue),
-        .. Raised("ListBox", "Click", "Click", EventCondition.Always),
-        .. Raised("FileListBox", "Click", "Click", EventCondition.Always),
+        .. Controls.Except(["CheckBox", "OptionButton", "ComboBox"]).SelectMany(c => Raised(c, "Click", "Click", EventCondition.Always))
+            .Select(click => click with { NeverRaisedWhen = EventSuppression.AutomaticDrag }),
 
         // RDForms' ProgressBar has no Click.
         new(ProgressBar, "Click", "Click", [], CoordinatesInLegacyUnit: false, Note: null, EventCondition.Always, LegacyEventOrder.Of("Click")),
@@ -160,8 +171,8 @@ internal static class VB6PortData
     };
 }
 
-// The parameters of a handler, from a list such as "KeyCode As MSForms.ReturnInteger, Shift As Integer". RDForms passes every
-// event argument ByRef.
+// The parameters of a handler, from a list such as "KeyCode As MSForms.ReturnInteger, Shift As Integer", and how a handler of a drag ports. RDForms
+// passes every event argument ByRef.
 internal static class PortSignatures
 {
     public static ParameterPort[] Parse(string parameters, Func<string, (string Type, bool UnwrapsValue)> rdformsType) =>
@@ -173,4 +184,32 @@ internal static class PortSignatures
                 var (type, unwraps) = rdformsType(parts[1]);
                 return new ParameterPort(parts[0], parts[1], type, ByRef: true, UnwrapsValue: unwraps);
             })];
+
+    // A handler of a control's DragOver or DragDrop: its parameters are the ones the model's event has, each with the type of the legacy parameter
+    // that is its own, if any.
+    public static EventPort Drag(string legacyClass, string legacyName, EventDefinition raised, string parameters,
+        Func<string, (string Type, bool UnwrapsValue)> rdformsType)
+    {
+        var declared = Parse(parameters, rdformsType);
+        LegacyParameter[] legacy = [.. declared.Select(parameter => LegacyParameterOf(parameter.Name))];
+        return new(legacyClass, legacyName, raised.Name,
+            [.. raised.Parameters.Select(own => Array.FindIndex(legacy, parameter => parameter.Use == LegacyParameterUse.Kept && parameter.RDFormsName == own.Name) is >= 0 and var at
+                ? declared[at] with { Name = own.Name, RDFormsType = own.TypeName }
+                : new ParameterPort(own.Name, LegacyType: null, own.TypeName, ByRef: true, UnwrapsValue: false))],
+            CoordinatesInLegacyUnit: true, Note: null)
+        {
+            LegacyParameters = legacy,
+            RaisedWhere = Properties.AllowDrop.Name,
+        };
+    }
+
+    private static LegacyParameter LegacyParameterOf(string name) => name switch
+    {
+        "State" => new(name, LegacyParameterUse.Kept, "DragState"),
+        "Control" => new(name, LegacyParameterUse.None, null),
+        "Action" => new(name, LegacyParameterUse.Constant, "fmActionDragDrop"),
+        "Index" => new(name, LegacyParameterUse.AtPosition, "IndexAt"),
+        "Cancel" => new(name, LegacyParameterUse.AppliesEffect, null),
+        _ => new(name, LegacyParameterUse.Kept, name),
+    };
 }

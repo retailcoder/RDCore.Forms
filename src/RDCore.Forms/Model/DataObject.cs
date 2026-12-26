@@ -126,16 +126,3 @@ public sealed class DataObjectFiles : IEnumerable<string>
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
-
-/// <summary>
-/// What a drop or a paste does with its data, which a handler can change: <c>RDForms.ReturnEffect</c>, for MSForms' <c>ReturnEffect</c>. No
-/// event of RDForms gives one: the <c>Effect</c> of a <see cref="Events.DragOver"/> and a <see cref="Events.DragDrop"/> is a <see cref="DropEffect"/>.
-/// </summary>
-/// <param name="value">The effect the event proposes.</param>
-public sealed class ReturnEffect(DropEffect value = DropEffect.None)
-{
-    /// <summary>
-    /// The effect: the one the event proposed, or the one a handler set.
-    /// </summary>
-    public DropEffect Value { get; set; } = value;
-}

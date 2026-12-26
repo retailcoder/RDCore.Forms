@@ -145,8 +145,8 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |`ControlTipText`|`ToolTipText`.|
 |A form's `InsideWidth` and `InsideHeight`, in points|`ScaleWidth` and `ScaleHeight`, the inside, in twips, the form's scale.|
 |An `fm` enum, such as `fmBorderStyle`|The RDForms enum without the `fm`: `RDForms.BorderStyle`. A constant, such as `fmBorderStyleSingle`, is its value, `1`.|
-|`ReturnInteger`, `ReturnBoolean`, `ReturnString`, `ReturnSingle`|A ByRef `Integer`, `Boolean`, `String` or `Single`. The wrapper's `.Value` is the argument itself.|
-|`DataObject`, `ReturnEffect`, `Font`, `NewFont`|`RDForms.DataObject`, `RDForms.ReturnEffect`, `RDForms.Font`.|
+|`ReturnInteger`, `ReturnBoolean`, `ReturnString`, `ReturnSingle`, `ReturnEffect`|A ByRef `Integer`, `Boolean`, `String`, `Single` or `fmDropEffect`. The wrapper's `.Value` is the argument itself.|
+|`DataObject`, `Font`, `NewFont`|`RDForms.DataObject`, `RDForms.Font`.|
 |`ThunderDFrame`, the window class of a UserForm|None: a ported form is an RDForms window. A `FindWindow` call that looks for it is RDC40013.|
 |A `Check1_Change`, `Option1_Change` or `List1_Change` sub of a VB6 form|No handler: VB6 gives a CheckBox, an OptionButton and a ListBox no Change, so the sub never runs, on a ported form or on one that is not ported.|
 |A member of the same name and meaning (`Caption`, `BackColor`, `Enabled`, ...)|The same.|

@@ -23,4 +23,18 @@ public sealed record MemberPort(string LegacyClass, string LegacyName, string RD
     /// Whether the member's RDForms name differs from its legacy name, compared without regard to case.
     /// </summary>
     public bool IsRenamed => !string.Equals(LegacyName, RDFormsName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The values of a legacy method's only argument for which RDForms' method, which takes none, does the same, or <see langword="null"/> for any
+    /// other member. VB6's <c>Drag</c> is <c>StartDrag</c> with no argument, with 1 or with <c>vbBeginDrag</c>. A call with another value has no
+    /// equivalent, and neither has a call by the code of a form that is not ported.
+    /// </summary>
+    public ValuePort? DroppedArgument { get; init; }
+
+    /// <summary>
+    /// The RDForms event whose handler does a part of what the member did, where RDForms has no such member, or <see langword="null"/>. MSForms'
+    /// <c>DataObject.StartDrag</c> drags the object's data: in RDForms the control has the <c>StartDrag</c>, and its <c>DragStart</c> handler fills the
+    /// data.
+    /// </summary>
+    public string? RDFormsEvent { get; init; }
 }

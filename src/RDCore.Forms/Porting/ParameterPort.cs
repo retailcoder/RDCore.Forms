@@ -6,7 +6,8 @@ namespace RDCore.Forms.Porting;
 /// <param name="Name">The parameter's name. The port keeps it, so the handler's body reads as written.</param>
 /// <param name="LegacyType">
 /// The parameter's type as the legacy library declares it, such as <c>MSForms.ReturnInteger</c>; <see langword="null"/> for a
-/// parameter the legacy handler does not declare, which the port adds to it, as it adds <c>Cancel</c> to a VB6 <c>DblClick</c> handler.
+/// parameter the legacy handler does not declare, which the port adds to it, as it adds <c>Cancel</c> to a VB6 <c>DblClick</c> handler and
+/// <c>Data</c> to a VB6 <c>DragDrop</c> one.
 /// </param>
 /// <param name="RDFormsType">The parameter's type in the RDForms handler, such as <c>Integer</c> or <c>RDForms.DataObject</c>.</param>
 /// <param name="ByRef">

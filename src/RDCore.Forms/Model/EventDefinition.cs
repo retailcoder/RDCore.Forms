@@ -37,7 +37,7 @@ public sealed class EventDefinition
 
     /// <summary>
     /// Whether RDForms raises the event. <see langword="false"/> marks one that classes declare and nothing raises, such as
-    /// <c>OLEDragDrop</c>: a handler of it never runs. <see langword="true"/> unless the definition says otherwise. The answer is the
+    /// <c>Hide</c>: a handler of it never runs. <see langword="true"/> unless the definition says otherwise. The answer is the
     /// definition's, not each class's: for an event that several classes share, such as <c>Resize</c> on a <c>UserControl</c>,
     /// <see langword="true"/> does not say that each of them raises it.
     /// </summary>

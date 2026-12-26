@@ -96,7 +96,7 @@ public static class ComponentClasses
          P.PaletteMode, P.Picture, P.Public, P.RightToLeft, P.ToolboxBitmap, P.Windowless],
         [AccessKeyPress, AmbientChanged, AsyncReadComplete, AsyncReadProgress, Click, DblClick, EnterFocus, ExitFocus,
          GetDataMember, GotFocus, Hide, HitTest, Initialize, InitProperties, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove,
-         MouseUp, OLECompleteDrag, OLEDragDrop, OLEDragOver, OLEGiveFeedback, OLESetData, OLEStartDrag, Paint, ReadProperties, Resize,
+         MouseUp, Paint, ReadProperties, Resize,
          Show, Terminate, WriteProperties],
         [M.Refresh],
         Defaults((P.BackStyle, BackStyle.Opaque), (P.MaskColor, FormColor.FromSystem(SystemColor.ButtonFace)),
@@ -108,7 +108,7 @@ public static class ComponentClasses
     public static readonly ComponentClass PropertyPage = Root("RDForms.PropertyPage", "PropertyPage",
         [P.BackColor, P.Caption, P.Font, P.ForeColor, P.HelpContextID, P.KeyPreview, P.Appearance],
         [ApplyChanges, Click, DblClick, EditProperty, GotFocus, Initialize, KeyDown, KeyPress, KeyUp, LostFocus,
-         MouseDown, MouseMove, MouseUp, OLECompleteDrag, OLEDragDrop, OLEDragOver, OLEGiveFeedback, OLESetData, OLEStartDrag, Paint,
+         MouseDown, MouseMove, MouseUp, Paint,
          SelectionChanged, Terminate],
         [M.Refresh]);
 
@@ -342,8 +342,7 @@ public static class ComponentClasses
         [P.Caption, P.Align, P.Appearance, P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MousePointer, P.MouseIcon, P.DragIcon, P.RightToLeft,
          P.ToolTipText, P.WhatsThisHelpID, P.Connect, P.DatabaseName, P.RecordSource, P.RecordsetType, P.DefaultType, P.DefaultCursorType,
          P.BOFAction, P.EOFAction, P.Exclusive, P.ReadOnly, P.Options, P.Negotiate],
-        [DataValidate, DataError, Reposition, Resize, NotRaised(MouseDown), NotRaised(MouseMove), NotRaised(MouseUp),
-         OLECompleteDrag, OLEDragDrop, OLEDragOver, OLEGiveFeedback, OLESetData, OLEStartDrag],
+        [DataValidate, DataError, Reposition, Resize, NotRaised(MouseDown), NotRaised(MouseMove), NotRaised(MouseUp)],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.ReadOnly, false)),
         methods: [M.UpdateRecord, M.UpdateControls]);
 

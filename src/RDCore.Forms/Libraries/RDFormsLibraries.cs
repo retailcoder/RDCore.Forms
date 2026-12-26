@@ -397,9 +397,10 @@ public sealed class RDFormsLibraries : ILibrarySource
                     members[at] = Typed(members[at], TypeOf(property.ValueType));
         }
         // The legacy events RDForms replaced: Change by Changed, BeforeUpdate and AfterUpdate by Validated, VB's DragOver and DragDrop and MSForms'
-        // BeforeDragOver and BeforeDropOrPaste by the model's DragOver and DragDrop, and a Click or a TabClick the model's class has none of, where
-        // its value is the one concept (RDForms.Changed).
+        // BeforeDragOver and BeforeDropOrPaste by the model's DragOver and DragDrop, VB's six OLE events of a drag by the model's four, and a Click or a
+        // TabClick the model's class has none of, where its value is the one concept (RDForms.Changed).
         bool Replaced(EventDescription legacy) => legacy.Name is "BeforeUpdate" or "AfterUpdate" or "DragOver" or "DragDrop" or "BeforeDragOver" or "BeforeDropOrPaste"
+            || legacy.Name.StartsWith("OLE", StringComparison.Ordinal)
             || legacy.Name == "Change" && modelled is not null && modelled.Events.Any(raised => raised.Name == "Changed")
             || modelled is not null && legacy.Name == "Click" && !modelled.Events.Any(raised => raised.Name == "Click");
         var events = fromVB?.Events.Where(legacy => !Replaced(legacy)).ToList() ?? [];
