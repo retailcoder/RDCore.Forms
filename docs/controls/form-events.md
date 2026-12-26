@@ -161,7 +161,7 @@ The TextBox, CommandButton, CheckBox, OptionButton, ListBox, ComboBox and Scroll
 
 A control's KeyPress follows the TextBox's rules: a `KeyAscii` of 0 types nothing, and another code is taken in place of the character.
 
-A `KeyCode` the control's own KeyDown sets to 0 stops what these keys do: Delete, Insert, the arrows, Home, End, Page Up, Page Down and the function keys. A TextBox deletes nothing and keeps its caret and selection, and a list, a tree or a grid keeps its selection. KeyUp is still raised. It changes nothing for a key that types a character, such as a letter, Space, Backspace, Enter or Ctrl with a letter: `KeyAscii` cancels a character. A [menu shortcut](menus.md) is chosen before the control's KeyDown. For the root's KeyDown, see [Keyboard](#keyboard).
+A `KeyCode` the control's own KeyDown sets to 0 stops what these keys do: Delete, Insert, the arrows, Home, End, Page Up, Page Down and the function keys. A TextBox deletes nothing and keeps its caret and selection, and a list, a tree or a grid keeps its selection. KeyUp is still raised. It changes nothing for a key that types a character, such as a letter, Space, Backspace, Enter, Esc or Ctrl with a letter: a `KeyAscii` of 0 in KeyPress cancels a character. A [menu shortcut](menus.md) is chosen before the control's KeyDown. For the root's KeyDown, see [Keyboard](#keyboard).
 
 A PictureBox raises its own key events too, by rules that are RDForms' own: see [PictureBox](containers.md#picturebox).
 
