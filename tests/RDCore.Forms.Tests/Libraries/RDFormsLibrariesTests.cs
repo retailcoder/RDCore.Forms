@@ -26,7 +26,7 @@ public sealed class RDFormsLibrariesTests
         "CheckBox.TripleState", "CheckBox.ControlSource", "CheckBox.Opacity", "CheckBox.ContextMenu", "OptionButton.Modified",
         "OptionButton.ControlSource", "OptionButton.Opacity", "OptionButton.ContextMenu", "ComboBox.Modified",
         "ComboBox.ItemIcon", "ComboBox.ControlSource", "ComboBox.RowSource", "ComboBox.Opacity", "ListBox.Modified",
-        "ListBox.ItemIcon", "ListBox.CheckBoxes", "ListBox.ControlSource", "ListBox.RowSource", "ListBox.Opacity", "ListBox.ContextMenu",
+        "ListBox.ItemIcon", "ListBox.ControlSource", "ListBox.RowSource", "ListBox.Opacity", "ListBox.ContextMenu",
         "HScrollBar.Modified", "HScrollBar.ControlSource", "HScrollBar.Opacity", "VScrollBar.Modified",
         "VScrollBar.ControlSource", "VScrollBar.Opacity",
         "Form.ContextMenu", "Form.ScrollBars", "Form.KeepScrollBarsVisible", "Form.ScrollHeight", "Form.ScrollWidth", "Form.ScrollLeft",
@@ -38,7 +38,7 @@ public sealed class RDFormsLibrariesTests
         "App.PlatformVersion", "App.ComponentVersion", "App.KeepSystemTheme",
         "Shape.Opacity",
         "Line.Opacity",
-        "Image.PictureSizeMode", "Image.Opacity", "Image.ContextMenu",
+        "Image.Opacity", "Image.ContextMenu",
         "Data.Opacity", "Data.ContextMenu",
         "VBControlExtender.Opacity",
     ];
@@ -59,7 +59,8 @@ public sealed class RDFormsLibrariesTests
         "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle",
         "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
         "ListBox.SelectionMode", "FileListBox.SelectionMode", "TextBox.Value", "ComboBox.Value", "ListBox.Value",
-        "HScrollBar.Orientation", "VScrollBar.Orientation", "CheckBox.CheckAlign", "OptionButton.CheckAlign"];
+        "HScrollBar.Orientation", "VScrollBar.Orientation", "CheckBox.CheckAlign", "OptionButton.CheckAlign", "ListBox.CheckBoxes",
+        "Image.PictureSizeMode"];
 
     private static LibraryDescription VB()
     {
@@ -672,6 +673,38 @@ public sealed class RDFormsLibrariesTests
         Assert.IsFalse(Has(own, "Style"));
         Assert.IsFalse(Has(own, "ListStyle"));
         Assert.IsTrue(Has(VB().Classes.Single(declared => declared.Name == "ListBox"), "Style"));
+    }
+
+    // A form that is not ported keeps VB6's names: a port that converts values gives VB's class no member of RDForms' name either.
+    [TestMethod]
+    [DataRow("ListBox", "Style", "CheckBoxes")]
+    [DataRow("ListBox", "MultiSelect", "SelectionMode")]
+    [DataRow("ListBox", "IntegralHeight", null)]
+    [DataRow("Image", "Stretch", "PictureSizeMode")]
+    public void VBsClass_HasItsOwnMemberAsVB6DeclaresIt_AndNoneOfRDFormsName(string className, string member, string? rdformsName)
+    {
+        var vb = VB().Classes.Single(declared => declared.Name == className);
+        var declared = Exported().Classes.Single(candidate => candidate.Name == className);
+        MemberKind[] Kinds(ClassDescription of) => [.. of.Members.Where(candidate => candidate.Name == member).Select(candidate => candidate.Kind)];
+
+        Assert.IsNotEmpty(Kinds(declared));
+        CollectionAssert.AreEqual(Kinds(declared), Kinds(vb));
+        if (rdformsName is not null)
+            Assert.IsFalse(Has(vb, rdformsName));
+    }
+
+    [TestMethod]
+    public void APropertyTheModelMakesWritableOnAnRDFormsForm_HasALetOrASet_OnRDFormsClass()
+    {
+        var writable = ComponentClasses.All.SelectMany(modelled => modelled.Properties
+            .Where(property => property.ReadOnlyAtRunTime && !modelled.IsReadOnlyAtRunTime(property))
+            .Select(property => (modelled.ClassName, property.Name))).ToList();
+
+        Assert.IsNotEmpty(writable);
+        var missing = writable.Where(expected => !Own(expected.ClassName).Members.Any(candidate =>
+            candidate.Kind is MemberKind.PropertyLet or MemberKind.PropertySet
+            && string.Equals(candidate.Name, expected.Name, StringComparison.OrdinalIgnoreCase)));
+        Assert.AreEqual("", string.Join(", ", missing.Select(found => $"{found.ClassName}.{found.Name}")));
     }
 
     [TestMethod]

@@ -399,9 +399,9 @@ public sealed class RDFormsLibraries : ILibrarySource
         return port is not null && port.IsRenamed && !IsModelled(legacyName) && IsModelled(port.RDFormsName);
     }
 
-    // Whether RDForms renames a member of VB6.OLB's class to the name, its values unchanged, or holds in a property of the name what VB says by its
-    // class: a scroll bar's Orientation. The VB library describes forms that are not ported, so it gains no member of such a name.
-    private static bool IsRDFormsNewName(string legacyClass, string name) => FormsPortMap.VB6.Members.Any(port => port.IsRenamed && port.Value is null
+    // Whether RDForms renames a member of VB6.OLB's class to the name, or holds in a property of the name what VB says by its class: a scroll
+    // bar's Orientation. The VB library describes forms that are not ported, so it gains no member of such a name.
+    private static bool IsRDFormsNewName(string legacyClass, string name) => FormsPortMap.VB6.Members.Any(port => port.IsRenamed
         && string.Equals(port.LegacyClass, legacyClass, StringComparison.OrdinalIgnoreCase)
         && string.Equals(port.RDFormsName, name, StringComparison.OrdinalIgnoreCase))
         || FormsPortMap.VB6.TypeOf(legacyClass) is { Orientation: not null } && string.Equals(P.Orientation.Name, name, StringComparison.OrdinalIgnoreCase);
