@@ -183,7 +183,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass ListBox = Control("RDForms.ListBox", "List",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Items, P.SelectionMode, P.CheckBoxes, P.IntegralHeight, P.Sorted,
-         P.DragIcon, P.MousePointer, P.MouseIcon, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation,
+         P.MousePointer, P.MouseIcon, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation,
          P.ControlSource, P.RowSource],
         [Changed, SelectionChanged, Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Scroll,
          Validate, Validated, Error],
@@ -211,7 +211,7 @@ public static class ComponentClasses
     /// default to the window's. Its window answers <c>Drive</c>, <c>SelectedIndex</c>, <c>ItemCount</c> and <c>List</c>.
     /// </summary>
     public static readonly ComponentClass DriveListBox = Control("RDForms.DriveListBox", "Drive",
-        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.DragIcon, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText,
+        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText,
          P.CausesValidation],
         [Changed, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Validate, Validated],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
@@ -222,7 +222,7 @@ public static class ComponentClasses
     /// default to the window's. Its window answers <c>Path</c>, <c>SelectedIndex</c>, <c>ItemCount</c> and <c>List</c>.
     /// </summary>
     public static readonly ComponentClass DirListBox = Control("RDForms.DirListBox", "Dir",
-        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.DragIcon, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText,
+        [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText,
          P.CausesValidation],
         [Changed, Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
@@ -235,7 +235,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass FileListBox = Control("RDForms.FileListBox", "File",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Pattern, P.Archive, P.Hidden, P.Normal, P.ReadOnly, P.SystemFiles, P.SelectionMode,
-         P.DragIcon, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
+         P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
         [Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, PathChange, PatternChange,
          Validate],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
@@ -256,7 +256,7 @@ public static class ComponentClasses
     /// <c>RDForms.Image</c>, windowless: it shows a picture, and holds no controls.
     /// </summary>
     public static readonly ComponentClass Image = Control("RDForms.Image", "Image",
-        [P.Picture, P.PictureSizeMode, P.BorderStyle, P.MousePointer, P.MouseIcon, P.DragIcon, P.Enabled, P.ToolTipText],
+        [P.Picture, P.PictureSizeMode, P.BorderStyle, P.MousePointer, P.MouseIcon, P.Enabled, P.ToolTipText],
         [Click, DblClick, MouseDown, MouseMove, MouseUp, Error], isWindowless: true);
 
     /// <summary>
@@ -339,7 +339,7 @@ public static class ComponentClasses
     /// on its recordset.
     /// </summary>
     public static readonly ComponentClass Data = Control("RDForms.Data", "Data",
-        [P.Caption, P.Align, P.Appearance, P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MousePointer, P.MouseIcon, P.DragIcon, P.RightToLeft,
+        [P.Caption, P.Align, P.Appearance, P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MousePointer, P.MouseIcon, P.RightToLeft,
          P.ToolTipText, P.WhatsThisHelpID, P.Connect, P.DatabaseName, P.RecordSource, P.RecordsetType, P.DefaultType, P.DefaultCursorType,
          P.BOFAction, P.EOFAction, P.Exclusive, P.ReadOnly, P.Options, P.Negotiate],
         [DataValidate, DataError, Reposition, Resize, NotRaised(MouseDown), NotRaised(MouseMove), NotRaised(MouseUp)],
@@ -469,7 +469,7 @@ public static class ComponentClasses
     private static MethodDefinition[] ScaleMethods => [M.TextWidth, M.TextHeight, M.ScaleX, M.ScaleY];
 
     // What a component that can be dragged, and dropped on, has besides its StartDrag.
-    private static PropertyDefinition[] DragProperties => [P.AllowDrop, P.DragMode];
+    private static PropertyDefinition[] DragProperties => [P.AllowDrop, P.DragMode, P.DragIcon];
 
     private static EventDefinition[] DragEvents => [DragStart, DragOver, DragDrop, DragEnd];
 

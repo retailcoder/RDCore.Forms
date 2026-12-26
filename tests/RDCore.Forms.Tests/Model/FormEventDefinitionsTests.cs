@@ -74,7 +74,7 @@ public sealed class FormEventDefinitionsTests
 
     // One event and one shape for each, whatever the class. What is not drawn, or takes no click, has none, nor does an MDI form's window.
     [TestMethod]
-    public void EveryClassThatTakesDrops_HasAllowDropAndDragMode_OffByDefault_AndTheSameEventsAndStartDrag()
+    public void EveryClassThatTakesDrops_HasAllowDropDragModeAndDragIcon_OffByDefault_AndTheSameEventsAndStartDrag()
     {
         var without = new[] { ComponentClasses.Timer, ComponentClasses.ImageList, ComponentClasses.CommonDialog, ComponentClasses.Menu,
             ComponentClasses.Line, ComponentClasses.Shape, ComponentClasses.MDIForm };
@@ -86,6 +86,7 @@ public sealed class FormEventDefinitionsTests
             Assert.AreSame(takesDrops ? Events.DragOver : null, type.Event("DragOver"), type.TypeName);
             Assert.AreSame(takesDrops ? Events.DragDrop : null, type.Event("DragDrop"), type.TypeName);
             Assert.AreEqual(takesDrops, type.Has(Properties.DragMode), type.TypeName);
+            Assert.AreEqual(takesDrops, type.Has(Properties.DragIcon), type.TypeName);
             Assert.AreSame(takesDrops ? Events.DragStart : null, type.Event("DragStart"), type.TypeName);
             Assert.AreSame(takesDrops ? Events.DragEnd : null, type.Event("DragEnd"), type.TypeName);
             Assert.AreSame(takesDrops ? Methods.StartDrag : null, type.Method("StartDrag"), type.TypeName);

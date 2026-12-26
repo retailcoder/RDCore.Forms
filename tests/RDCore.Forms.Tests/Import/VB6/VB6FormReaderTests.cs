@@ -326,6 +326,16 @@ public sealed class VB6FormReaderTests
     }
 
     [TestMethod]
+    public void AControlsDragIcon_IsReadFromTheCompanion()
+    {
+        var companion = Bytes(10, 0, 0, 0, 0x6C, 0x74, 0, 0, 2, 0, 0, 0, 0x42, 0x4D);
+        var import = VB6FormReader.Read(Form("   Begin VB.Label Label1 ", "      DragIcon        =   \"Form1.frx\":0000", "   End"), companion);
+
+        CollectionAssert.AreEqual(Bytes(0x42, 0x4D), import.Form!.Find("Label1")!.Get(Properties.DragIcon));
+        Assert.IsEmpty(import.Diagnostics);
+    }
+
+    [TestMethod]
     public void AControlsDragMode_IsKeptAsText()
     {
         var import = VB6FormReader.Read(Form("   Begin VB.Label Label1 ", "      DragMode        =   1", "   End"));

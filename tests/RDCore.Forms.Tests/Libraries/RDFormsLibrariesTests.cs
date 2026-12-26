@@ -401,7 +401,7 @@ public sealed class RDFormsLibrariesTests
     }
 
     // The step test: a member a running program reaches on a modelled class is in the description, an addition where VB6.OLB lacks it.
-    // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name. Nor are AllowDrop, DragMode and StartDrag
+    // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name. Nor are AllowDrop, DragMode, DragIcon and StartDrag
     // where VB6.OLB has none, as such a form does not hear their events, nor IndexAt, which is for their handlers.
     [TestMethod]
     public void EveryMemberAProgramReaches_IsDescribed()
@@ -423,7 +423,7 @@ public sealed class RDFormsLibrariesTests
                 .Concat(modelled.Methods.Select(method => method.Name));
             foreach (var member in reached.Where(member => !DesignerSettings.Contains($"{name}.{member}") && !RDFormsNames.Contains($"{name}.{member}")
                 && member is not ("AllowDrop" or "StartDrag" or "IndexAt")
-                && (member != "DragMode" || declaredByVB6.Members.Any(candidate => candidate.Name == member))))
+                && (member is not ("DragMode" or "DragIcon") || declaredByVB6.Members.Any(candidate => candidate.Name == member))))
             {
                 var found = described.Members.Where(candidate => string.Equals(candidate.Name, member, StringComparison.OrdinalIgnoreCase)).ToList();
                 Assert.IsNotEmpty(found, $"{name}.{member}");
@@ -770,6 +770,7 @@ public sealed class RDFormsLibrariesTests
             .Select(member => member.Type ?? member.Parameters.Single().Type).ToArray());
         CollectionAssert.AreEqual(new[] { "Integer", "Integer" }, own.Members.Where(member => member.Name == "DragMode")
             .Select(member => member.Type ?? member.Parameters.Single().Type).ToArray());
+        Assert.IsTrue(Has(own, "DragIcon"));
         Assert.AreEqual(MemberKind.Method, own.Members.Single(member => member.Name == "StartDrag").Kind);
         Assert.IsFalse(Has(own, "Drag"));
         Assert.IsFalse(VB().Classes.Any(declared => Has(declared, "StartDrag")));
@@ -1132,6 +1133,7 @@ public sealed class RDFormsLibrariesTests
     [DataRow("RDForms.ScrollBar", "Orientation", true)]
     [DataRow("RDForms.ListBox", "IndexAt", true)]
     [DataRow("RDForms.ListBox", "Opacity", false, DisplayName = "an addition to VB")]
+    [DataRow("RDForms.TextBox", "DragIcon", false, DisplayName = "VB's own, kept and not shown")]
     [DataRow("RDForms.TextBox", "MultiLine", false)]
     [DataRow("RDForms.ProgressBar", "Orientation", false, DisplayName = "not of a class of VB's")]
     [DataRow("RDForms.Shape", "DragMode", false, DisplayName = "not dragged")]

@@ -53,7 +53,7 @@ A TextBox whose `DragMode` is Automatic is dragged by its selected text. A press
 
 Each DragStart that is not cancelled has one DragEnd, whether the user drops the control, presses Esc or drops it where nothing takes it. A form that unloads during its own drag raises it too, with an `Effect` of 0. So does a form that a DragStart handler hides, disables or unloads: that drag does not start. No control raises a MouseUp or a Click for that press, also where the user presses Esc and then releases the button.
 
-RDForms removes nothing after a move: the DragEnd handler does, where `Effect` is `fmDropEffectMove`. Another program is given the text of `Data` in the text format. The system draws the pointer, and a control's `DragIcon` is not shown.
+RDForms removes nothing after a move: the DragEnd handler does, where `Effect` is `fmDropEffectMove`. Another program is given the text of `Data` in the text format. The system draws the pointer, and a control's `DragIcon` is kept and not shown.
 
 ## Lists
 
@@ -92,7 +92,7 @@ The item that the code adds is a new one: it does not have the value, the icon o
 
 ## AllowDrop
 
-A form, a UserControl, a page of a MultiPage and every control that is drawn and can be clicked have an `AllowDrop`, False by default, and a `DragMode`, a `StartDrag` and the events. A Timer, a menu item, a Line, a Shape, an ImageList and a CommonDialog have none of them, and neither does an MDI form. A placed UserControl has no `AllowDrop`, and its `DragMode` does nothing: the UserControl's code sets the UserControl's own `AllowDrop` and `DragMode`, and each control inside it has its own.
+A form, a UserControl, a page of a MultiPage and every control that is drawn and can be clicked have an `AllowDrop`, False by default, and a `DragMode`, a `DragIcon`, a `StartDrag` and the events. A Timer, a menu item, a Line, a Shape, an ImageList and a CommonDialog have none of them, and neither does an MDI form. A placed UserControl has no `AllowDrop`, and its `DragMode` and `DragIcon` do nothing: the UserControl's code sets the UserControl's own `AllowDrop` and `DragMode`, and each control inside it has its own.
 
 |Under the pointer|Raises the events|
 |---|---|

@@ -322,7 +322,8 @@ public static class Properties
     public static readonly PropertyDefinition<bool> AllowDrop = new("AllowDrop", PropertyCategory.Behavior);
 
     /// <summary>
-    /// The image shown while the control is dragged, as the bytes of its icon file, or <see langword="null"/> for none.
+    /// The picture VB6 shows while the component is dragged, as the bytes of its file, or <see langword="null"/> for none. RDForms keeps it and does
+    /// not show it: the system draws the pointer of a drag.
     /// </summary>
     public static readonly PropertyDefinition<byte[]?> DragIcon = new("DragIcon", PropertyCategory.Behavior, null);
 

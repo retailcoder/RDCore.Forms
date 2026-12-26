@@ -39,8 +39,7 @@ public sealed record MemberPort(string LegacyClass, string LegacyName, string RD
     public string? RDFormsEvent { get; init; }
 
     /// <summary>
-    /// Whether RDForms keeps the property's value and does nothing with it, as VB6's <c>DragIcon</c>, which it does not show. Some RDForms classes do
-    /// not have the property at all: <see cref="Model.ComponentClass.Property"/> of the control's class tells.
+    /// Whether RDForms keeps the property's value and does nothing with it, as VB6's <c>DragIcon</c>, which it does not show.
     /// </summary>
     public bool HasNoEffect { get; init; }
 }

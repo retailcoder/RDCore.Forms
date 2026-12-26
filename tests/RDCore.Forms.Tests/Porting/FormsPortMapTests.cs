@@ -529,7 +529,6 @@ public sealed class FormsPortMapTests
     {
         CollectionAssert.AreEqual(new[] { "DragIcon" }, VB6.Members.Where(port => port.HasNoEffect).Select(port => port.LegacyName).ToArray());
         Assert.IsFalse(VB6.MemberOf("ListBox", "DragIcon")?.IsRenamed);
-        Assert.IsNotNull(ComponentClasses.ListBox.Property("DragIcon"));
     }
 
     [TestMethod]
