@@ -240,6 +240,8 @@ The model says of each class and property what a visual designer needs to show a
 |[`PropertyDefinition.Editor`](../api/RDCore.Forms.Model.PropertyDefinition.yml)|The kind of editor that sets the property: text, number, choice, colour, font, picture or list. It comes from the property's value type.|
 |`PropertyDefinition.Choices`|The values of a choice, and the system colours of a colour, as a document writes them.|
 |`PropertyDefinition.RefusalOf`|Why a form document cannot hold a text as the property's value, in the current UI culture; nothing where it can.|
+|`PropertyDefinition.Description`, `ComponentInstance.NameDescription` and `IndexDescription`|What a property, a component's name and its index are for, in the current UI culture: English, or French.|
+|`PropertyDefinition.Category` and its `Title`|The group a property grid shows the property under, and the group's title in the current UI culture.|
 |`PropertyDefinition.RunTimeOnly`|True for a property a designer does not show and a form's file does not hold: `SelStart`, `SelLength`, `SelText` and a CommandButton's `Value`.|
 |[`ComponentClass.DefaultEvent`](../api/RDCore.Forms.Model.ComponentClass.yml)|The event whose handler a double click opens: `Load` for a form, `Click` or `Changed` for most controls. Some classes have none.|
 |[`ComponentClasses.AddableTo`](../api/RDCore.Forms.Model.ComponentClasses.yml)|The controls to offer for a container: a MultiPage is offered the `Page` alone, and a form, a Frame, a PictureBox or a `Page` every control but the `Page` and the Data control.|

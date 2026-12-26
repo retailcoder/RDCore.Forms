@@ -33,6 +33,16 @@ public sealed class ComponentInstance
     }
 
     /// <summary>
+    /// What a component's <see cref="Name"/> is for, in the current UI culture: a designer shows it with the properties.
+    /// </summary>
+    public static string NameDescription => PropertyTexts.Description("Component.Name");
+
+    /// <summary>
+    /// What a component's <see cref="Index"/> is for, in the current UI culture: a designer shows it with the properties.
+    /// </summary>
+    public static string IndexDescription => PropertyTexts.Description("Component.Index");
+
+    /// <summary>
     /// Raised after a property is set or reset, whether or not its value differs.
     /// </summary>
     public event EventHandler<ComponentPropertyChangedEventArgs>? PropertyChanged;

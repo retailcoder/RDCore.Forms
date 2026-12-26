@@ -342,7 +342,7 @@ public sealed class RDFormsLibraries : ILibrarySource
     }
 
     // The members whose values are lengths in pixels, which the model holds as Doubles; Move's are its arguments.
-    private static readonly HashSet<string> PixelLengths = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> PixelLengths = new(StringComparer.OrdinalIgnoreCase)
     {
         "Left", "Top", "Width", "Height", "Move", "ScrollLeft", "ScrollTop", "ScrollWidth", "ScrollHeight", "TabFixedWidth", "TabFixedHeight",
     };

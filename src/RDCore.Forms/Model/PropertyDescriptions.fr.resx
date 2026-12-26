@@ -1,0 +1,456 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Align" xml:space="preserve">
+    <value>Le bord du formulaire auquel il est ancré. None le laisse où vous le placez.</value>
+  </data>
+  <data name="AutoSize" xml:space="preserve">
+    <value>Ajuste la taille du contrôle à son texte ou à son image.</value>
+  </data>
+  <data name="Height" xml:space="preserve">
+    <value>Sa hauteur, en pixels.</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>La distance depuis le bord gauche de son conteneur, ou de l'écran pour un formulaire, en pixels.</value>
+  </data>
+  <data name="ScaleHeight" xml:space="preserve">
+    <value>La hauteur de l'intérieur, dans l'unité que ScaleMode définit.</value>
+  </data>
+  <data name="ScaleLeft" xml:space="preserve">
+    <value>La coordonnée horizontale du bord gauche de l'intérieur, pour le code qui dessine.</value>
+  </data>
+  <data name="ScaleMode" xml:space="preserve">
+    <value>L'unité que le code emploie pour dessiner et mesurer à l'intérieur. Cette fenêtre reste en pixels.</value>
+  </data>
+  <data name="ScaleTop" xml:space="preserve">
+    <value>La coordonnée verticale du bord supérieur de l'intérieur, pour le code qui dessine.</value>
+  </data>
+  <data name="ScaleWidth" xml:space="preserve">
+    <value>La largeur de l'intérieur, dans l'unité que ScaleMode définit.</value>
+  </data>
+  <data name="ScrollHeight" xml:space="preserve">
+    <value>La hauteur de la zone à faire défiler, en pixels. Avec 0, rien ne défile.</value>
+  </data>
+  <data name="ScrollLeft" xml:space="preserve">
+    <value>Le défilement vers la droite à l'ouverture, en pixels.</value>
+  </data>
+  <data name="ScrollTop" xml:space="preserve">
+    <value>Le défilement vers le bas à l'ouverture, en pixels.</value>
+  </data>
+  <data name="ScrollWidth" xml:space="preserve">
+    <value>La largeur de la zone à faire défiler, en pixels. Avec 0, rien ne défile.</value>
+  </data>
+  <data name="StartUpPosition" xml:space="preserve">
+    <value>L'endroit où le formulaire s'ouvre à l'écran. Manual utilise Left et Top.</value>
+  </data>
+  <data name="Top" xml:space="preserve">
+    <value>La distance depuis le bord supérieur de son conteneur, ou de l'écran pour un formulaire, en pixels.</value>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>Sa largeur, en pixels.</value>
+  </data>
+  <data name="WindowState" xml:space="preserve">
+    <value>Indique si le formulaire s'ouvre à sa taille, réduit ou agrandi.</value>
+  </data>
+  <data name="X1" xml:space="preserve">
+    <value>Le début de la ligne, de gauche à droite, dans l'échelle de son conteneur.</value>
+  </data>
+  <data name="X2" xml:space="preserve">
+    <value>La fin de la ligne, de gauche à droite, dans l'échelle de son conteneur.</value>
+  </data>
+  <data name="Y1" xml:space="preserve">
+    <value>Le début de la ligne, de haut en bas, dans l'échelle de son conteneur.</value>
+  </data>
+  <data name="Y2" xml:space="preserve">
+    <value>La fin de la ligne, de haut en bas, dans l'échelle de son conteneur.</value>
+  </data>
+  <data name="Alignment" xml:space="preserve">
+    <value>Le côté où le texte est aligné : à gauche, à droite ou au centre.</value>
+  </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>Dessine des bords plats, ou en relief (ThreeD).</value>
+  </data>
+  <data name="BackColor" xml:space="preserve">
+    <value>La couleur derrière le texte ou l'image.</value>
+  </data>
+  <data name="BackStyle" xml:space="preserve">
+    <value>Indique si le fond est rempli, ou s'il laisse voir ce qui est derrière.</value>
+  </data>
+  <data name="BorderColor" xml:space="preserve">
+    <value>La couleur de la ligne, ou du contour de la forme.</value>
+  </data>
+  <data name="BorderStyle" xml:space="preserve">
+    <value>Indique si une bordure est dessinée autour du contrôle.</value>
+  </data>
+  <data name="ButtonStyle" xml:space="preserve">
+    <value>Standard, ou Graphical, qui montre des images et dessine une case à cocher ou d'option comme un bouton.</value>
+  </data>
+  <data name="Caption" xml:space="preserve">
+    <value>Son texte ou titre. Sur un bouton, une case, une étiquette, un cadre, un menu ou une page, &amp; marque la touche Alt.</value>
+  </data>
+  <data name="CheckAlign" xml:space="preserve">
+    <value>Le côté du texte où se trouve la case ou le cercle.</value>
+  </data>
+  <data name="CheckBoxes" xml:space="preserve">
+    <value>Conservée seulement : RDForms ne dessine pas encore de cases à cocher dans une liste.</value>
+  </data>
+  <data name="Checked" xml:space="preserve">
+    <value>Affiche une coche à côté de l'élément de menu.</value>
+  </data>
+  <data name="DisabledPicture" xml:space="preserve">
+    <value>L'image affichée quand le bouton est désactivé. Elle exige le style Graphical.</value>
+  </data>
+  <data name="DownPicture" xml:space="preserve">
+    <value>L'image affichée quand le bouton est enfoncé. Elle exige le style Graphical.</value>
+  </data>
+  <data name="DrawMode" xml:space="preserve">
+    <value>Comment la couleur d'une ligne, ou d'un dessin, se mêle au dessous, de 1 à 16. 13 : telle quelle.</value>
+  </data>
+  <data name="DrawStyle" xml:space="preserve">
+    <value>Le motif des lignes que le code dessine : plein, tirets, points.</value>
+  </data>
+  <data name="FillColor" xml:space="preserve">
+    <value>La couleur à l'intérieur d'une forme, ou des figures que le code dessine.</value>
+  </data>
+  <data name="FillStyle" xml:space="preserve">
+    <value>Le motif à l'intérieur d'une forme. Transparent la laisse vide.</value>
+  </data>
+  <data name="Font" xml:space="preserve">
+    <value>La police, la taille et le style du texte.</value>
+  </data>
+  <data name="FontTransparent" xml:space="preserve">
+    <value>Laisse voir le fond à travers le texte que le code imprime.</value>
+  </data>
+  <data name="ForeColor" xml:space="preserve">
+    <value>La couleur du texte, et de ce que le code dessine.</value>
+  </data>
+  <data name="GridLines" xml:space="preserve">
+    <value>Dessine une ligne entre les colonnes.</value>
+  </data>
+  <data name="HideColumnHeaders" xml:space="preserve">
+    <value>Masque la rangée des titres de colonnes.</value>
+  </data>
+  <data name="Icon" xml:space="preserve">
+    <value>L'icône dans la barre de titre de la fenêtre.</value>
+  </data>
+  <data name="ImageHeight" xml:space="preserve">
+    <value>La hauteur des images, en pixels, comme le formulaire la garde. 0 : non définie.</value>
+  </data>
+  <data name="ImageWidth" xml:space="preserve">
+    <value>La largeur des images, en pixels, comme le formulaire la garde. 0 : non définie.</value>
+  </data>
+  <data name="KeepScrollBarsVisible" xml:space="preserve">
+    <value>Les barres de défilement qui restent visibles quand il n'y a rien à faire défiler.</value>
+  </data>
+  <data name="LineStyle" xml:space="preserve">
+    <value>Le motif de la ligne ou du contour : plein, tirets, points.</value>
+  </data>
+  <data name="LineWidth" xml:space="preserve">
+    <value>L'épaisseur des lignes, en pixels.</value>
+  </data>
+  <data name="MaskColor" xml:space="preserve">
+    <value>La couleur de l'image qui devient transparente, quand UseMaskColor est à True.</value>
+  </data>
+  <data name="MaxButton" xml:space="preserve">
+    <value>Affiche le bouton Agrandir dans la barre de titre.</value>
+  </data>
+  <data name="MinButton" xml:space="preserve">
+    <value>Affiche le bouton Réduire dans la barre de titre.</value>
+  </data>
+  <data name="MultiRow" xml:space="preserve">
+    <value>Répartit les onglets sur plusieurs rangées quand une seule ne suffit pas.</value>
+  </data>
+  <data name="Opacity" xml:space="preserve">
+    <value>L'opacité du contrôle, de 0 (invisible) à 1 (opaque). À 0, il reçoit encore la souris.</value>
+  </data>
+  <data name="Orientation" xml:space="preserve">
+    <value>Horizontale ou verticale. Auto suit la forme du contrôle.</value>
+  </data>
+  <data name="Picture" xml:space="preserve">
+    <value>L'image qui y est affichée.</value>
+  </data>
+  <data name="PicturePosition" xml:space="preserve">
+    <value>La place de l'image : à côté, au-dessus ou au-dessous du texte.</value>
+  </data>
+  <data name="PictureSizeMode" xml:space="preserve">
+    <value>Indique si l'image est coupée, étirée, ou redimensionnée sans déformation.</value>
+  </data>
+  <data name="ScrollBars" xml:space="preserve">
+    <value>Ses barres de défilement : aucune, horizontale, verticale ou les deux.</value>
+  </data>
+  <data name="Shape" xml:space="preserve">
+    <value>La figure à dessiner : un rectangle, un cercle, un ovale.</value>
+  </data>
+  <data name="TabFixedHeight" xml:space="preserve">
+    <value>La hauteur de chaque onglet, en pixels. 0 l'ajuste au texte.</value>
+  </data>
+  <data name="TabFixedWidth" xml:space="preserve">
+    <value>La largeur de chaque onglet, en pixels. 0 l'ajuste au texte de chacun.</value>
+  </data>
+  <data name="TabOrientation" xml:space="preserve">
+    <value>Le côté où se trouvent les onglets.</value>
+  </data>
+  <data name="TabStyle" xml:space="preserve">
+    <value>Affiche des onglets, des boutons à leur place, ou rien.</value>
+  </data>
+  <data name="UseMaskColor" xml:space="preserve">
+    <value>Rend transparentes les parties de l'image qui ont la couleur MaskColor.</value>
+  </data>
+  <data name="UseMnemonic" xml:space="preserve">
+    <value>Fait du &amp; du texte la marque de la touche Alt. False affiche le &amp; lui-même.</value>
+  </data>
+  <data name="WordWrap" xml:space="preserve">
+    <value>Poursuit un texte long à la ligne suivante. Une étiquette dont AutoSize est à False le fait toujours.</value>
+  </data>
+  <data name="AllowDrop" xml:space="preserve">
+    <value>Permet à l'utilisateur d'y déposer quelque chose, et déclenche DragOver et DragDrop.</value>
+  </data>
+  <data name="Archive" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="AutoRedraw" xml:space="preserve">
+    <value>Ne déclenche pas l'événement Paint. False le déclenche chaque fois que le dessin est refait.</value>
+  </data>
+  <data name="BOFAction" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Clique sur ce bouton quand l'utilisateur appuie sur Échap.</value>
+  </data>
+  <data name="CancelError" xml:space="preserve">
+    <value>Déclenche l'erreur 32755 quand l'utilisateur annule. Avec False, la méthode renvoie False.</value>
+  </data>
+  <data name="CausesValidation" xml:space="preserve">
+    <value>Déclenche Validate sur le contrôle que l'utilisateur quitte pour venir à celui-ci.</value>
+  </data>
+  <data name="CheckOnClick" xml:space="preserve">
+    <value>Coche et décoche l'élément de menu à chaque clic, sans code.</value>
+  </data>
+  <data name="ContextMenu" xml:space="preserve">
+    <value>Le nom du menu qui s'ouvre avec un clic droit.</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Clique sur ce bouton quand l'utilisateur appuie sur Entrée.</value>
+  </data>
+  <data name="DefaultCursorType" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="DefaultExt" xml:space="preserve">
+    <value>L'extension ajoutée à un nom de fichier saisi sans extension, comme txt.</value>
+  </data>
+  <data name="DefaultType" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="Delay" xml:space="preserve">
+    <value>Le temps entre deux pas quand une flèche reste enfoncée, en millisecondes.</value>
+  </data>
+  <data name="DragIcon" xml:space="preserve">
+    <value>Conservée de VB6, et non affichée : le système dessine le pointeur d'un glissement.</value>
+  </data>
+  <data name="DragMode" xml:space="preserve">
+    <value>Automatic permet à l'utilisateur de glisser le contrôle. Manual attend que le code appelle StartDrag.</value>
+  </data>
+  <data name="DropDownStyle" xml:space="preserve">
+    <value>Permet de saisir un texte ou de choisir un élément, ou seulement de choisir dans la liste.</value>
+  </data>
+  <data name="EOFAction" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="Enabled" xml:space="preserve">
+    <value>Permet à l'utilisateur de s'en servir. False le met en gris, et arrête un Timer.</value>
+  </data>
+  <data name="Exclusive" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>Le fichier proposé à l'ouverture de la boîte de dialogue, puis celui que l'utilisateur a choisi.</value>
+  </data>
+  <data name="Filter" xml:space="preserve">
+    <value>Les types de fichiers à lister, comme Texte (*.txt)|*.txt|Tous les fichiers|*.*</value>
+  </data>
+  <data name="FilterIndex" xml:space="preserve">
+    <value>Le type de Filter choisi au départ. 1 est le premier.</value>
+  </data>
+  <data name="Hidden" xml:space="preserve">
+    <value>Liste aussi les fichiers cachés.</value>
+  </data>
+  <data name="InitDir" xml:space="preserve">
+    <value>Le dossier où la boîte de dialogue s'ouvre. Vide, le système choisit.</value>
+  </data>
+  <data name="IntegralHeight" xml:space="preserve">
+    <value>Ajuste la hauteur pour qu'aucune ligne de la liste ne soit coupée.</value>
+  </data>
+  <data name="Interval" xml:space="preserve">
+    <value>Le temps entre deux événements Timer, en millisecondes. 0 les arrête.</value>
+  </data>
+  <data name="KeyPreview" xml:space="preserve">
+    <value>Donne les touches au formulaire d'abord, puis au contrôle qui a le focus.</value>
+  </data>
+  <data name="LargeChange" xml:space="preserve">
+    <value>Le changement de la valeur à un clic sur la piste de la barre de défilement.</value>
+  </data>
+  <data name="Locked" xml:space="preserve">
+    <value>Empêche l'utilisateur de changer la valeur. Le code le peut encore.</value>
+  </data>
+  <data name="Max" xml:space="preserve">
+    <value>La valeur du bout : à droite ou en bas d'une barre de défilement, à la flèche haut ou droite, ou au plein.</value>
+  </data>
+  <data name="MaxLength" xml:space="preserve">
+    <value>Le nombre maximal de caractères que l'utilisateur peut saisir. 0 ne fixe aucune limite.</value>
+  </data>
+  <data name="Min" xml:space="preserve">
+    <value>La valeur à l'autre bout de Max.</value>
+  </data>
+  <data name="MouseIcon" xml:space="preserve">
+    <value>L'icône ou le curseur qui sert de pointeur, quand MousePointer est à Custom.</value>
+  </data>
+  <data name="MousePointer" xml:space="preserve">
+    <value>La forme du pointeur de la souris au-dessus.</value>
+  </data>
+  <data name="MultiLine" xml:space="preserve">
+    <value>Permet au texte d'avoir plusieurs lignes.</value>
+  </data>
+  <data name="Normal" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="Options" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="OverwritePrompt" xml:space="preserve">
+    <value>Demande à l'utilisateur avant de remplacer un fichier existant.</value>
+  </data>
+  <data name="PasswordChar" xml:space="preserve">
+    <value>Le caractère affiché à la place de chacun, comme *. Vide, le texte est affiché.</value>
+  </data>
+  <data name="PathSeparator" xml:space="preserve">
+    <value>Ce qui sépare les noms dans le FullPath d'un élément.</value>
+  </data>
+  <data name="Pattern" xml:space="preserve">
+    <value>Les fichiers à lister, comme *.txt;*.csv</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="RecordsetType" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="RightToLeft" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="SelectedIndex" xml:space="preserve">
+    <value>La page ou l'onglet affiché au départ. 0 est le premier, et -1, aucun.</value>
+  </data>
+  <data name="SelectionMode" xml:space="preserve">
+    <value>Permet à l'utilisateur de sélectionner un seul élément, ou plusieurs.</value>
+  </data>
+  <data name="SmallChange" xml:space="preserve">
+    <value>Le changement de la valeur à un clic sur une flèche.</value>
+  </data>
+  <data name="Sorted" xml:space="preserve">
+    <value>Garde les éléments en ordre alphabétique.</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>Liste aussi les fichiers système.</value>
+  </data>
+  <data name="TabIndex" xml:space="preserve">
+    <value>Le rang du contrôle quand l'utilisateur appuie sur Tab. 0 est le premier.</value>
+  </data>
+  <data name="TabStop" xml:space="preserve">
+    <value>Permet d'atteindre le contrôle avec la touche Tab.</value>
+  </data>
+  <data name="TripleState" xml:space="preserve">
+    <value>Permet à l'utilisateur de choisir un troisième état, ni True ni False.</value>
+  </data>
+  <data name="Visible" xml:space="preserve">
+    <value>L'affiche quand le programme s'exécute. Le concepteur l'affiche dans les deux cas.</value>
+  </data>
+  <data name="Columns" xml:space="preserve">
+    <value>Les colonnes, avec leurs titres et leurs largeurs. Sans aucune, toutes celles des données sont affichées.</value>
+  </data>
+  <data name="Items" xml:space="preserve">
+    <value>Ce que le contrôle présente, dans l'ordre.</value>
+  </data>
+  <data name="ListImages" xml:space="preserve">
+    <value>Les images qu'il garde pour d'autres contrôles.</value>
+  </data>
+  <data name="Tabs" xml:space="preserve">
+    <value>Chaque onglet, avec son nom et son texte.</value>
+  </data>
+  <data name="Connect" xml:space="preserve">
+    <value>Le genre de base de données. Conservée seulement : RDForms n'ouvre aucune base de données.</value>
+  </data>
+  <data name="ControlSource" xml:space="preserve">
+    <value>Conservée d'un UserForm d'Excel, où elle nomme une cellule. Elle n'a aucun effet.</value>
+  </data>
+  <data name="DatabaseName" xml:space="preserve">
+    <value>Le fichier de la base. Conservée seulement : RDForms n'ouvre aucune base de données.</value>
+  </data>
+  <data name="HelpContextID" xml:space="preserve">
+    <value>Le numéro de sa rubrique d'aide, pour votre code. RDForms n'ouvre aucune aide lui-même.</value>
+  </data>
+  <data name="Negotiate" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="NegotiatePosition" xml:space="preserve">
+    <value>Conservée de VB6, pour un menu affiché avec un objet OLE. Elle n'a aucun effet.</value>
+  </data>
+  <data name="RecordSource" xml:space="preserve">
+    <value>La table ou la requête. Conservée seulement : RDForms n'ouvre aucune base de données.</value>
+  </data>
+  <data name="RowSource" xml:space="preserve">
+    <value>Conservée d'un UserForm d'Excel, où elle nomme une plage. Elle n'a aucun effet.</value>
+  </data>
+  <data name="Shortcut" xml:space="preserve">
+    <value>La touche qui choisit l'élément de menu, comme ^O pour Ctrl+O.</value>
+  </data>
+  <data name="ShowInTaskbar" xml:space="preserve">
+    <value>Donne au formulaire un bouton dans la barre des tâches.</value>
+  </data>
+  <data name="Tag" xml:space="preserve">
+    <value>Un texte à vous. RDForms n'en fait rien.</value>
+  </data>
+  <data name="ToolTipText" xml:space="preserve">
+    <value>Le texte affiché quand le pointeur s'y arrête. Vide, rien n'est affiché.</value>
+  </data>
+  <data name="Value" xml:space="preserve">
+    <value>Ce que le contrôle contient à l'ouverture du formulaire : un texte, un nombre, ou s'il est coché.</value>
+  </data>
+  <data name="WhatsThisHelpID" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="WindowList" xml:space="preserve">
+    <value>Conservée de VB6. Elle n'a aucun effet.</value>
+  </data>
+  <data name="Component.Name" xml:space="preserve">
+    <value>Le nom que le code lui donne.</value>
+  </data>
+  <data name="Component.Index" xml:space="preserve">
+    <value>Son numéro, quand plusieurs contrôles partagent un nom.</value>
+  </data>
+  <data name="Category.Appearance" xml:space="preserve">
+    <value>Apparence</value>
+  </data>
+  <data name="Category.Behavior" xml:space="preserve">
+    <value>Comportement</value>
+  </data>
+  <data name="Category.List" xml:space="preserve">
+    <value>Liste</value>
+  </data>
+  <data name="Category.Misc" xml:space="preserve">
+    <value>Divers</value>
+  </data>
+  <data name="Category.Position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+</root>

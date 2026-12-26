@@ -1,10 +1,13 @@
-﻿using RDCore.Forms.Model;
+﻿using System.Globalization;
+using RDCore.Forms.Libraries;
+using RDCore.Forms.Model;
 using RDCore.Forms.Xaml;
 using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Tests.Model;
 
-// What a visual designer asks of the model: each property's editor and choices, each class's default event, and what a container is offered.
+// What a visual designer asks of the model: each property's editor, choices, description and category, each class's default event, and what
+// a container is offered.
 [TestClass]
 public sealed class DesignerFactsTests
 {
@@ -142,6 +145,106 @@ public sealed class DesignerFactsTests
         var button = read.Form!.Find("Sample1")!;
         CollectionAssert.AreEqual(new[] { new UnmodelledProperty("Value", "True") }, button.UnmodelledProperties);
         Assert.IsFalse(button.IsSet(P.CommandButtonValue));
+    }
+
+    // A UserControl's and a property page's own designer is not described, nor what only a running program sets.
+    private static readonly PropertyDefinition[] Described =
+    [
+        .. ComponentClasses.All.Where(c => c != ComponentClasses.UserControl && c != ComponentClasses.PropertyPage)
+            .SelectMany(c => c.Properties).Where(property => !property.RunTimeOnly).Distinct(),
+    ];
+
+    [TestMethod]
+    public void EveryPropertyADesignerShows_HasADescription_InBothLanguages()
+    {
+        var french = PropertyRefusalTests.Keys(PropertyTexts.Descriptions, CultureInfo.GetCultureInfo("fr"));
+        Assert.IsNotEmpty(Described);
+
+        foreach (var property in Described)
+        {
+            var english = PropertyRefusalTests.In("en-US", () => property.Description);
+
+            Assert.AreNotEqual("", english, property.Name);
+            CollectionAssert.Contains(french, property.Name);
+            Assert.AreNotEqual(english, PropertyRefusalTests.In("fr-CA", () => property.Description), property.Name);
+            Assert.AreNotEqual("", PropertyRefusalTests.In("en-US", () => property.Category.Title()), property.Name);
+            CollectionAssert.Contains(french, $"Category.{property.Category}");
+        }
+
+        foreach (var (key, description) in new (string, Func<string>)[]
+        {
+            ("Component.Name", () => ComponentInstance.NameDescription),
+            ("Component.Index", () => ComponentInstance.IndexDescription),
+        })
+        {
+            CollectionAssert.Contains(french, key);
+            Assert.AreNotEqual("", PropertyRefusalTests.In("en-US", description), key);
+            Assert.AreNotEqual(PropertyRefusalTests.In("en-US", description), PropertyRefusalTests.In("fr-CA", description), key);
+        }
+    }
+
+    [TestMethod]
+    public void EveryDescription_IsOfAProperty()
+    {
+        var names = Described.Select(property => property.Name)
+            .Concat(Enum.GetNames<PropertyCategory>().Select(category => $"Category.{category}"))
+            .Concat(["Component.Name", "Component.Index"])
+            .ToHashSet();
+
+        foreach (var culture in new[] { CultureInfo.InvariantCulture, CultureInfo.GetCultureInfo("fr") })
+        {
+            var keys = PropertyRefusalTests.Keys(PropertyTexts.Descriptions, culture);
+            Assert.IsNotEmpty(keys);
+
+            Assert.IsEmpty(keys.Where(key => !names.Contains(key)).ToArray(), culture.Name);
+        }
+    }
+
+    [TestMethod]
+    public void PropertiesOfOneName_HaveOneCategory() =>
+        Assert.IsEmpty(Definitions.GroupBy(property => property.Name)
+            .Where(named => named.Select(property => property.Category).Distinct().Count() > 1)
+            .Select(named => named.Key)
+            .ToArray());
+
+    [TestMethod]
+    [DataRow("Alignment", PropertyCategory.Appearance)]
+    [DataRow("WordWrap", PropertyCategory.Appearance)]
+    [DataRow("UseMnemonic", PropertyCategory.Appearance)]
+    [DataRow("MousePointer", PropertyCategory.Behavior)]
+    [DataRow("Default", PropertyCategory.Behavior)]
+    [DataRow("Cancel", PropertyCategory.Behavior)]
+    [DataRow("Interval", PropertyCategory.Behavior)]
+    [DataRow("RowSource", PropertyCategory.Misc)]
+    public void AProperty_IsGroupedWithItsKind(string name, PropertyCategory category) =>
+        Assert.AreEqual(category, Definitions.First(property => property.Name == name).Category);
+
+    [TestMethod]
+    public void ADescription_IsShort_AndIsNotTheName()
+    {
+        foreach (var property in Described)
+        {
+            foreach (var culture in new[] { "en-US", "fr-CA" })
+            {
+                var description = PropertyRefusalTests.In(culture, () => property.Description);
+
+                Assert.IsLessThanOrEqualTo(120, description.Length, $"{property.Name} {culture}");
+                Assert.AreNotEqual(property.Name, description.TrimEnd('.'), culture);
+            }
+        }
+    }
+
+    [TestMethod]
+    public void EveryLengthInPixels_SaysSo()
+    {
+        var lengths = Described.Where(property => RDFormsLibraries.PixelLengths.Contains(property.Name)).ToArray();
+        Assert.IsNotEmpty(lengths);
+
+        foreach (var property in lengths)
+        {
+            foreach (var culture in new[] { "en-US", "fr-CA" })
+                Assert.Contains("pixels", PropertyRefusalTests.In(culture, () => property.Description), property.Name);
+        }
     }
 
     // A document with one component of the class, named Sample1, that has the attribute.
