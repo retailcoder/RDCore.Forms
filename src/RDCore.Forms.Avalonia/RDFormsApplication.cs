@@ -1,5 +1,7 @@
 ﻿using Avalonia;
+using Avalonia.Media;
 using Avalonia.Themes.Simple;
+using SkiaSharp;
 
 namespace RDCore.Forms.Avalonia;
 
@@ -12,8 +14,13 @@ namespace RDCore.Forms.Avalonia;
 /// application it is.
 /// </para>
 /// <para>
-/// <see cref="Configure()"/> builds it with Skia and the Inter font, so that text measures the same on every machine. The host adds the platform: Avalonia's
-/// desktop platform to show windows, or its headless platform to show none.
+/// <see cref="Configure()"/> builds it with Skia, and with the Inter font, which the application carries. The host adds the platform: Avalonia's desktop
+/// platform to show windows, or its headless platform to show none.
+/// </para>
+/// <para>
+/// The default font is the system's. Where the system gives none, as on a machine with no font installed, it is Inter, and a font a form names that the
+/// machine does not have is drawn in it. A host that sets its own <c>FontManagerOptions</c> on the builder keeps them; where the system gives no default
+/// font, they name one, such as <c>fonts:Inter#Inter</c>, the Inter the application carries.
 /// </para>
 /// <para>
 /// The platform shows the application's <see cref="Application.Name"/> where it names the application, such as the application menu of macOS. It is
@@ -27,6 +34,9 @@ public class RDFormsApplication : Application
     /// </summary>
     public const string DefaultName = "RDForms";
 
+    // the Inter that WithInterFont adds, by the key of its collection, which finds it with no system font.
+    private const string CarriedFont = "fonts:Inter#Inter";
+
     /// <summary>
     /// Makes an application named <see cref="DefaultName"/>.
     /// </summary>
@@ -38,15 +48,15 @@ public class RDFormsApplication : Application
     public override void Initialize() => Styles.Add(new SimpleTheme());
 
     /// <summary>
-    /// The builder of an <see cref="RDFormsApplication"/> named <see cref="DefaultName"/>, which draws with Skia and whose default font is Inter. The host
-    /// adds its platform and starts it.
+    /// The builder of an <see cref="RDFormsApplication"/> named <see cref="DefaultName"/>, which draws with Skia and carries the Inter font. The host adds
+    /// its platform and starts it.
     /// </summary>
     /// <returns>The application's builder.</returns>
     public static AppBuilder Configure() => Configure<RDFormsApplication>(null);
 
     /// <summary>
-    /// The builder of an <see cref="RDFormsApplication"/> named <paramref name="name"/>, which draws with Skia and whose default font is Inter. The host adds
-    /// its platform and starts it.
+    /// The builder of an <see cref="RDFormsApplication"/> named <paramref name="name"/>, which draws with Skia and carries the Inter font. The host adds its
+    /// platform and starts it.
     /// </summary>
     /// <param name="name">
     /// The name of the application, such as the name of the program whose forms it shows; <see cref="DefaultName"/> when it is <see langword="null"/>, empty
@@ -57,7 +67,7 @@ public class RDFormsApplication : Application
 
     /// <summary>
     /// The builder of an application derived from <see cref="RDFormsApplication"/>, named as its constructor names it (<see cref="DefaultName"/> unless the
-    /// derived class names it), which draws with Skia and whose default font is Inter.
+    /// derived class names it), which draws with Skia and carries the Inter font.
     /// </summary>
     /// <typeparam name="TApplication">The application.</typeparam>
     /// <returns>The application's builder.</returns>
@@ -66,8 +76,8 @@ public class RDFormsApplication : Application
         => Configure<TApplication>(null);
 
     /// <summary>
-    /// The builder of an application derived from <see cref="RDFormsApplication"/>, named <paramref name="name"/>, which draws with Skia and whose default
-    /// font is Inter.
+    /// The builder of an application derived from <see cref="RDFormsApplication"/>, named <paramref name="name"/>, which draws with Skia and carries the
+    /// Inter font.
     /// </summary>
     /// <typeparam name="TApplication">The application.</typeparam>
     /// <param name="name">
@@ -76,7 +86,18 @@ public class RDFormsApplication : Application
     /// <returns>The application's builder.</returns>
     public static AppBuilder Configure<TApplication>(string? name)
         where TApplication : RDFormsApplication, new()
-        => AppBuilder.Configure(() => Create<TApplication>(name)).UseSkia().WithInterFont();
+    {
+        var builder = AppBuilder.Configure(() => Create<TApplication>(name)).UseSkia().WithInterFont();
+        var fonts = OptionsWhereNoFontIsDefault(SKTypeface.Default.FamilyName, SKFontManager.Default.FontFamilies);
+        return fonts is null ? builder : builder.With(fonts);
+    }
+
+    // Avalonia takes the default font from the system, else the first installed, and throws where it finds neither. These options name the carried Inter
+    // there, and are null everywhere else, so that the system's own default stays.
+    internal static FontManagerOptions? OptionsWhereNoFontIsDefault(string? systemDefault, IEnumerable<string> installed) =>
+        string.IsNullOrEmpty(systemDefault) && installed.All(string.IsNullOrEmpty)
+            ? new FontManagerOptions { DefaultFamilyName = CarriedFont }
+            : null;
 
     /// <summary>
     /// A new application derived from <see cref="RDFormsApplication"/>, named <paramref name="name"/>: the application the builder of

@@ -65,7 +65,7 @@ sealed class PrintingSink : IComponentEventSink
 
 The sink is called with the component, the event, and its arguments in the order of the event's parameters. A handler's assignment to an argument, such as a `KeyAscii` set to 0, is written back into the array, and the control reads it there.
 
-The window and the controls need an Avalonia application with a theme. A host that has none uses [`RDFormsApplication`](../api/RDCore.Forms.Avalonia.RDFormsApplication.yml): Avalonia's Simple theme, drawn with Skia, with Inter as its default font. Its `Configure` method returns the application's builder, and the host adds the platform:
+The window and the controls need an Avalonia application with a theme. A host that has none uses [`RDFormsApplication`](../api/RDCore.Forms.Avalonia.RDFormsApplication.yml): Avalonia's Simple theme, drawn with Skia, carrying the Inter font. Its default font is the system's, and Inter where the system gives none, as on a machine with no font installed. Its `Configure` method returns the application's builder, and the host adds the platform:
 
 ```csharp
 using Avalonia;
