@@ -164,8 +164,8 @@ public sealed class RDFormsLibraries : ILibrarySource
     /// <param name="component">The component, such as an <c>RDForms.ListBox</c>.</param>
     /// <param name="member">The member's name in RDForms, compared without regard to case.</param>
     /// <returns>
-    /// <see langword="false"/> for a name that is no member a running program reaches on the component's class, and, a drag's members apart, for any
-    /// member of a component whose class no class of <c>VB</c> ports to, such as a ProgressBar.
+    /// <see langword="false"/> for a name that is not a member a running program reaches on the component's class. Apart from a drag's members, it is also
+    /// <see langword="false"/> for every member of a component that no class of <c>VB</c> ports to, such as a ProgressBar.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="component"/> or <paramref name="member"/> is <see langword="null"/>.</exception>
     public static bool IsRDFormsOwn(ComponentInstance component, string member)

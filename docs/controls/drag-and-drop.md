@@ -51,7 +51,7 @@ A TextBox whose `DragMode` is Automatic is dragged by its selected text. A press
 ||`Cancel`|True starts no drag. The control raises no DragEnd, and the press can still be a click.|
 |DragEnd|`Effect`|What the drop did: 1 for a copy, 2 for a move, and 0 where nothing took the drag.|
 
-Each DragStart that is not cancelled has one DragEnd, whether the user drops the control, presses Esc or drops it where nothing takes it. A form that unloads during its own drag raises it too, with an `Effect` of 0, and so does one whose DragStart handler hides, disables or unloads it: that drag does not start. No control raises a MouseUp or a Click for that press, also where the user presses Esc and then releases the button.
+Each DragStart that is not cancelled has one DragEnd, whether the user drops the control, presses Esc or drops it where nothing takes it. A form that unloads during its own drag raises it too, with an `Effect` of 0. So does a form that a DragStart handler hides, disables or unloads: that drag does not start. No control raises a MouseUp or a Click for that press, also where the user presses Esc and then releases the button.
 
 RDForms removes nothing after a move: the DragEnd handler does, where `Effect` is `fmDropEffectMove`. Another program is given the text of `Data` in the text format. The system draws the pointer, and a control's `DragIcon` is not shown.
 
@@ -69,7 +69,7 @@ A ListBox whose `DragMode` is Automatic is dragged by its selected items. `Data`
 
 `IndexAt(X, Y)` of a ListBox, a FileListBox, a TabStrip or a MultiPage is the index of the item or the tab at a point, a Long from 0, or -1 where there is none. `X` and `Y` are those of the control's MouseMove, DragOver and DragDrop. A ComboBox, a DataGrid, a DirListBox and a TreeView have no `IndexAt`: a call is error 438.
 
-The user reorders this list by dragging an item, and `IndexAt` says where it goes:
+With this code, the user reorders a list by dragging one of its items, and `IndexAt` says where the item goes:
 
 ```vb
 Private Sub Form_Load()
@@ -88,7 +88,7 @@ Private Sub lstTasks_DragDrop(Source As RDForms.Control, Data As RDForms.DataObj
 End Sub
 ```
 
-An item added this way is a new one, with no value, icon or selection of the old one's.
+The item that the code adds is a new one: it does not have the value, the icon or the selection of the item removed.
 
 ## AllowDrop
 

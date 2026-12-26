@@ -211,7 +211,7 @@ On an RDForms form, a program can set `SelectionMode` (see [Properties set only 
 |Multiple|A press toggles the item, whatever the modifiers.|The navigation keys move only the focus; Space toggles.|
 |Extended|A press selects the item alone, Ctrl+press toggles it, and Shift+press selects from the anchor (the last item pressed or reached without Shift). A drag selects from the anchor.|A navigation key selects the item it reaches alone; with Shift, from the anchor (RDForms' own for the keys other than Up and Down). Space changes nothing.|
 
-A list whose `DragMode` is Automatic drags its selected items instead: see [Drag and drop](drag-and-drop.md#lists).
+On a list whose `DragMode` is Automatic, a drag with the mouse drags the selected items instead of selecting more of them: see [Drag and drop](drag-and-drop.md#lists).
 
 Every key such a list takes raises Click, whether or not anything changed: at the first or the last item too. The other keys change nothing and raise no Click (RDForms' own).
 
