@@ -51,7 +51,7 @@ A TextBox whose `DragMode` is Automatic is dragged by its selected text. A press
 ||`Cancel`|True starts no drag. The control raises no DragEnd, and the press can still be a click.|
 |DragEnd|`Effect`|What the drop did: 1 for a copy, 2 for a move, and 0 where nothing took the drag.|
 
-Each DragStart that is not cancelled has one DragEnd, whether the user drops the control, presses Esc or drops it where nothing takes it. A form that unloads during its own drag raises it too, with an `Effect` of 0, and so does one whose DragStart handler hides, disables or unloads it: that drag does not start. A dragged control raises no MouseUp and no Click for that press.
+Each DragStart that is not cancelled has one DragEnd, whether the user drops the control, presses Esc or drops it where nothing takes it. A form that unloads during its own drag raises it too, with an `Effect` of 0, and so does one whose DragStart handler hides, disables or unloads it: that drag does not start. No control raises a MouseUp or a Click for that press, also where the user presses Esc and then releases the button.
 
 RDForms removes nothing after a move: the DragEnd handler does, where `Effect` is `fmDropEffectMove`. Another program is given the text of `Data` in the text format. The system draws the pointer, and a control's `DragIcon` is not shown.
 
