@@ -147,7 +147,7 @@ public sealed class KeyCodeZeroTests
     public void AComboBoxsEditBox_KeepsItsTextAndCaret(Key key, PhysicalKey physical, int code, bool zero) =>
         AssertStopped(On(() => Combo(DropDownStyle.DropdownCombo), combo =>
         {
-            combo.Text = "abc";
+            combo.SetText("abc");
             combo.SelStart = 1;
         }, combo => $"{combo.Text}|{combo.SelStart}", zero, key, physical), zero, "Combo1", code);
 
