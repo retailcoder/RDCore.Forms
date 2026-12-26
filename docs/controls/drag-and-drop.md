@@ -16,7 +16,7 @@ End Sub
 The user drags a control onto another one, or its text out to another program, and drags text and files from other programs onto a form, such as a file from Windows Explorer. The control under the pointer raises DragOver during the drag, and DragDrop at the drop. A dragged control raises DragStart, then DragEnd once the drag is over.
 
 > [!NOTE]
-> **Not implemented.** A program cannot drag files out to another program. A ListBox dragged by its `DragMode` gives no text: its DragStart handler sets it, with `Data.SetText`. On Linux, drags stay inside the program: a form takes nothing dragged from another program, and gives nothing to one.
+> **Not implemented.** A program cannot drag files out to another program. A list does not scroll while the pointer is near its edge during a drag, and shows no line where an item would go. On Linux, drags stay inside the program: a form takes nothing dragged from another program, and gives nothing to one.
 
 ## Dragging a control
 
@@ -40,13 +40,13 @@ End Sub
 |0 (`vbManual`), the default|Where code calls its `StartDrag`.|
 |1 (`vbAutomatic`)|Also where the user presses the left button on it and moves the pointer 4 pixels, across or down. A shorter move is a click. A press on a control inside it, or on its scroll bar, does not drag it.|
 
-A TextBox whose `DragMode` is Automatic is dragged by its selected text. A press anywhere else in it selects text as usual, and so does any press in one with a `PasswordChar`.
+A TextBox whose `DragMode` is Automatic is dragged by its selected text. A press anywhere else in it selects text as usual, and so does any press in one with a `PasswordChar`. A ListBox, a FileListBox and a DirListBox are dragged by an item: see [Lists](#lists).
 
 `StartDrag` takes no argument and returns at once. The drag starts when the form's handlers have returned, and only if the mouse button is still down on the form by then: otherwise nothing happens, and no event is raised. A handler that loops with `DoEvents` holds the drag back until it ends. One press starts one drag at most.
 
 |Event|Argument|Value|
 |---|---|---|
-|DragStart|`Data`|The [`RDForms.DataObject`](index.md#dataobject) the drag carries, for the handler to fill. It holds the selected text of a TextBox whose `DragMode` is Automatic, and is empty for any other control.|
+|DragStart|`Data`|The [`RDForms.DataObject`](index.md#dataobject) the drag carries, for the handler to fill. Where the `DragMode` is Automatic, it holds the selected text of a TextBox, or the selected items of a ListBox, a FileListBox or a DirListBox. It is empty for any other control.|
 ||`AllowedEffects`|What a drop can do: 3 (`fmDropEffectCopyOrMove`), unless the handler changes it.|
 ||`Cancel`|True starts no drag. The control raises no DragEnd, and the press can still be a click.|
 |DragEnd|`Effect`|What the drop did: 1 for a copy, 2 for a move, and 0 where nothing took the drag.|
@@ -54,6 +54,41 @@ A TextBox whose `DragMode` is Automatic is dragged by its selected text. A press
 Each DragStart that is not cancelled has one DragEnd, whether the user drops the control, presses Esc or drops it where nothing takes it. A form that unloads during its own drag raises it too, with an `Effect` of 0, and so does one whose DragStart handler hides, disables or unloads it: that drag does not start. A dragged control raises no MouseUp and no Click for that press.
 
 RDForms removes nothing after a move: the DragEnd handler does, where `Effect` is `fmDropEffectMove`. Another program is given the text of `Data` in the text format. The system draws the pointer, and a control's `DragIcon` is not shown.
+
+## Lists
+
+A ListBox whose `DragMode` is Automatic is dragged by its selected items. `Data` holds their texts, one per line, from the top of the list. A FileListBox gives its files' names, and a DirListBox its folder's name as it shows it, without the path.
+
+|The left button|On a list whose `DragMode` is Automatic|
+|---|---|
+|Pressed on an item that is not selected|Selects as on any [ListBox](lists.md#listbox). A drag with Shift held takes the whole range.|
+|Pressed on a selected item|Leaves the selection as it is, so that a drag takes every selected item, with Ctrl or Shift held too.|
+|Released after that press, with no drag|Does what the press does on any ListBox: an Extended list selects the item alone, a Multiple one clears it. Changed, SelectionChanged and Click are raised as often as on any ListBox.|
+|Moved while held|Drags the items. The selection does not follow the pointer.|
+|Pressed below the items|Drags nothing.|
+
+`IndexAt(X, Y)` of a ListBox, a FileListBox, a TabStrip or a MultiPage is the index of the item or the tab at a point, a Long from 0, or -1 where there is none. `X` and `Y` are those of the control's MouseMove, DragOver and DragDrop. A ComboBox, a DataGrid, a DirListBox and a TreeView have no `IndexAt`: a call is error 438.
+
+The user reorders this list by dragging an item, and `IndexAt` says where it goes:
+
+```vb
+Private Sub Form_Load()
+    lstTasks.DragMode = vbAutomatic
+    lstTasks.AllowDrop = True
+End Sub
+
+Private Sub lstTasks_DragDrop(Source As RDForms.Control, Data As RDForms.DataObject, X As Single, Y As Single, _
+                              Effect As RDForms.fmDropEffect, Shift As Integer)
+    Dim target As Long
+    If Not Source Is lstTasks Then Exit Sub
+    target = lstTasks.IndexAt(X, Y)
+    If target < 0 Then target = lstTasks.ItemCount - 1
+    lstTasks.RemoveItem lstTasks.SelectedIndex
+    lstTasks.AddItem Data.GetText, target
+End Sub
+```
+
+An item added this way is a new one, with no value, icon or selection of the old one's.
 
 ## AllowDrop
 
@@ -119,6 +154,7 @@ The other program waits while a handler runs. A handler with a long loop or a `M
 |MSForms' BeforeDragOver and BeforeDropOrPaste|DragOver and DragDrop, with other arguments. RDForms has no event for a paste.|
 |VB6's DragOver and DragDrop|The same names, with other arguments.|
 |VB6's `Drag`, and MSForms' `StartDrag` of a DataObject|The control's `StartDrag`.|
+|The `Index` of MSForms' BeforeDragOver and BeforeDropOrPaste, on a TabStrip and a MultiPage|`IndexAt(X, Y)`.|
 
 A VB6 form that is not ported raises none of these events, and the `DragMode` in its file does nothing. The port rewrites neither the handlers nor the `DragMode`.
 

@@ -95,6 +95,7 @@ No list follows another by itself: these handlers of an RDForms form move the fo
 |`ItemCount` As Long|all three|read|`ListCount` As Integer|
 |`List(Index)` As String|all three|read|`List`|
 |`Selected(Index)` As Boolean|FileListBox|both|`Selected`|
+|`IndexAt(X, Y)` As Long|FileListBox|a method: see [Drag and drop](drag-and-drop.md#lists)|None|
 |`Refresh`|all three|a method|`Refresh`|
 
 Setting `ItemCount` or `List` is error 383. The items of these lists are text, so they have no `Items`, `SelectedItem` or `SelectedValue`. A `Path` that no folder can have, such as one with a null character, is error 76 (RDForms' own).
