@@ -64,6 +64,27 @@ public abstract class PropertyDefinition
     public PropertyCategory Category { get; }
 
     /// <summary>
+    /// The kind of editor that sets the property, which comes from <see cref="ValueType"/>.
+    /// </summary>
+    /// <exception cref="NotSupportedException">No editor is named for the property's value type.</exception>
+    public PropertyEditor Editor => Facts.Editor;
+
+    /// <summary>
+    /// The values to choose from, as a document writes them: the names of an enumeration's members; <c>True</c> and <c>False</c>, and
+    /// <c>Null</c> where a Boolean can be Null; the names of the system colours for a colour. Empty for every other value type.
+    /// </summary>
+    /// <remarks>
+    /// An <see cref="PropertyEditor.Choice"/> takes one of them. A <see cref="PropertyEditor.Color"/> also takes a colour a document
+    /// writes as <c>#RRGGBB</c>.
+    /// </remarks>
+    /// <exception cref="NotSupportedException">No editor is named for the property's value type.</exception>
+    public IReadOnlyList<string> Choices => Facts.Choices;
+
+    private ValueFacts? facts;
+
+    private ValueFacts Facts => facts ??= ValueFacts.Of(ValueType);
+
+    /// <summary>
     /// The CLR type of the property's values. A <see langword="null"/> value is allowed for a reference type and a nullable value type.
     /// </summary>
     public abstract Type ValueType { get; }
