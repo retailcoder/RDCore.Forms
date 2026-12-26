@@ -32,7 +32,8 @@ internal interface IMultiSelectList
 // On a multi-select list the press, the drag and the keys go to its MultiSelection instead, every key it takes raises Click, and a
 // character typed does nothing.
 // On a list whose DragMode is Automatic, a press drags the selected items: the selection does not follow the pointer, and a press on a
-// selected item leaves the selection as it is until the release, which then does what the press does on another list. A drag has no release.
+// selected item leaves the selection as it is until the release, which then does what the press does on another list. The release of a press that
+// became a drag does nothing, on any list (FormDrags.IsDragged).
 internal static class ListClicks
 {
     private static readonly ConditionalWeakTable<ListBox, object> pressedOnItem = [];
@@ -82,7 +83,8 @@ internal static class ListClicks
         }, handledEventsToo: true);
         InputElement.PointerMovedEvent.AddClassHandler<T>((list, e) =>
         {
-            if (!pressedOnItem.TryGetValue(list, out _) || !e.GetCurrentPoint(list).Properties.IsLeftButtonPressed || FormDrags.IsAutomatic(list))
+            if (!pressedOnItem.TryGetValue(list, out _) || !e.GetCurrentPoint(list).Properties.IsLeftButtonPressed
+                || FormDrags.IsAutomatic(list) || FormDrags.IsDragged(e))
                 return;
             // Over the empty area, or outside the list, the selection stays on the last item reached.
             var index = IndexAt(list, list.InputHitTest(e.GetPosition(list)));
@@ -98,6 +100,8 @@ internal static class ListClicks
             var click = pressedOnItem.TryGetValue(list, out _) && e.InitialPressMouseButton == MouseButton.Left
                         && !ControlEvents.IsSecondPress(list);
             pressedOnItem.Remove(list);
+            if (FormDrags.IsDragged(e))
+                return;
             if (e.InitialPressMouseButton == MouseButton.Left)
                 EndWait(list);
             Multi(list)?.Release();
@@ -119,7 +123,7 @@ internal static class ListClicks
         return true;
     }
 
-    // No drag started from the press that waits: it was a click. Where a key or code changed the selection meanwhile, that one stays.
+    // The press that waits was a click. Where a key or code changed the selection meanwhile, that one stays.
     private static void EndWait(ListBox list)
     {
         if (!waiting.TryGetValue(list, out var press))

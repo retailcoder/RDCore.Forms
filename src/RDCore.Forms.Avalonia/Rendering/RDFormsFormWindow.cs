@@ -1974,7 +1974,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     // component's own MouseUp, and its Click where it raises one.
     private void OnPointerReleasedOverForm(object? sender, PointerReleasedEventArgs e)
     {
-        if (e.InitialPressMouseButton != MouseButton.Right || !View.IsEffectivelyEnabled || ComponentUnder(e.Source) is not { } component
+        if (e.InitialPressMouseButton != MouseButton.Right || FormDrags.IsDragged(e) || !View.IsEffectivelyEnabled || ComponentUnder(e.Source) is not { } component
             || !component.Class.Has(P.ContextMenu) || component.Get(P.ContextMenu) is not { Length: > 0 } name
             || MenuBar.Menu.AllItems.FirstOrDefault(item => string.Equals(item.Component.Name, name, StringComparison.OrdinalIgnoreCase))
                 is not { } menu)

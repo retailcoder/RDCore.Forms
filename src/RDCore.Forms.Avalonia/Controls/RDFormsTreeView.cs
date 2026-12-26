@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
 
@@ -221,7 +222,7 @@ public sealed class RDFormsTreeView : Control, IRaisesKeyEvents
     {
         if (e.InitialPressMouseButton != MouseButton.Left)
             return;
-        clicked = pressed is not null && ReferenceEquals(RowAt(e)?.Identity, pressed) ? pressed : null;
+        clicked = pressed is not null && !FormDrags.IsDragged(e) && ReferenceEquals(RowAt(e)?.Identity, pressed) ? pressed : null;
         pressed = null;
     }
 

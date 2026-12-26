@@ -58,6 +58,9 @@ public sealed class FormDragListsTests
 
         public List<string> Raised { get; } = [];
 
+        // Whether a DragStart is cancelled.
+        public bool Cancels { get; set; }
+
         // The X and Y of the last MouseMove.
         public (float X, float Y) Moved { get; private set; }
 
@@ -100,6 +103,8 @@ public sealed class FormDragListsTests
                 Moved = (arguments[2].AsSingle(), arguments[3].AsSingle());
             else if (definition.Name is not ("MouseDown" or "MouseUp" or "GotFocus" or "LostFocus"))
                 Raised.Add(definition.Name);
+            if (definition.Name == "DragStart" && Cancels)
+                arguments[2] = FormValue.FromBoolean(true);
         }
     }
 
@@ -140,7 +145,8 @@ public sealed class FormDragListsTests
         Assert.AreEqual("1,4", selected);
     }
 
-    // Ctrl copies what is dragged, and Avalonia's list would clear its item at the press. The second press is a double click's.
+    // Ctrl copies what is dragged, and Avalonia's list would clear its item at the press. The second press is
+    // away from the first, so that it is no double click's.
     [TestMethod]
     public void ADragOfASingleSelectList_CarriesTheItemPressed_WhateverThePointerCrosses_AndWithCtrl()
     {
@@ -149,13 +155,71 @@ public sealed class FormDragListsTests
             listed.Press(1);
             listed.Move(3);
             listed.Release(3);
-            listed.Raised.Clear();
-            listed.Press(1, RawInputModifiers.Control);
+            listed.Window.MouseDown(listed.At(1) + new Point(40, 0), MouseButton.Left, RawInputModifiers.Control);
             listed.Move(3, RawInputModifiers.Control);
-            return listed.Raised.Append(listed.Selected).ToList();
+            return listed.Raised.Where(name => name is not ("Changed" or "SelectionChanged")).Append(listed.Selected).ToList();
         });
 
-        Expect.Lines(["DragStart", "drag b.txt", "DragEnd", "1"], raised);
+        Expect.Lines(["DragStart", "drag b.txt", "DragEnd", "DragStart", "drag b.txt", "DragEnd", "1"], raised);
+    }
+
+    // The user pressed Esc, and then lets go of the button. The next press is a click like any other.
+    [TestMethod]
+    [DataRow("RDForms.ListBox")]
+    [DataRow("RDForms.FileListBox")]
+    public void TheReleaseAfterADragThatEscEnded_LeavesTheSelection_AndRaisesNothing(string type)
+    {
+        var (released, kept, clicked, selected) = Run(type, SelectionMode.Extended, DragMode.Automatic, listed =>
+        {
+            listed.Select(4, 1);
+            listed.Press(1);
+            listed.Move(3);
+            listed.Raised.Clear();
+            listed.Release(3);
+            var (released, kept) = (listed.Raised.ToList(), listed.Selected);
+            listed.Press(4);
+            listed.Release(4);
+            return (released, kept, listed.Raised.Count(name => name == "Click"), listed.Selected);
+        });
+
+        Assert.IsEmpty(released);
+        Assert.AreEqual("1,4", kept);
+        Assert.AreEqual((1, "4"), (clicked, selected));
+    }
+
+    // Code called StartDrag: the pointer, still held after Esc, selects no more items on its way.
+    [TestMethod]
+    public void AManualList_SelectsNothingUnderThePointer_AfterADragThatEscEnded()
+    {
+        var selected = Run("RDForms.ListBox", SelectionMode.Extended, DragMode.Manual, listed =>
+        {
+            listed.Press(1);
+            listed.Window.Invoke(listed.List, M.StartDrag, []);
+            Dispatcher.UIThread.RunJobs();
+            CollectionAssert.Contains(listed.Raised, "DragEnd");
+            listed.Move(3);
+            listed.Release(3);
+            return listed.Selected;
+        });
+
+        Assert.AreEqual("1", selected);
+    }
+
+    [TestMethod]
+    public void ACancelledDragStart_LeavesAClick_ThatSelectsTheItemAlone()
+    {
+        var (raised, selected) = Run("RDForms.ListBox", SelectionMode.Extended, DragMode.Automatic, listed =>
+        {
+            listed.Cancels = true;
+            listed.Select(4, 1);
+            listed.Press(1);
+            listed.Move(3);
+            listed.Release(1);
+            return (listed.Raised.Where(name => name is not ("Changed" or "SelectionChanged")).ToList(), listed.Selected);
+        });
+
+        Expect.Lines(["DragStart", "Click"], raised);
+        Assert.AreEqual("1", selected);
     }
 
     // The range comes at the release of a click, which a drag does not have.

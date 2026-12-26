@@ -30,6 +30,30 @@ internal sealed class FormDrags
     // The control to drag once no handler of the form runs.
     private Control? requested;
 
+    // The button whose press became a drag of a form of the process, until it is pressed again. UI thread only.
+    private static MouseButton? dragged;
+
+    // On the way down from any window, before every other handler. A release goes to what is under the pointer once a drag took the pointer from the
+    // control pressed, so to another form's control too. Handled, Avalonia's own controls do nothing with it.
+    static FormDrags()
+    {
+        InputElement.PointerPressedEvent.AddClassHandler<TopLevel>((_, e) =>
+        {
+            if (e.Properties.PointerUpdateKind.GetMouseButton() == dragged)
+                dragged = null;
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        InputElement.PointerReleasedEvent.AddClassHandler<TopLevel>((_, e) =>
+        {
+            if (IsDragged(e))
+                e.Handled = true;
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    // Whether a release, or a move with the button held, belongs to a press that became a drag: it is no MouseUp and no click, and selects nothing. The
+    // drag took the release of a drop, but one that Esc ended leaves the button down. Every handler that takes handled releases asks this.
+    public static bool IsDragged(PointerEventArgs e) => dragged is { } button
+        && (e.Properties.PointerUpdateKind.GetMouseButton() == button || e.Properties.PointerUpdateKind == PointerUpdateKind.Other);
+
     public FormDrags(RDFormsFormView view)
     {
         this.view = view;
@@ -165,11 +189,15 @@ internal sealed class FormDrags
             if (ControlEvents.Cancelled(arguments, 2))
                 return;
 
+            // The handler can have unloaded, hidden or disabled the form, or the user released the button while it ran.
+            var starts = !drag.IsOver && IsHeld(held) && IsUsable;
+            // The press is a drag from here, also where the window system's does not start. The window system's takes the pointer from the control too.
+            dragged = held.Properties.PointerUpdateKind.GetMouseButton();
+            held.Pointer.Capture(null);
             var effect = DropEffect.None;
             try
             {
-                // The handler can have unloaded, hidden or disabled the form, or the user released the button while it ran.
-                if (!drag.IsOver && IsHeld(held) && IsUsable)
+                if (starts)
                     effect = (DropEffect)await Run(held, Carried(drag.Data), (DragDropEffects)arguments[1].AsLong() & CopyOrMove) & DropEffect.CopyOrMove;
             }
             finally

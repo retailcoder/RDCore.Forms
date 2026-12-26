@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -116,8 +117,11 @@ internal static class ControlEvents
             if (second)
                 RDFormsControl.Raise(control, Events.DblClick, FormValue.FromBoolean(false));
         }, handledEventsToo: true);
-        InputElement.PointerReleasedEvent.AddClassHandler<T>((control, e) => RaiseMouse(control, e, Events.MouseUp, inScale),
-            handledEventsToo: true);
+        InputElement.PointerReleasedEvent.AddClassHandler<T>((control, e) =>
+        {
+            if (!FormDrags.IsDragged(e))
+                RaiseMouse(control, e, Events.MouseUp, inScale);
+        }, handledEventsToo: true);
         InputElement.PointerMovedEvent.AddClassHandler<T>((control, e) => RaiseMouse(control, e, Events.MouseMove, inScale),
             handledEventsToo: true);
     }
