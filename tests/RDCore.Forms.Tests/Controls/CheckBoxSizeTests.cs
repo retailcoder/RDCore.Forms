@@ -13,8 +13,8 @@ using UI = RDCore.Forms.Tests.Headless.Headless;
 
 namespace RDCore.Forms.Tests.Controls;
 
-// The box of a CheckBox and the circle of an OptionButton are whole in a control lower than the theme's box, such as one of VB6's 17
-// pixels, and are the theme's in a higher one.
+// The box of a CheckBox and the circle of an OptionButton are whole in a control lower or narrower than the theme's box, such as one of
+// VB6's 17 pixels high or 13 wide, and are the theme's in a larger one.
 [TestClass]
 public sealed class CheckBoxSizeTests
 {
@@ -65,15 +65,21 @@ public sealed class CheckBoxSizeTests
     }
 
     [TestMethod]
-    [DataRow("RDForms.CheckBox", 13)]
-    [DataRow("RDForms.CheckBox", 17)]
-    [DataRow("RDForms.CheckBox", 20)]
-    [DataRow("RDForms.CheckBox", 30)]
-    [DataRow("RDForms.OptionButton", 13)]
-    [DataRow("RDForms.OptionButton", 17)]
-    [DataRow("RDForms.OptionButton", 20)]
-    [DataRow("RDForms.OptionButton", 30)]
-    public void TheBoxAndItsMark_AreInsideTheControl_AndNoLargerThanTheThemes(string type, int height)
+    [DataRow("RDForms.CheckBox", 100, 13)]
+    [DataRow("RDForms.CheckBox", 100, 17)]
+    [DataRow("RDForms.CheckBox", 100, 20)]
+    [DataRow("RDForms.CheckBox", 100, 30)]
+    [DataRow("RDForms.CheckBox", 13, 13)]
+    [DataRow("RDForms.CheckBox", 13, 17)]
+    [DataRow("RDForms.CheckBox", 200, 17)]
+    [DataRow("RDForms.OptionButton", 100, 13)]
+    [DataRow("RDForms.OptionButton", 100, 17)]
+    [DataRow("RDForms.OptionButton", 100, 20)]
+    [DataRow("RDForms.OptionButton", 100, 30)]
+    [DataRow("RDForms.OptionButton", 13, 13)]
+    [DataRow("RDForms.OptionButton", 13, 17)]
+    [DataRow("RDForms.OptionButton", 200, 17)]
+    public void TheBoxAndItsMark_AreInsideTheControl_AndNoLargerThanTheThemes(string type, int width, int height)
     {
         var cases = UI.Run(() =>
         {
@@ -84,7 +90,7 @@ public sealed class CheckBoxSizeTests
                 {
                     var instance = Instance(type, side);
                     var control = Make(instance);
-                    var (window, _) = ControlHost.Show((control, new Rect(10, 10, Width, height)));
+                    var (window, _) = ControlHost.Show((control, new Rect(10, 10, width, height)));
                     SetState(instance, state);
                     measured.Add(($"{side}, {state?.ToString() ?? "Null"}", side, Theme(type, state), Laid(control)));
                     window.Close();
@@ -95,14 +101,14 @@ public sealed class CheckBoxSizeTests
 
         foreach (var (name, side, theme, laid) in cases)
         {
-            var inside = new Rect(0, 0, Width, height);
-            var box = Math.Min(theme.Box.Height, height);
+            var inside = new Rect(0, 0, width, height);
+            var box = Math.Min(theme.Box.Height, Math.Min(height, width));
             var message = $"{name}: box {laid.Box}, mark {laid.Mark}";
             Assert.AreEqual(box, laid.Box.Width, 0.01, message);
             Assert.AreEqual(box, laid.Box.Height, 0.01, message);
             Assert.IsTrue(inside.Contains(laid.Box), message);
             Assert.AreEqual(height / 2d, laid.Box.Center.Y, 0.5, message);
-            Assert.AreEqual(side == CheckAlign.Left ? 0 : Width - box, laid.Box.Left, 0.5, message);
+            Assert.AreEqual(side == CheckAlign.Left ? 0 : width - box, laid.Box.Left, 0.5, message);
             Assert.AreEqual(theme.Mark is null, laid.Mark is null, message);
             if (laid.Mark is not { } mark)
                 continue;
@@ -118,9 +124,9 @@ public sealed class CheckBoxSizeTests
     [TestMethod]
     [DataRow("RDForms.CheckBox")]
     [DataRow("RDForms.OptionButton")]
-    public void ChangingTheHeightOfAShownControl_ShrinksTheBox_AndGivesItBack(string type)
+    public void ChangingTheSizeOfAShownControl_ShrinksTheBox_AndGivesItBack(string type)
     {
-        var (before, lower, back) = UI.Run(() =>
+        var (before, lower, back, narrower, widened) = UI.Run(() =>
         {
             var instance = Instance(type);
             var control = Make(instance);
@@ -131,13 +137,21 @@ public sealed class CheckBoxSizeTests
             var lower = Laid(control);
             instance.Set(P.Height, 30d);
             var back = Laid(control);
+            instance.Set(P.Width, 13d);
+            var narrower = Laid(control);
+            instance.Set(P.Width, Width);
+            var widened = Laid(control);
             window.Close();
-            return (before, lower, back);
+            return (before, lower, back, narrower, widened);
         });
 
         Assert.AreEqual(13, lower.Box.Height, 0.01);
         Assert.IsTrue(lower.Box.Contains(lower.Mark!.Value), $"box {lower.Box}, mark {lower.Mark}");
         Assert.AreEqual(before, back);
+        Assert.AreEqual(13, narrower.Box.Width, 0.01);
+        Assert.AreEqual(13, narrower.Box.Height, 0.01);
+        Assert.IsTrue(narrower.Box.Contains(narrower.Mark!.Value), $"box {narrower.Box}, mark {narrower.Mark}");
+        Assert.AreEqual(before, widened);
     }
 
     [TestMethod]

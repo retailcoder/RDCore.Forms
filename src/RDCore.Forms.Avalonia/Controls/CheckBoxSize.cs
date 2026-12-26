@@ -6,8 +6,9 @@ using Avalonia.VisualTree;
 namespace RDCore.Forms.Avalonia.Controls;
 
 // The theme gives the box of a Standard CheckBox, and the circle of an OptionButton, one size whatever the control's height, and the
-// control clips what does not fit it: VB6's usual height of the two, 17 pixels, is less than the theme's box. In a lower control the box
-// is as high as the control, and its mark shrinks with it. A Graphical one is drawn with a push button's template, which has no box.
+// control clips what does not fit it: VB6's usual height of the two, 17 pixels, is less than the theme's box, and a CheckBox with no
+// caption is often 13 pixels wide. In a lower or narrower control the box stays square, as large as the smaller of the two, and its mark
+// shrinks with it. A Graphical one is drawn with a push button's template, which has no box.
 internal static class CheckBoxSize
 {
     public static void Fit(TemplatedControl control)
@@ -24,7 +25,7 @@ internal static class CheckBoxSize
             part.ClearValue(Layoutable.WidthProperty);
             part.ClearValue(Layoutable.HeightProperty);
         }
-        var scale = control.Height / box.Height;
+        var scale = Math.Min(control.Height, control.Width) / box.Height;
         if (!(scale < 1))
             return;
         foreach (var part in parts)
