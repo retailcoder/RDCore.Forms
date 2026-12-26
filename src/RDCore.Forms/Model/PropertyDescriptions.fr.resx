@@ -16,7 +16,7 @@
     <value>Le bord du formulaire auquel il est ancré. None le laisse où vous le placez.</value>
   </data>
   <data name="AutoSize" xml:space="preserve">
-    <value>Ajuste la taille du contrôle à son texte ou à son image.</value>
+    <value>Ajuste une étiquette ou un PictureBox à son texte ou à son image. Sans effet sur un ToggleButton.</value>
   </data>
   <data name="Height" xml:space="preserve">
     <value>Sa hauteur, en pixels.</value>
@@ -31,7 +31,7 @@
     <value>La coordonnée horizontale du bord gauche de l'intérieur, pour le code qui dessine.</value>
   </data>
   <data name="ScaleMode" xml:space="preserve">
-    <value>L'unité que le code emploie pour dessiner et mesurer à l'intérieur. Cette fenêtre reste en pixels.</value>
+    <value>L'unité que le code emploie pour dessiner et mesurer à l'intérieur. La taille de la fenêtre reste en pixels.</value>
   </data>
   <data name="ScaleTop" xml:space="preserve">
     <value>La coordonnée verticale du bord supérieur de l'intérieur, pour le code qui dessine.</value>
@@ -79,13 +79,13 @@
     <value>Le côté où le texte est aligné : à gauche, à droite ou au centre.</value>
   </data>
   <data name="Appearance" xml:space="preserve">
-    <value>Dessine des bords plats, ou en relief (ThreeD).</value>
+    <value>Bords plats ou en relief (ThreeD). Sans effet sur un TextBox, un bouton, une case à cocher ou d'option, une liste.</value>
   </data>
   <data name="BackColor" xml:space="preserve">
     <value>La couleur derrière le texte ou l'image.</value>
   </data>
   <data name="BackStyle" xml:space="preserve">
-    <value>Indique si le fond est rempli, ou s'il laisse voir ce qui est derrière.</value>
+    <value>Indique si le fond est rempli, ou s'il laisse voir ce qui est derrière. Sans effet sur un ToggleButton.</value>
   </data>
   <data name="BorderColor" xml:space="preserve">
     <value>La couleur de la ligne, ou du contour de la forme.</value>
@@ -94,7 +94,7 @@
     <value>Indique si une bordure est dessinée autour du contrôle.</value>
   </data>
   <data name="ButtonStyle" xml:space="preserve">
-    <value>Standard, ou Graphical, qui montre des images et dessine une case à cocher ou d'option comme un bouton.</value>
+    <value>Standard, ou Graphical, qui montre des images et dessine une case à cocher ou un bouton d'option comme un bouton.</value>
   </data>
   <data name="Caption" xml:space="preserve">
     <value>Son texte ou titre. Sur un bouton, une case, une étiquette, un cadre, un menu ou une page, &amp; marque la touche Alt.</value>
@@ -103,7 +103,7 @@
     <value>Le côté du texte où se trouve la case ou le cercle.</value>
   </data>
   <data name="CheckBoxes" xml:space="preserve">
-    <value>Conservée seulement : RDForms ne dessine pas encore de cases à cocher dans une liste.</value>
+    <value>Conservée seulement : RDForms ne dessine pas de cases à cocher dans une liste.</value>
   </data>
   <data name="Checked" xml:space="preserve">
     <value>Affiche une coche à côté de l'élément de menu.</value>
@@ -115,7 +115,7 @@
     <value>L'image affichée quand le bouton est enfoncé. Elle exige le style Graphical.</value>
   </data>
   <data name="DrawMode" xml:space="preserve">
-    <value>Comment la couleur d'une ligne, ou d'un dessin, se mêle au dessous, de 1 à 16. 13 : telle quelle.</value>
+    <value>La façon dont la couleur d'une ligne ou d'un dessin se mêle au fond, de 1 à 16. 13 : telle quelle.</value>
   </data>
   <data name="DrawStyle" xml:space="preserve">
     <value>Le motif des lignes que le code dessine : plein, tirets, points.</value>
@@ -160,7 +160,7 @@
     <value>L'épaisseur des lignes, en pixels.</value>
   </data>
   <data name="MaskColor" xml:space="preserve">
-    <value>La couleur de l'image qui devient transparente, quand UseMaskColor est à True.</value>
+    <value>La couleur de l'image rendue transparente si UseMaskColor est à True. ImageList et UserControl la gardent seulement.</value>
   </data>
   <data name="MaxButton" xml:space="preserve">
     <value>Affiche le bouton Agrandir dans la barre de titre.</value>
@@ -178,10 +178,10 @@
     <value>Horizontale ou verticale. Auto suit la forme du contrôle.</value>
   </data>
   <data name="Picture" xml:space="preserve">
-    <value>L'image qui y est affichée.</value>
+    <value>L'image affichée. CommandButton, CheckBox et OptionButton : style Graphical seulement. Une Page ne la dessine pas.</value>
   </data>
   <data name="PicturePosition" xml:space="preserve">
-    <value>La place de l'image : à côté, au-dessus ou au-dessous du texte.</value>
+    <value>La place de l'image : à côté, au-dessus ou au-dessous du texte. CommandButton : Graphical. Sans effet sur une Page.</value>
   </data>
   <data name="PictureSizeMode" xml:space="preserve">
     <value>Indique si l'image est coupée, étirée, ou redimensionnée sans déformation.</value>
@@ -205,13 +205,13 @@
     <value>Affiche des onglets, des boutons à leur place, ou rien.</value>
   </data>
   <data name="UseMaskColor" xml:space="preserve">
-    <value>Rend transparentes les parties de l'image qui ont la couleur MaskColor.</value>
+    <value>Rend transparentes les parties de l'image de couleur MaskColor. Un ImageList garde le réglage sans l'appliquer.</value>
   </data>
   <data name="UseMnemonic" xml:space="preserve">
     <value>Fait du &amp; du texte la marque de la touche Alt. False affiche le &amp; lui-même.</value>
   </data>
   <data name="WordWrap" xml:space="preserve">
-    <value>Poursuit un texte long à la ligne suivante. Une étiquette dont AutoSize est à False le fait toujours.</value>
+    <value>Poursuit le texte long d'une étiquette à la ligne, comme quand AutoSize est à False. Sans effet sur un ToggleButton.</value>
   </data>
   <data name="AllowDrop" xml:space="preserve">
     <value>Permet à l'utilisateur d'y déposer quelque chose, et déclenche DragOver et DragDrop.</value>
@@ -220,7 +220,7 @@
     <value>Conservée de VB6. Elle n'a aucun effet.</value>
   </data>
   <data name="AutoRedraw" xml:space="preserve">
-    <value>Ne déclenche pas l'événement Paint. False le déclenche chaque fois que le dessin est refait.</value>
+    <value>True garde le dessin fait avant l'affichage, sans Paint. False déclenche Paint à l'affichage ou à l'agrandissement.</value>
   </data>
   <data name="BOFAction" xml:space="preserve">
     <value>Conservée de VB6. Elle n'a aucun effet.</value>
@@ -268,7 +268,7 @@
     <value>Conservée de VB6. Elle n'a aucun effet.</value>
   </data>
   <data name="Enabled" xml:space="preserve">
-    <value>Permet à l'utilisateur de s'en servir. False le met en gris, et arrête un Timer.</value>
+    <value>Permet à l'utilisateur de s'en servir. False l'empêche et arrête un Timer. Label, Image et PictureBox non grisés.</value>
   </data>
   <data name="Exclusive" xml:space="preserve">
     <value>Conservée de VB6. Elle n'a aucun effet.</value>
@@ -298,19 +298,19 @@
     <value>Donne les touches au formulaire d'abord, puis au contrôle qui a le focus.</value>
   </data>
   <data name="LargeChange" xml:space="preserve">
-    <value>Le changement de la valeur à un clic sur la piste de la barre de défilement.</value>
+    <value>La variation de la valeur à un clic sur la piste de la barre de défilement.</value>
   </data>
   <data name="Locked" xml:space="preserve">
     <value>Empêche l'utilisateur de changer la valeur. Le code le peut encore.</value>
   </data>
   <data name="Max" xml:space="preserve">
-    <value>La valeur du bout : à droite ou en bas d'une barre de défilement, à la flèche haut ou droite, ou au plein.</value>
+    <value>Valeur du bout : droite ou bas d'une barre de défilement, flèche haut ou droite d'un SpinButton, barre pleine.</value>
   </data>
   <data name="MaxLength" xml:space="preserve">
     <value>Le nombre maximal de caractères que l'utilisateur peut saisir. 0 ne fixe aucune limite.</value>
   </data>
   <data name="Min" xml:space="preserve">
-    <value>La valeur à l'autre bout de Max.</value>
+    <value>La valeur du bout opposé à Max.</value>
   </data>
   <data name="MouseIcon" xml:space="preserve">
     <value>L'icône ou le curseur qui sert de pointeur, quand MousePointer est à Custom.</value>
@@ -331,7 +331,7 @@
     <value>Demande à l'utilisateur avant de remplacer un fichier existant.</value>
   </data>
   <data name="PasswordChar" xml:space="preserve">
-    <value>Le caractère affiché à la place de chacun, comme *. Vide, le texte est affiché.</value>
+    <value>Le caractère affiché à la place de chaque caractère saisi, comme *. Vide, le texte est affiché.</value>
   </data>
   <data name="PathSeparator" xml:space="preserve">
     <value>Ce qui sépare les noms dans le FullPath d'un élément.</value>
@@ -355,7 +355,7 @@
     <value>Permet à l'utilisateur de sélectionner un seul élément, ou plusieurs.</value>
   </data>
   <data name="SmallChange" xml:space="preserve">
-    <value>Le changement de la valeur à un clic sur une flèche.</value>
+    <value>La variation de la valeur à un clic sur une flèche.</value>
   </data>
   <data name="Sorted" xml:space="preserve">
     <value>Garde les éléments en ordre alphabétique.</value>
