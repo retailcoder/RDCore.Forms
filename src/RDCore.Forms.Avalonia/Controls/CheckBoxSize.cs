@@ -14,7 +14,7 @@ internal static class CheckBoxSize
     {
         // The template's own box and marks. None before the template is applied.
         var parts = control.GetVisualDescendants().OfType<Control>()
-            .Where(part => ReferenceEquals(part.TemplatedParent, control) && part.Name is "border" or "checkMark" or "indeterminateMark")
+            .Where(part => part.Name is "border" or "checkMark" or "indeterminateMark")
             .ToList();
         if (parts.FirstOrDefault(part => part.Name == "border") is not { } box)
             return;
