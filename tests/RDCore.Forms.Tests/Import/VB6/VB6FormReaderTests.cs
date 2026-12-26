@@ -331,6 +331,18 @@ public sealed class VB6FormReaderTests
         var import = VB6FormReader.Read(Form("   Begin VB.Label Label1 ", "      DragMode        =   1", "   End"));
 
         CollectionAssert.AreEqual(new[] { new UnmodelledProperty("DragMode", "1") }, import.Form!.Find("Label1")!.UnmodelledProperties);
+        Assert.AreEqual(DragMode.Manual, import.Form.Find("Label1")!.Get(Properties.DragMode));
+    }
+
+    [TestMethod]
+    public void AControlsDragMode_IsRDForms_WhereTheFormIsReadForItsPort()
+    {
+        var import = VB6FormReader.Read(Form("   Begin VB.Label Label1 ", "      DragMode        =   1  'Automatic", "   End"),
+            options: new VB6ImportOptions { PortsDragMode = true });
+
+        Assert.AreEqual(DragMode.Automatic, import.Form!.Find("Label1")!.Get(Properties.DragMode));
+        Assert.IsEmpty(import.Form.Find("Label1")!.UnmodelledProperties);
+        Assert.IsEmpty(import.Diagnostics);
     }
 
     [TestMethod]

@@ -121,7 +121,7 @@ public static partial class VB6FormReader
     {
         var diagnostics = new DiagnosticBag();
         var file = DesignerFile.Parse(designerFile, diagnostics);
-        var importer = new Importer(diagnostics, companions, options.Classes);
+        var importer = new Importer(diagnostics, companions, options.Classes, options.PortsDragMode);
         var form = file.Root is null ? null : importer.Import(file, file.Root);
         return new VB6FormImport(form, importer.UnmodelledRoot, importer.UnmodelledHeader, file.ModuleText, file.ModuleLine, diagnostics.Items);
     }
@@ -200,7 +200,7 @@ public static partial class VB6FormReader
     }
 
     private sealed class Importer(DiagnosticBag diagnostics, Func<string, (Companion? Companion, string LookedFor)> companions,
-        IReadOnlyList<ComponentClass> projectClasses)
+        IReadOnlyList<ComponentClass> projectClasses, bool portsDragMode)
     {
         private static readonly Dictionary<string, PropertyDefinition> ClientRectangle = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -440,12 +440,14 @@ public static partial class VB6FormReader
 
         // The model's property a VB6 property is, for a root and for a child: one of its own name, or the one the port map renames it to, with the
         // values the port converts; null where the model has none.
-        private static (PropertyDefinition Definition, ValuePort? Values)? Modelled(ComponentClass componentClass, string typeName, string propertyName)
+        private (PropertyDefinition Definition, ValuePort? Values)? Modelled(ComponentClass componentClass, string typeName, string propertyName)
         {
             var port = FormsPortMap.VB6.MemberOf(typeName, propertyName);
             var definition = componentClass.Property(propertyName) ?? (port is null ? null : componentClass.Property(port.RDFormsName));
-            // VB6's DragMode of a control that RDForms drags starts another drag, whose events are VB6's and which takes the control's clicks.
-            if (definition is null || ReferenceEquals(definition, Properties.DragMode) && componentClass.Methods.Contains(Methods.StartDrag))
+            // VB6's DragMode of a control that RDForms drags starts another drag, whose events are VB6's and which takes the control's clicks: it is
+            // RDForms' only where the form's code is ported to RDForms' events.
+            if (definition is null
+                || !portsDragMode && ReferenceEquals(definition, Properties.DragMode) && componentClass.Methods.Contains(Methods.StartDrag))
                 return null;
 
             var values = port?.Value is { } ported && definition.Name.Equals(port.RDFormsName, StringComparison.OrdinalIgnoreCase) ? ported : null;
@@ -880,7 +882,7 @@ public static partial class VB6FormReader
 }
 
 /// <summary>
-/// How a <see cref="VB6FormReader"/> decodes the text it reads, and the classes it knows beyond VB6's own.
+/// How a <see cref="VB6FormReader"/> decodes the text it reads, the classes it knows beyond VB6's own, and whether it reads for a port.
 /// </summary>
 public sealed class VB6ImportOptions
 {
@@ -901,6 +903,13 @@ public sealed class VB6ImportOptions
     /// the first of these with that name; one that is none of these either is kept as text. None by default.
     /// </summary>
     public IReadOnlyList<ComponentClass> Classes { get; init; } = [];
+
+    /// <summary>
+    /// Whether a control's <c>DragMode</c> is read as RDForms' (<see cref="Properties.DragMode"/>), as a port of the form needs, which gives the form's
+    /// code RDForms' events of a drag. <see langword="false"/> by default: the code of a form that is not ported has no handler of those events, and
+    /// the <c>DragMode</c> is kept as text and reported as <see cref="VB6ImportDiagnosticKind.UnmodelledProperty"/>.
+    /// </summary>
+    public bool PortsDragMode { get; init; }
 }
 
 /// <summary>
