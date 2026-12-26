@@ -19,16 +19,20 @@ namespace RDCore.Forms.Avalonia.Controls;
 //  - On a button, a check box and an option button, an arrow moves the focus and raises no key event, the form's included. A button,
 //    check box or option button that takes the focus raises no KeyUp for it either; another control raises its KeyUp alone.
 //  - Enter and Esc raise KeyPress 13 and 27, and Ctrl+Enter 10, where no button takes them (RDFormsFormInside).
-//  - On a scroll bar, a KeyCode of 0 that the form's KeyDown or the bar's own leaves cancels the key: it moves nothing.
+//  - A KeyCode of 0 that the control's own KeyDown leaves stops what the key does, as measured in Excel and VB6 with a TextBox's Delete and
+//    a ListBox's Down; KeyUp is still raised. The form's 0 raises no KeyDown on the control and stops nothing, except on a scroll bar.
 // The handlers go on the way down, so that they come before the control's own handling of the key.
 internal static class ControlKeys
 {
     // The control whose Space raised its KeyPress with its KeyDown, and the code its handlers left, for the space it may still type.
     private static (Control Control, short Code)? spacePressed;
 
-    public static void Attach<T>(bool arrowsMoveTheFocus = false, bool zeroCancelsTheKey = false) where T : Control, IRaisesKeyEvents
+    // The last key a KeyCode of 0 stopped, for a handler that takes handled keys too.
+    private static RoutedEventArgs? stopped;
+
+    public static void Attach<T>(bool arrowsMoveTheFocus = false) where T : Control, IRaisesKeyEvents
     {
-        InputElement.KeyDownEvent.AddClassHandler<T>((control, e) => KeyDown(control, e, arrowsMoveTheFocus, zeroCancelsTheKey), RoutingStrategies.Tunnel);
+        InputElement.KeyDownEvent.AddClassHandler<T>((control, e) => KeyDown(control, e, arrowsMoveTheFocus), RoutingStrategies.Tunnel);
         InputElement.KeyUpEvent.AddClassHandler<T>((control, e) =>
         {
             if (e.Key == Key.Space)
@@ -43,15 +47,40 @@ internal static class ControlKeys
     // KeyPress set it to 0, and so raised none on the control.
     public static short Raise(Control control, EventDefinition definition, short code, short? shift = null)
     {
-        var own = FormKeys.Preview(control, definition, code, shift);
-        if (own == 0)
-            return 0;
+        var previewed = FormKeys.Preview(control, definition, code, shift);
+        return previewed == 0 ? (short)0 : RaiseOnControl(control, definition, previewed, shift);
+    }
+
+    // Raises the control's KeyDown, its form's first, and stops the key where a KeyCode of 0 does.
+    public static void RaiseKeyDown(Control control, KeyEventArgs e, short code)
+    {
+        var shift = ControlEvents.ShiftOf(e.KeyModifiers);
+        var previewed = FormKeys.Preview(control, Events.KeyDown, code, shift);
+        var zeroed = previewed == 0 || RaiseOnControl(control, Events.KeyDown, previewed, shift) == 0;
+        // A scroll bar is stopped by the form's 0 too, whatever the key.
+        if (!zeroed || control is not RDFormsScrollBar && (previewed == 0 || !TypesNoCharacter(e.Key)))
+            return;
+        stopped = e;
+        e.Handled = true;
+    }
+
+    // Whether a KeyCode of 0 stopped this key.
+    public static bool Stopped(RoutedEventArgs e) => ReferenceEquals(e, stopped);
+
+    // The keys that a control's own 0 stops. A key that types a character (a letter, Space, Backspace, Enter, Esc, Ctrl+A) is left
+    // alone, its KeyPress included: Windows sends the character by itself, and a KeyDown marked handled keeps it from coming, which may
+    // not be what VB does. It is not measured: this is the one place to change when it is.
+    private static bool TypesNoCharacter(Key key) =>
+        key is Key.Delete or Key.Insert or >= Key.PageUp and <= Key.Down or >= Key.F1 and <= Key.F12;
+
+    private static short RaiseOnControl(Control control, EventDefinition definition, short code, short? shift)
+    {
         FormValue[] arguments = shift is { } mask
-            ? [FormValue.FromInteger(own), FormValue.FromInteger(mask)]
-            : [FormValue.FromInteger(own)];
+            ? [FormValue.FromInteger(code), FormValue.FromInteger(mask)]
+            : [FormValue.FromInteger(code)];
         return RDFormsControl.Raise(control, definition, arguments) is { } after && after[0].Kind == FormValueKind.Integer
             ? after[0].AsInteger()
-            : own;
+            : code;
     }
 
     // The character a KeyPress leaves to type, the form's first: none for 0 and for a code outside a character's range.
@@ -78,12 +107,11 @@ internal static class ControlKeys
         _ => step.Parent,
     };
 
-    private static void KeyDown(Control control, KeyEventArgs e, bool arrowsMoveTheFocus, bool zeroCancelsTheKey)
+    private static void KeyDown(Control control, KeyEventArgs e, bool arrowsMoveTheFocus)
     {
         if (Takes(control, e, arrowsMoveTheFocus) is not { } code)
             return;
-        if (Raise(control, Events.KeyDown, code, ControlEvents.ShiftOf(e.KeyModifiers)) == 0 && zeroCancelsTheKey)
-            e.Handled = true;
+        RaiseKeyDown(control, e, code);
         // Its 0 types no space, and leaves the key to the control.
         if (e.Key == Key.Space && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift)
             spacePressed = (control, KeyPress(control, 32) is { } character ? (short)character : (short)0);

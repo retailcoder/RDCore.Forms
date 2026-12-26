@@ -34,6 +34,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// 0 cancels the character, and one that sets another code types that character instead. Backspace is KeyAscii 8, and Ctrl+A is 1.
 /// Where its form's <c>KeyPreview</c> is True, the form raises each of them first: a KeyCode the form sets to 0 in KeyDown raises no
 /// KeyDown on the box, and the box's KeyPress has the KeyAscii the form's left.
+/// A KeyCode of 0 left by the box's own KeyDown stops what Delete, Insert, an arrow, Home, End, Page Up, Page Down or a function key
+/// does, and KeyUp is still raised. For a key that types a character it changes nothing.
 /// It raises Click, DblClick, GotFocus, LostFocus, MouseDown, MouseMove and MouseUp, MouseUp before Click.
 /// </para>
 /// </remarks>
@@ -52,8 +54,16 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
         ControlEvents.AttachMouse<RDFormsTextBox>(DblClick.InPlaceOfMouseDown);
         ControlEvents.AttachClick<RDFormsTextBox>(ClickRelease.Anywhere);
         ControlEvents.AttachFocus<RDFormsTextBox>();
-        KeyDownEvent.AddClassHandler<RDFormsTextBox>((box, e) => box.RaiseKey(e, Events.KeyDown), RoutingStrategies.Tunnel);
-        KeyUpEvent.AddClassHandler<RDFormsTextBox>((box, e) => box.RaiseKey(e, Events.KeyUp), RoutingStrategies.Tunnel);
+        KeyDownEvent.AddClassHandler<RDFormsTextBox>((box, e) =>
+        {
+            if (box.CodeOf(e) is { } code)
+                ControlKeys.RaiseKeyDown(box, e, code);
+        }, RoutingStrategies.Tunnel);
+        KeyUpEvent.AddClassHandler<RDFormsTextBox>((box, e) =>
+        {
+            if (box.CodeOf(e) is { } code)
+                ControlKeys.Raise(box, Events.KeyUp, code, ControlEvents.ShiftOf(e.KeyModifiers));
+        }, RoutingStrategies.Tunnel);
     }
 
     /// <summary>
@@ -255,11 +265,8 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
     // nothing.
     private int KeyPress(int ascii) => ControlKeys.KeyPress(this, (short)ascii) ?? 0;
 
-    private void RaiseKey(KeyEventArgs e, EventDefinition definition)
-    {
-        if (!e.Handled && RDFormsControl.Owns(this, e.Source) && KeyCodes.Of(e) is { } code)
-            ControlKeys.Raise(this, definition, code, ControlEvents.ShiftOf(e.KeyModifiers));
-    }
+    // The KeyCode of a key the box raises its events for, or none.
+    private short? CodeOf(KeyEventArgs e) => !e.Handled && RDFormsControl.Owns(this, e.Source) ? KeyCodes.Of(e) : null;
 
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
