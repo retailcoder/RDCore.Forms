@@ -38,8 +38,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// With the focus, it raises KeyDown and KeyUp for every key, the arrow keys included, and KeyPress for a key that types a character. An
-/// arrow does not move the focus. A key
-/// pressed in a control it holds is that control's. These key rules were not measured with VB6: RDForms sets them.
+/// arrow does not move the focus. Tab moves it, and the control that has it then raises KeyUp. Enter or Esc that a default or cancel button
+/// takes raises no KeyUp. A key pressed in a control it holds is that control's. These key rules were not measured with VB6: RDForms sets them.
 /// </para>
 /// </remarks>
 public sealed class RDFormsPictureBox : Control, IRDFormsContainer, IRaisesKeyEvents

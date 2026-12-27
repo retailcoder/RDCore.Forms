@@ -9,8 +9,10 @@ using P = RDCore.Forms.Model.Properties;
 namespace RDCore.Forms.Xaml;
 
 // Reads a loaded document into the model, reporting what it keeps as text. `named` is called with the Name attribute of each component
-// the model holds, in the document's order.
-internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<XAttribute>? named = null)
+// the model holds, in the document's order, and with the component; `referred` with each ContextMenu attribute a component sets, which
+// names a menu of the form.
+internal sealed class FormXamlReader(
+    FormXamlDiagnosticBag diagnostics, Action<XAttribute, ComponentInstance>? named = null, Action<XAttribute>? referred = null)
 {
     private static readonly XNamespace Ns = FormXaml.Namespace;
 
@@ -80,7 +82,7 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         }
 
         var instance = new ComponentInstance(rootClass, name);
-        named?.Invoke(root.Attribute("Name")!);
+        named?.Invoke(root.Attribute("Name")!, instance);
         form = new FormDefinition(instance);
         ReadVersion(root, instance);
         ReadComponent(root, instance, depth: 1);
@@ -181,6 +183,8 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         }
         else if (!FormXamlValues.TryParse(property.ValueType, value, out var parsed) || !instance.TryRead(property, parsed))
             Invalid(instance, kept, text, at);
+        else if (property == P.ContextMenu && at is XAttribute reference)
+            referred?.Invoke(reference);
     }
 
     private void Invalid(ComponentInstance instance, string property, string text, XObject at)
@@ -255,7 +259,7 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         if (!ReferenceEquals(container, instance))
             diagnostics.Add(K.MisplacedComponent, LineOf(child), name, instance.Name, container.Name);
         component.SetContainer(container);
-        named?.Invoke(child.Attribute("Name")!);
+        named?.Invoke(child.Attribute("Name")!, component);
         return component;
     }
 

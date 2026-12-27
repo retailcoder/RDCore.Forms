@@ -197,6 +197,8 @@ public sealed class RDFormsLibraries : ILibrarySource
             Members = [.. declared.Members.Select(member => member with
             {
                 IsAddition = false,
+                // A page of an RDForms form is one of the form's controls, with a name of its own; a UserForm's is not, and MSForms does not state it.
+                GivesControlsByName = member.GivesControlsByName || member is { Kind: MemberKind.PropertyGet, Type: "Pages" },
                 Type = member.Type is { } type ? Qualified(type) : null,
                 Parameters = [.. member.Parameters.Select(QualifiedParameter)],
             }).Select(WithDoubleLengths)],

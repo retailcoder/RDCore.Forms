@@ -132,6 +132,7 @@ public sealed class FormDefinition
             copies.Add(component, copy);
         }
         copies[Root].CodeUnit = Root.CodeUnit;
+        copies[Root].Ansi = Root.Ansi;
         var form = new FormDefinition(copies[Root]);
         form.ControlLibraries.AddRange(ControlLibraries);
         form.added.AddRange(added.Select(control => copies[control]));

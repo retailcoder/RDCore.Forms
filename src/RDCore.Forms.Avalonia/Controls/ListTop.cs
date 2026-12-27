@@ -82,6 +82,9 @@ internal sealed class ListTop
         // top from where it last settled.
         void End(object? sender, RoutedEventArgs e)
         {
+            // A key stopped by a KeyCode of 0 brings nothing into view.
+            if (ControlKeys.Stopped(e))
+                return;
             var before = settled;
             MoveTo(Showing(before, item()), raise: false);
             Place();

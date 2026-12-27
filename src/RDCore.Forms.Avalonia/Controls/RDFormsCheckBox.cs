@@ -34,6 +34,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// Its <c>CheckAlign</c> puts a Standard box's box on the left of the caption or on the right. A Graphical box ignores it.
 /// </para>
+/// <para>
+/// The box of a Standard CheckBox has the theme's size. In a control lower or narrower than that box, the box and its mark shrink to fit in the control.
+/// </para>
 /// </remarks>
 public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
 {
@@ -69,6 +72,7 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
     {
         base.OnApplyTemplate(e);
         CheckSide.Place(this, instance.Get(P.CheckAlign));
+        CheckBoxSize.Fit(this);
     }
 
     /// <inheritdoc/>
@@ -78,6 +82,8 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == HeightProperty || change.Property == WidthProperty)
+            CheckBoxSize.Fit(this);
         if (face is not null && (change.Property == IsPressedProperty || change.Property == IsCheckedProperty))
             face.IsDown = IsPressed || IsChecked == true;
     }

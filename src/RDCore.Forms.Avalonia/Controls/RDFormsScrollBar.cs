@@ -54,7 +54,7 @@ public sealed class RDFormsScrollBar : ScrollBar, IRaisesKeyEvents
     {
         FocusableProperty.OverrideDefaultValue<RDFormsScrollBar>(true);
         ControlEvents.AttachFocus<RDFormsScrollBar>();
-        ControlKeys.Attach<RDFormsScrollBar>(zeroCancelsTheKey: true);
+        ControlKeys.Attach<RDFormsScrollBar>();
         Thumb.DragStartedEvent.AddClassHandler<RDFormsScrollBar>((bar, _) => bar.dragFrom = bar.instance.Get(P.ScrollBarValue));
         Thumb.DragCompletedEvent.AddClassHandler<RDFormsScrollBar>((bar, _) => bar.EndDrag());
     }

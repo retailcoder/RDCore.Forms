@@ -38,6 +38,10 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// Its <c>CheckAlign</c> puts a Standard button's circle on the left of the caption or on the right. A Graphical button ignores it.
 /// </para>
+/// <para>
+/// The circle of a Standard OptionButton has the theme's size. In a control lower or narrower than that circle, the circle and its mark shrink to fit in the
+/// control.
+/// </para>
 /// </remarks>
 public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKeyEvents
 {
@@ -102,6 +106,7 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
     {
         base.OnApplyTemplate(e);
         CheckSide.Place(this, instance.Get(P.CheckAlign));
+        CheckBoxSize.Fit(this);
     }
 
     /// <inheritdoc/>
@@ -117,6 +122,8 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == HeightProperty || change.Property == WidthProperty)
+            CheckBoxSize.Fit(this);
         if (face is not null && (change.Property == IsPressedProperty || change.Property == IsCheckedProperty))
             face.IsDown = IsPressed || IsChecked == true;
         if (change.Property != IsCheckedProperty)

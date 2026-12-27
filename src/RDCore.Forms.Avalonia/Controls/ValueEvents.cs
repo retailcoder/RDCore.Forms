@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -37,8 +38,8 @@ internal static class ValueEvents
 
     private static void Raise(Control control, bool selection, bool click, bool selectionChanged = true)
     {
-        if (TopLevel.GetTopLevel(control) is IFormFocus form)
-            form.Edited(control);
+        if (IFormFrame.Of(control) is { } frame)
+            frame.Inside.Edited(control);
         // Set for this Changed only: one that a handler of it causes says its own.
         var instance = RDFormsControl.GetInstance(control);
         var outer = instance?.ChangedBySelection ?? false;

@@ -540,17 +540,20 @@ public sealed class FormEventTests
             window.KeyTextInput("k");
             window.KeyRelease(Key.K, RawInputModifiers.None, PhysicalKey.K, "k");
             window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
-            var result = sink.Raised.ToList();
+            window.KeyTextInput("é");
+            window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            var result = sink.Raised.Where(e => e.Contains(".Key", StringComparison.Ordinal)).ToList();
             window.Close();
             return result;
         });
 
         Expect.Lines(["Form1.KeyDown(Integer 75, Integer 0)", "Form1.KeyPress(Integer 107)", "Form1.KeyUp(Integer 75, Integer 0)",
-            "Form1.KeyDown(Integer 8, Integer 0)", "Form1.KeyPress(Integer 8)"], raised);
+            "Form1.KeyDown(Integer 8, Integer 0)", "Form1.KeyPress(Integer 8)", "Form1.KeyPress(Integer 233)",
+            "Form1.KeyDown(Integer 9, Integer 0)"], raised);
     }
 
-    // The KeyPreview cases measured with VB6 for a TextBox: the form's KeyDown sets 88 (x) to 0, its KeyPress sets 122 (z) to 0 and
-    // 101 (e) to 69, and the box's KeyDown sets 75 (k) to 0.
+    // The KeyPreview cases measured with VB6 for a TextBox: the form's KeyDown sets 88 (x) to 0, and its KeyPress sets 122 (z) to 0 and
+    // 101 (e) to 69.
     [TestMethod]
     [DataRow(false, "k", "k", "D75,P107,C,U75")]
     [DataRow(true, "k", "k", "FD75,D75,FP107,P107,C,FU75,U75")]
@@ -577,7 +580,7 @@ public sealed class FormEventTests
                 if (tag is null)
                     return;
                 log.Add((form ? "F" : "") + tag + (tag == "C" ? "" : code.ToString()));
-                if (form && tag == "D" && code == 88 || form && tag == "P" && code == 122 || !form && tag == "D" && code == 75)
+                if (form && tag == "D" && code == 88 || form && tag == "P" && code == 122)
                     arguments[0] = FormValue.FromInteger(0);
                 if (form && tag == "P" && code == 101)
                     arguments[0] = FormValue.FromInteger(69);

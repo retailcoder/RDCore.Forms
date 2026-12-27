@@ -141,7 +141,7 @@ With `KeyPreview` True, the root's handlers decide what the control raises:
 - The control's KeyPress has the `KeyAscii` the root's KeyPress left, and 0 raises none and types nothing.
 - The control's KeyUp has the key's own code.
 
-The root's KeyPress follows the TextBox's rules: a character outside ASCII raises none, Backspace is 8 and Ctrl+A is 1.
+The root's KeyPress follows the TextBox's rules: a character raises it with its code (see [A control's key events](#a-controls-key-events)), Backspace is 8 and Ctrl+A is 1.
 
 ## A control's key events
 
@@ -155,13 +155,24 @@ The TextBox, CommandButton, CheckBox, OptionButton, ListBox, ComboBox and Scroll
 |An arrow on a CommandButton, a CheckBox or an OptionButton|No key event, not even the root's: the focus moves. The control that takes the focus raises its KeyUp alone, except a CommandButton, a CheckBox or an OptionButton, which raises none.|
 |An arrow in a ListBox or a ComboBox|KeyDown, the Changed of the selection, then KeyUp.|
 |A character in a ListBox or a ComboBox|KeyDown, KeyPress, the Changed of the selection or of the text, then KeyUp.|
-|An arrow, Page Up, Page Down, Home or End on a scroll bar|KeyDown, the Changed where the value moves, then KeyUp. A `KeyCode` of 0 left by its KeyDown moves nothing.|
+|An arrow, Page Up, Page Down, Home or End on a scroll bar|KeyDown, the Changed where the value moves, then KeyUp.|
+|Tab or Shift+Tab|KeyDown 9, then the focus moves, and the control that has it then raises KeyUp 9. No KeyPress. Where the KeyDown handler moves the focus itself, with `SetFocus`, Tab moves it no further.|
 |Enter or Esc that no button takes|KeyDown, KeyPress 13 or 27, then KeyUp. Enter on a CheckBox or an OptionButton changes no `Value`.|
 |Ctrl+Enter|KeyDown, KeyPress 10, then KeyUp. No button takes it.|
 
-A control's KeyPress follows the TextBox's rules: a `KeyAscii` of 0 types nothing, and another code is taken in place of the character.
+A control's KeyPress follows the TextBox's rules: a `KeyAscii` of 0 types nothing, and another code is taken in place of the character. The code is the one `AscW` gives: 233 for `é`, 8364 for `€`, and a negative number for a character past U+7FFF. A character of two UTF-16 code units, such as an emoji, raises no KeyPress.
+
+A `KeyCode` the control's own KeyDown sets to 0 stops the key: it does nothing and raises no KeyPress, and KeyUp is still raised. A character typed with AltGr, such as `@` on a French keyboard, raises no KeyDown for its key. A [menu shortcut](menus.md) is chosen before the control's KeyDown. For the root's KeyDown, see [Keyboard](#keyboard).
 
 A PictureBox raises its own key events too, by rules that are RDForms' own: see [PictureBox](containers.md#picturebox).
+
+### On a VB6 form that isn't ported
+
+Three things are as in VB6 instead:
+
+- Tab and Shift+Tab raise no key event: the focus moves.
+- Enter and Esc raise no KeyDown on the control where a default or a cancel button takes them.
+- `KeyAscii` is the character's code in the ANSI code page, which `Asc` gives and `Chr$` takes: 233 for `é` and 128 for `€` in Windows-1252. A character that the page only has a similar one for is typed as that one: `ą` is 97 and types `a`. One that it has nothing like raises no KeyPress and is typed as it is.
 
 ## Enter and Esc
 
@@ -169,11 +180,25 @@ A CommandButton whose `Default` is True is the form's default button, and one wh
 
 |Key|Raised|
 |---|---|
-|Enter, with a default button|The default button's Click, and no key event anywhere, the root's included under `KeyPreview`. A handler cannot keep the key from the button.|
-|Esc, with a cancel button|The cancel button's Click, and no key event anywhere.|
+|Enter, with a default button|KeyDown 13 on the control that has the focus, then the default button's Click. No KeyPress and no KeyUp.|
+|Esc, with a cancel button|KeyDown 27 on the control that has the focus, a CommandButton included, then the cancel button's Click. No KeyPress and no KeyUp.|
+|The same, where that KeyDown sets `KeyCode` to 0|KeyDown, then KeyUp as the key goes up. No button is clicked.|
 |Enter on a focused CommandButton|Its own Click, and no key event, whether or not the form has a default button.|
 |Enter or Esc in a ComboBox's open list|KeyDown and KeyPress on the combo, and the list closes. No button is clicked. The KeyUp is raised only where the form has no default button, for Enter, or no cancel button, for Esc.|
 |Enter or Esc on a form with no controls|The root's KeyDown, KeyPress 13 or 27, and KeyUp.|
+
+In the first four cases, the root raises no key event, with `KeyPreview` True too.
+
+To move to the next box on Enter in a form that has a default button, set `KeyCode` to 0 in the box's KeyDown:
+
+```vb
+Private Sub Text1_KeyDown(KeyCode As Integer, Shift As Integer)
+    If KeyCode = vbKeyReturn Then
+        KeyCode = 0
+        Text2.SetFocus
+    End If
+End Sub
+```
 
 Where more than one CommandButton has `Default` or `Cancel` True, the first the form holds takes the key. A default or cancel button that is hidden or disabled takes no key: Enter and Esc go to the focused control as other keys do. Neither case was measured with VB6: these two rules are RDForms' own.
 

@@ -1,5 +1,5 @@
 {
-  "formatVersion": 2,
+  "formatVersion": 10,
   "name": "VB",
   "description": "Visual Basic objects and procedures",
   "origin": {
@@ -14313,7 +14313,8 @@
           "kind": "propertyGet",
           "type": "Object",
           "dispId": 0,
-          "isHidden": true
+          "isHidden": true,
+          "givesControlsByName": true
         },
         {
           "name": "Name",
@@ -15129,7 +15130,8 @@
           "name": "Controls",
           "kind": "propertyGet",
           "type": "Object",
-          "description": "A collection whose elements represent each control on a form, including elements of control arrays."
+          "description": "A collection whose elements represent each control on a form, including elements of control arrays.",
+          "givesControlsByName": true
         },
         {
           "name": "MouseIcon",
@@ -19811,7 +19813,8 @@
           "kind": "propertyGet",
           "type": "Object",
           "dispId": 0,
-          "isHidden": true
+          "isHidden": true,
+          "givesControlsByName": true
         },
         {
           "name": "Name",
@@ -20177,7 +20180,8 @@
           "name": "Controls",
           "kind": "propertyGet",
           "type": "Object",
-          "description": "A collection whose elements represent each control on a form, including elements of control arrays."
+          "description": "A collection whose elements represent each control on a form, including elements of control arrays.",
+          "givesControlsByName": true
         },
         {
           "name": "MouseIcon",
@@ -25138,7 +25142,8 @@
           "kind": "propertyGet",
           "type": "Object",
           "dispId": 0,
-          "isHidden": true
+          "isHidden": true,
+          "givesControlsByName": true
         },
         {
           "name": "Name",
@@ -25786,7 +25791,8 @@
           "name": "Controls",
           "kind": "propertyGet",
           "type": "Object",
-          "description": "A collection whose elements represent each control on a form, including elements of control arrays."
+          "description": "A collection whose elements represent each control on a form, including elements of control arrays.",
+          "givesControlsByName": true
         },
         {
           "name": "MouseIcon",
@@ -26972,7 +26978,8 @@
           "kind": "propertyGet",
           "type": "Object",
           "dispId": 0,
-          "isHidden": true
+          "isHidden": true,
+          "givesControlsByName": true
         },
         {
           "name": "Name",
@@ -27560,7 +27567,8 @@
           "name": "Controls",
           "kind": "propertyGet",
           "type": "Object",
-          "description": "A collection whose elements represent each control on a form, including elements of control arrays."
+          "description": "A collection whose elements represent each control on a form, including elements of control arrays.",
+          "givesControlsByName": true
         },
         {
           "name": "MouseIcon",
@@ -28413,7 +28421,8 @@
           "kind": "propertyGet",
           "type": "Object",
           "dispId": 0,
-          "isHidden": true
+          "isHidden": true,
+          "givesControlsByName": true
         },
         {
           "name": "Name",
@@ -28989,7 +28998,8 @@
           "name": "Controls",
           "kind": "propertyGet",
           "type": "Object",
-          "description": "A collection whose elements represent each control on a form, including elements of control arrays."
+          "description": "A collection whose elements represent each control on a form, including elements of control arrays.",
+          "givesControlsByName": true
         },
         {
           "name": "MouseIcon",

@@ -298,7 +298,7 @@ public sealed class RDFormsFormView : Canvas
     {
         // A placed UserControl's view leaves Tab to the form it is on.
         if (e.Handled || e.Key != Key.Tab || e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift)
-            || this.FindAncestorOfType<RDFormsFormView>() is not null)
+            || this.GetVisualAncestors().TakeWhile(ancestor => ancestor is not IFormFrame).Any(ancestor => ancestor is RDFormsFormView))
             return;
         var order = TabOrderOf().Select(c => controls[c]).ToList();
         var forward = e.KeyModifiers == KeyModifiers.None;

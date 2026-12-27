@@ -80,6 +80,51 @@ public sealed class FormXamlNameRangesTests
     }
 
     [TestMethod]
+    public void AMenusName_IsFoundWhereAContextMenuNamesIt()
+    {
+        // The form's and a control's ContextMenu come before the menu in the document, so the menu is not known when they are read.
+        var document = string.Join("\n",
+            $"<Form xmlns=\"{Ns}\" FormatVersion=\"1\" Name=\"Form1\" ContextMenu=\"MNUEDIT\">",
+            "  <TextBox ContextMenu=\"mnuEdit\" Name=\"Text1\" />",
+            "  <Menu Name=\"mnuTop\"><Menu Name=\"mnuEdit\" /></Menu>",
+            "</Form>");
+
+        var ranges = FormXaml.NameRangesOf(document, "mnuEdit");
+
+        CollectionAssert.AreEqual(new[] { "MNUEDIT", "mnuEdit", "mnuEdit" }, Texts(document, ranges));
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, ranges.Select(range => range.Line).ToArray());
+    }
+
+    [TestMethod]
+    public void TheRootsName_IsFirst_WhereItsContextMenuIsWrittenBeforeIt()
+    {
+        var document = string.Join("\n",
+            $"<Form xmlns=\"{Ns}\" FormatVersion=\"1\" ContextMenu=\"Board\" Name=\"Board\">",
+            "  <Menu Name=\"Board\" />",
+            "</Form>");
+
+        var ranges = FormXaml.NameRangesOf(document, "Board");
+
+        var root = document.IndexOf(" Name=\"Board\"", StringComparison.Ordinal) + " Name=\"".Length;
+        var reference = document.IndexOf("ContextMenu=\"", StringComparison.Ordinal) + "ContextMenu=\"".Length;
+        Assert.AreEqual((root, reference), (ranges[0].Offset, ranges[1].Offset));
+        Assert.HasCount(3, ranges);
+    }
+
+    [TestMethod]
+    public void AContextMenu_ThatNamesNoMenu_IsNotFound()
+    {
+        var document = Document("""
+              <TextBox Name="Text1" />
+              <TextBox Name="Text2" ContextMenu="Text1" />
+            """);
+
+        var range = FormXaml.NameRangesOf(document, "Text1").Single();
+
+        Assert.AreEqual((2, 18), (range.Line, range.Column));
+    }
+
+    [TestMethod]
     public void TheRangesReplacedWithANewName_ReadAsTheComponentsRenamed()
     {
         var document = Document("""

@@ -690,6 +690,183 @@ public sealed class ControlKeyTests
         Assert.AreEqual(1, index);
     }
 
+    // A character past ASCII, its KeyAscii kept, replaced, or set to 0 by the KeyPress of the component named. A list selects the item the
+    // character starts, of apple, eau and école.
+    [TestMethod]
+    [DataRow("TextBox", "é", 233, "Control1", 233, "é")]
+    [DataRow("TextBox", "€", 8364, "Control1", 8364, "€")]
+    [DataRow("TextBox", "€", 8364, "Control1", 0, "")]
+    [DataRow("TextBox", "ą", 261, "Control1", 261, "ą")]
+    [DataRow("TextBox", "e", 101, "Control1", 8364, "€")]
+    [DataRow("TextBox", "\uFF21", -223, "Control1", -223, "\uFF21")]
+    [DataRow("TextBox", "é", 233, "Control1", 101, "e")]
+    [DataRow("TextBox", "é", 233, "Control1", 0, "")]
+    [DataRow("TextBox", "é", 233, "Form1", 0, "")]
+    [DataRow("ComboBox", "é", 233, "Control1", 233, "é")]
+    [DataRow("ComboBox", "é", 233, "Control1", 101, "e")]
+    [DataRow("ComboBox", "é", 233, "Control1", 0, "")]
+    [DataRow("ListBox", "é", 233, "Control1", 233, "2")]
+    [DataRow("ListBox", "é", 233, "Control1", 101, "1")]
+    [DataRow("ListBox", "é", 233, "Control1", 0, "-1")]
+    [DataRow("CommandButton", "é", 233, "Control1", 233, "")]
+    public void ACharacter_RaisesKeyPressWithItsCode_AndTypesTheOneLeft(string type, string typed, int ascii, string handler, int left,
+        string expected)
+    {
+        var (raised, after) = UI.Run(() =>
+        {
+            var root = Root().Set(P.KeyPreview, handler == "Form1");
+            var control1 = Add(root, ComponentClasses.ByTypeName("RDForms." + type)!, "Control1");
+            if (type == "ListBox")
+                control1.SetItems(["apple", "eau", "école"]);
+            var sink = new RecordingSink();
+            var window = Open(root, control1, sink);
+            sink.Handler = (source, definition, arguments) =>
+            {
+                if (ReferenceEquals(definition, Events.KeyPress) && source.Name == handler)
+                    arguments[0] = FormValue.FromInteger((short)left);
+            };
+            window.KeyTextInput(typed);
+            Dispatcher.UIThread.RunJobs();
+            var result = (sink.Raised.Where(e => e.Contains(".Key", StringComparison.Ordinal)).ToList(), type switch
+            {
+                "ListBox" => $"{((RDFormsListBox)window.View.ControlOf(control1)!).ListIndex}",
+                "CommandButton" => "",
+                _ => control1.Get(P.TextValue),
+            });
+            window.Close();
+            return result;
+        });
+
+        Expect.Lines([$"{handler}.KeyPress(Integer {ascii})"], raised);
+        Assert.AreEqual(expected, after);
+    }
+
+    [TestMethod]
+    [DataRow(Key.OemSemicolon, RawInputModifiers.None, 186)]
+    [DataRow(Key.OemPlus, RawInputModifiers.None, 187)]
+    [DataRow(Key.OemPlus, RawInputModifiers.Shift, 187)]
+    [DataRow(Key.OemComma, RawInputModifiers.None, 188)]
+    [DataRow(Key.OemMinus, RawInputModifiers.None, 189)]
+    [DataRow(Key.OemPeriod, RawInputModifiers.None, 190)]
+    [DataRow(Key.OemQuestion, RawInputModifiers.None, 191)]
+    [DataRow(Key.OemTilde, RawInputModifiers.None, 192)]
+    [DataRow(Key.OemOpenBrackets, RawInputModifiers.None, 219)]
+    [DataRow(Key.OemPipe, RawInputModifiers.None, 220)]
+    [DataRow(Key.OemCloseBrackets, RawInputModifiers.None, 221)]
+    [DataRow(Key.OemQuotes, RawInputModifiers.None, 222)]
+    [DataRow(Key.Oem8, RawInputModifiers.None, 223)]
+    [DataRow(Key.OemBackslash, RawInputModifiers.None, 226)]
+    public void APunctuationKey_RaisesKeyDownAndKeyUp_WithItsVirtualKeyCode(Key key, RawInputModifiers modifiers, int code)
+    {
+        var raised = UI.Run(() =>
+        {
+            var root = Root();
+            var text1 = Add(root, ComponentClasses.TextBox, "Text1");
+            var sink = new RecordingSink();
+            var window = Open(root, text1, sink);
+            Type(window, key, PhysicalKey.None, null, modifiers: modifiers);
+            var result = Raised(sink);
+            window.Close();
+            return result;
+        });
+
+        var shift = modifiers == RawInputModifiers.Shift ? 1 : 0;
+        Expect.Lines([$"Text1.KeyDown(Integer {code}, Integer {shift})", $"Text1.KeyUp(Integer {code}, Integer {shift})"], raised);
+    }
+
+    [TestMethod]
+    public void ACharacterOfTwoCodeUnits_IsTypedWithNoKeyPress()
+    {
+        var (raised, text) = UI.Run(() =>
+        {
+            var root = Root();
+            var text1 = Add(root, ComponentClasses.TextBox, "Text1");
+            var sink = new RecordingSink();
+            var window = Open(root, text1, sink);
+            window.KeyTextInput("🦆");
+            Dispatcher.UIThread.RunJobs();
+            var result = (sink.Raised.Where(e => e.Contains(".Key", StringComparison.Ordinal)).ToList(), text1.Get(P.TextValue));
+            window.Close();
+            return result;
+        });
+
+        Assert.IsEmpty(raised);
+        Assert.AreEqual("🦆", text);
+    }
+
+    // If KeyCode = vbKeyTab Then Text4.SetFocus, from Text2: Tab's own move would be to Text3, and Shift+Tab's to Text1.
+    [TestMethod]
+    [DataRow(RawInputModifiers.None)]
+    [DataRow(RawInputModifiers.Shift)]
+    public void ATabWhoseKeyDownMovesTheFocus_MovesItNoFurther(RawInputModifiers modifiers)
+    {
+        var (raised, focused) = UI.Run(() =>
+        {
+            var root = Root();
+            Add(root, ComponentClasses.TextBox, "Text1");
+            var text2 = Add(root, ComponentClasses.TextBox, "Text2");
+            Add(root, ComponentClasses.TextBox, "Text3");
+            var text4 = Add(root, ComponentClasses.TextBox, "Text4");
+            var sink = new RecordingSink();
+            var window = Open(root, text2, sink);
+            sink.Handler = (_, definition, _) =>
+            {
+                if (ReferenceEquals(definition, Events.KeyDown))
+                    window.Invoke(text4, Methods.SetFocus, []);
+            };
+            Type(window, Key.Tab, PhysicalKey.Tab, null, modifiers: modifiers);
+            var result = (sink.Raised.Where(e => e.Contains("Focus", StringComparison.Ordinal) || e.Contains(".Key", StringComparison.Ordinal))
+                .Select(e => e.Split('(')[0]).ToList(), window.ActiveControl?.Name);
+            window.Close();
+            return result;
+        });
+
+        Expect.Lines(["Text2.KeyDown", "Text2.LostFocus", "Text4.GotFocus", "Text4.KeyUp"], raised);
+        Assert.AreEqual("Text4", focused);
+    }
+
+    // Tab and Shift+Tab, with a KeyCode of 0 left by the KeyDown of the component named, if any. The KeyUp is that of the control that
+    // has the focus then.
+    [TestMethod]
+    [DataRow("TextBox", RawInputModifiers.None, false, null, "Control1.KeyDown|Text2.KeyUp")]
+    [DataRow("TextBox", RawInputModifiers.None, false, "Control1", "Control1.KeyDown|Control1.KeyUp")]
+    [DataRow("TextBox", RawInputModifiers.Shift, false, null, "Control1.KeyDown|Text2.KeyUp")]
+    [DataRow("TextBox", RawInputModifiers.Shift, false, "Control1", "Control1.KeyDown|Control1.KeyUp")]
+    [DataRow("ComboBox", RawInputModifiers.None, false, null, "Control1.KeyDown|Text2.KeyUp")]
+    [DataRow("ComboBox", RawInputModifiers.None, false, "Control1", "Control1.KeyDown|Control1.KeyUp")]
+    [DataRow("ListBox", RawInputModifiers.None, false, null, "Control1.KeyDown|Text2.KeyUp")]
+    [DataRow("ListBox", RawInputModifiers.None, false, "Control1", "Control1.KeyDown|Control1.KeyUp")]
+    [DataRow("CommandButton", RawInputModifiers.None, false, null, "Control1.KeyDown|Text2.KeyUp")]
+    [DataRow("CommandButton", RawInputModifiers.None, false, "Control1", "Control1.KeyDown|Control1.KeyUp")]
+    [DataRow("TextBox", RawInputModifiers.None, true, null, "Form1.KeyDown|Control1.KeyDown|Form1.KeyUp|Text2.KeyUp")]
+    [DataRow("TextBox", RawInputModifiers.None, true, "Control1", "Form1.KeyDown|Control1.KeyDown|Form1.KeyUp|Control1.KeyUp")]
+    [DataRow("TextBox", RawInputModifiers.None, true, "Form1", "Form1.KeyDown|Form1.KeyUp|Text2.KeyUp")]
+    public void Tab_RaisesKeyDown9_ThenMovesTheFocus_UnlessTheControlsKeyDownLeaves0(string type, RawInputModifiers modifiers, bool preview,
+        string? zeroIn, string events)
+    {
+        var (raised, focused) = UI.Run(() =>
+        {
+            var root = Root().Set(P.KeyPreview, preview);
+            var control1 = Add(root, ComponentClasses.ByTypeName("RDForms." + type)!, "Control1");
+            Add(root, ComponentClasses.TextBox, "Text2", top: 100);
+            var sink = new RecordingSink();
+            var window = Open(root, control1, sink);
+            sink.Handler = (source, definition, arguments) =>
+            {
+                if (ReferenceEquals(definition, Events.KeyDown) && source.Name == zeroIn)
+                    arguments[0] = FormValue.FromInteger(0);
+            };
+            Type(window, Key.Tab, PhysicalKey.Tab, null, modifiers: modifiers);
+            var result = (sink.Raised.Where(e => e.Contains(".Key", StringComparison.Ordinal)).ToList(), window.ActiveControl?.Name);
+            window.Close();
+            return result;
+        });
+
+        var shift = modifiers == RawInputModifiers.Shift ? 1 : 0;
+        Expect.Lines(events.Split('|').Select(e => $"{e}(Integer 9, Integer {shift})"), raised);
+        Assert.AreEqual(zeroIn == "Control1" ? "Control1" : "Text2", focused);
+    }
+
     // The keys the scroll bar grid was measured with: the key, its physical key, and the text it types.
     private static readonly (string Name, Key Key, PhysicalKey Physical, string? Text)[] ScrollBarKeys =
     [

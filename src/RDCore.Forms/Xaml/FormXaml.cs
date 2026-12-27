@@ -112,15 +112,17 @@ public static class FormXaml
     }
 
     /// <summary>
-    /// Finds where a document's text names a component: the value of the <c>Name</c> attribute of each component of that name, such as
-    /// the ranges a rename of a control replaces.
+    /// Finds where a document's text names a component: the value of the <c>Name</c> attribute of each component of that name, and,
+    /// where the name is a menu item's, of each <c>ContextMenu</c> attribute that names it. A rename of a control replaces these ranges.
     /// </summary>
     /// <param name="document">The document's text.</param>
     /// <param name="name">The component's name, matched ignoring case.</param>
     /// <returns>
-    /// The ranges, in the document's order: one for each component of the form that <see cref="Read"/> reads with that name, the root
-    /// and menu items included, and each element of a control array, which all have the array's name. None where the document holds
-    /// no form.
+    /// The ranges, in the document's order: one for the <c>Name</c> of each component of the form that <see cref="Read"/> reads with
+    /// that name, the root and menu items included, and each element of a control array, which all have the array's name; and, where a
+    /// menu item of the form has the name, one for each <c>ContextMenu</c> attribute, on the form or on a control, that has it. The
+    /// root's <c>Name</c>, where the root has the name, is first, even where the root writes its <c>ContextMenu</c> before it. None where
+    /// the document holds no form.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="document"/> or <paramref name="name"/> is <see langword="null"/>.</exception>
     /// <remarks>
@@ -146,12 +148,34 @@ public static class FormXaml
         }
 
         var lines = FormXamlText.LineStarts(document);
-        new FormXamlReader(new FormXamlDiagnosticBag(), attribute =>
-        {
-            if (string.Equals(attribute.Value, name, StringComparison.OrdinalIgnoreCase) && FormXamlText.ValueRange(document, lines, attribute) is { } range)
-                ranges.Add(range);
-        }).Read(loaded.Root!);
+        var references = new List<FormXamlNameRange>();
+        var isMenu = false;
+        var isRoot = false;
+        new FormXamlReader(new FormXamlDiagnosticBag(),
+            named: (attribute, component) =>
+            {
+                if (IsNamed(attribute) && FormXamlText.ValueRange(document, lines, attribute) is { } range)
+                {
+                    ranges.Add(range);
+                    isMenu |= component.Class.Kind == ComponentKind.Menu;
+                    isRoot |= component.Class.Kind == ComponentKind.Root;
+                }
+            },
+            referred: attribute =>
+            {
+                if (IsNamed(attribute) && FormXamlText.ValueRange(document, lines, attribute) is { } range)
+                    references.Add(range);
+            }).Read(loaded.Root!);
+
+        // A ContextMenu names a menu wherever in the document that menu is: what it refers to is known once the whole form is read.
+        // The root's Name, which is read first, stays first: the root can write its ContextMenu before its Name.
+        if (isMenu)
+            ranges.AddRange(references);
+        var first = isRoot ? 1 : 0;
+        ranges.Sort(first, ranges.Count - first, Comparer<FormXamlNameRange>.Create((left, right) => left.Offset.CompareTo(right.Offset)));
         return ranges;
+
+        bool IsNamed(XAttribute attribute) => string.Equals(attribute.Value, name, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

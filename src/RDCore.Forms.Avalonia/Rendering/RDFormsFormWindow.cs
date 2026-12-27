@@ -1,21 +1,14 @@
 ﻿using System.IO.Abstractions;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Controls.Primitives.PopupPositioning;
-using Avalonia.Interactivity;
-using Avalonia.LogicalTree;
-using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Dialogs;
 using RDCore.Forms.Drawing;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
 using FormState = RDCore.Forms.Model.WindowState;
-using ItemCollection = RDCore.Forms.Model.ItemCollection;
 using P = RDCore.Forms.Model.Properties;
 using PlatformState = Avalonia.Controls.WindowState;
 
@@ -34,9 +27,10 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// <see cref="SetExtent"/>. The client area scrolls in its <see cref="Scroller"/>, by the root's <c>ScrollLeft</c> and
 /// <c>ScrollTop</c>, over at least its <c>ScrollWidth</c> by <c>ScrollHeight</c>, and raises the root's Scroll. The form's menus are on its
 /// <see cref="MenuBar"/>, above the client area, and a menu item's shortcut chooses it before a control or the root sees the key. Enter clicks the
-/// focused CommandButton, or else the form's first CommandButton whose <c>Default</c> is True, and Esc the first whose <c>Cancel</c> is True, with
-/// no key event, the root's included: a button that is hidden or disabled takes no key, and a combo's open list keeps both keys. The button Enter clicks has
-/// the default look, and no other (see <see cref="RDFormsCommandButton"/>). While it is open, the window is its root's
+/// focused CommandButton, or else the form's first CommandButton whose <c>Default</c> is True, and Esc the first whose <c>Cancel</c> is True.
+/// The control that has the focus raises its KeyDown first, unless it is the CommandButton Enter clicks, and a <c>KeyCode</c> of 0 clicks no
+/// button; the root raises no key event. A button that is hidden or disabled takes no key, and a combo's open list keeps both keys. The button
+/// Enter clicks has the default look, and no other (see <see cref="RDFormsCommandButton"/>). While it is open, the window is its root's
 /// <see cref="IMenuHost"/>, registered with <see cref="MenuHosts"/>, and a right release over a component whose <c>ContextMenu</c> names
 /// one of the form's menus pops it up at the pointer, after the component's MouseUp, and its Click where it raises one. The window
 /// follows the root's <c>Caption</c>, <c>Icon</c>, <c>MaxButton</c>, <c>MinButton</c> and <c>ShowInTaskbar</c>. Its
@@ -85,8 +79,11 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// Initialize, Load and Terminate are the program's to raise: the window raises none of them.
 /// </para>
 /// </remarks>
-public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
+public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
 {
+    // The form itself: what it shows, its focus, its keys and its unload. The window gives it a place, a size and a state.
+    private readonly RDFormsFormInside inside;
+
     // Whether the window has been shown, and its state and the root's size when Resize was last raised.
     private bool opened;
     private (PlatformState State, double Width, double Height) resizedAt;
@@ -108,37 +105,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     private bool following;
     // The client size the window system last reported.
     private Size clientAt;
-    // Set while QueryUnload and Unload are raised, and once the form has unloaded.
-    private bool unloading;
-    // Where the pointer was last seen, in the client area's pixels: where a menu pops up when no point is given.
-    private Point pointer;
-    // Enter or Esc, while a button took it, or an open list kept it, and its KeyUp is to raise nothing.
-    private Key? keyUpTaken;
     // The root's Icon the window's icon was made from, once it was made.
     private byte[]? iconFrom;
     private bool iconMade;
-    // The control that has VB's focus, while the form is the program's active one, and the control that last had it: VB's
-    // ActiveControl, which takes the focus again as the form is activated again. The root has the focus itself where the form had
-    // no control to take it.
-    private Control? focused;
 
-    private Control? activeControl;
-
-    // The one move of the focus in progress.
-    private FocusMove? move;
-
-    // The controls whose value changed since they took the focus, and which raised no Validated for it since: their Modified.
-    private readonly HashSet<Control> edits = [];
-
-    // Set as the window closes, for good: a handler that closes it is the last one called.
-    private bool closed;
-
-    // The Frames the focus is in, the outermost first: the focus entering one raises its GotFocus, and leaving it its Validate.
-    private IReadOnlyList<ComponentInstance> enteredFrames = [];
-    private bool rootFocused;
-
-    // The root's four values that a program reads as the window's, and what each was last given as such.
-    private static readonly PropertyDefinition<double>[] Extents = [P.Left, P.Top, P.Width, P.Height];
+    // What each of the four that a program reads as the window's was last given as such.
     private readonly Dictionary<PropertyDefinition, WindowExtent> extents = [];
     // Where code last asked for the window, in the screen's pixels, until the window is seen elsewhere: X11 moves it later.
     private PixelPoint? asked;
@@ -172,13 +143,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         ArgumentNullException.ThrowIfNull(fileSystem);
         if (!ReferenceEquals(form.Root.Class, ComponentClasses.Form))
             throw new ArgumentException($"The form's root is a {form.Root.Class.TypeName}, not an RDForms.Form.", nameof(form));
-        View = new RDFormsFormView(form, fileSystem);
-        MenuBar = new RDFormsMenuBar(form.Root);
-        DockPanel.SetDock(MenuBar, Dock.Top);
-        // The client area scrolls by the form's ScrollLeft and ScrollTop, and keeps the form's size.
-        Scroller = new RDFormsScroller(form.Root, View, View, followsSize: true);
-        // A window of no pixels has no surface to draw: closing it fails as it renders a last frame. The window takes its content's size.
-        Content = new DockPanel { MinWidth = 1, MinHeight = 1, Children = { MenuBar, Scroller } };
+        inside = new RDFormsFormInside(this, form, fileSystem);
+        Content = inside;
         // Light, whatever the application's theme, until the host keeps the system's.
         RequestedThemeVariant = ThemeVariant.Light;
         SizeToContent = SizeToContent.WidthAndHeight;
@@ -194,15 +160,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             if (opened)
                 FollowPosition();
         };
-        AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
-        AddHandler(KeyDownEvent, OnDialogKey, RoutingStrategies.Tunnel);
-        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
-        AddHandler(KeyUpEvent, OnDialogKeyUp, RoutingStrategies.Tunnel);
-        AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel);
-        AddHandler(TextInputEvent, OnTextInput, RoutingStrategies.Tunnel);
-        AddHandler(PointerMovedEvent, (_, e) => pointer = e.GetPosition(View), RoutingStrategies.Tunnel, handledEventsToo: true);
-        AddHandler(PointerPressedEvent, (_, e) => pointer = e.GetPosition(View), RoutingStrategies.Tunnel, handledEventsToo: true);
-        AddHandler(PointerReleasedEvent, OnPointerReleasedOverForm, RoutingStrategies.Bubble, handledEventsToo: true);
+        inside.ListenTo(this);
         Apply();
         SetState(form.Root.Get(P.WindowState));
         // A form loaded and not shown raises Resize as its size changes, as VB6's does.
@@ -213,7 +171,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <summary>
     /// The form's client area.
     /// </summary>
-    public RDFormsFormView View { get; }
+    public RDFormsFormView View => inside.View;
 
     /// <summary>
     /// The program the form is one of, whose windows share one active form: Activate, Deactivate, and the GotFocus and LostFocus that come with them, follow
@@ -222,7 +180,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <remarks>
     /// <see cref="RDFormsProgram.Default"/> unless it is set as the window is made: every window given none is of the one program.
     /// </remarks>
-    public RDFormsProgram Program { get; init; } = RDFormsProgram.Default;
+    public RDFormsProgram Program
+    {
+        get => inside.Program;
+        init => inside.Program = value;
+    }
 
     /// <summary>
     /// Draws the last <c>Value</c> of the program's ProgressBars that is not drawn yet, once it is due. A host that keeps the UI thread
@@ -254,12 +216,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// The scroll viewer the client area is in: its size is the form's <c>Width</c> and <c>Height</c>, and its offset the form's
     /// <c>ScrollLeft</c> and <c>ScrollTop</c>.
     /// </summary>
-    public ScrollViewer Scroller { get; }
+    public ScrollViewer Scroller => inside.Scroller;
 
     /// <summary>
     /// The form's menu bar, above its client area: hidden while none of the bar's items is visible.
     /// </summary>
-    public RDFormsMenuBar MenuBar { get; }
+    public RDFormsMenuBar MenuBar => inside.MenuBar;
 
     /// <summary>
     /// Whether the window keeps the system's theme: RD-VBA's <c>App.KeepSystemTheme</c>, which the host gives each window it makes.
@@ -309,50 +271,13 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="ArgumentNullException"><paramref name="menu"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="menu"/> is not one of the form's menus.</exception>
     public Task PopupMenu(FormMenuItem menu, double? x = null, double? y = null, PopupMenuAlignment alignment = PopupMenuAlignment.Left,
-        FormMenuItem? boldItem = null)
-    {
-        ArgumentNullException.ThrowIfNull(menu);
-        if (!MenuBar.Menu.AllItems.Contains(menu))
-            throw new ArgumentException($"'{menu.Component.Name}' is not one of the form's menus.", nameof(menu));
-        if (menu.Items.Count == 0)
-            return Task.CompletedTask;
-        var at = PointOf(x, y);
-        MenuBar.RaiseClick(menu);
-        var popup = new ContextMenu
-        {
-            Placement = PlacementMode.AnchorAndGravity,
-            PlacementAnchor = PopupAnchor.TopLeft,
-            PlacementGravity = alignment switch
-            {
-                PopupMenuAlignment.Center => PopupGravity.Bottom,
-                PopupMenuAlignment.Right => PopupGravity.BottomLeft,
-                _ => PopupGravity.BottomRight,
-            },
-            PlacementRect = new Rect(at, new Size(1, 1)),
-        };
-        foreach (var item in menu.Items)
-            popup.Items.Add(MenuBar.Create(item));
-        if (boldItem is not null)
-            foreach (var shown in popup.GetLogicalDescendants().OfType<RDFormsMenuItem>().Where(shown => ReferenceEquals(shown.Item, boldItem)))
-                shown.FontWeight = FontWeight.Bold;
-        var closed = new TaskCompletionSource();
-        popup.Closed += (_, _) =>
-        {
-            // The items leave the popup, so that they stop following their components.
-            popup.Items.Clear();
-            if (ReferenceEquals(PoppedUpMenu, popup))
-                PoppedUpMenu = null;
-            closed.TrySetResult();
-        };
-        PoppedUpMenu = popup;
-        popup.Open(View);
-        return closed.Task;
-    }
+        FormMenuItem? boldItem = null) =>
+        inside.PopupMenuAsync(menu, x, y, alignment, boldItem);
 
     /// <summary>
     /// The menu <see cref="PopupMenu"/> last popped up, while it is open: <see langword="null"/> once it has closed.
     /// </summary>
-    public ContextMenu? PoppedUpMenu { get; private set; }
+    public ContextMenu? PoppedUpMenu => inside.PoppedUpMenu;
 
     /// <summary>
     /// What handles a close the user or the system asks for, in place of the window's own QueryUnload and Unload: <see langword="null"/>,
@@ -365,7 +290,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// close is refused, never inside it. Once the program has unloaded the form, the host closes the window with
     /// <see cref="Window.Close()"/>, which raises nothing; a program that cancelled leaves it open.
     /// </remarks>
-    public Action<int>? UnloadRequestHandler { get; set; }
+    public Action<int>? UnloadRequestHandler
+    {
+        get => inside.UnloadRequestHandler;
+        set => inside.UnloadRequestHandler = value;
+    }
 
     /// <summary>
     /// Unloads the form as VB's <c>Unload</c> statement does: raises the root's QueryUnload, with an <c>UnloadMode</c> of 1, then its
@@ -375,14 +304,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// Whether the form unloaded: <see langword="false"/> where a handler cancelled, and where it is called from the root's own
     /// QueryUnload or Unload, which does nothing.
     /// </returns>
-    public bool Unload()
-    {
-        if (unloading || !Unloads(1))
-            return false;
-        unloading = true;
-        Close();
-        return true;
-    }
+    public bool Unload() => inside.Unload();
 
     /// <summary>
     /// The form's <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c> as a program's code reads it: the whole window's, with its title
@@ -399,19 +321,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// shown. A platform can leave the frame's size unknown until the window is shown, as X11 does: the frame then counts for none. A
     /// minimised window reads 160 by 28 pixels, at -32000 across and down, on every platform: VB6's values.
     /// </remarks>
-    public double ExtentOf(PropertyDefinition<double> property, CodeUnit unit)
-    {
-        CheckExtent(property);
-        if (state == PlatformState.Minimized)
-            return CodeUnits.ToCode(Root, property, ReferenceEquals(property, P.Width) ? 160 : ReferenceEquals(property, P.Height) ? 28 : -32000, unit);
-        var stored = Root.Get(property);
-        var around = Around(property);
-        // A menu bar that appears moves the client area down, not the window.
-        var outer = extents.TryGetValue(property, out var last) && last.Stored == stored && (!IsSize(property) || last.Around == around)
-            ? last.Outer
-            : IsSize(property) ? stored + around : stored - around;
-        return CodeUnits.ToCode(Root, property, outer, unit);
-    }
+    public double ExtentOf(PropertyDefinition<double> property, CodeUnit unit) => inside.ExtentOf(property, unit);
 
     /// <summary>
     /// Sets the form's <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c> as a program's code does: moves or sizes the whole window,
@@ -429,12 +339,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// menu bar leave of it, as measured with VB6; a change of it raises the root's Resize inside the call. The window system has the last
     /// word on the place: under X11, the window manager can put the window elsewhere, and <see cref="ExtentOf"/> then reads where it is.
     /// </remarks>
-    public void SetExtent(PropertyDefinition<double> property, double value, CodeUnit unit)
-    {
-        CheckExtent(property);
-        CheckCanMove();
-        SetOuter(property, CodeUnits.FromCode(Root, property, value, unit));
-    }
+    public void SetExtent(PropertyDefinition<double> property, double value, CodeUnit unit) =>
+        inside.SetExtent(property, value, unit);
 
     /// <summary>
     /// The component whose control has the focus on the form, or had it last: VB's <c>ActiveControl</c>. <see langword="null"/> where
@@ -445,21 +351,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// the Frame that holds it: a Frame's <c>Validate</c> handler reads the field the focus is leaving. For a control of a placed
     /// UserControl, it is the UserControl.
     /// </remarks>
-    public ComponentInstance? ActiveControl => ActiveOnTheForm() is { } control ? RDFormsControl.GetInstance(control) : null;
-
-    // The form's own control that Holder is, or is in. A control taken out of the form is in none.
-    private Control? ActiveOnTheForm()
-    {
-        for (Visual? visual = Holder; visual is not null; visual = visual.GetVisualParent())
-        {
-            if (visual is Control control && RDFormsControl.GetInstance(control) is { } instance && ReferenceEquals(View.ControlOf(instance), control))
-                return control;
-        }
-        return null;
-    }
-
-    // The control that has the focus on the form, or that a move its handlers allowed is giving it to.
-    private Control? Holder => move is { Stage: not MoveStage.Asking } moving ? moving.To : activeControl;
+    public ComponentInstance? ActiveControl => inside.ActiveControl;
 
     /// <summary>
     /// Runs one of the methods of the root or of a control of the form, or reads one of the properties the window answers, as a
@@ -604,84 +496,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <c>Path</c> error 76 for a folder that does not exist, and <c>FileName</c> error 53 for a file that does not.
     /// </para>
     /// </remarks>
-    public FormValue Invoke(ComponentInstance component, MethodDefinition method, IReadOnlyList<FormValue?> arguments, CodeUnit unit = CodeUnit.Pixel)
-    {
-        ArgumentNullException.ThrowIfNull(component);
-        ArgumentNullException.ThrowIfNull(method);
-        ArgumentNullException.ThrowIfNull(arguments);
-        Dispatcher.UIThread.VerifyAccess();
-        if (IsAnsweredByTheForm(component, method))
-        {
-            MethodArguments.Of(method, arguments);
-            return ReferenceEquals(method, Methods.Count) ? Integer(View.Form.Controls.Count)
-                : ReferenceEquals(method, Methods.FileTitle) ? FormValue.FromString(Path.GetFileName(component.Get(P.FileName)))
-                : FormValue.FromObject(ItemsOf(component, method) is { } items ? items
-                    : ReferenceEquals(method, Methods.SelectedTab) ? Tabs.Of(component).SelectedItem
-                    : ReferenceEquals(method, Methods.ActiveControl) ? ActiveControl
-                    : unit == CodeUnit.VB6 ? Root : component.Container);
-        }
-        var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
-            ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
-        if (!ReferenceEquals(component.Class.Method(method.Name), method))
-            throw new ArgumentException($"{component.Class.TypeName} has no method {method.Name}.", nameof(method));
-        var given = MethodArguments.Of(method, arguments);
-        if (ReferenceEquals(method, Methods.Move))
-            Move(component, control, given, unit);
-        else if (ReferenceEquals(method, Methods.SetFocus))
-            SetFocus(control);
-        else if (ReferenceEquals(method, Methods.ZOrder))
-        {
-            var toFront = given[0] is not { } position || ToFront(position);
-            if (!ReferenceEquals(control, View))
-                View.ZOrder(control, toFront);
-            else if (IsVisible)
-                Program.ZOrder(this, toFront);
-        }
-        else if (ReferenceEquals(method, Methods.ValidateControls))
-            ValidateControls();
-        else if (ReferenceEquals(method, Methods.Refresh))
-            Refresh(component, control);
-        else if (ReferenceEquals(method, Methods.UpdateRecord) && control is RDFormsData updated)
-            updated.UpdateRecord();
-        else if (ReferenceEquals(method, Methods.UpdateControls) && control is RDFormsData updating)
-            updating.UpdateControls();
-        else if (ReferenceEquals(method, Methods.Modified))
-            return FormValue.FromBoolean(edits.Contains(control));
-        else if (ReferenceEquals(method, Methods.WindowState))
-            return Integer((int)state);
-        else if (ScaleMember(component, control, method, given) is { } length)
-            return length;
-        else if (control is IRDFormsList list && ListMember(component, list, method, given) is { } result)
-            return result;
-        else if (control is RDFormsDataGrid grid && GridMember(grid, method) is { } read)
-            return read;
-        else if (control is IFileSystemList files && FileSystemMember(files, method, given) is { } held)
-            return held;
-        else if (control is RDFormsTreeView tree && TreeMember(component, tree, method, given) is { } answer)
-            return answer;
-        else
-            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
-        return FormValue.Empty;
-    }
-
-    // The items of a component, where the property is the one that gives them: Items, Tabs or ListImages.
-    private static ItemCollection? ItemsOf(ComponentInstance component, MethodDefinition property) =>
-        ItemClass.ItemsOf(component) is { } items && property.Value?.TypeName == items.Class.CollectionName ? items : null;
-
-    // Whether the form itself answers a property of a component of it, one with no control among them: a Timer's Parent, an ImageList's
-    // ListImages. All are read-only.
-    private bool IsAnsweredByTheForm(ComponentInstance component, MethodDefinition method) =>
-        (ReferenceEquals(method, Methods.Parent) || ReferenceEquals(method, Methods.ActiveControl) || ReferenceEquals(method, Methods.Count)
-            || ReferenceEquals(method, Methods.SelectedTab) || ReferenceEquals(method, Methods.FileTitle) || ItemsOf(component, method) is not null)
-        && ReferenceEquals(component.Class.Method(method.Name), method) && IsOfTheForm(component);
-
-    private bool IsOfTheForm(ComponentInstance component)
-    {
-        var outermost = component;
-        while (outermost.Container is { } container)
-            outermost = container;
-        return ReferenceEquals(outermost, Root);
-    }
+    public FormValue Invoke(ComponentInstance component, MethodDefinition method, IReadOnlyList<FormValue?> arguments, CodeUnit unit = CodeUnit.Pixel) =>
+        inside.Invoke(component, method, arguments, unit);
 
     /// <summary>
     /// Runs a method of one of a component's items, as a program's code calls it: a TreeView's item's <c>EnsureVisible</c>. An item's properties
@@ -699,17 +515,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// The component has the item no more: 381, Invalid property array index. The item has no such method: 438, Object doesn't support this
     /// property or method.
     /// </exception>
-    public void InvokeItem(ComponentInstance component, ComponentItem item, ItemMember member)
-    {
-        ArgumentNullException.ThrowIfNull(component);
-        ArgumentNullException.ThrowIfNull(item);
-        ArgumentNullException.ThrowIfNull(member);
-        Dispatcher.UIThread.VerifyAccess();
-        var control = View.ControlOf(component) ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
-        if (control is not RDFormsTreeView tree || item is not TreeItem branch || !ReferenceEquals(member, ItemClass.EnsureVisible))
-            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
-        tree.EnsureVisible(branch);
-    }
+    public void InvokeItem(ComponentInstance component, ComponentItem item, ItemMember member) =>
+        inside.InvokeItem(component, item, member);
 
     /// <summary>
     /// Runs one of the methods of a CommonDialog of the form that show a dialog, as a program's code calls it: <c>ShowOpen</c>,
@@ -751,21 +558,15 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// The caller waits for the task, and disables the program's other forms while the dialog is open. The dialog cannot be closed from code.
     /// </para>
     /// </remarks>
-    public Task<bool> ShowCommonDialogAsync(ComponentInstance dialog, MethodDefinition method, IReadOnlyList<FormValue?> arguments)
-    {
-        ArgumentNullException.ThrowIfNull(dialog);
-        ArgumentNullException.ThrowIfNull(method);
-        ArgumentNullException.ThrowIfNull(arguments);
-        Dispatcher.UIThread.VerifyAccess();
-        if (!ReferenceEquals(dialog.Class, ComponentClasses.CommonDialog) || !IsOfTheForm(dialog))
-            throw new ArgumentException($"'{dialog.Name}' is not a CommonDialog of the form.", nameof(dialog));
-        if (!(ReferenceEquals(method, Methods.ShowOpen) || ReferenceEquals(method, Methods.ShowSave) || ReferenceEquals(method, Methods.ShowPrinter)))
-            throw new ArgumentException($"{method.Name} shows no dialog.", nameof(method));
-        return CommonDialogs.ShowAsync(dialog, method, arguments, PickFile ?? (request => CommonDialogs.PickAsync(StorageProvider, request)));
-    }
+    public Task<bool> ShowCommonDialogAsync(ComponentInstance dialog, MethodDefinition method, IReadOnlyList<FormValue?> arguments) =>
+        inside.ShowCommonDialogAsync(dialog, method, arguments);
 
     // Stands for the system's file dialog in the tests.
-    internal Func<FileRequest, Task<FileAnswer?>>? PickFile { get; set; }
+    internal Func<FileRequest, Task<FileAnswer?>>? PickFile
+    {
+        get => inside.PickFile;
+        set => inside.PickFile = value;
+    }
 
     /// <summary>
     /// Assigns one of the properties that the window answers for the root or a control of the form, as a program's code assigns it. Call it
@@ -795,412 +596,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// a DataGrid's, a TreeView's and a file system list's (see <see cref="Invoke"/>). <c>Items</c>, <c>ListImages</c>, <c>Tabs</c>, a list's or a
     /// TabStrip's <c>SelectedItem</c>, <c>ActiveControl</c>, <c>Parent</c> and <c>FileTitle</c> are 383 whatever the value.
     /// </exception>
-    public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value)
-    {
-        ArgumentNullException.ThrowIfNull(component);
-        ArgumentNullException.ThrowIfNull(property);
-        ArgumentNullException.ThrowIfNull(arguments);
-        Dispatcher.UIThread.VerifyAccess();
-        if (IsAnsweredByTheForm(component, property))
-        {
-            MethodArguments.Of(property, arguments);
-            if (ReferenceEquals(property, Methods.Count))
-                MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
-            throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
-        }
-        var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
-            ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
-        if (!property.IsProperty || !ReferenceEquals(component.Class.Method(property.Name), property))
-            throw new ArgumentException($"{component.Class.TypeName} has no property {property.Name} that its window answers.", nameof(property));
-        var given = MethodArguments.Of(property, arguments);
-        if (ReferenceEquals(property, Methods.WindowState))
-        {
-            var wanted = (FormState)MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
-            if (!P.WindowState.Accepts(wanted))
-                throw new FormErrorException(FormError.InvalidPropertyValue);
-            Root.Set(P.WindowState, wanted);
-            return;
-        }
-        if (control is RDFormsDataGrid grid)
-        {
-            AssignGrid(grid, property, value);
-            return;
-        }
-        if (control is not (IRDFormsList or IFileSystemList or RDFormsTreeView))
-            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
-        if (property.IsReadOnly)
-        {
-            // The value is coerced first, to the property's type: a value of the wrong type is 13, as measured with VB6. No value is coerced to
-            // an object.
-            if (property.Value!.TypeName == "Long")
-                MethodArguments.Long(value);
-            else if (property.Value.TypeName == "Integer")
-                MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
-            throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
-        }
-        if (control is IFileSystemList files)
-        {
-            AssignFileSystem(files, property, given, value);
-            return;
-        }
-        if (control is RDFormsTreeView tree)
-        {
-            AssignTree(tree, property, value);
-            return;
-        }
-        var list = (IRDFormsList)control;
-        if (ReferenceEquals(property, Methods.List))
-            list.SetList(Index(given[0]!.Value), MethodArguments.String(value));
-        else if (ReferenceEquals(property, Methods.ItemData))
-            list.SetItemData(Index(given[0]!.Value), MethodArguments.Long(value));
-        else if (ReferenceEquals(property, Methods.ItemIcon))
-            list.SetItemIcon(Index(given[0]!.Value), MethodArguments.Picture(value));
-        else if (ReferenceEquals(property, Methods.Selected) && list is RDFormsListBox selecting)
-            selecting.SetSelected(Index(given[0]!.Value), MethodArguments.Boolean(value));
-        else if (ReferenceEquals(property, Methods.SelectedIndex))
-            list.ListIndex = MethodArguments.Long(value);
-        else if (ReferenceEquals(property, Methods.SelectedValue))
-            list.SelectedValue = value;
-        else if (ReferenceEquals(property, Methods.ListValue))
-            list.SetText(MethodArguments.String(value));
-        else if (ReferenceEquals(property, Methods.TopIndex))
-            list.TopIndex = MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
-        else
-            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
-    }
-
-    // A DataGrid's own property, read, or null for a method that is not one.
-    private static FormValue? GridMember(RDFormsDataGrid grid, MethodDefinition property)
-    {
-        if (ReferenceEquals(property, Methods.ItemsSource))
-            return grid.ItemsSource is { } rows ? FormValue.FromObject(rows) : FormValue.Empty;
-        if (ReferenceEquals(property, Methods.SelectedIndex))
-            return FormValue.FromLong(grid.SelectedIndex);
-        return ReferenceEquals(property, Methods.ItemCount) ? FormValue.FromLong(grid.ItemCount) : null;
-    }
-
-    private static void AssignGrid(RDFormsDataGrid grid, MethodDefinition property, FormValue value)
-    {
-        if (ReferenceEquals(property, Methods.ItemsSource))
-        {
-            grid.ItemsSource = value switch
-            {
-                { Kind: FormValueKind.Empty } or { Kind: FormValueKind.Object, ClrValue: null } => null,
-                { Kind: FormValueKind.Object, ClrValue: string[,] rows } => rows,
-                _ => throw new FormErrorException(FormError.InvalidPropertyValue),
-            };
-            return;
-        }
-        var number = MethodArguments.Long(value);
-        if (property.IsReadOnly)
-            throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
-        grid.SelectedIndex = number;
-    }
-
-    // A TreeView's own member, or null for a method that is not one.
-    private static FormValue? TreeMember(ComponentInstance component, RDFormsTreeView tree, MethodDefinition method, FormValue?[] given)
-    {
-        if (ReferenceEquals(method, Methods.FindItem))
-            return FormValue.FromObject(TreeItems.Of(component).FindItem(MethodArguments.String(given[0]!.Value)));
-        if (ReferenceEquals(method, Methods.SelectedTreeItem))
-            return tree.SelectedItem is { } item ? FormValue.FromObject(item) : FormValue.Nothing;
-        return ReferenceEquals(method, Methods.SelectedValue) ? tree.SelectedValue : null;
-    }
-
-    private static void AssignTree(RDFormsTreeView tree, MethodDefinition property, FormValue value)
-    {
-        if (ReferenceEquals(property, Methods.SelectedValue))
-            tree.SelectedValue = value;
-        else
-            tree.SelectedItem = value switch
-            {
-                { Kind: FormValueKind.Object, ClrValue: null } => null,
-                { Kind: FormValueKind.Object, ClrValue: TreeItem item } => item,
-                _ => throw new FormErrorException(FormError.TypeMismatch),
-            };
-    }
-
-    // A property of a DriveListBox, a DirListBox or a FileListBox, read, or null for a method that is not one.
-    private static FormValue? FileSystemMember(IFileSystemList list, MethodDefinition property, FormValue?[] given)
-    {
-        if (ReferenceEquals(property, Methods.SelectedIndex))
-            return FormValue.FromLong(list.ListIndex);
-        if (ReferenceEquals(property, Methods.ItemCount))
-            return FormValue.FromLong(list.ListCount);
-        if (ReferenceEquals(property, Methods.ReadOnlyList))
-            return FormValue.FromString(list.GetList(Index(given[0]!.Value)));
-        return list switch
-        {
-            RDFormsDriveListBox drives when ReferenceEquals(property, Methods.Drive) => FormValue.FromString(drives.Drive),
-            RDFormsDirListBox folders when ReferenceEquals(property, Methods.Path) => FormValue.FromString(folders.Path),
-            RDFormsFileListBox files when ReferenceEquals(property, Methods.Path) => FormValue.FromString(files.Path),
-            RDFormsFileListBox files when ReferenceEquals(property, Methods.FileName) => FormValue.FromString(files.FileName),
-            RDFormsFileListBox files when ReferenceEquals(property, Methods.Selected) => FormValue.FromBoolean(files.GetSelected(Index(given[0]!.Value))),
-            _ => null,
-        };
-    }
-
-    private static void AssignFileSystem(IFileSystemList list, MethodDefinition property, FormValue?[] given, FormValue value)
-    {
-        if (ReferenceEquals(property, Methods.SelectedIndex))
-            list.ListIndex = MethodArguments.Long(value);
-        else if (ReferenceEquals(property, Methods.Drive) && list is RDFormsDriveListBox drives)
-            drives.Drive = MethodArguments.String(value);
-        else if (ReferenceEquals(property, Methods.Path) && list is RDFormsDirListBox folders)
-            folders.Path = MethodArguments.String(value);
-        else if (ReferenceEquals(property, Methods.Path) && list is RDFormsFileListBox listing)
-            listing.Path = MethodArguments.String(value);
-        else if (ReferenceEquals(property, Methods.FileName) && list is RDFormsFileListBox naming)
-            naming.FileName = MethodArguments.String(value);
-        else if (ReferenceEquals(property, Methods.Selected) && list is RDFormsFileListBox selecting)
-            selecting.SetSelected(Index(given[0]!.Value), MethodArguments.Boolean(value));
-        else
-            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
-    }
-
-    // A list member's call or read, or null for a method that is not one.
-    private static FormValue? ListMember(ComponentInstance component, IRDFormsList list, MethodDefinition method, FormValue?[] given)
-    {
-        if (ReferenceEquals(method, Methods.AddItem))
-            list.AddItem(MethodArguments.String(given[0]!.Value), given[1] is { } index ? Index(index) : null);
-        else if (ReferenceEquals(method, Methods.RemoveItem))
-            list.RemoveItem(Index(given[0]!.Value));
-        else if (ReferenceEquals(method, Methods.Clear))
-            list.Clear();
-        else if (ReferenceEquals(method, Methods.List))
-            return FormValue.FromString(list.GetList(Index(given[0]!.Value)));
-        else if (ReferenceEquals(method, Methods.ItemData))
-            return FormValue.FromLong(list.GetItemData(Index(given[0]!.Value)));
-        else if (ReferenceEquals(method, Methods.ItemIcon))
-            return FormValue.FromObject(list.GetItemIcon(Index(given[0]!.Value)));
-        else if (ReferenceEquals(method, Methods.SelectedItem))
-        {
-            // An empty multi-select list's focus is at 0, where it has no item.
-            var items = ListItems.Of(component);
-            return list.ListIndex is var selectedIndex && selectedIndex >= 0 && selectedIndex < items.Count
-                ? FormValue.FromObject(items[selectedIndex]) : FormValue.Nothing;
-        }
-        else if (ReferenceEquals(method, Methods.Selected) && list is RDFormsListBox selected)
-            return FormValue.FromBoolean(selected.GetSelected(Index(given[0]!.Value)));
-        else if (ReferenceEquals(method, Methods.SelectedIndex))
-            return FormValue.FromLong(list.ListIndex);
-        else if (ReferenceEquals(method, Methods.SelectedValue))
-            return list.SelectedValue;
-        else if (ReferenceEquals(method, Methods.ItemCount))
-            return FormValue.FromLong(list.ListCount);
-        else if (ReferenceEquals(method, Methods.NewIndex))
-            return Integer(list.NewIndex);
-        else if (ReferenceEquals(method, Methods.SelCount) && list is RDFormsListBox counted)
-            return Integer(counted.SelCount);
-        else if (ReferenceEquals(method, Methods.ListValue))
-            return FormValue.FromString(list.Text);
-        else if (ReferenceEquals(method, Methods.TopIndex))
-            return Integer(list.TopIndex);
-        else
-            return null;
-        return FormValue.Empty;
-    }
-
-    // An item's index, an Integer: Null is 94.
-    private static short Index(FormValue index) => MethodArguments.Integer(index, ofNull: FormError.InvalidUseOfNull);
-
-    // A count or an index of a list, an Integer as VB6 types it, or a Long past an Integer's range.
-    private static FormValue Integer(int value) =>
-        value is >= short.MinValue and <= short.MaxValue ? FormValue.FromInteger((short)value) : FormValue.FromLong(value);
-
-    private void Move(ComponentInstance component, Control control, FormValue?[] given, CodeUnit unit)
-    {
-        var root = ReferenceEquals(component, Root);
-        if (root)
-            CheckCanMove();
-        // Every value is checked before any is set.
-        var moves = new List<(PropertyDefinition<double> Property, double Pixels)>();
-        for (var i = 0; i < given.Length && given[i] is { } value; i++)
-        {
-            var coded = (double)MethodArguments.Single(value);
-            if (i >= 2 && coded < 0)
-                throw new FormErrorException(FormError.InvalidProcedureCall);
-            var twips = CodeUnits.FromCode(component, Extents[i], coded, unit) * ScaleModeExtensions.TwipsPerPixel;
-            if (unit == CodeUnit.VB6)
-                twips = Math.Round(twips);
-            if (twips is < int.MinValue or > int.MaxValue)
-                throw new FormErrorException(FormError.Overflow);
-            moves.Add((Extents[i], twips / ScaleModeExtensions.TwipsPerPixel));
-        }
-        // The root's two sizes raise one Resize, and so do a PictureBox's.
-        following = root;
-        void SetAll()
-        {
-            foreach (var (property, pixels) in moves)
-            {
-                if (root)
-                    SetOuter(property, pixels);
-                else
-                    component.Set(property, pixels);
-            }
-        }
-        try
-        {
-            if (control is RDFormsPictureBox box)
-                box.Resizing(SetAll);
-            else
-                SetAll();
-        }
-        finally
-        {
-            following = false;
-        }
-        if (root && moves.Count > 2)
-        {
-            SizeToContent = SizeToContent.WidthAndHeight;
-            RaiseResize();
-        }
-    }
-
-    // The focus moves after the call, as Windows posts its focus messages; ActiveControl names the control at once.
-    private void SetFocus(Control control)
-    {
-        if (!IsVisible)
-            throw new FormErrorException(FormError.InvalidProcedureCall);
-        if (ReferenceEquals(control, View))
-        {
-            if (!ReferenceEquals(Program.Active, this))
-                Dispatcher.UIThread.Post(Activate);
-            return;
-        }
-        if (!CanTakeTheFocus(control))
-            throw new FormErrorException(FormError.InvalidProcedureCall);
-        if (!ReferenceEquals(Program.Active, this))
-        {
-            activeControl = control;
-            Dispatcher.UIThread.Post(Activate);
-        }
-        else if (move is { Stage: MoveStage.Asking } asking)
-        {
-            // From a handler the move is asking: the move goes to that control, and the first one is never entered. The control the
-            // move leaves has the focus already, and its own SetFocus does nothing.
-            if (!ReferenceEquals(control, asking.From))
-                asking.To = control;
-        }
-        else
-        {
-            // A second SetFocus before the focus has moved finishes the first move, then starts its own: the control in between is
-            // entered, then left.
-            if (move is { Stage: MoveStage.Asked } asked)
-                Arrive(asked);
-            Start(control);
-        }
-    }
-
-    // The control that has the focus keeps its edit and raises its Validate in the call, where a Cancel refuses the move.
-    private void Start(Control to)
-    {
-        if (ReferenceEquals(to, focused))
-            return;
-        var started = new FocusMove(focused, to);
-        switch (Ask(started))
-        {
-            // A handler that cancels and sends the focus elsewhere only cancels, with no error.
-            case MoveAnswer.Refused:
-                move = null;
-                if (ReferenceEquals(started.To, to))
-                    throw new FormErrorException(FormError.UnspecifiedError);
-                break;
-            // A handler hid or disabled the control meanwhile.
-            case MoveAnswer.Allowed when !CanTakeTheFocus(started.To):
-                move = null;
-                throw new FormErrorException(FormError.InvalidProcedureCall);
-            case MoveAnswer.Allowed:
-                Dispatcher.UIThread.Post(() => Arrive(started));
-                break;
-        }
-    }
-
-    // Asks the active control as if the focus left the form. The focus stays where it is, or goes where a handler sends it.
-    private void ValidateControls()
-    {
-        // As before a second SetFocus, a move its handlers allowed ends first.
-        if (move is { Stage: MoveStage.Asked } asked)
-            Arrive(asked);
-        // Called from a handler being asked, it would ask that handler again.
-        if (closed || move is { Stage: MoveStage.Asking } || ActiveOnTheForm() is not { } from)
-            return;
-        var asking = new FocusMove(from, from);
-        switch (Ask(asking))
-        {
-            case MoveAnswer.Refused:
-                move = null;
-                throw new FormErrorException(FormError.InvalidPropertyValue);
-            case MoveAnswer.Allowed when !ReferenceEquals(asking.To, from):
-                Dispatcher.UIThread.Post(() => Arrive(asking));
-                break;
-            case MoveAnswer.Allowed:
-                move = null;
-                break;
-        }
-    }
-
-    private static bool CanTakeTheFocus(Control control) =>
-        control is { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true };
-
-    private static bool ToFront(FormValue position) =>
-        MethodArguments.Integer(position, ofNull: FormError.TypeMismatch) switch
-        {
-            0 => true,
-            1 => false,
-            _ => throw new FormErrorException(FormError.InvalidProcedureCall),
-        };
-
-    // A length that a form or a PictureBox measures or converts in its scale, or null for a method that is not one.
-    private static FormValue? ScaleMember(ComponentInstance component, Control control, MethodDefinition method, FormValue?[] given)
-    {
-        var across = ReferenceEquals(method, Methods.ScaleX);
-        if (across || ReferenceEquals(method, Methods.ScaleY))
-        {
-            var length = MethodArguments.Single(given[0]!.Value);
-            var from = TwipsPerUnit(component, given[1], Himetric, across);
-            var to = TwipsPerUnit(component, given[2], (short)ScaleMode.User, across);
-            return LengthOf(length * from / to);
-        }
-        if ((control is RDFormsFormView view ? view.Drawing : (control as RDFormsPictureBox)?.Drawing) is not { } surface)
-            return null;
-        return ReferenceEquals(method, Methods.TextWidth) ? LengthOf(surface.TextWidth(MethodArguments.String(given[0]!.Value)))
-            : ReferenceEquals(method, Methods.TextHeight) ? LengthOf(surface.TextHeight(MethodArguments.String(given[0]!.Value)))
-            : null;
-    }
-
-    // vbHimetric, a scale of ScaleX and ScaleY that no ScaleMode is: 2540 to the inch.
-    private const short Himetric = 8;
-
-    // The twips in one unit of a scale ScaleX or ScaleY is given. 0, User, is the component's own scale, whatever its ScaleMode.
-    private static double TwipsPerUnit(ComponentInstance component, FormValue? given, short leftOut, bool across)
-    {
-        var number = given is { } value ? MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull) : leftOut;
-        if (number == Himetric)
-            return Units.TwipsPerDip * 96 / 2540;
-        if (number == (short)ScaleMode.User)
-        {
-            var own = DrawingScale.Of(component);
-            return Math.Abs(across ? own.TwipsAcross : own.TwipsDown);
-        }
-        if (!Enum.IsDefined((ScaleMode)number))
-            throw new FormErrorException(FormError.InvalidProcedureCall);
-        var (width, height) = ((ScaleMode)number).TwipsPerUnit();
-        return across ? width : height;
-    }
-
-    // A Single, or error 6 for a length past its range, as one is in a user scale over an inside of no size.
-    private static FormValue LengthOf(double length) =>
-        Math.Abs(length) <= float.MaxValue ? FormValue.FromSingle((float)length) : throw new FormErrorException(FormError.Overflow);
-
-    private static void Refresh(ComponentInstance component, Control control)
-    {
-        (control as IFileSystemList)?.Refresh();
-        control.InvalidateVisual();
-        foreach (var visual in control.GetVisualDescendants())
-            visual.InvalidateVisual();
-        (DrawingSurfaces.Of(component) as RDFormsDrawingLayer)?.PaintNow();
-    }
+    public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value) =>
+        inside.Assign(component, property, arguments, value);
 
     // It follows its root from its creation until it is closed, so that a closed window holds no handler of its root's.
     /// <inheritdoc/>
@@ -1210,13 +607,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         MenuHosts.Register(this);
         Root.PropertyChanged -= OnRootChanged;
         Root.PropertyChanged += OnRootChanged;
-        foreach (var component in Controls)
-        {
-            component.PropertyChanged -= OnControlChanged;
-            component.PropertyChanged += OnControlChanged;
-        }
+        inside.FollowControls();
         Apply();
-        ShowTheDefault();
+        inside.ShowTheDefault();
         // While it is open, the window lays out the aligned boxes after it raises the form's Resize.
         Aligned.FollowsTheForm = false;
         frameKnown = FrameSize is not null;
@@ -1246,27 +639,18 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         if (activatePending)
         {
             activatePending = false;
-            TakeActivation();
+            inside.TakeActivation();
         }
     }
 
     /// <inheritdoc/>
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        // Close from code raises nothing. The user's close is refused while QueryUnload and Unload run, and goes to the handler, outside
-        // the close, where one is set.
-        if (unloading)
+        // Close from code raises nothing. The user's close is refused while QueryUnload and Unload run.
+        if (inside.IsUnloading)
             e.Cancel |= !e.IsProgrammatic;
-        else if (!e.IsProgrammatic && UnloadModeOf(e.CloseReason) is { } mode)
-        {
-            if (UnloadRequestHandler is { } handler)
-            {
-                e.Cancel = true;
-                Dispatcher.UIThread.Post(() => handler(mode));
-            }
-            else if (!Unloads(mode))
-                e.Cancel = true;
-        }
+        else if (!e.IsProgrammatic && UnloadModeOf(e.CloseReason) is { } mode && !inside.UnloadsAsAsked(mode))
+            e.Cancel = true;
         base.OnClosing(e);
     }
 
@@ -1274,19 +658,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     protected override void OnClosed(EventArgs e)
     {
         Root.PropertyChanged -= OnRootChanged;
-        foreach (var component in Controls)
-            component.PropertyChanged -= OnControlChanged;
         Aligned.FollowsTheForm = true;
         MenuHosts.Unregister(this);
         ProgressDrawing.Forget(this);
-        if (ReferenceEquals(Program.Active, this))
-            Program.Active = null;
         Program.IsClosed(this);
-        focused = null;
-        rootFocused = false;
-        enteredFrames = [];
-        closed = true;
-        move = null;
+        inside.Closed();
         base.OnClosed(e);
     }
 
@@ -1336,7 +712,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             Dispatcher.UIThread.Post(() =>
             {
                 if (IsActive)
-                    TakeFocusIfNoneHasIt();
+                    inside.TakeFocusIfNoneHasIt();
             }, DispatcherPriority.Send);
         }
         if (change.Property == WindowStateProperty)
@@ -1355,14 +731,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     private PlatformState StateNow() => WindowState == PlatformState.FullScreen ? PlatformState.Maximized : WindowState;
 
     private bool IsOnX11 => TryGetPlatformHandle()?.HandleDescriptor == "XID";
-
-    // A program can't move or size a window that is minimised or maximised, as measured with VB6. Before the window is shown, it is neither,
-    // whatever state was asked for.
-    private void CheckCanMove()
-    {
-        if (state != PlatformState.Normal)
-            throw new FormErrorException(FormError.FormCantBeMovedOrSized);
-    }
 
     // Asks the window for a state. A window that is not shown keeps it until it is.
     private void SetState(FormState wanted)
@@ -1410,7 +778,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         RaiseResize();
         // A form activated while it was minimised gives the focus now, as measured with VB6.
         if (from == PlatformState.Minimized)
-            TakeFocusIfNoneHasIt();
+            inside.TakeFocusIfNoneHasIt();
     }
 
     // The root takes the window's state and size, and raises nothing.
@@ -1475,32 +843,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         }
     }
 
-    // The form's components other than its root.
-    private IEnumerable<ComponentInstance> Controls => View.Form.Components.Where(component => !ReferenceEquals(component, Root));
-
-    // A Default, an Enabled or a Visible can move the default look.
-    private void OnControlChanged(object? sender, ComponentPropertyChangedEventArgs e)
-    {
-        if (e.Property.Name is nameof(P.Default) or nameof(P.Enabled) or nameof(P.Visible))
-            ShowTheDefault();
-    }
-
-    // The button Enter clicks has the default look: the focused CommandButton, or else the form's default button.
-    private void ShowTheDefault()
-    {
-        var wearer = ControlKeys.Owner(FocusManager?.GetFocusedElement()) as RDFormsCommandButton ?? ButtonFor(P.Default);
-        foreach (var component in Controls.Where(component => ReferenceEquals(component.Class, ComponentClasses.CommandButton)))
-        {
-            if (View.ControlOf(component) is RDFormsCommandButton button)
-                button.ShowAsDefault(ReferenceEquals(button, wearer));
-        }
-    }
-
     private void OnRootChanged(object? sender, ComponentPropertyChangedEventArgs e)
     {
         Apply();
         if (e.Property.Name is nameof(P.Enabled) or nameof(P.Visible))
-            ShowTheDefault();
+            inside.ShowTheDefault();
         if (following)
             return;
         if (ReferenceEquals(e.Property, P.Left) || ReferenceEquals(e.Property, P.Top))
@@ -1529,14 +876,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
 
     private static bool IsSize(PropertyDefinition property) => ReferenceEquals(property, P.Width) || ReferenceEquals(property, P.Height);
 
-    private static void CheckExtent(PropertyDefinition<double> property)
-    {
-        ArgumentNullException.ThrowIfNull(property);
-        Dispatcher.UIThread.VerifyAccess();
-        if (!CodeUnits.IsExtent(property))
-            throw new ArgumentException($"{property.Name} is not a position or a size of the window.", nameof(property));
-    }
-
     // What the window has around the root's client area, in pixels: all of it for a size, and what is left of the area or above it for a
     // place. The left, right and bottom borders are the same width, and the menu bar is above the area. A platform that can't tell the
     // frame has none: X11 before the window is shown, and headless windows. Rounded, so that one frame gives one value at any scaling.
@@ -1563,6 +902,41 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         }
         return MenuBar.DesiredSize.Height;
     }
+
+    double IFormFrame.ExtentOf(PropertyDefinition<double> property)
+    {
+        if (state == PlatformState.Minimized)
+            return ReferenceEquals(property, P.Width) ? 160 : ReferenceEquals(property, P.Height) ? 28 : -32000;
+        var stored = Root.Get(property);
+        var around = Around(property);
+        // A menu bar that appears moves the client area down, not the window.
+        return extents.TryGetValue(property, out var last) && last.Stored == stored && (!IsSize(property) || last.Around == around)
+            ? last.Outer
+            : IsSize(property) ? stored + around : stored - around;
+    }
+
+    void IFormFrame.SetExtent(PropertyDefinition<double> property, double outer) => SetOuter(property, outer);
+
+    void IFormFrame.Move(IReadOnlyList<(PropertyDefinition<double> Property, double Outer)> moves)
+    {
+        following = true;
+        try
+        {
+            foreach (var (property, outer) in moves)
+                SetOuter(property, outer);
+        }
+        finally
+        {
+            following = false;
+        }
+        if (moves.Count > 2)
+        {
+            SizeToContent = SizeToContent.WidthAndHeight;
+            RaiseResize();
+        }
+    }
+
+    void IFormFrame.ZOrder(bool toFront) => Program.ZOrder(this, toFront);
 
     // Sets one of the four as the window's, in pixels. It is kept first: the Resize a size raises can read it.
     private void SetOuter(PropertyDefinition<double> property, double outer)
@@ -1629,7 +1003,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         if (normal is not null || StateNow() != PlatformState.Normal)
             return;
         var size = StateAndSize();
-        foreach (var property in Extents)
+        foreach (var property in RDFormsFormInside.Extents)
         {
             var around = Around(property);
             if (!extents.TryGetValue(property, out var last) || last.Stored != Root.Get(property) || last.Around == around)
@@ -1660,260 +1034,17 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             Aligned.LayOut();
     }
 
+    RDFormsFormInside IFormFrame.Inside => inside;
+
+    FormState IFormFrame.State => (FormState)(int)state;
+
     private void OnWindowActivated()
     {
         Program.IsInFront(this);
         if (opened)
-            TakeActivation();
+            inside.TakeActivation();
         else
             activatePending = true;
-    }
-
-    // The focus as VB moves it between forms: the old form's control's LostFocus, the old form's Deactivate, the new form's Activate,
-    // then the new form's control's GotFocus. A form with no control to take the focus raises its own GotFocus and LostFocus.
-    private void TakeActivation()
-    {
-        if (ReferenceEquals(Program.Active, this) || !Root.Get(P.Enabled))
-            return;
-        var previous = Program.Active;
-        Program.Active = this;
-        if (previous is not null)
-        {
-            previous.LoseFocus();
-            RDFormsControl.Raise(previous.View, Events.Deactivate);
-        }
-        RDFormsControl.Raise(View, Events.Activate);
-        TakeFocus();
-    }
-
-    // Gives the active form its focus, where neither it nor a control of it has it yet.
-    private void TakeFocusIfNoneHasIt()
-    {
-        if (ReferenceEquals(Program.Active, this) && focused is null && !rootFocused)
-            TakeFocus();
-    }
-
-    // The form's ActiveControl takes the focus again, or else the first control of the tab order, or else the root. A window that is minimised,
-    // or that a host disabled behind a modal form, takes it once it is restored or enabled.
-    private void TakeFocus()
-    {
-        if (state == PlatformState.Minimized || !IsEnabled)
-            return;
-        var control = activeControl is not null && RDFormsControl.GetInstance(activeControl) is { } instance
-                      && ReferenceEquals(View.ControlOf(instance), activeControl) && RDFormsFormView.CanTakeTheFocus(activeControl)
-            ? activeControl
-            : View.FirstToTakeTheFocus();
-        if (control is null)
-        {
-            rootFocused = true;
-            RDFormsControl.Raise(View, Events.GotFocus);
-            return;
-        }
-        // The window system's focus raises it, where it moves; where it already is on the control, the window raises it.
-        focused = null;
-        control.Focus();
-        if (focused is null)
-            ((IFormFocus)this).FocusMoved(control, got: true, toNone: false);
-    }
-
-    private void LoseFocus()
-    {
-        if (focused is { } control)
-        {
-            focused = null;
-            RDFormsControl.Raise(control, Events.LostFocus);
-        }
-        else if (rootFocused)
-        {
-            rootFocused = false;
-            RDFormsControl.Raise(View, Events.LostFocus);
-        }
-    }
-
-    // The window system moves the focus as it activates and deactivates windows, the program's or another application's or program's,
-    // taking it to no element or to another window's and giving it back; VB raises nothing for that. Between the controls of the active
-    // form, the focus raises LostFocus and GotFocus as it moves.
-    void IFormFocus.FocusMoved(Control control, bool got, bool toNone, Control? to)
-    {
-        ShowTheDefault();
-        if (got)
-        {
-            // The window system's focus, on its way to where the move goes: the control keeps VB's until then. A move made while a handler
-            // pumps messages, as DoEvents does, is the user's, and the move its handlers are asked about goes there.
-            if (move is { Stage: not MoveStage.Arriving, From: not null } moving)
-            {
-                if (moving.Stage == MoveStage.Asking && !ReferenceEquals(control, moving.From))
-                    moving.To = control;
-                return;
-            }
-            activeControl = control;
-            if (!ReferenceEquals(Program.Active, this) || ReferenceEquals(control, focused))
-                return;
-            // The root, or a control that lost the window system's focus to none, as it was hidden or disabled.
-            LoseFocus();
-            focused = control;
-            EnterFrames(control);
-            edits.Remove(control);
-            RDFormsControl.Raise(control, Events.GotFocus);
-        }
-        else if (ReferenceEquals(control, focused) && !toNone && IsActive
-                 && !(to is not null && TopLevel.GetTopLevel(to) is RDFormsFormWindow other && !ReferenceEquals(other, this)))
-        {
-            if (to is not null && !(move is { Stage: MoveStage.Arriving } arriving && ReferenceEquals(to, arriving.To)) && !Leaves(control, to))
-                return;
-            focused = null;
-            RDFormsControl.Raise(control, Events.LostFocus);
-        }
-    }
-
-    void IFormFocus.Edited(Control control)
-    {
-        if (ReferenceEquals(control, Holder))
-            edits.Add(control);
-    }
-
-    // Validated, for a control whose value changed since it took the focus and that raised none for it yet. A Validate handler's own
-    // change of the value is part of the edit.
-    private MoveAnswer Accepts(Control control)
-    {
-        if (closed || !edits.Remove(control))
-            return closed ? MoveAnswer.Closed : MoveAnswer.Allowed;
-        RDFormsControl.Raise(control, Events.Validated);
-        return closed ? MoveAnswer.Closed : MoveAnswer.Allowed;
-    }
-
-    private MoveAnswer Asks(Control control, EventDefinition definition)
-    {
-        var cancelled = ControlEvents.Cancelled(RDFormsControl.Raise(control, definition, FormValue.FromBoolean(false)));
-        return closed ? MoveAnswer.Closed : cancelled ? MoveAnswer.Refused : MoveAnswer.Allowed;
-    }
-
-    // The user's move from a control to another of the form: whether the focus goes there. Otherwise the window system's focus, which is
-    // there already, is put where the handlers left it: on the control, or on another they sent it to.
-    private bool Leaves(Control control, Control to)
-    {
-        // Its handlers are being asked already: the other control's GotFocus says where the move goes.
-        if (move is { Stage: MoveStage.Asking })
-            return false;
-        var moving = move is { Stage: MoveStage.Asked } asked && ReferenceEquals(asked.From, control) ? asked : new FocusMove(control, to);
-        moving.To = to;
-        switch (Ask(moving))
-        {
-            case MoveAnswer.Closed:
-                return false;
-            case MoveAnswer.Refused:
-                moving.To = control;
-                break;
-        }
-        if (ReferenceEquals(moving.To, to))
-        {
-            move = null;
-            return true;
-        }
-        Dispatcher.UIThread.Post(() => Arrive(moving));
-        return false;
-    }
-
-    // Asks the control a move leaves: it raises Validate where the other control's CausesValidation is True, then each Frame the focus
-    // leaves does, and a value that changed is then accepted, with Validated. Each is raised once for the move, wherever its handlers
-    // send it. A handler that cancels refuses the move, one that closes the form ends it, and one that raises an error ends it with the
-    // error.
-    private MoveAnswer Ask(FocusMove moving)
-    {
-        move = moving;
-        moving.Stage = MoveStage.Asking;
-        try
-        {
-            if (moving.From is not { } from)
-                return MoveAnswer.Allowed;
-            while (NextToValidate(moving, from) is { } exiting)
-            {
-                moving.Validated.Add(exiting);
-                if (Asks(exiting, Events.Validate) is not MoveAnswer.Allowed and var answer)
-                    return answer;
-            }
-            return Accepts(from);
-        }
-        catch
-        {
-            move = null;
-            throw;
-        }
-        finally
-        {
-            moving.Stage = MoveStage.Asked;
-        }
-    }
-
-    // The next control to raise Validate as the focus leaves one for where its move goes now: the control, then, where it is inside
-    // Frames the focus leaves, those Frames, the innermost first. A move to the control it leaves is ValidateControls', which asks every one.
-    private Control? NextToValidate(FocusMove moving, Control from)
-    {
-        var leavesNone = ReferenceEquals(moving.To, from);
-        if (RDFormsControl.GetInstance(from) is not { } instance || RDFormsControl.GetInstance(moving.To) is not { } next
-            || !leavesNone && (!next.Class.Has(P.CausesValidation) || !next.Get(P.CausesValidation)))
-            return null;
-        List<ComponentInstance> entering = leavesNone ? [] : FramesOf(next);
-        var left = FramesOf(instance).Where(frame => !entering.Contains(frame)).Reverse().ToList();
-        return new[] { from }.Concat(left.Select(frame => View.ControlOf(frame)!))
-            .FirstOrDefault(exiting => !moving.Validated.Contains(exiting)
-                && RDFormsControl.GetInstance(exiting)!.Class.Events.Contains(Events.Validate));
-    }
-
-    // The focus goes where its move ends: to the control it names last, or back where that one can't take it any more.
-    private void Arrive(FocusMove moving)
-    {
-        if (!ReferenceEquals(move, moving) || moving.Stage != MoveStage.Asked)
-            return;
-        // A LostFocus handler's SetFocus: the control that took the focus meanwhile is the one it leaves.
-        if (moving.From is null && focused is { } entered && !ReferenceEquals(entered, moving.To))
-        {
-            moving.From = entered;
-            switch (Ask(moving))
-            {
-                case MoveAnswer.Closed:
-                    return;
-                case MoveAnswer.Refused:
-                    move = null;
-                    return;
-            }
-        }
-        moving.Stage = MoveStage.Arriving;
-        try
-        {
-            if ((CanTakeTheFocus(moving.To) ? moving.To : moving.From) is not { } to)
-                return;
-            to.Focus();
-            // The window system's focus was there already, where the user moved it as a handler pumped messages.
-            if (!ReferenceEquals(to, focused) && to.IsKeyboardFocusWithin)
-                ((IFormFocus)this).FocusMoved(to, got: true, toNone: false);
-        }
-        finally
-        {
-            if (ReferenceEquals(move, moving))
-                move = null;
-        }
-    }
-
-    // The Frames that hold a component, the outermost first.
-    private static List<ComponentInstance> FramesOf(ComponentInstance component)
-    {
-        var frames = new List<ComponentInstance>();
-        for (var container = component.Container; container is not null; container = container.Container)
-        {
-            if (ReferenceEquals(container.Class, ComponentClasses.Frame))
-                frames.Insert(0, container);
-        }
-        return frames;
-    }
-
-    // The Frames the control is in that the focus was not in raise GotFocus, the outermost first, before the control's own.
-    private void EnterFrames(Control control)
-    {
-        var frames = RDFormsControl.GetInstance(control) is { } instance ? FramesOf(instance) : [];
-        foreach (var frame in frames.Where(frame => !enteredFrames.Contains(frame)))
-            RDFormsControl.Raise(View.ControlOf(frame)!, Events.GotFocus);
-        enteredFrames = frames;
     }
 
     // VB's UnloadMode for a close the user or the system asks for: none for a close VB has no mode for.
@@ -1924,155 +1055,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         WindowCloseReason.OwnerWindowClosing => 5,
         _ => null,
     };
-
-    // Raises QueryUnload, then Unload, and answers whether neither handler cancelled.
-    private bool Unloads(int mode)
-    {
-        unloading = true;
-        try
-        {
-            return !Cancelled(RDFormsControl.Raise(View, Events.QueryUnload, FormValue.FromInteger(0), FormValue.FromInteger((short)mode)))
-                   && !Cancelled(RDFormsControl.Raise(View, Events.Unload, FormValue.FromInteger(0)));
-        }
-        finally
-        {
-            unloading = false;
-        }
-    }
-
-    private static bool Cancelled(FormValue[]? after) =>
-        after is { } arguments && arguments[0].Kind == FormValueKind.Integer && arguments[0].AsInteger() != 0;
-
-    // Whether a key is the root's: none of the form's controls has the focus, or, where the root's KeyPreview is True, one that
-    // raises no key events of its own does. A control that raises its own gives the root the key first itself.
-    private bool KeyIsTheRoots(object? source)
-    {
-        if (!View.IsEffectivelyEnabled)
-            return false;
-        // The key's own element first: a combo's open list is in a popup, whose focus is not the window's, and whose element is the
-        // combo's.
-        var owner = ControlKeys.Owner(source) ?? ControlKeys.Owner(FocusManager?.GetFocusedElement());
-        if (ReferenceEquals(owner, View))
-            owner = null;
-        return owner is not IRaisesKeyEvents && (owner is null || Root.Get(P.KeyPreview));
-    }
-
-    // A menu item's shortcut chooses it before any control or the root sees the key. Where two items share one, the first in the
-    // form's order has it.
-    private void OnShortcut(object? sender, KeyEventArgs e)
-    {
-        if (e.Handled || !View.IsEffectivelyEnabled || ShortcutKeys.Of(e.Key, e.KeyModifiers) is not { } pressed
-            || MenuBar.Menu.AllItems.FirstOrDefault(item => item.Shortcut == pressed && !item.IsSeparator) is not { } chosen)
-            return;
-        e.Handled = true;
-        MenuBar.Choose(chosen);
-    }
-
-    // A point in the root's scale as the client area's pixels, the pointer's coordinate for one not given.
-    private Point PointOf(double? x, double? y)
-    {
-        var (across, down) = RDFormsDrawingLayer.ScaleOf(Root).ToTwips(x ?? 0, y ?? 0);
-        return new Point(x is null ? pointer.X : across / ScaleModeExtensions.TwipsPerPixel,
-            y is null ? pointer.Y : down / ScaleModeExtensions.TwipsPerPixel);
-    }
-
-    // A right release over a component whose ContextMenu names one of the form's menus pops it up, at the pointer, after the
-    // component's own MouseUp, and its Click where it raises one.
-    private void OnPointerReleasedOverForm(object? sender, PointerReleasedEventArgs e)
-    {
-        if (e.InitialPressMouseButton != MouseButton.Right || !View.IsEffectivelyEnabled || ComponentUnder(e.Source) is not { } component
-            || !component.Class.Has(P.ContextMenu) || component.Get(P.ContextMenu) is not { Length: > 0 } name
-            || MenuBar.Menu.AllItems.FirstOrDefault(item => string.Equals(item.Component.Name, name, StringComparison.OrdinalIgnoreCase))
-                is not { } menu)
-            return;
-        pointer = e.GetPosition(View);
-        _ = PopupMenu(menu);
-    }
-
-    // The innermost component of the client area a pointer event came from: the root for the area itself, none outside it.
-    private ComponentInstance? ComponentUnder(object? source)
-    {
-        for (var visual = source as Visual; visual is not null; visual = visual.GetVisualParent())
-        {
-            if (ReferenceEquals(visual, View))
-                return Root;
-            if (visual is Control control && RDFormsControl.GetInstance(control) is { } instance && !ReferenceEquals(instance, Root))
-                return View.IsVisualAncestorOf(control) ? instance : null;
-        }
-        return null;
-    }
-
-    private void OnKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Handled || !KeyIsTheRoots(e.Source) || KeyCodes.Of(e) is not { } code)
-            return;
-        FormKeys.Raise(View, Events.KeyDown, code, ControlEvents.ShiftOf(e.KeyModifiers));
-        // Backspace and Ctrl+A type a character with no text, as in a TextBox, and so do Enter and Esc.
-        if (e.Key == Key.Back)
-            FormKeys.Raise(View, Events.KeyPress, 8);
-        else if (e.Key == Key.A && e.KeyModifiers == KeyModifiers.Control)
-            FormKeys.Raise(View, Events.KeyPress, 1);
-        else if (ControlKeys.AsciiOf(e) is { } ascii)
-            FormKeys.Raise(View, Events.KeyPress, ascii);
-    }
-
-    // Enter clicks the focused CommandButton, or else the form's default button, and Esc the form's cancel button, before any key
-    // event, the root's included, and the key raises no KeyUp after it. An open list keeps both keys, and raises no KeyUp for one
-    // where the form has a button for it.
-    private void OnDialogKey(object? sender, KeyEventArgs e)
-    {
-        if (e.Key is not (Key.Enter or Key.Escape))
-            return;
-        keyUpTaken = null;
-        if (e.Handled || e.KeyModifiers != KeyModifiers.None || !View.IsEffectivelyEnabled)
-            return;
-        var owner = ControlKeys.Owner(e.Source) ?? ControlKeys.Owner(FocusManager?.GetFocusedElement());
-        var button = ButtonFor(e.Key == Key.Enter ? P.Default : P.Cancel);
-        if (owner is RDFormsComboBox { IsDropDownOpen: true })
-        {
-            if (button is not null)
-                keyUpTaken = e.Key;
-            return;
-        }
-        if (e.Key == Key.Enter && owner is RDFormsCommandButton focused)
-            button = focused;
-        if (button is null)
-            return;
-        e.Handled = true;
-        keyUpTaken = e.Key;
-        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-    }
-
-    private void OnDialogKeyUp(object? sender, KeyEventArgs e)
-    {
-        if (keyUpTaken != e.Key)
-            return;
-        keyUpTaken = null;
-        e.Handled = true;
-    }
-
-    // The button that Enter or Esc clicks: the first of the form's CommandButtons whose Default or Cancel is True, while it is shown
-    // and enabled. One that is hidden or disabled takes no key.
-    private RDFormsCommandButton? ButtonFor(PropertyDefinition<bool> property) =>
-        View.Form.Components.FirstOrDefault(component => ReferenceEquals(component.Class, ComponentClasses.CommandButton) && component.Get(property))
-            is { } chosen && View.ControlOf(chosen) is RDFormsCommandButton { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } button
-            ? button
-            : null;
-
-    private void OnKeyUp(object? sender, KeyEventArgs e)
-    {
-        if (!e.Handled && KeyIsTheRoots(e.Source) && KeyCodes.Of(e) is { } code)
-            FormKeys.Raise(View, Events.KeyUp, code, ControlEvents.ShiftOf(e.KeyModifiers));
-    }
-
-    private void OnTextInput(object? sender, TextInputEventArgs e)
-    {
-        // A character outside ASCII raises no KeyPress, as in a TextBox.
-        if (e.Handled || string.IsNullOrEmpty(e.Text) || e.Text.Any(character => character > 127) || !KeyIsTheRoots(e.Source))
-            return;
-        foreach (var character in e.Text)
-            FormKeys.Raise(View, Events.KeyPress, (short)character);
-    }
 
     private void Apply()
     {
@@ -2109,37 +1091,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         {
             return null;
         }
-    }
-
-    private enum MoveStage
-    {
-        // The handlers of the control it leaves are being asked.
-        Asking,
-        // They allowed it, and the focus is still where it was.
-        Asked,
-        // The focus is moving.
-        Arriving,
-    }
-
-    private enum MoveAnswer
-    {
-        Allowed,
-        Refused,
-        // A handler closed the form: nothing more is raised.
-        Closed,
-    }
-
-    // A move of the focus, from the control that has it, or from none, to another of the form.
-    private sealed class FocusMove(Control? from, Control to)
-    {
-        public Control? From { get; set; } = from;
-
-        public Control To { get; set; } = to;
-
-        public MoveStage Stage { get; set; }
-
-        // The control or the Frames that raised Validate for it.
-        public HashSet<Control> Validated { get; } = [];
     }
 
     // One of the window's four values, in pixels: as it was given, what the root held for it, and what was then around the client area on

@@ -63,8 +63,9 @@ A Label's `Picture` and `PicturePosition` are an RD-VBA addition: VB6's Label ha
 |---|---|
 |`Value`|The box's text, and its default member. Typing sets it, and a change from code shows in the box. A Visual Basic 6.0 form that is not ported keeps VB6's `Text`.|
 |Changed|Raised from the component's `Value`, whichever way it changed, and only when it changed.|
-|A character typed|A KeyPress first, with its `KeyAscii`. A handler that sets it to 0 cancels the character; one that sets another code types that character instead. Backspace is 8, and Ctrl+A is 1.|
+|A character typed|A KeyPress first, with its `KeyAscii`. A handler that sets it to 0 cancels the character; one that sets another code types that character instead. Backspace is 8, and Ctrl+A is 1. The codes are those of `AscW`: see [A control's key events](form-events.md#a-controls-key-events).|
 |The form's `KeyPreview`|True raises the form's KeyDown, KeyPress and KeyUp before the box's: see [Form events](form-events.md#keyboard).|
+|`KeyCode` set to 0 in KeyDown|The key does nothing: see [A control's key events](form-events.md#a-controls-key-events).|
 |`Locked`|The text cannot be edited.|
 |`Alignment`|Aligns the text left, right or centre.|
 |`BorderStyle`|None draws no border.|
@@ -75,7 +76,7 @@ A Label's `Picture` and `PicturePosition` are an RD-VBA addition: VB6's Label ha
 |`PasswordChar`|One character, or "" for none; a longer value is 380. The box shows that character in place of each character of its text, in a multi-line box too, and `Value` is the text typed.|
 |`MaxLength`|0 to 65535, with 0 for no limit; another value is 380. A character typed into a full box is a KeyPress, and changes nothing. A `Value` set from code is cut to the limit, with one Changed.|
 |A text longer than `MaxLength`|A lower `MaxLength` keeps it, and so does a form's file that holds it, until the `Value` is set again.|
-|A default button|In a multi-line box, the form's default button takes Enter, as in a single-line one, and Ctrl+Enter types a new line (RDForms' own).|
+|A default button|In a multi-line box, the form's default button takes Enter, as in a single-line one, and Ctrl+Enter types a new line (RDForms' own). The box's KeyDown comes first, and keeps the key from the button with a `KeyCode` of 0: see [Enter and Esc](form-events.md#enter-and-esc).|
 
 ### Selection
 

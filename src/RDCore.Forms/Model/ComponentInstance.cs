@@ -1,6 +1,8 @@
 ﻿// Derived from HexIDE (https://github.com/hexide-io/HexIDE), commit ae17f1db.
 // Copyright (c) 2024 Bartosz Korczyński. Copyright (c) 2026 The HexIDE Authors. MIT License; see NOTICE.md.
 
+using System.Text;
+
 namespace RDCore.Forms.Model;
 
 /// <summary>
@@ -74,14 +76,29 @@ public sealed class ComponentInstance
     // VB6 runs it until it is ported, and pixels for every other. A document does not hold it, so a ported form reads back in pixels.
     internal CodeUnit CodeUnit
     {
+        get => Root.codeUnit;
+        set => codeUnit = value;
+    }
+
+    private Encoding? ansi;
+
+    // The ANSI code page the characters of KeyPress go through on a VB6 form that is not ported, which its root holds as it holds its unit, and
+    // none on every other form.
+    internal Encoding? Ansi
+    {
+        get => Root.ansi;
+        set => ansi = value;
+    }
+
+    private ComponentInstance Root
+    {
         get
         {
             var root = this;
             while (root.Container is { } container)
                 root = container;
-            return root.codeUnit;
+            return root;
         }
-        set => codeUnit = value;
     }
 
     // The unit of what states no ScaleMode on the component's form: a PictureBox made at run time, a Frame, a Scale with no coordinates.

@@ -121,7 +121,7 @@ public static partial class VB6FormReader
     {
         var diagnostics = new DiagnosticBag();
         var file = DesignerFile.Parse(designerFile, diagnostics);
-        var importer = new Importer(diagnostics, companions, options.Classes);
+        var importer = new Importer(diagnostics, companions, options);
         var form = file.Root is null ? null : importer.Import(file, file.Root);
         return new VB6FormImport(form, importer.UnmodelledRoot, importer.UnmodelledHeader, file.ModuleText, file.ModuleLine, diagnostics.Items);
     }
@@ -200,7 +200,7 @@ public static partial class VB6FormReader
     }
 
     private sealed class Importer(DiagnosticBag diagnostics, Func<string, (Companion? Companion, string LookedFor)> companions,
-        IReadOnlyList<ComponentClass> projectClasses)
+        VB6ImportOptions options)
     {
         private static readonly Dictionary<string, PropertyDefinition> ClientRectangle = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -254,7 +254,7 @@ public static partial class VB6FormReader
             }
 
             var (index, invalidIndex) = ReadIndex(root);
-            var rootInstance = new ComponentInstance(rootClass, root.Name, index) { CodeUnit = CodeUnit.VB6 };
+            var rootInstance = new ComponentInstance(rootClass, root.Name, index) { CodeUnit = CodeUnit.VB6, Ansi = options.Encoding };
             foreach (var property in root.Properties)
             {
                 if (ClientRectangle.TryGetValue(property.Name, out var axis))
@@ -316,7 +316,7 @@ public static partial class VB6FormReader
                 }
 
                 var componentClass = PortedClass(child.TypeName, out var orientation)
-                    ?? projectClasses.FirstOrDefault(c => c.TypeName.Equals(child.TypeName, StringComparison.OrdinalIgnoreCase));
+                    ?? options.Classes.FirstOrDefault(c => c.TypeName.Equals(child.TypeName, StringComparison.OrdinalIgnoreCase));
                 if (componentClass is null or { Kind: ComponentKind.Root })
                 {
                     diagnostics.Add(VB6ImportDiagnosticKind.UnmodelledClass, child.Line, child.TypeName, child.Name);
@@ -901,7 +901,8 @@ public sealed class VB6ImportOptions
 
     /// <summary>
     /// The ANSI code page the strings of a companion file are decoded with, and a designer file read by
-    /// <see cref="VB6FormReader.ReadFile"/> that has no byte order mark and is not valid UTF-8: the one of the system that wrote them.
+    /// <see cref="VB6FormReader.ReadFile"/> that has no byte order mark and is not valid UTF-8: the one of the system that wrote them. It is
+    /// also the code page of KeyPress's <c>KeyAscii</c> on the form that is read, until it is ported.
     /// </summary>
     public Encoding Encoding { get; init; } = CodePagesEncodingProvider.Instance.GetEncoding(1252)!;
 
