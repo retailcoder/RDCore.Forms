@@ -64,7 +64,8 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// The focus, as the window is activated: after the Activate, the control that last had the focus on the form takes it again, or the
 /// first control of the tab order that can take it, with a GotFocus. A form with none raises its own GotFocus. The control that has the
 /// focus raises its LostFocus before the form's Deactivate, and a form with none its own. A form that is activated while it is minimised gives
-/// the focus as it is restored. Minimising and restoring the active form moves no focus.
+/// the focus as it is restored, and one activated while its window is disabled, as the closing of a modal form can do, as the window is
+/// enabled. Minimising and restoring the active form moves no focus.
 /// </description></item>
 /// <item><description>
 /// DblClick, on a double click's second press on none of the form's controls, in place of its MouseDown.
@@ -1324,6 +1325,20 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         // never ask for its own.
         if (change.Property == SizeToContentProperty && SizeToContent == SizeToContent.WidthAndHeight)
             InvalidateMeasure();
+        // Avalonia clears the process's focus as a window closes that was activated and in which nothing took the focus, though another form has it
+        // by then, and that form gets no key. Cleared now, where there is none, it is not cleared again as the window closes.
+        if (change.Property == IsActiveProperty && IsActive && FocusManager.GetFocusedElement() is null)
+            FocusManager.Focus(null);
+        // Activated while a host had it disabled, behind a modal form that closed. Posted: the host enables its other windows first, and the
+        // GotFocus handler is the program's code. Where another application is active by then, the activation gives the focus.
+        if (change.Property == IsEnabledProperty)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (IsActive)
+                    TakeFocusIfNoneHasIt();
+            }, DispatcherPriority.Send);
+        }
         if (change.Property == WindowStateProperty)
             PostFollow();
         // Windows shows a window again in the state code last set, and not the one the user gave it since.
@@ -1394,9 +1409,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         TakeState();
         RaiseResize();
         // A form activated while it was minimised gives the focus now, as measured with VB6.
-        if (from == PlatformState.Minimized && state != PlatformState.Minimized && ReferenceEquals(Program.Active, this)
-            && focused is null && !rootFocused)
-            TakeFocus();
+        if (from == PlatformState.Minimized)
+            TakeFocusIfNoneHasIt();
     }
 
     // The root takes the window's state and size, and raises nothing.
@@ -1669,13 +1683,22 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             RDFormsControl.Raise(previous.View, Events.Deactivate);
         }
         RDFormsControl.Raise(View, Events.Activate);
-        if (state != PlatformState.Minimized)
+        TakeFocus();
+    }
+
+    // Gives the active form its focus, where neither it nor a control of it has it yet.
+    private void TakeFocusIfNoneHasIt()
+    {
+        if (ReferenceEquals(Program.Active, this) && focused is null && !rootFocused)
             TakeFocus();
     }
 
-    // The form's ActiveControl takes the focus again, or else the first control of the tab order, or else the root.
+    // The form's ActiveControl takes the focus again, or else the first control of the tab order, or else the root. A window that is minimised,
+    // or that a host disabled behind a modal form, takes it once it is restored or enabled.
     private void TakeFocus()
     {
+        if (state == PlatformState.Minimized || !IsEnabled)
+            return;
         var control = activeControl is not null && RDFormsControl.GetInstance(activeControl) is { } instance
                       && ReferenceEquals(View.ControlOf(instance), activeControl) && RDFormsFormView.CanTakeTheFocus(activeControl)
             ? activeControl
