@@ -84,7 +84,17 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         form = new FormDefinition(instance);
         ReadVersion(root, instance);
         ReadComponent(root, instance, depth: 1);
+        if (Version == 1)
+            StateTwips(form);
         return form;
+    }
+
+    // Version 1 left out a ScaleMode of twips, its default. The components state it, so that the form's code measures and draws as it did.
+    private static void StateTwips(FormDefinition form)
+    {
+        foreach (var component in form.Components.Where(c => c.Class.Has(P.ScaleMode) && !c.IsSet(P.ScaleMode)))
+            component.Set(P.ScaleMode, ScaleMode.Twip);
+        form.LinesFromTwips();
     }
 
     private void ReadVersion(XElement root, ComponentInstance instance)

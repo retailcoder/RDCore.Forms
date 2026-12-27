@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using RDCore.Forms.Drawing;
 using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -95,13 +96,12 @@ internal static class ControlEvents
     // MouseDown, MouseUp and MouseMove, with VB's arguments: Button, Shift, X and Y.
     //  - Button is 1, 2 or 4 for the left, right and middle button; on MouseMove it is the buttons held.
     //  - Shift is 1, 2 and 4 for Shift, Ctrl and Alt.
-    //  - X and Y are twips from the control's client origin, even on a pixel form: the whole pixel under the pointer, times 15.
+    //  - X and Y are the whole pixel under the pointer, from the control's corner: see MouseScale.
     //  - A CommandButton and a CheckBox raise MouseDown, Click, MouseUp: Click comes before MouseUp. A TextBox raises MouseDown,
     //    MouseUp, Click.
     // So the order is set by registration. A Button raises Click in its own release handler, which Avalonia registered first, so
     // MouseUp follows it there. A control whose Click is raised on release by AttachClick attaches its mouse events first.
-    // A form's own X and Y are in its scale instead: inScale converts the twips to its ScaleMode.
-    public static void AttachMouse<T>(DblClick dblClick = DblClick.None, bool inScale = false) where T : Control
+    public static void AttachMouse<T>(DblClick dblClick = DblClick.None) where T : Control
     {
         InputElement.PointerPressedEvent.AddClassHandler<T>((control, e) =>
         {
@@ -112,14 +112,12 @@ internal static class ControlEvents
             else
                 secondPresses.Remove(control);
             if (!second || dblClick == DblClick.AfterMouseDown)
-                RaiseMouse(control, e, Events.MouseDown, inScale);
+                RaiseMouse(control, e, Events.MouseDown);
             if (second)
                 RDFormsControl.Raise(control, Events.DblClick, FormValue.FromBoolean(false));
         }, handledEventsToo: true);
-        InputElement.PointerReleasedEvent.AddClassHandler<T>((control, e) => RaiseMouse(control, e, Events.MouseUp, inScale),
-            handledEventsToo: true);
-        InputElement.PointerMovedEvent.AddClassHandler<T>((control, e) => RaiseMouse(control, e, Events.MouseMove, inScale),
-            handledEventsToo: true);
+        InputElement.PointerReleasedEvent.AddClassHandler<T>((control, e) => RaiseMouse(control, e, Events.MouseUp), handledEventsToo: true);
+        InputElement.PointerMovedEvent.AddClassHandler<T>((control, e) => RaiseMouse(control, e, Events.MouseMove), handledEventsToo: true);
     }
 
     // Whether the press now held on the control is a double click's second, whose release raises no Click.
@@ -130,15 +128,15 @@ internal static class ControlEvents
         (short)((modifiers.HasFlag(KeyModifiers.Shift) ? 1 : 0) | (modifiers.HasFlag(KeyModifiers.Control) ? 2 : 0)
                 | (modifiers.HasFlag(KeyModifiers.Alt) ? 4 : 0));
 
-    private static void RaiseMouse(Control control, PointerEventArgs e, EventDefinition definition, bool inScale)
+    private static void RaiseMouse(Control control, PointerEventArgs e, EventDefinition definition)
     {
-        if (RDFormsControl.Owns(control, e.Source) && MouseArguments(control, e, moved: ReferenceEquals(definition, Events.MouseMove), inScale) is { } arguments)
+        if (RDFormsControl.Owns(control, e.Source) && MouseArguments(control, e, moved: ReferenceEquals(definition, Events.MouseMove)) is { } arguments)
             RDFormsControl.Raise(control, definition, arguments);
     }
 
     // The Button, Shift, X and Y of a mouse event over the control, as AttachMouse raises them: none for a press or a release of a
     // button VB has no event for. A MultiPage and a TabStrip raise theirs with the tab's index before them.
-    public static FormValue[]? MouseArguments(Control control, PointerEventArgs e, bool moved, bool inScale = false)
+    public static FormValue[]? MouseArguments(Control control, PointerEventArgs e, bool moved)
     {
         var point = e.GetCurrentPoint(control);
         var button = moved
@@ -154,14 +152,19 @@ internal static class ControlEvents
         // VB has no event for the other buttons.
         if (button == 0 && !moved)
             return null;
-        double x = Twips(point.Position.X), y = Twips(point.Position.Y);
-        if (inScale)
-            (x, y) = RDFormsDrawingLayer.ScaleOf(RDFormsControl.GetInstance(control)).FromTwips(x, y);
+        var (corner, scale) = MouseScale(control);
+        var position = e.GetPosition(corner);
+        var (x, y) = scale.FromTwips(Twips(position.X), Twips(position.Y));
         return [FormValue.FromInteger((short)button), FormValue.FromInteger(ShiftOf(e.KeyModifiers)), FormValue.FromSingle((float)x),
             FormValue.FromSingle((float)y)];
     }
 
-    private static float Twips(double pixels) => (float)(Math.Floor(pixels) * ScaleModeExtensions.TwipsPerPixel);
+    // Where a control's X and Y are 0, and their scale. A form and a PictureBox have their own scale, from their inside's corner. Any other control
+    // has pixels, and twips on a VB6 form that is not ported, whatever that form's scale (measured with VB6).
+    private static (Visual Corner, DrawingScale Scale) MouseScale(Control control) =>
+        (control is RDFormsPictureBox box ? box.ChildHost : control, DrawingScale.Of(RDFormsControl.GetInstance(control)));
+
+    private static double Twips(double pixels) => Math.Floor(pixels) * ScaleModeExtensions.TwipsPerPixel;
 
     private static bool IsVBButton(PointerPoint point) => point.Properties.PointerUpdateKind
         is PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.RightButtonPressed or PointerUpdateKind.MiddleButtonPressed;

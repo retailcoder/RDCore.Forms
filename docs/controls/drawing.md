@@ -14,7 +14,7 @@ surface.Line(new GraphicsPoint(10, 10), new GraphicsPoint(100, 50, IsRelative: t
 
 - The surface covers the component's inside: a form's client area, and a PictureBox's inside its border.
 - What it draws is under every control, Labels, Images, Shapes and Lines included. On a form and a PictureBox it is over the `Picture`.
-- Coordinates are in the component's scale: its `ScaleMode`, from its `ScaleLeft` and `ScaleTop`. A point is drawn on the pixel nearest its twips, rounded half to even. [`DrawingScale`](../api/RDCore.Forms.Drawing.DrawingScale.yml) converts between a scale and twips.
+- Coordinates are in the component's scale: its `ScaleMode`, pixels unless it is set, from its `ScaleLeft` and `ScaleTop`. A point is drawn on the pixel nearest its twips, rounded half to even. [`DrawingScale`](../api/RDCore.Forms.Drawing.DrawingScale.yml) converts between a scale and twips.
 
 ## The scale
 
@@ -30,7 +30,7 @@ In a form's window, the form's scale and each PictureBox's follow VB6's rules ([
 - A `ScaleWidth` or `ScaleHeight` of 0 is error 380, and a negative one runs the scale right to left or bottom to top.
 - A `ScaleMode` outside 0 to 7 is error 380, and the scale is unchanged. VB6 then reads the refused `ScaleMode` back; RDForms keeps the one it had.
 - A change of `BorderStyle` or `Appearance` changes the inside as a change of size does (RDForms' own, not measured with VB6).
-- A Line the form or the PictureBox holds stays where it is when a set changes the scale: its `X1`, `Y1`, `X2` and `Y2` are given again in the new scale. 200, 233.3333 in a PictureBox whose `ScaleMode` is pixels read 3000, 3500 once it is twips. A change of size leaves them as they are. A Line in a Frame is in the Frame's twips, which no scale changes (RDForms' own: a Frame has no scale).
+- A Line the form or the PictureBox holds stays where it is when a set changes the scale: its `X1`, `Y1`, `X2` and `Y2` are given again in the new scale. 200, 233.3333 in a PictureBox whose `ScaleMode` is pixels read 3000, 3500 once it is twips. A change of size leaves them as they are. A Line in a Frame is in pixels, which no scale changes, and in twips on a VB6 form that is not ported (RDForms' own: a Frame has no scale).
 
 ## Statements and methods
 
@@ -39,13 +39,13 @@ In a form's window, the form's scale and each PictureBox's follow VB6's rules ([
 |`Line`|A line from the first point, or from the current point, to the second. `B` draws a box, filled as `FillStyle` says; `BF` fills it with the line's colour. A box covers both corners.|The second point.|
 |`Circle`|A circle, an ellipse (with an aspect), an arc (with a start and an end, in radians), or a sector. A negative start or end also draws a radius to that end, and with both negative the sector is closed. The radius is in horizontal units. An angle outside -2π to 2π is error 5.|The centre.|
 |`PSet`|A point; a dot `LineWidth` wide where that is more than 1.|The point.|
-|`Scale`|Nothing. With two points it sets a user scale whose corners they are; with none it sets the scale back to twips.|The same point, in the new scale.|
+|`Scale`|Nothing. With two points it sets a user scale whose corners they are; with none it sets the scale back to pixels, or to twips on a VB6 form that is not ported.|The same point, in the new scale.|
 |`Cls`|Clears the drawing, and keeps the `Picture`.|0, 0.|
 |`Point`|Nothing. It returns the colour at a point: what is drawn there, or else the `Picture`'s pixel, or else the `BackColor`. It returns -1 outside the surface.|Unchanged.|
 
 A point written with `Step` is measured from the current point, and a `Line`'s second point from its first. A colour left out is the component's `ForeColor`.
 
-The current point is kept in whole twips from the inside's top left corner. A `CurrentX` or `CurrentY` set is rounded to the nearest twip, and a change of scale, by `Scale` or by a `ScaleMode`, `ScaleLeft` or `ScaleWidth` set, keeps the point where it is.
+The current point is kept from the inside's top left corner. `CurrentX` and `CurrentY` read back as they were set; on a VB6 form that is not ported, a set is rounded to the nearest twip, as in VB6. A change of scale, by `Scale` or by a `ScaleMode`, `ScaleLeft` or `ScaleWidth` set, keeps the point where it is.
 
 ## Print, TextWidth and TextHeight
 

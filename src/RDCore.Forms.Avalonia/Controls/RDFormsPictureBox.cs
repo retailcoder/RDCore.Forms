@@ -34,7 +34,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// It takes the focus, whether or not it holds controls. It raises Click, DblClick, GotFocus, LostFocus, MouseDown, MouseMove and
 /// MouseUp, MouseUp before Click; Click only where the release is over the PictureBox again. A press on a control it holds is that
-/// control's. Its mouse events' X and Y are in twips. It raises Changed as its <c>Picture</c> changes, from code.
+/// control's. Its mouse events' X and Y are in its own scale. It raises Changed as its <c>Picture</c> changes, from code.
 /// </para>
 /// <para>
 /// With the focus, it raises KeyDown and KeyUp for every key, the arrow keys included, and KeyPress for a key that types a character. An

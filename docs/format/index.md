@@ -5,7 +5,7 @@ An RDForms document holds one form as a constrained XAML dialect: XML whose elem
 In a project, a form is two files of one base name in one folder: its code, `Form1.rdform`, which keeps its `Attribute VB_*` lines, and its document, `Form1.xaml`. [`FormXamlDocumentReader`](../api/RDCore.Forms.Xaml.FormXamlDocumentReader.yml) reads the document for the platform, which declares the form's controls to its code.
 
 ```xml
-<Form FormatVersion="1" Name="Form1" Caption="Orders" Width="320" Height="240" xmlns="https://rubberduckvba.ca/schemas/rdforms">
+<Form FormatVersion="2" Name="Form1" Caption="Orders" Width="320" Height="240" xmlns="https://rubberduckvba.ca/schemas/rdforms">
   <Form.Font>
     <Font Name="Tahoma" Size="8.25" />
   </Form.Font>
@@ -40,7 +40,7 @@ A component that its parent cannot hold, such as a control written in a CommandB
 
 |Attribute|Value|
 |---|---|
-|`FormatVersion`|The format's version, on the root: 1.|
+|`FormatVersion`|The format's version, on the root: 2. See [Version 1](#version-1).|
 |`Name`|The component's name. Every component has one.|
 |`Index`|The component's index in its control array, from 0 to 32767.|
 |A property, such as `Caption`|The value of a property the component's class has, compared without regard to case. A property the component does not set is left out, and has its class's default.|
@@ -55,7 +55,7 @@ A component that its parent cannot hold, such as a control written in a CommandB
 |Colour|A system colour by its name, or `#RRGGBB`.|`BackColor="ButtonFace"`, `ForeColor="#1234AB"`|
 |Picture|The bytes of its file, in base64.|`Picture="iVBORw0KGgo..."`|
 
-Positions and sizes are as in the model: a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch) whatever its container's `ScaleMode`, and a Line's ends in its container's scale. The root's are its inside's.
+Positions and sizes are as in the model: a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch) whatever its container's `ScaleMode`, and a Line's ends in its container's scale, which is pixels unless the container has a `ScaleMode` of its own. The root's are its inside's.
 
 ## Property elements
 
@@ -102,7 +102,19 @@ A document's own XML is read safely: a DTD is refused, and nothing outside the d
 
 ## Versions
 
-The format's version is 1. A document of a later version is read anyway, with a `NewerFormatVersion` report, and what this version does not know is reported as it is met.
+The format's version is 2. A document of a later version is read anyway, with a `NewerFormatVersion` report, and what this version does not know is reported as it is met.
+
+### Version 1
+
+RDCore.Forms 0.3 and earlier write version 1. A form, a PictureBox, a UserControl or a PropertyPage that states no `ScaleMode` is in twips in a version 1 document, and in pixels in a version 2 document. So are the ends of a Line in a Frame or in a page, which have no `ScaleMode`.
+
+A version 1 document is read with nothing reported. The form it gives has `ScaleMode="Twip"` on each of those components that stated none, and the ends of each Line in a Frame or in a page in pixels. It is written as version 2 with those values, so the form looks the same and its code draws and measures as before.
+
+To put such a form in pixels, remove `ScaleMode="Twip"` from its document. Then divide by 15, in the document, the ends of the Lines that the form and its PictureBoxes hold, and, in the code, the lengths in their scales, such as the coordinates of drawing methods.
+
+In a document of either version, a control's place and size are in pixels, and so are the `X` and `Y` of its mouse events. The mouse events of a form and of a PictureBox are the exception: theirs are in its own scale.
+
+### Former names
 
 A document RDCore.Forms 0.2 wrote has a list's items as `<ListBox.List>`, one `Item` each with `Text`, `ItemData` and `ItemIcon`. It is read as the same items, with nothing reported, and is written with `<ListBox.Items>`. RDCore.Forms 0.2 does not read a list's items in a document written with `<ListBox.Items>`.
 

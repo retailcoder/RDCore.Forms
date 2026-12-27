@@ -27,6 +27,10 @@ internal static class VB6PortData
 
     private static readonly string[] Place = ["Left", "Top", "Width", "Height", "Move"];
 
+    private static readonly string[] Mouse = ["MouseDown", "MouseMove", "MouseUp"];
+
+    private const string MouseParameters = "Button As Integer, Shift As Integer, X As Single, Y As Single";
+
     public static FormsPortMap Build() => new(Library, LegacyUnit.Twips, Types(), Members(), Events(),
         progIds: Controls.Select(c => (Library + "." + c, RDFormsClass(c))).Concat(ProgressBars.Select(bar => (bar.ProgId, RDFormsClass(ProgressBar)))),
         handlerObjects: [],
@@ -50,10 +54,10 @@ internal static class VB6PortData
     private static MemberPort[] Members() =>
     [
         // A control's place is in its container's scale; a form's, on the screen, is in twips whatever its ScaleMode.
-        // A Line's ends are in its container's scale in RDForms too, so they port unchanged.
         .. Place.Select(m => Member(Extender, m, m, ContainerLength)),
         .. Place.Select(m => Member("Form", m, m, Length)),
         .. Place.Select(m => Member("MDIForm", m, m, Length)),
+        .. new[] { "X1", "Y1", "X2", "Y2" }.Select(m => Member("Line", m, m, ContainerScaleLength)),
 
         // An Image's Stretch is PictureSizeMode's clip or stretch.
         Member("Image", "Stretch", "PictureSizeMode", None, new ValuePort(
@@ -107,15 +111,16 @@ internal static class VB6PortData
         Member(ProgressBar, "Scrolling", "Scrolling", None),
     ];
 
-    // The events whose X and Y are in the container's scale, DblClick, whose RDForms handler takes Cancel, as an MSForms one does, and
-    // the Change and Click handlers that RDForms hears as Changed and SelectionChanged. Every other event ports unchanged.
+    // The events whose X and Y are twips, DblClick, whose RDForms handler takes Cancel, as an MSForms one does, and the
+    // Change and Click handlers that RDForms hears as Changed and SelectionChanged. Every other event ports unchanged.
     private static EventPort[] Events() =>
     [
         new(Extender, "DblClick", "DblClick", [new ParameterPort("Cancel", LegacyType: null, "Boolean", ByRef: true, UnwrapsValue: false)],
             CoordinatesInLegacyUnit: false, Note: null),
-        Event(Extender, "MouseDown", "Button As Integer, Shift As Integer, X As Single, Y As Single"),
-        Event(Extender, "MouseMove", "Button As Integer, Shift As Integer, X As Single, Y As Single"),
-        Event(Extender, "MouseUp", "Button As Integer, Shift As Integer, X As Single, Y As Single"),
+        .. Mouse.Select(name => Event(Extender, name, MouseParameters)),
+        // A class with a scale, such as a form or a PictureBox, gives them in it, in VB6 as in RDForms, and the ported form states it.
+        .. Roots.Append("PictureBox").Where(c => ComponentClasses.ByTypeName(RDFormsClass(c))!.Has(Properties.ScaleMode))
+            .SelectMany(c => Mouse.Select(name => Event(c, name, MouseParameters) with { CoordinatesInLegacyUnit = false })),
         Event(Extender, "DragDrop", "Source As Control, X As Single, Y As Single"),
         Event(Extender, "DragOver", "Source As Control, X As Single, Y As Single, State As Integer"),
         Event(Extender, "OLEDragDrop", "Data As DataObject, Effect As Long, Button As Integer, Shift As Integer, X As Single, Y As Single"),

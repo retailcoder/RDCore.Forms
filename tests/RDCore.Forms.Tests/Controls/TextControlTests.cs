@@ -155,11 +155,11 @@ public sealed class TextControlTests
 
         Expect.Lines(new[]
         {
-            "Label1.MouseDown(Integer 1, Integer 0, Single 150, Single 75)",
-            "Label1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
+            "Label1.MouseDown(Integer 1, Integer 0, Single 10, Single 5)",
+            "Label1.MouseUp(Integer 1, Integer 0, Single 10, Single 5)",
             "Label1.Click",
-            "Label1.MouseDown(Integer 1, Integer 0, Single 1350, Single 300)",
-            "Label1.MouseUp(Integer 1, Integer 0, Single 4350, Single 2925)",
+            "Label1.MouseDown(Integer 1, Integer 0, Single 90, Single 20)",
+            "Label1.MouseUp(Integer 1, Integer 0, Single 290, Single 195)",
         }, raised);
     }
 
@@ -181,11 +181,11 @@ public sealed class TextControlTests
 
         Expect.Lines(new[]
         {
-            "Text1.MouseDown(Integer 1, Integer 0, Single 150, Single 75)",
-            "Text1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
+            "Text1.MouseDown(Integer 1, Integer 0, Single 10, Single 5)",
+            "Text1.MouseUp(Integer 1, Integer 0, Single 10, Single 5)",
             "Text1.Click",
-            "Text1.MouseDown(Integer 1, Integer 0, Single 1350, Single 300)",
-            "Text1.MouseUp(Integer 1, Integer 0, Single 4350, Single 2925)",
+            "Text1.MouseDown(Integer 1, Integer 0, Single 90, Single 20)",
+            "Text1.MouseUp(Integer 1, Integer 0, Single 290, Single 195)",
             "Text1.Click",
         }, raised);
     }
@@ -206,11 +206,11 @@ public sealed class TextControlTests
 
         Expect.Lines(new[]
         {
-            "Text1.MouseDown(Integer 1, Integer 0, Single 150, Single 75)",
-            "Text1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
+            "Text1.MouseDown(Integer 1, Integer 0, Single 10, Single 5)",
+            "Text1.MouseUp(Integer 1, Integer 0, Single 10, Single 5)",
             "Text1.Click",
             "Text1.DblClick(Boolean False)",
-            "Text1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
+            "Text1.MouseUp(Integer 1, Integer 0, Single 10, Single 5)",
         }, raised);
     }
 
@@ -228,8 +228,8 @@ public sealed class TextControlTests
 
         Expect.Lines(new[]
         {
-            "Text1.MouseDown(Integer 2, Integer 0, Single 150, Single 75)",
-            "Text1.MouseUp(Integer 2, Integer 0, Single 150, Single 75)",
+            "Text1.MouseDown(Integer 2, Integer 0, Single 10, Single 5)",
+            "Text1.MouseUp(Integer 2, Integer 0, Single 10, Single 5)",
         }, raised);
     }
 }

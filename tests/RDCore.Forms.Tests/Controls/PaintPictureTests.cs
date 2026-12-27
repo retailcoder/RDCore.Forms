@@ -356,7 +356,10 @@ public sealed class PaintPictureTests
                 ("user 20 x 20", (s, p) => s.PaintPicture(p, 10, 10, 20, 20), [(12, 12), (27, 27), (30.5, 30.5)]),
                 ("user source 5,5", (s, p) => s.PaintPicture(p, 10, 10, 5, 5, 5, 5, 5, 5), [(11, 11), (14, 14), (15.5, 15.5)]),
                 ("user source 10,0", (s, p) => s.PaintPicture(p, 10, 10, 5, 5, 10, 0, 10, 10), [(11, 11)]));
-            var twips = new RDFormsDrawingLayer(Box());
+            // A VB6 form's Scale with no coordinates sets twips.
+            var twipBox = Box();
+            twipBox.CodeUnit = CodeUnit.VB6;
+            var twips = new RDFormsDrawingLayer(twipBox);
             twips.Scale();
             rows.AddRange(Rows(twips,
                 ("twips at 300,300", (s, p) => s.PaintPicture(p, 300, 300), [(330, 330), (500, 330), (330, 500), (500, 500), (615, 615)]),

@@ -66,11 +66,12 @@ public static class Properties
     };
 
     /// <summary>
-    /// The unit of a form's or a PictureBox's scale: the unit of its <c>ScaleLeft</c>, <c>ScaleTop</c>, <c>ScaleWidth</c> and
-    /// <c>ScaleHeight</c>, and of the ends of the Lines it holds. Its controls' positions and sizes are in pixels whatever its scale.
+    /// The unit of a form's or a PictureBox's scale, pixels unless it is set: the unit of its <c>ScaleLeft</c>, <c>ScaleTop</c>,
+    /// <c>ScaleWidth</c> and <c>ScaleHeight</c>, and of the ends of the Lines it holds. Its controls' positions and sizes are in pixels
+    /// whatever its scale.
     /// A value that is not a <see cref="Model.ScaleMode"/> is refused.
     /// </summary>
-    public static readonly PropertyDefinition<ScaleMode> ScaleMode = new("ScaleMode", PropertyCategory.Position, Model.ScaleMode.Twip)
+    public static readonly PropertyDefinition<ScaleMode> ScaleMode = new("ScaleMode", PropertyCategory.Position, Model.ScaleMode.Pixel)
     {
         Valid = static mode => Enum.IsDefined(mode),
     };

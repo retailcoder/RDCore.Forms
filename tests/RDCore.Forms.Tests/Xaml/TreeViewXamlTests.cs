@@ -9,7 +9,7 @@ namespace RDCore.Forms.Tests.Xaml;
 public sealed class TreeViewXamlTests
 {
     private static FormXamlRead Read(string items) =>
-        FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"1\" Name=\"Form1\"><TreeView Name=\"Tree1\"><TreeView.Items>{items}</TreeView.Items></TreeView></Form>");
+        FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"2\" Name=\"Form1\"><TreeView Name=\"Tree1\"><TreeView.Items>{items}</TreeView.Items></TreeView></Form>");
 
     private static string Write(params TreeItem[] items)
     {

@@ -300,8 +300,8 @@ public sealed class ListControlTests
 
         Expect.Lines(new[]
         {
-            "Image1.MouseDown(Integer 1, Integer 0, Single 900, Single 225)",
-            "Image1.MouseUp(Integer 1, Integer 0, Single 900, Single 225)",
+            "Image1.MouseDown(Integer 1, Integer 0, Single 60, Single 15)",
+            "Image1.MouseUp(Integer 1, Integer 0, Single 60, Single 15)",
             "Image1.Click",
         }, raised);
     }

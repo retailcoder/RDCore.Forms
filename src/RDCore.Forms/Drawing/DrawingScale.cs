@@ -13,9 +13,16 @@ namespace RDCore.Forms.Drawing;
 public readonly record struct DrawingScale(double TwipsAcross, double TwipsDown, double Left, double Top)
 {
     /// <summary>
-    /// Twips from the inside's corner: the scale of a container that has none, such as a Frame.
+    /// Twips from the inside's corner: the scale of a Frame of a VB6 form that is not ported.
     /// </summary>
     public static DrawingScale Twips => new(1, 1, 0, 0);
+
+    // The scale of a component that states none: pixels, and twips on a VB6 form that is not ported.
+    private static DrawingScale Unstated(ComponentInstance? component)
+    {
+        var (across, down) = (component?.UnstatedScaleMode ?? ScaleMode.Pixel).TwipsPerUnit();
+        return new(across, down, 0, 0);
+    }
 
     /// <summary>
     /// The scale of a container: its <c>ScaleMode</c>, <c>ScaleLeft</c> and <c>ScaleTop</c>, and for a user scale its
@@ -25,13 +32,14 @@ public readonly record struct DrawingScale(double TwipsAcross, double TwipsDown,
     /// <param name="insideWidth">The container's inside width, in twips: within its border, if it has one.</param>
     /// <param name="insideHeight">The container's inside height, in twips.</param>
     /// <returns>
-    /// The scale. It is <see cref="Twips"/> for no container, for a container with no <c>ScaleMode</c> such as a Frame, and for a
-    /// user scale whose <c>ScaleWidth</c> or <c>ScaleHeight</c> is 0.
+    /// The scale. It is pixels from the inside's corner for no container, for a container with no <c>ScaleMode</c> such as a Frame, and for a
+    /// user scale whose <c>ScaleWidth</c> or <c>ScaleHeight</c> is 0. On a form <see cref="Import.VB6.VB6FormReader"/> read, which is a VB6
+    /// form until it is ported, it is <see cref="Twips"/> there.
     /// </returns>
     public static DrawingScale Of(ComponentInstance? container, double insideWidth, double insideHeight)
     {
         if (container is null || !container.Class.Has(P.ScaleMode))
-            return Twips;
+            return Unstated(container);
         double left = container.Get(P.ScaleLeft), top = container.Get(P.ScaleTop);
         var mode = container.Get(P.ScaleMode);
         if (mode != ScaleMode.User)
@@ -41,7 +49,7 @@ public readonly record struct DrawingScale(double TwipsAcross, double TwipsDown,
         }
         double scaleWidth = container.Get(P.ScaleWidth), scaleHeight = container.Get(P.ScaleHeight);
         if (scaleWidth == 0 || scaleHeight == 0)
-            return Twips;
+            return Unstated(container);
         return new((float)insideWidth / (float)scaleWidth, (float)insideHeight / (float)scaleHeight, left, top);
     }
 
@@ -53,7 +61,7 @@ public readonly record struct DrawingScale(double TwipsAcross, double TwipsDown,
     public static DrawingScale Of(ComponentInstance? container)
     {
         if (container is null)
-            return Twips;
+            return Unstated(null);
         var (width, height) = InsideOf(container);
         return Of(container, width, height);
     }

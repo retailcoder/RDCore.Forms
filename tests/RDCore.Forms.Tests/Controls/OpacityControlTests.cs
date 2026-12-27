@@ -125,9 +125,9 @@ public sealed class OpacityControlTests
         Expect.Lines(new[]
         {
             "Command1.GotFocus",
-            "Command1.MouseDown(Integer 1, Integer 0, Single 150, Single 75)",
+            "Command1.MouseDown(Integer 1, Integer 0, Single 10, Single 5)",
             "Command1.Click",
-            "Command1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
+            "Command1.MouseUp(Integer 1, Integer 0, Single 10, Single 5)",
         }, raised);
     }
 }

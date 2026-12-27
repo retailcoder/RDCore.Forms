@@ -62,7 +62,7 @@ public sealed class RDFormsFormView : Canvas
 
     static RDFormsFormView()
     {
-        ControlEvents.AttachMouse<RDFormsFormView>(DblClick.InPlaceOfMouseDown, inScale: true);
+        ControlEvents.AttachMouse<RDFormsFormView>(DblClick.InPlaceOfMouseDown);
         ControlEvents.AttachClick<RDFormsFormView>(ClickRelease.OverTheControl);
     }
 

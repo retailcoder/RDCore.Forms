@@ -41,8 +41,9 @@ namespace RDCore.Forms.Libraries;
 /// <c>RDForms.TreeItems</c> and <c>RDForms.TreeItem</c>, and those an ImageList's <c>ListImages</c> gives, <c>RDForms.ListImages</c> and
 /// <c>RDForms.ListImage</c>, which no legacy class ports to, and a TabStrip's <c>RDForms.Tabs</c> and <c>RDForms.Tab</c>. The model describes
 /// all of these classes of items and collections (<see cref="ItemClass"/>). The library also has a module,
-/// <c>RDForms.Globals</c>, whose <c>Clipboard</c> is the system's clipboard, an <c>RDForms.DataObject</c>, and whose <c>Screen</c> is VB6's,
-/// a <c>VB.Screen</c>. Every other class has, in this order and each only where a member of its name is not there already:
+/// <c>RDForms.Globals</c>, whose <c>Clipboard</c> is the system's clipboard, an <c>RDForms.DataObject</c>, and whose <c>Screen</c> is the
+/// primary screen, an <c>RDForms.Screen</c>: a class with members of VB's <c>Screen</c>, whose <c>Width</c> and <c>Height</c> are in pixels.
+/// Every other class has, in this order and each only where a member of its name is not there already:
 /// </para>
 /// <list type="bullet">
 /// <item>the members and events of the class of <c>VB</c> that VB6's port map ports to it, as <c>VB</c> describes them, its additions
@@ -179,7 +180,8 @@ public sealed class RDFormsLibraries : ILibrarySource
             .Except(ItemClass.All.SelectMany(items => new[] { items.Name, items.CollectionName }), StringComparer.OrdinalIgnoreCase).ToList();
         var enums = msforms.Enums.Where(declared => declared.Name != MSFormsPortData.UndeclaredEnumeration).ToList();
         var itemClasses = ItemClasses(exported).ToList();
-        var own = classNames.Concat(itemClasses.Select(declared => declared.Name)).Concat(enums.Select(declared => declared.Name))
+        var screen = ScreenClass(exported);
+        var own = classNames.Concat(itemClasses.Select(declared => declared.Name)).Append(screen.Name).Concat(enums.Select(declared => declared.Name))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         // A legacy type whose name RDForms does not declare, by its library: VB's where both have one.
         var legacyTypes = vb.Classes.Select(declared => (declared.Name, Library: VB)).Concat(vb.Enums.Select(declared => (declared.Name, Library: VB)))
@@ -208,7 +210,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             DependsOn = [.. new[] { LibraryIdentity.Of(vb) }.Concat(vb.DependsOn).Append(LibraryIdentity.Of(msforms)).Concat(msforms.DependsOn)
                 .DistinctBy(dependency => dependency.Name, StringComparer.OrdinalIgnoreCase)],
             Enums = [.. enums.Select(declared => declared with { IsAddition = false })],
-            Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms))), .. itemClasses.Select(Owned)],
+            Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms))), .. itemClasses.Select(Owned), Owned(screen)],
             Modules = [Globals],
         };
     }
@@ -231,11 +233,30 @@ public sealed class RDFormsLibraries : ILibrarySource
             {
                 Name = "Screen",
                 Kind = MemberKind.PropertyGet,
-                Type = "VB.Screen",
-                Description = "The primary screen, as VB6's Screen object.",
+                Type = "Screen",
+                Description = "The primary screen.",
             },
         ],
     };
+
+    // The primary screen: the members of VB's Screen that RDForms answers, with its size in pixels, as every length of a form is.
+    private static ClassDescription ScreenClass(LibraryDescription exported)
+    {
+        var described = ClassOf(exported, "Screen")!;
+        return described with
+        {
+            Description = "The primary screen, and the mouse pointer.",
+            DefaultInterface = null,
+            IsDefaultInterfaceHidden = false,
+            Members = [.. described.Members.Where(member => member.Name is "Width" or "Height" or "MousePointer" or "TwipsPerPixelX" or "TwipsPerPixelY")
+                .Select(member => member.Name switch
+                {
+                    "Width" => member with { Description = "The screen's width, in pixels of 1/96 inch." },
+                    "Height" => member with { Description = "The screen's height, in pixels of 1/96 inch." },
+                    _ => member,
+                })],
+        };
+    }
 
     // The model's classes of items (ItemClass), each after its collection's.
     private static IEnumerable<ClassDescription> ItemClasses(LibraryDescription exported)
@@ -399,9 +420,9 @@ public sealed class RDFormsLibraries : ILibrarySource
         return port is not null && port.IsRenamed && !IsModelled(legacyName) && IsModelled(port.RDFormsName);
     }
 
-    // Whether RDForms renames a member of VB6.OLB's class to the name, its values unchanged, or holds in a property of the name what VB says by its
-    // class: a scroll bar's Orientation. The VB library describes forms that are not ported, so it gains no member of such a name.
-    private static bool IsRDFormsNewName(string legacyClass, string name) => FormsPortMap.VB6.Members.Any(port => port.IsRenamed && port.Value is null
+    // Whether RDForms renames a member of VB6.OLB's class to the name, or holds in a property of the name what VB says by its class: a scroll
+    // bar's Orientation. The VB library describes forms that are not ported, so it gains no member of such a name.
+    private static bool IsRDFormsNewName(string legacyClass, string name) => FormsPortMap.VB6.Members.Any(port => port.IsRenamed
         && string.Equals(port.LegacyClass, legacyClass, StringComparison.OrdinalIgnoreCase)
         && string.Equals(port.RDFormsName, name, StringComparison.OrdinalIgnoreCase))
         || FormsPortMap.VB6.TypeOf(legacyClass) is { Orientation: not null } && string.Equals(P.Orientation.Name, name, StringComparison.OrdinalIgnoreCase);

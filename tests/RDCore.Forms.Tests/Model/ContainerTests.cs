@@ -11,9 +11,10 @@ public sealed class ContainerTests
 {
     private static FormDefinition Form()
     {
-        var root = new ComponentInstance(ComponentClasses.Form, "Form1");
+        // As VB6 has it: in twips, and so is a Frame.
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1") { CodeUnit = CodeUnit.VB6 }.Set(P.ScaleMode, ScaleMode.Twip);
         var frame = Place(new ComponentInstance(ComponentClasses.Frame, "Frame1"), root, 600, 600, 0);
-        var picture2 = Place(new ComponentInstance(ComponentClasses.PictureBox, "Picture2"), frame, 100, 240, 1);
+        var picture2 = Place(new ComponentInstance(ComponentClasses.PictureBox, "Picture2").Set(P.ScaleMode, ScaleMode.Twip), frame, 100, 240, 1);
         Place(new ComponentInstance(ComponentClasses.CheckBox, "Check1"), picture2, 50, 50, 2);
         Place(new ComponentInstance(ComponentClasses.PictureBox, "Picture1").Set(P.ScaleMode, ScaleMode.Pixel), root, 3600, 600, 4);
         Place(new ComponentInstance(ComponentClasses.CommandButton, "Command1"), root, 200, 300, 5);

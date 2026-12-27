@@ -94,16 +94,16 @@ public sealed class MSFormsFormReaderTests
         Assert.HasCount(2, import.Diagnostics);
     }
 
-    // the size is in DIP, and the form keeps the default scale, twips, which the port map's inside size is in.
+    // the size is in DIP, and so is the form's default scale.
     [TestMethod]
-    public void AUserForm_WithOnlyAnInsideSize_IsThatSizeInDip_AndKeepsItsScaleInTwips()
+    public void AUserForm_WithOnlyAnInsideSize_IsThatSizeInDip_AndSoIsItsScale()
     {
         var design = MSFormsReader.Read(Bytes("AllControls.storage"));
         var root = MSFormsFormReader.Read(UserForm("AllControls", "Caption = \"All controls\""), design).Form!.Root;
 
         Assert.AreEqual(design.Form.Properties.Get<double>("InsideWidth") / 0.75, root.Get(P.Width), Delta);
         Assert.AreEqual(design.Form.Properties.Get<double>("InsideHeight") / 0.75, root.Get(P.Height), Delta);
-        Assert.AreEqual(ScaleMode.Twip, root.Get(P.ScaleMode));
+        Assert.AreEqual(ScaleMode.Pixel, root.Get(P.ScaleMode));
         Assert.IsFalse(root.IsSet(P.ScaleWidth));
         Assert.IsFalse(root.IsSet(P.ScaleHeight));
     }

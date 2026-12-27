@@ -32,9 +32,14 @@ public static class FormXaml
     public const string Namespace = "https://rubberduckvba.ca/schemas/rdforms";
 
     /// <summary>
-    /// The format version this library writes, and the latest it reads: 1. A document of a later version is read anyway.
+    /// The format version this library writes, and the latest it reads: 2. A document of a later version is read anyway.
     /// </summary>
-    public const int FormatVersion = 1;
+    /// <remarks>
+    /// The versions differ in the unit of a form, a PictureBox or a UserControl that states no <c>ScaleMode</c>, and of the ends of a Line in
+    /// a Frame or a page: pixels in version 2, and twips in version 1. A version 1 document is read into a form that states those twips and
+    /// has those ends in pixels, and is written as version 2.
+    /// </remarks>
+    public const int FormatVersion = 2;
 
     /// <summary>
     /// How deep the components of a document are read, the root's included: 2,500. A component nested deeper is kept as an

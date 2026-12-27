@@ -15,10 +15,11 @@ namespace RDCore.Forms.Tests.Rendering;
 [TestClass]
 public sealed class FormMethodTests
 {
-    // A form holding a control of each class named, one under the other, each named for its class and its place (TextBox1, Label2).
+    // A form in twips, as VB6's Move was measured, holding a control of each class named, one under the other, each named for its class
+    // and its place (TextBox1, Label2).
     private static ComponentInstance Form(string name, params ComponentClass[] classes)
     {
-        var root = new ComponentInstance(ComponentClasses.Form, name).Set(P.Width, 320d).Set(P.Height, 240d);
+        var root = new ComponentInstance(ComponentClasses.Form, name).Set(P.Width, 320d).Set(P.Height, 240d).Set(P.ScaleMode, ScaleMode.Twip);
         var top = 8d;
         foreach (var (type, index) in classes.Select((type, index) => (type, index)))
         {

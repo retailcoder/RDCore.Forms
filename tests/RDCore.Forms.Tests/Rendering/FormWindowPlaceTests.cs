@@ -21,7 +21,8 @@ public sealed class FormWindowPlaceTests
 {
     // The form VB6 was measured with: ClientLeft 60, ClientTop 345, ClientWidth 4680 and ClientHeight 3195.
     private static ComponentInstance Form() => new ComponentInstance(ComponentClasses.Form, "Form1")
-        .Set(P.Left, 4d).Set(P.Top, 23d).Set(P.Width, 312d).Set(P.Height, 213d).Set(P.StartUpPosition, StartUpPosition.Manual);
+        .Set(P.Left, 4d).Set(P.Top, 23d).Set(P.Width, 312d).Set(P.Height, 213d).Set(P.StartUpPosition, StartUpPosition.Manual)
+        .Set(P.ScaleMode, ScaleMode.Twip);
 
     private static ComponentInstance WithMenu(ComponentInstance root)
     {
@@ -403,7 +404,7 @@ public sealed class FormWindowPlaceTests
     {
         var (position, written) = UI.Run(() =>
         {
-            var form = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"1\" Name=\"Form1\" Left=\"100\" Top=\"50\" "
+            var form = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"2\" Name=\"Form1\" Left=\"100\" Top=\"50\" "
                                      + "Width=\"312\" Height=\"213\" />").Form!;
             var window = new RDFormsFormWindow(form);
             Show(window);

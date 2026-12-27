@@ -12,6 +12,13 @@ internal static class FormXamlWriter
 
     public static void Write(XmlWriter writer, FormDefinition form)
     {
+        // A document holds a form of RDForms: a VB6 form's Lines in a Frame are in twips, and the document's in pixels.
+        if (form.Root.CodeUnit == CodeUnit.VB6)
+        {
+            form = form.Copy();
+            form.LinesFromTwips();
+        }
+
         var root = form.Root;
         writer.WriteStartElement(root.Class.ClassName, Ns);
         writer.WriteAttributeString("FormatVersion", FormXaml.FormatVersion.ToString(CultureInfo.InvariantCulture));

@@ -3,8 +3,8 @@ using static RDCore.Forms.Porting.PortUnit;
 
 namespace RDCore.Forms.Porting;
 
-// The port map of the MSForms library, from its FM20 type library: the classes take RDForms' names, places convert from points
-// to DIP and mouse coordinates from points to twips, the Return* wrappers become ByRef values, and the members MSForms names differently take the RDForms
+// The port map of the MSForms library, from its FM20 type library: the classes take RDForms' names, places and mouse coordinates
+// convert from points to pixels, the Return* wrappers become ByRef values, and the members MSForms names differently take the RDForms
 // member of their concept.
 internal static class MSFormsPortData
 {
@@ -65,7 +65,7 @@ internal static class MSFormsPortData
         Member("Controls", "Move", "Move", Length),
         Member(Extender, "ControlTipText", "ToolTipText"),
 
-        // The inside of a form, a Frame or a Page is its scale, in twips. A scroll length is in DIP.
+        // The inside of a form, a Frame or a Page is its scale, in pixels where the ported form states no other. A scroll length is in DIP.
         .. new[] { "UserForm", "Frame", "Page" }.SelectMany(c => new[]
         {
             Member(c, "InsideWidth", "ScaleWidth", ScaleLength),

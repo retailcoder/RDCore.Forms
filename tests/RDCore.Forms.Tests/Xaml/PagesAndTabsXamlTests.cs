@@ -10,7 +10,7 @@ public sealed class PagesAndTabsXamlTests
 {
     private const string Ns = FormXaml.Namespace;
 
-    private static FormXamlRead Read(string body) => FormXaml.Read($"<Form xmlns=\"{Ns}\" FormatVersion=\"1\" Name=\"Form1\">{body}</Form>");
+    private static FormXamlRead Read(string body) => FormXaml.Read($"<Form xmlns=\"{Ns}\" FormatVersion=\"2\" Name=\"Form1\">{body}</Form>");
 
     private static ComponentInstance Placed(ComponentInstance container, ComponentInstance component)
     {

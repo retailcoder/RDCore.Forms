@@ -205,6 +205,7 @@ public sealed class UserControlSiteTests
         Assert.AreNotSame(font, ambient.Font);
     }
 
+    // The probe's form is a VB6 form, in twips as its file leaves ScaleMode out.
     [TestMethod]
     public void Ambient_ScaleUnits_IsTheFormsScaleModeWhenItIsRead()
     {

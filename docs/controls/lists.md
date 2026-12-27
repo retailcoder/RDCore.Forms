@@ -214,12 +214,12 @@ Every key such a list takes raises Click, whether or not anything changed: at th
 
 ### Height
 
-A ListBox's rows are a line of its font high, as a [Simple Combo's](#simple-combo) are, in a border of 2 pixels on each side. The height it is given, from the form or from code, is first rounded to whole pixels, 15 twips to a pixel.
+A ListBox's rows are a line of its font high, as a [Simple Combo's](#simple-combo) are, in a border of 2 pixels on each side. The height it is given, from the form or from code, is first rounded to whole pixels.
 
-- Where `IntegralHeight` is True, its default, the list is its border and as many whole rows as fit, and at least one: 1000 twips are 840, and 200 are 255.
+- Where `IntegralHeight` is True, its default, the list is its border and as many whole rows as fit, and at least one: 67 pixels become 56, and 13 become 17.
 - Where it is False, the list takes the height it is given.
 - Where `IntegralHeight` is True, a font from code snaps the height to the new rows: 69 pixels at MS Sans Serif 8 are 64 at 12.
-- `Height` keeps the height given where it rounds to the pixels the list takes, and reads those pixels otherwise: 1234 twips stay 1234, drawn as 82 pixels.
+- `Height` keeps the height given where it rounds to the pixels the list takes, and reads those pixels otherwise: 82.4 stays 82.4, drawn as 82 pixels.
 
 ## ComboBox
 
@@ -261,16 +261,16 @@ A Dropdown Combo's and a Dropdown List's list drops under the combo, as wide as 
 
 The list is under the edit box, in a border of 2 pixels on each side, and scrolls where its items do not fit. Its rows are a line of the combo's font high, and the edit box is a row and 8 pixels high: 13 and 21 pixels at the default font, MS Sans Serif 8, and 20 and 28 at MS Sans Serif 12.
 
-The height the combo is given is first rounded to whole pixels, 15 twips to a pixel. Then:
+The height the combo is given is first rounded to whole pixels. Then:
 
 |Case|`IntegralHeight` True (the default)|`IntegralHeight` False|
 |---|---|---|
-|A height more than the edit box's|The edit box, the list's border and as many whole rows as fit: 1000 twips are 960. Where no row fits, the edit box alone.|The height given. Where the list would be no more than its border, the edit box alone.|
+|A height more than the edit box's|The edit box, the list's border and as many whole rows as fit: 67 pixels become 64. Where no row fits, the edit box alone.|The height given. Where the list would be no more than its border, the edit box alone.|
 |A height of the edit box's or less, from the form|The edit box alone.|The edit box alone.|
 |A height of the edit box's or less, from code|Ignored: the combo keeps its size.|Ignored.|
 |A font from code|The edit box and the rows take the font, the list keeps its pixels, and the height snaps to the new rows.|The edit box takes the font, and the list keeps its pixels.|
 
-`Height` keeps the height given where it rounds to the pixels the combo takes, and reads those pixels otherwise: 1150 twips stay 1150, drawn as 77 pixels.
+`Height` keeps the height given where it rounds to the pixels the combo takes, and reads those pixels otherwise: 76.6 stays 76.6, drawn as 77 pixels.
 
 MS Sans Serif's rows are VB6's at each size it is drawn at, its line height in [Fonts](fonts.md). Another font's rows are RDForms' own: the line as RDForms draws it, rounded up to a whole pixel. VB6 takes them from the font's hinting, so they can differ from VB6's by a pixel or more.
 

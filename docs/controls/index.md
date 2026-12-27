@@ -79,7 +79,7 @@ RDFormsApplication.Configure().UsePlatformDetect().StartWithClassicDesktopLifeti
 
 A host that has an Avalonia application of its own keeps it.
 
-For a program that asks about the screen, as with VB6's `Screen.Width`, a host has [`RDFormsScreen.Primary`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsScreen.yml): the primary screen's whole size in the unit a form's window is placed in, pixels of 1/96 inch. It is called on the UI thread. The `RDForms` library describes the screen to VBA code as the read-only property `Screen`, which gives VB6's `Screen` object; the platform that runs the code answers it.
+For a program that asks about the screen, as with VB6's `Screen.Width`, a host has [`RDFormsScreen.Primary`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsScreen.yml): the primary screen's whole size in the unit a form's window is placed in, pixels of 1/96 inch. It is called on the UI thread. The `RDForms` library describes the screen to VBA code as the read-only property `Screen`, which gives an `RDForms.Screen`: `Width` and `Height` in pixels, `MousePointer`, and `TwipsPerPixelX` and `TwipsPerPixelY`, which are 15. VB6's own `Screen`, of the `VB` library, measures in twips. The platform that runs the code answers both.
 
 For a program that copies and pastes from its code, a host has [`RDFormsClipboard`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsClipboard.yml): `HasText`, `GetText`, `SetText` and `Clear`. They are called on the UI thread, in an event's handler too, and return once the system has answered, or raise a `TimeoutException` after two seconds or when another program holds the clipboard. On Linux, the thread handles its windows' messages during that wait: a host keeps the events its forms raise meanwhile, and raises them after the call. The `RDForms` library describes the clipboard to VBA code as the read-only property `Clipboard`, which gives an `RDForms.DataObject`; the platform that runs the code answers it, as it answers every other member of the library.
 
@@ -117,7 +117,8 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 
 |Rule|Behaviour|
 |---|---|
-|Units|The model holds a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch, 15 twips), whatever its container's `ScaleMode`. A program's code reads them in its own unit: VB6 code in the container's scale (twips in a Frame, and for a form's own), VBA code in points, and code made for RDForms in pixels ([`CodeUnits`](../api/RDCore.Forms.Model.CodeUnits.yml)). A Line's ends are in its container's scale. A form's own, in its code, are the whole window's.|
+|Units|The model holds a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch, 15 twips), whatever its container's `ScaleMode`. A program's code reads them in its own unit: VB6 code in the container's scale (twips in a Frame, and for a form's own) and code made for RDForms in pixels ([`CodeUnits`](../api/RDCore.Forms.Model.CodeUnits.yml)). A form's own, in its code, are the whole window's.|
+|Scale|A form, a PictureBox or a UserControl has a scale, in pixels unless its `ScaleMode` says otherwise: its `ScaleWidth` and `ScaleHeight`, the coordinates of its drawing, the `X` and `Y` of its mouse events and the ends of its Lines are in it. A component with no `ScaleMode`, such as a CommandButton or a Frame, has pixels for these. On a VB6 form that is not ported, both are twips: the scale of a component that states none, and the `X` and `Y` of a control with no scale, even where the form is in pixels.|
 |Converting|A pixel is 15 twips and 0.75 point. [`Units`](../api/RDCore.Forms.Model.Units.yml) converts a length: `FromTwips` and `FromPoints` give pixels, `ToTwips` and `ToPoints` give the length in twips or points. A length keeps its fractions: 7 twips are 7/15 of a pixel. The `RDForms` library declares a length in pixels, such as `Left`, As Double, where VB and MSForms declare a Single: 1,000 twips are 66.66666666666667 pixels, and a Single would read back 999.9999 twips.|
 |Containers|A control placed in a Frame, a PictureBox or a MultiPage's page is shown in it, and a page's controls only while its page is selected. A MultiPage holds only pages, and a page is placed only in a MultiPage. A control placed in any other component is not shown.|
 |Stacking|In each container, the first control the form holds is on top until [`ZOrder`](methods.md#zorder) moves one. A windowless control (a Label, an Image, a Shape or a Line) is under every windowed one.|
@@ -135,7 +136,7 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |`Controls.Add("Forms.TextBox.1")`|`Controls.Add("RDForms.TextBox")`, for each control `Controls.Add` creates.|
 |`Left`, `Top`, `Width`, `Height` and `Move`, in points|The same, in pixels. A form's are the whole window's in both.|
 |`ControlTipText`|`ToolTipText`.|
-|A form's `InsideWidth` and `InsideHeight`, in points|`ScaleWidth` and `ScaleHeight`, the inside, in twips, the form's scale.|
+|A form's `InsideWidth` and `InsideHeight`, in points|`ScaleWidth` and `ScaleHeight`, the inside, in pixels, the form's scale.|
 |An `fm` enum, such as `fmBorderStyle`|The RDForms enum without the `fm`: `RDForms.BorderStyle`. A constant, such as `fmBorderStyleSingle`, is its value, `1`.|
 |`ReturnInteger`, `ReturnBoolean`, `ReturnString`, `ReturnSingle`|A ByRef `Integer`, `Boolean`, `String` or `Single`. The wrapper's `.Value` is the argument itself.|
 |`DataObject`, `ReturnEffect`, `Font`, `NewFont`|`RDForms.DataObject`, `RDForms.ReturnEffect`, `RDForms.Font`.|
@@ -152,7 +153,7 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 
 |Rule|Behaviour|
 |---|---|
-|Place|The control keeps its place in pixels in its container's client area. A program reads its `Left` and `Top` in the new container's scale: 200, 300 twips in a form is 13.33333, 20 in a PictureBox whose `ScaleMode` is pixels. A Line's ends are given again in the new container's scale.|
+|Place|The control keeps its place in pixels in its container's client area. An RDForms form's code reads that place as `Left` and `Top`. A VB6 form that is not ported reads them in the new container's scale: 200, 300 twips in a form is 13.33333, 20 in a PictureBox whose `ScaleMode` is pixels. A Line's ends are given again in the new container's scale.|
 |Stacking|On top of the windowed controls of its new container, even where that is the container it was in.|
 |Unchanged|`Visible`, every `TabIndex`, and the removal of a control added at run time.|
 |Focus|A control that has the focus and is placed in a Frame or a PictureBox keeps it, and no LostFocus or GotFocus is raised.|
@@ -255,7 +256,7 @@ Some properties are set only by a designer and a form's file. A running VB6 prog
 |Read only|Form and MDIForm: `StartUpPosition`. Form: `ShowInTaskbar`, `MaxButton`, `MinButton`. CommandButton, CheckBox and OptionButton: `ButtonStyle`. ComboBox: `DropDownStyle`. TextBox: `MultiLine`, `ScrollBars`. ListBox and FileListBox: `SelectionMode`. ListBox: `CheckBoxes`. ListBox and ComboBox: `IntegralHeight`. Menu: `WindowList`.|
 |Neither read nor set|Menu: `Shortcut`. Timer, ImageList and CommonDialog: `Left`, `Top`. Data: `Negotiate`. DataGrid: `Columns`, which is RDForms' own rule.|
 
-On an RDForms form, a program sets the ones Microsoft Forms 2.0 lets it set: a TextBox's `MultiLine` and `ScrollBars`, a ListBox's `SelectionMode`, `CheckBoxes` and `IntegralHeight`, and a ComboBox's `DropDownStyle`. A Visual Basic 6.0 form, which RDForms renders as its file describes it, keeps VB6's rule for all of them, and its names `Style` for `ButtonStyle` and `DropDownStyle`, and `MultiSelect` for `SelectionMode`.
+On an RDForms form, a program sets the ones Microsoft Forms 2.0 lets it set: a TextBox's `MultiLine` and `ScrollBars`, a ListBox's `SelectionMode`, `CheckBoxes` and `IntegralHeight`, and a ComboBox's `DropDownStyle`. A Visual Basic 6.0 form, which RDForms renders as its file describes it, keeps VB6's rule for all of them, and its names `Style` for `ButtonStyle`, `DropDownStyle` and `CheckBoxes`, and `MultiSelect` for `SelectionMode`.
 
 The model answers for each class with [`ComponentClass.IsReadOnlyAtRunTime`](../api/RDCore.Forms.Model.ComponentClass.yml) on an RDForms form, `IsReadOnlyAtRunTimeOnAVisualBasic6Form` on a Visual Basic 6.0 form, and `IsNotAvailableAtRunTime`. The `Left` and `Top` of a Timer, an ImageList and a CommonDialog are the same definitions as other controls', and only these classes make them unavailable. The runtime that runs the program refuses an assignment with 382 and a read with 393, by the rule of the form's kind.
 

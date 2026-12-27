@@ -119,7 +119,7 @@ public sealed class ToggleAndSpinClassTests
     [TestMethod]
     public void ADocumentsNullToggleButton_IsRead()
     {
-        var read = FormXaml.Read($"<Form xmlns=\"{Ns}\" FormatVersion=\"1\" Name=\"Form1\"><ToggleButton Name=\"ToggleButton1\" Value=\"Null\" /></Form>");
+        var read = FormXaml.Read($"<Form xmlns=\"{Ns}\" FormatVersion=\"2\" Name=\"Form1\"><ToggleButton Name=\"ToggleButton1\" Value=\"Null\" /></Form>");
 
         Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
         var button = read.Form!.Components.Single(c => c.Name == "ToggleButton1");

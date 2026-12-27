@@ -88,21 +88,35 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
     /// <inheritdoc/>
     public ComponentInstance Component { get; }
 
-    // VB6 keeps the current point in whole twips from the inside's corner, so a scale change keeps where it is.
+    // The current point, in twips from the inside's corner, so a scale change keeps where it is.
     private (double X, double Y) current;
 
     /// <inheritdoc/>
     public double CurrentX
     {
         get => ScaleOf(Component).FromTwips(current.X, current.Y).X;
-        set => current.X = WholeTwips(ScaleOf(Component), value, 0).X;
+        set => current.X = PointAt(value, 0).X;
     }
 
     /// <inheritdoc/>
     public double CurrentY
     {
         get => ScaleOf(Component).FromTwips(current.X, current.Y).Y;
-        set => current.Y = WholeTwips(ScaleOf(Component), 0, value).Y;
+        set => current.Y = PointAt(0, value).Y;
+    }
+
+    // Where the current point is set to. VB6 keeps it in whole twips; a form of RDForms reads back what it set.
+    private (double X, double Y) PointAt(double x, double y)
+    {
+        var scale = ScaleOf(Component);
+        var whole = WholeTwips(scale, x, y);
+        if (Component.CodeUnit == CodeUnit.VB6)
+            return whole;
+        var (across, down) = scale.ToTwips(x, y);
+        return (Near(across, whole.X), Near(down, whole.Y));
+
+        // The twips themselves, where whole twips are them rounded, and not kept within a limit.
+        static double Near(double twips, double whole) => Math.Abs(twips - whole) <= 0.5 ? twips : whole;
     }
 
     /// <summary>
@@ -252,8 +266,10 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
     public void Scale()
     {
         // ScaleMode goes last: setting the other four makes the scale a user one.
+        var unit = Component.UnstatedScaleMode;
+        var (across, down) = unit.TwipsPerUnit();
         var (width, height) = InsideTwips(Component);
-        Component.Set(P.ScaleLeft, 0d).Set(P.ScaleTop, 0d).Set(P.ScaleWidth, width).Set(P.ScaleHeight, height).Set(P.ScaleMode, ScaleMode.Twip);
+        Component.Set(P.ScaleLeft, 0d).Set(P.ScaleTop, 0d).Set(P.ScaleWidth, width / across).Set(P.ScaleHeight, height / down).Set(P.ScaleMode, unit);
     }
 
     /// <inheritdoc/>
@@ -284,6 +300,8 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
     {
         ArgumentNullException.ThrowIfNull(items);
         var font = PrintFont.Of(Component.Get(P.Font));
+        // Text is placed by whole twips, as every figure is.
+        current = (Math.Round(current.X, MidpointRounding.ToEven), Math.Round(current.Y, MidpointRounding.ToEven));
         // Columns and zones count from the scale's 0, in twips from the inside's corner.
         var origin = ScaleOf(Component).ToTwips(0, 0).X;
         var column = font.Column * ScaleModeExtensions.TwipsPerPixel;

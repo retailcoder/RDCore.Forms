@@ -68,6 +68,25 @@ public sealed class ComponentInstance
     // does not hear it (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's controls set it for each event they raise.
     internal bool ClickByRemoval { get; set; }
 
+    private CodeUnit codeUnit;
+
+    // The unit the code of the component's form reads lengths in, which its root holds: VB6's for a form VB6FormReader read, which runs as
+    // VB6 runs it until it is ported, and pixels for every other. A document does not hold it, so a ported form reads back in pixels.
+    internal CodeUnit CodeUnit
+    {
+        get
+        {
+            var root = this;
+            while (root.Container is { } container)
+                root = container;
+            return root.codeUnit;
+        }
+        set => codeUnit = value;
+    }
+
+    // The unit of what states no ScaleMode on the component's form: a PictureBox made at run time, a Frame, a Scale with no coordinates.
+    internal ScaleMode UnstatedScaleMode => CodeUnit == CodeUnit.VB6 ? ScaleMode.Twip : ScaleMode.Pixel;
+
     // Whether a component that has an Orientation, such as a ScrollBar, is horizontal: by its Orientation and, where it is Auto, by its shape.
     internal bool IsHorizontal => Get(Properties.Orientation) switch
     {

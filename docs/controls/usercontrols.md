@@ -92,7 +92,7 @@ A placed UserControl takes no focus, and Tab passes over it; a press on one of i
 |`BackColor`, `ForeColor`|The form's, unsigned: `&H8000000F` reads 2147483663.|
 |`Font`|A copy of the form's `Font`, a new one at each read.|
 |`RightToLeft`|False.|
-|`ScaleUnits`|The name of the form's `ScaleMode`, such as `Twip` or `Pixel`.|
+|`ScaleUnits`|The name of the form's `ScaleMode`, such as `Pixel`, or `Twip` on a VB6 form that sets none.|
 |`DisplayName`|The placed control's name.|
 |`DisplayAsDefault`|The placed control's `Default`, where the UserControl's `DefaultCancel` is True; otherwise False.|
 |`LocaleID`|The locale the program runs in.|

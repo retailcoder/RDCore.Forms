@@ -90,7 +90,7 @@ Its behaviour is RDForms' own, not measured with MSForms. The arrows are drawn i
 
 [`RDFormsLine`](../api/RDCore.Forms.Avalonia.Controls.RDFormsLine.yml) draws a line pixel for pixel as VB6 draws it. It is windowless and takes no input.
 
-- `X1`, `Y1`, `X2` and `Y2` are in the container's scale: the form's or a PictureBox's `ScaleMode`, and twips in a Frame. A user scale's unit is the container's inside over its `ScaleWidth` and `ScaleHeight`, in single precision, from `ScaleLeft` and `ScaleTop`.
+- `X1`, `Y1`, `X2` and `Y2` are in the container's scale: the form's or a PictureBox's `ScaleMode`, and pixels in a Frame (twips on a VB6 form that is not ported). A user scale's unit is the container's inside over its `ScaleWidth` and `ScaleHeight`, in single precision, from `ScaleLeft` and `ScaleTop`.
 - Each end is held as whole twips, rounded half to even, and drawn on the nearest pixel. The line follows its ends and its container's scale as they change.
 - A one-pixel line covers every pixel from its first end up to its second, the second left out. Its `LineStyle` dashes it from the first end: Dash is 18 pixels on and 6 off, and Dot 3 and 3.
 - A wider line is solid whatever its `LineStyle`, and covers both ends. Across, it covers `LineWidth` rows centred on the end's row, the extra one above where the width is even. A vertical line covers as many columns, the extra one to the left.

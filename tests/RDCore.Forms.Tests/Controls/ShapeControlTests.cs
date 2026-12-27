@@ -195,7 +195,8 @@ public sealed class ShapeControlTests
 
         Assert.AreEqual((new Point(150, 300), new Point(450, 600)), pixel);
         Assert.AreEqual((new Point(450, 0), new Point(900, 3000)), user);
-        Assert.AreEqual((new Point(10, 20), new Point(30, 40)), frame);
+        // A Frame has no ScaleMode: pixels.
+        Assert.AreEqual((new Point(150, 300), new Point(450, 600)), frame);
         // VB6 gives a Line's ends again in the new scale, and the Line stays where it is.
         Assert.AreEqual(pixel, changed);
         Assert.AreEqual((7.5, 15d, 22.5, 30d), points);

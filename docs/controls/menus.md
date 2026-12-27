@@ -102,7 +102,7 @@ A shown form's window is its root's [`IMenuHost`](../api/RDCore.Forms.Menus.IMen
 ```csharp
 var host = MenuHosts.Of(form.Root);
 var edit = FormMenu.Of(form.Root).Items.Single(item => item.Component.Name == "mnuEdit");
-await host!.PopupMenu(edit, x: 1200, y: 600, PopupMenuAlignment.Center);
+await host!.PopupMenu(edit, x: 80, y: 40, PopupMenuAlignment.Center);
 ```
 
 |Argument|Meaning|

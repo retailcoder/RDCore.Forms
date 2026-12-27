@@ -12,7 +12,7 @@ public sealed class FormXamlDocumentReaderTests
     private const string Code = "Attribute VB_Name = \"Form1\"\r\nOption Explicit\r\n";
 
     private static readonly string Document = $"""
-        <Form xmlns="{Ns}" FormatVersion="1" Name="Form1" Caption="Orders" Width="480">
+        <Form xmlns="{Ns}" FormatVersion="2" Name="Form1" Caption="Orders" Width="480">
           <Frame Name="Frame1" TabIndex="0">
             <TextBox Name="Text1" TabIndex="1" />
           </Frame>

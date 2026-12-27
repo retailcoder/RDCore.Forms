@@ -60,6 +60,8 @@ A property or a property bag the model does not have is kept as an `UnmodelledPr
 
 A file holds a control's position and size in twips, whatever its container's `ScaleMode`, and they are read as pixels, at 15 twips a pixel. The root's own position and size are its client area's, read the same way; the form's code reads the whole window's. A Line's ends are read as the file holds them, in its container's scale: twips, unless the container (a form, a UserControl, a PropertyPage or a PictureBox) has a `ScaleMode` of its own.
 
+A `ScaleMode` of twips is VB6's default, which its files leave out. The form read has `ScaleMode` Twip on each such component, and a ported form keeps it, so its drawing measures as before. Written as an [RDForms document](../format/index.md), the ends of a Line in a Frame are in pixels.
+
 A control that writes no `Font`, on a form that writes one, takes a copy of the form's font.
 
 ## Change and Click handlers

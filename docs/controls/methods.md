@@ -157,7 +157,7 @@ The rules of this section, error 380 included, were not measured with VB6.
 
 ## TextWidth and TextHeight
 
-`TextWidth(Str)` and `TextHeight(Str)` measure a text in the `Font` that the form or the PictureBox has at the call, by the rules of [Print](drawing.md#print-textwidth-and-textheight). Each gives a Single in the component's scale, twips where its `ScaleMode` was never set. The text is measured with the fonts of the machine the program runs on, so a width can differ a little from VB6's.
+`TextWidth(Str)` and `TextHeight(Str)` measure a text in the `Font` that the form or the PictureBox has at the call, by the rules of [Print](drawing.md#print-textwidth-and-textheight). Each gives a Single in the component's scale, pixels where its `ScaleMode` was never set. The text is measured with the fonts of the machine the program runs on, so a width can differ a little from VB6's.
 
 ```vb
 Me.CurrentX = (Me.ScaleWidth - Me.TextWidth(title)) / 2

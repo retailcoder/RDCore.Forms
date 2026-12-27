@@ -4,21 +4,22 @@ using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Tests.Model;
 
-// A scale's five properties as VB6 sets them at run time: a borderless PictureBox of 6000 by 1500 twips, and a form of 7005 by 3000.
+// A scale's five properties as VB6 sets them at run time: a borderless PictureBox of 6000 by 1500 twips, and a form of 7005 by 3000, both
+// in twips.
 [TestClass]
 public sealed class ScaleRulesTests
 {
     private static ComponentInstance Picture()
     {
         var picture = new ComponentInstance(ComponentClasses.PictureBox, "Picture1")
-            .Set(P.Width, 400d).Set(P.Height, 100d).Set(P.BorderStyle, BorderStyle.None);
+            .Set(P.Width, 400d).Set(P.Height, 100d).Set(P.BorderStyle, BorderStyle.None).Set(P.ScaleMode, ScaleMode.Twip);
         ScaleRules.Follow(picture);
         return picture;
     }
 
     private static ComponentInstance Form()
     {
-        var form = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 467d).Set(P.Height, 200d);
+        var form = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 467d).Set(P.Height, 200d).Set(P.ScaleMode, ScaleMode.Twip);
         ScaleRules.Follow(form);
         return form;
     }
@@ -156,7 +157,7 @@ public sealed class ScaleRulesTests
     {
         // A designer file can hold a ScaleWidth that is not its client width: 8000 over 7995 twips.
         var twips = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 533d).Set(P.Height, 200d)
-            .Set(P.ScaleWidth, 8000d).Set(P.ScaleHeight, 3000d);
+            .Set(P.ScaleMode, ScaleMode.Twip).Set(P.ScaleWidth, 8000d).Set(P.ScaleHeight, 3000d);
         var user = new ComponentInstance(ComponentClasses.Form, "Form2").Set(P.Width, 533d).Set(P.Height, 200d)
             .Set(P.ScaleMode, ScaleMode.User).Set(P.ScaleLeft, 5d).Set(P.ScaleWidth, 100d).Set(P.ScaleHeight, 50d);
         ScaleRules.Follow(twips);
@@ -239,6 +240,6 @@ public sealed class ScaleRulesTests
         var picture = new ComponentInstance(ComponentClasses.PictureBox, "Picture1").Set(P.Width, 400d).Set(P.Height, 100d);
         picture.TrySet(P.ScaleWidth, 3000d);
 
-        Assert.AreEqual(ScaleMode.Twip, picture.Get(P.ScaleMode));
+        Assert.AreEqual(ScaleMode.Pixel, picture.Get(P.ScaleMode));
     }
 }

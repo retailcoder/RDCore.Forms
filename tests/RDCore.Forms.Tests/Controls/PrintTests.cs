@@ -16,8 +16,9 @@ public sealed class PrintTests
 {
     private static readonly FormFont Inter = FormFont.Default with { Name = "fonts:Inter#Inter" };
 
+    // A VB6 form's, whose Scale with no coordinates sets twips.
     private static ComponentInstance Box() =>
-        new ComponentInstance(ComponentClasses.PictureBox, "Picture1").Set(P.BorderStyle, BorderStyle.None).Set(P.Width, 400d).Set(P.Height, 100d)
+        new ComponentInstance(ComponentClasses.PictureBox, "Picture1") { CodeUnit = CodeUnit.VB6 }.Set(P.BorderStyle, BorderStyle.None).Set(P.Width, 400d).Set(P.Height, 100d)
             .Set(P.BackColor, FormColor.FromRgb(255, 255, 255)).Set(P.Font, Inter);
 
     private static Item Text(string value) => new Item.Text(value);

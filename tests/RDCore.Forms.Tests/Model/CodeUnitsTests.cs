@@ -33,9 +33,8 @@ public sealed class CodeUnitsTests
 
     [TestMethod]
     [DataRow(CodeUnit.Pixel, new[] { 160d, 120d, 32d, 16d })]
-    [DataRow(CodeUnit.Point, new[] { 120d, 90d, 24d, 12d })]
     [DataRow(CodeUnit.VB6, new[] { 2400d, 1800d, 480d, 240d })]
-    public void AControlInATwipForm_IsInPixels_Points_OrTwips(CodeUnit unit, double[] expected)
+    public void AControlInATwipForm_IsInPixels_OrTwips(CodeUnit unit, double[] expected)
     {
         var control = In(Form(), ComponentClasses.CommandButton, "Command1");
 
@@ -100,7 +99,7 @@ public sealed class CodeUnitsTests
         var form = Form();
 
         Assert.IsFalse(CodeUnits.IsExtent(P.ScaleWidth));
-        Assert.AreEqual(4800d, CodeUnits.ToCode(form, P.ScaleWidth, 4800d, CodeUnit.Point));
-        Assert.AreEqual(4800d, CodeUnits.FromCode(form, P.ScaleWidth, 4800d, CodeUnit.Point));
+        Assert.AreEqual(4800d, CodeUnits.ToCode(form, P.ScaleWidth, 4800d, CodeUnit.VB6));
+        Assert.AreEqual(4800d, CodeUnits.FromCode(form, P.ScaleWidth, 4800d, CodeUnit.VB6));
     }
 }

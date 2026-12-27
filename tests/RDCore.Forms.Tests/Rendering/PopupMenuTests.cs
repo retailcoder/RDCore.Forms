@@ -199,7 +199,7 @@ public sealed class PopupMenuTests
             var window = Open(Probe(), new RecordingSink());
             window.MouseMove(new Point(120, 70));
             Dispatcher.UIThread.RunJobs();
-            _ = window.PopupMenu(Model(window, "mnuEdit"), y: 600);
+            _ = window.PopupMenu(Model(window, "mnuEdit"), y: 40);
             Dispatcher.UIThread.RunJobs();
             var popup = Popup(window)!;
             var result = popup.PlacementRect!.Value.Position;
@@ -248,8 +248,8 @@ public sealed class PopupMenuTests
             return result;
         });
 
-        Expect.Lines(["Form1.MouseDown(Integer 2, Integer 0, Single 1500, Single 900)",
-            "Form1.MouseUp(Integer 2, Integer 0, Single 1500, Single 900)", "Form1.Click", "mnuEdit.Click"], raised);
+        Expect.Lines(["Form1.MouseDown(Integer 2, Integer 0, Single 100, Single 60)",
+            "Form1.MouseUp(Integer 2, Integer 0, Single 100, Single 60)", "Form1.Click", "mnuEdit.Click"], raised);
         Assert.AreEqual(new Point(100, 60), at);
     }
 

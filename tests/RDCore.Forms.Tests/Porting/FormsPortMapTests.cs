@@ -248,8 +248,12 @@ public sealed class FormsPortMapTests
     [DataRow("Y1")]
     [DataRow("X2")]
     [DataRow("Y2")]
-    public void AVBLinesEnds_PortUnchanged_AsRDFormsHasThemInItsContainersScaleToo(string member) =>
-        Assert.IsNull(VB6.MemberOf("Line", member));
+    public void AVBLinesEnds_KeepTheirNames_InTheScaleOfTheContainer(string member)
+    {
+        var port = VB6.MemberOf("VB.Line", member);
+
+        Assert.AreEqual((member, PortUnit.ContainerScaleLength), (port?.RDFormsName, port?.Unit));
+    }
 
     [TestMethod]
     public void AVBImagesStretch_IsPictureSizeMode()
@@ -340,7 +344,7 @@ public sealed class FormsPortMapTests
     [DataRow("UserForm")]
     [DataRow("Frame")]
     [DataRow("Page")]
-    public void TheInsideOfAContainer_IsItsScale_InTwips(string legacyClass)
+    public void TheInsideOfAContainer_IsItsScale(string legacyClass)
     {
         var width = MSForms.MemberOf(legacyClass, "InsideWidth");
         var height = MSForms.MemberOf(legacyClass, "InsideHeight");
@@ -520,12 +524,30 @@ public sealed class FormsPortMapTests
     [DataRow("MouseUp")]
     public void AVBMouseHandler_ConvertsItsCoordinates(string name)
     {
-        var port = VB6.EventOf("VB.PictureBox", name);
+        var port = VB6.EventOf("VB.TextBox", name);
         Assert.IsNotNull(port);
         Assert.AreEqual(name, port.RDFormsName);
         Assert.IsTrue(port.CoordinatesInLegacyUnit);
+        // An MDIForm and a Frame have no ScaleMode.
+        Assert.IsTrue(VB6.EventOf("MDIForm", name)?.CoordinatesInLegacyUnit);
+        Assert.IsTrue(VB6.EventOf("Frame", name)?.CoordinatesInLegacyUnit);
         CollectionAssert.AreEqual(new[] { "Button", "Shift", "X", "Y" }, port.Parameters.Select(p => p.Name).ToArray());
         Assert.IsTrue(port.Parameters.All(p => p.ByRef && !p.UnwrapsValue && p.LegacyType == p.RDFormsType));
+    }
+
+    // As measured with VB6: X and Y are in the component's own scale, which the ported form states.
+    [TestMethod]
+    [DataRow("Form")]
+    [DataRow("UserControl")]
+    [DataRow("VB.PictureBox")]
+    public void AVBMouseHandler_OfAClassWithAScale_KeepsItsCoordinates(string legacyClass)
+    {
+        foreach (var name in new[] { "MouseDown", "MouseMove", "MouseUp" })
+        {
+            var port = VB6.EventOf(legacyClass, name);
+            Assert.IsFalse(port!.CoordinatesInLegacyUnit, name);
+            Assert.AreEqual("Button, Shift, X, Y", string.Join(", ", port.Parameters.Select(p => p.Name)), name);
+        }
     }
 
     [TestMethod]

@@ -168,7 +168,7 @@ public sealed class UserControlSite
 
         public bool RightToLeft => Form.Class.Has(Properties.RightToLeft) && Form.Get(Properties.RightToLeft);
 
-        public string ScaleUnits => (Form.Class.Has(Properties.ScaleMode) ? Form.Get(Properties.ScaleMode) : ScaleMode.Twip).ToString();
+        public string ScaleUnits => (Form.Class.Has(Properties.ScaleMode) ? Form.Get(Properties.ScaleMode) : Form.UnstatedScaleMode).ToString();
 
         public string DisplayName => placed.Name;
 

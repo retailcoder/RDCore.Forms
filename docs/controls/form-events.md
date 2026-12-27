@@ -200,7 +200,7 @@ The handlers of an MSForms form and its controls take these names and parameters
 |Several of these handlers of one control that land on one RDForms event|Excel raises Change, Click, BeforeUpdate, AfterUpdate, then Exit. `EventPort.LegacyOrder` is the event's place in that order, 1 to 5, and 0 for any other event. VB6 raises Change, then Click, which are 1 and 2.|
 |`DblClick(ByVal Cancel As MSForms.ReturnBoolean)`|`DblClick(Cancel As Boolean)`.|
 |`KeyPress(ByVal KeyAscii As MSForms.ReturnInteger)`, and KeyDown's and KeyUp's `KeyCode`|`KeyAscii As Integer`, `KeyCode As Integer`.|
-|MouseDown, MouseMove and MouseUp, `X` and `Y` in points|The same, `X` and `Y` in twips (20 to a point), and a form's own in its scale.|
+|MouseDown, MouseMove and MouseUp, `X` and `Y` in points|The same, `X` and `Y` in pixels (0.75 point each), and a form's own in its scale.|
 |BeforeDragOver, BeforeDropOrPaste and Error|The same, with `RDForms.DataObject`, `RDForms.ReturnEffect`, `RDForms.fmDragState` and `RDForms.fmAction`, and ByRef values for the Return* wrappers.|
 
 ---

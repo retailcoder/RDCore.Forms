@@ -8,7 +8,7 @@ public sealed class FormXamlNameRangesTests
     private const string Ns = FormXaml.Namespace;
 
     private static string Document(string body, string newLine = "\n") =>
-        string.Join(newLine, $"<Form xmlns=\"{Ns}\" FormatVersion=\"1\" Name=\"Form1\">", body, "</Form>");
+        string.Join(newLine, $"<Form xmlns=\"{Ns}\" FormatVersion=\"2\" Name=\"Form1\">", body, "</Form>");
 
     private static string[] Texts(string document, IEnumerable<FormXamlNameRange> ranges) =>
         [.. ranges.Select(range => document.Substring(range.Offset, range.Length))];
@@ -101,7 +101,7 @@ public sealed class FormXamlNameRangesTests
     [TestMethod]
     [DataRow("<Form", DisplayName = "not well-formed")]
     [DataRow("<Window xmlns=\"https://rubberduckvba.ca/schemas/rdforms\" Name=\"Text1\" />", DisplayName = "no form")]
-    [DataRow("<Form xmlns=\"https://rubberduckvba.ca/schemas/rdforms\" FormatVersion=\"1\" Name=\"Form1\" />", DisplayName = "no such name")]
+    [DataRow("<Form xmlns=\"https://rubberduckvba.ca/schemas/rdforms\" FormatVersion=\"2\" Name=\"Form1\" />", DisplayName = "no such name")]
     public void ADocumentWithNoComponentOfTheName_HasNoRange(string document) =>
         Assert.IsEmpty(FormXaml.NameRangesOf(document, "Text1"));
 }

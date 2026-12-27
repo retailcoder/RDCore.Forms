@@ -36,10 +36,10 @@ public sealed class ToggleButtonControlTests
         Expect.Lines(new[]
         {
             "ToggleButton1.GotFocus",
-            "ToggleButton1.MouseDown(Integer 1, Integer 0, Single 150, Single 75)",
+            "ToggleButton1.MouseDown(Integer 1, Integer 0, Single 10, Single 5)",
             "ToggleButton1.Changed",
             "ToggleButton1.Click",
-            "ToggleButton1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
+            "ToggleButton1.MouseUp(Integer 1, Integer 0, Single 10, Single 5)",
         }, raised);
     }
 

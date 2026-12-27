@@ -254,7 +254,7 @@ public static partial class VB6FormReader
             }
 
             var (index, invalidIndex) = ReadIndex(root);
-            var rootInstance = new ComponentInstance(rootClass, root.Name, index);
+            var rootInstance = new ComponentInstance(rootClass, root.Name, index) { CodeUnit = CodeUnit.VB6 };
             foreach (var property in root.Properties)
             {
                 if (ClientRectangle.TryGetValue(property.Name, out var axis))
@@ -274,6 +274,7 @@ public static partial class VB6FormReader
                 }
             }
 
+            StateScaleMode(rootInstance);
             ReadBags(rootInstance, root);
             var form = new FormDefinition(rootInstance);
             ReadHeader(file, form);
@@ -281,6 +282,15 @@ public static partial class VB6FormReader
             var ambientFont = rootClass == ComponentClasses.Form && rootInstance.IsSet(Properties.Font) ? rootInstance.Get(Properties.Font) : (FormFont?)null;
             ReadContents(rootInstance, root, ambientFont);
             return form;
+        }
+
+        // VB6 leaves a ScaleMode of twips, its default, out of the file. RDForms' default is pixels, so the component states it, and a port keeps it.
+        private static void StateScaleMode(ComponentInstance instance)
+        {
+            if (instance.Class.Has(Properties.ScaleMode) && !instance.IsSet(Properties.ScaleMode))
+            {
+                instance.Set(Properties.ScaleMode, ScaleMode.Twip);
+            }
         }
 
         // Depth first in the file's order, with a stack of its own rather than the call stack, so a deep file costs no recursion.
@@ -344,6 +354,7 @@ public static partial class VB6FormReader
                     }
                 }
 
+                StateScaleMode(instance);
                 if (items?.Texts is { } texts)
                 {
                     // Data past the last item is no item's.

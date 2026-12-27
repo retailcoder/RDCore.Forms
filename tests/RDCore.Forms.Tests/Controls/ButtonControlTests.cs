@@ -19,7 +19,7 @@ namespace RDCore.Forms.Tests.Controls;
 public sealed class ButtonControlTests
 {
     [TestMethod]
-    public void ACommandButtonsClick_ComesBeforeItsMouseUp_WithTheMouseInTwipsFromItsOrigin()
+    public void ACommandButtonsClick_ComesBeforeItsMouseUp_WithTheMouseInPixelsFromItsOrigin()
     {
         var raised = UI.Run(() =>
         {
@@ -33,9 +33,9 @@ public sealed class ButtonControlTests
         Expect.Lines(new[]
         {
             "Command1.GotFocus",
-            "Command1.MouseDown(Integer 1, Integer 0, Single 150, Single 75)",
+            "Command1.MouseDown(Integer 1, Integer 0, Single 10, Single 5)",
             "Command1.Click",
-            "Command1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
+            "Command1.MouseUp(Integer 1, Integer 0, Single 10, Single 5)",
         }, raised);
     }
 
@@ -132,10 +132,10 @@ public sealed class ButtonControlTests
         Expect.Lines(new[]
         {
             "Check1.GotFocus",
-            "Check1.MouseDown(Integer 1, Integer 0, Single 150, Single 75)",
+            "Check1.MouseDown(Integer 1, Integer 0, Single 10, Single 5)",
             "Check1.Changed",
             "Check1.Click",
-            "Check1.MouseUp(Integer 1, Integer 0, Single 150, Single 75)",
+            "Check1.MouseUp(Integer 1, Integer 0, Single 10, Single 5)",
         }, raised);
     }
 

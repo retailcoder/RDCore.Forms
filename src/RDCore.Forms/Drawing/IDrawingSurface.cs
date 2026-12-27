@@ -26,9 +26,9 @@ public interface IDrawingSurface
     ComponentInstance Component { get; }
 
     /// <summary>
-    /// The horizontal position the next drawing starts from, in the component's scale. The point is kept in whole twips from the
-    /// inside's top left corner: a value set is rounded to the nearest twip, and a change of scale keeps the point where it is. A new
-    /// surface starts at the corner.
+    /// The horizontal position the next drawing starts from, in the component's scale. The point is kept from the inside's
+    /// top left corner, so a change of scale keeps it where it is. On a VB6 form that is not ported, a value set is rounded to the nearest
+    /// twip, as VB6 rounds it. A new surface starts at the corner.
     /// </summary>
     double CurrentX { get; set; }
 
@@ -77,7 +77,8 @@ public interface IDrawingSurface
     void PSet(GraphicsPoint point, FormColor? color = null);
 
     /// <summary>
-    /// Sets the component's scale back to twips from its inside corner: VB's <c>Scale</c> statement with no coordinates.
+    /// Sets the component's scale back to pixels from its inside corner, or to twips on a VB6 form that is not ported: VB's <c>Scale</c>
+    /// statement with no coordinates.
     /// </summary>
     void Scale();
 

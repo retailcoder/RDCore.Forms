@@ -91,7 +91,7 @@ public sealed class ScaleMemberTests
         Assert.IsGreaterThan(height, heightAfter);
     }
 
-    // Twips where the scale was never set, then pixels, then the user scale, whose direction gives a size no sign.
+    // Pixels where the scale was never set, then twips, then the user scale, whose direction gives a size no sign.
     [TestMethod]
     public void ATextsSize_IsInTheFormsScale()
     {
@@ -99,9 +99,9 @@ public sealed class ScaleMemberTests
         {
             var program = new Program();
             (float, float) Size() => (program.Measure("TextWidth", "Hello"), program.Measure("TextHeight", "Hello"));
-            var twips = Size();
-            program.Component.Set(P.ScaleMode, ScaleMode.Pixel);
             var pixels = Size();
+            program.Component.Set(P.ScaleMode, ScaleMode.Twip);
+            var twips = Size();
             UserScale(program.Component);
             return (twips, pixels, Size());
         });

@@ -48,7 +48,7 @@ Each scroll that moves the inside raises `ViewScroll(ActionX, ActionY, RequestDx
 - Where `Align` is set, it is docked to an edge of its form: see [An aligned PictureBox](#an-aligned-picturebox).
 - It raises Resize as its size changes: see [A PictureBox's Resize](#a-pictureboxs-resize).
 - Its drawing statements draw over its `Picture` and under its controls; see [Drawing](drawing.md). It raises Paint as its drawing surface does.
-- It takes the focus, whether or not it holds controls. It raises MouseUp before Click, and Click only where the release is over the PictureBox again. Its mouse events' X and Y are in twips.
+- It takes the focus, whether or not it holds controls. It raises MouseUp before Click, and Click only where the release is over the PictureBox again. Its mouse events' X and Y are in its own scale: its `ScaleMode`, from its `ScaleLeft` and `ScaleTop`, inside its border.
 
 Its key events are RDForms' own, not measured with VB6. With the focus, it raises KeyDown and KeyUp for every key, and KeyPress between them for a key that types a character, in the order of [A control's key events](form-events.md#a-controls-key-events). An arrow key raises its KeyDown and KeyUp and leaves the focus where it is. A key pressed in a control it holds is that control's alone.
 
@@ -69,7 +69,7 @@ Its key events are RDForms' own, not measured with VB6. With the focus, it raise
 - A page's tab shows its `Caption`, with its access key, and its `ToolTipText`. A hidden page has no tab. A disabled page's tab is drawn disabled and cannot be selected.
 - `SelectedIndex` is the index of the selected page, from 0, or -1 where there is none. Only the selected page and its controls are shown. A program can set it to -1 even where there are pages. Any other value outside the pages is error 380: the selection stays, and neither Changed nor SelectionChanged is raised.
 - A press of the left button on an enabled tab selects its page and takes the focus. Where that changes `SelectedIndex`, it raises Changed, then SelectionChanged. A tab raises no Click: a VB6 form that is not ported hears it.
-- Its mouse events take the tab's index first, -1 where the pointer is over no tab: `MouseDown(Index, Button, Shift, X, Y)`. X and Y are in twips. A double click's second press raises `DblClick(Index, Cancel)` in place of MouseDown, and no Click.
+- Its mouse events take the tab's index first, -1 where the pointer is over no tab: `MouseDown(Index, Button, Shift, X, Y)`. X and Y are in pixels. A double click's second press raises `DblClick(Index, Cancel)` in place of MouseDown, and no Click.
 - With the focus on the MultiPage itself, the arrow keys along its tabs select the next or the previous tab, skipping the hidden and the disabled ones, and stop at the last and the first. From anywhere in it, Ctrl+Tab and Ctrl+Shift+Tab do the same, and go round. Each raises Changed, then SelectionChanged.
 - A program changing `SelectedIndex` raises Changed, then SelectionChanged, once each, and neither where the value is the same.
 - `TabStyle` draws the tabs as tabs, as buttons, or not at all. `TabOrientation` puts them on the top, bottom, left or right edge. `MultiRow` wraps them on several rows where they do not fit on one. `TabFixedWidth` and `TabFixedHeight` give every tab that size in pixels, and 0 sizes each one to its caption.
@@ -189,7 +189,7 @@ The names an MSForms Frame, MultiPage, Page and TabStrip take in RDForms (see [C
 
 |MSForms|RDForms|
 |---|---|
-|`InsideWidth` and `InsideHeight` of a Frame or a Page, in points|`ScaleWidth` and `ScaleHeight` in the MSForms port map, in twips. A Frame and a Page have neither member in RDForms.|
+|`InsideWidth` and `InsideHeight` of a Frame or a Page, in points|`ScaleWidth` and `ScaleHeight` in the MSForms port map, in pixels. A Frame and a Page have neither member in RDForms.|
 |`ScrollLeft`, `ScrollTop`, `ScrollWidth` and `ScrollHeight` of a form, a Frame or a Page, in points|The same, in pixels.|
 |`TabFixedWidth` and `TabFixedHeight` of a MultiPage or a TabStrip, in points|The same, in pixels.|
 |`ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` of a TabStrip, in points|The same, in pixels.|

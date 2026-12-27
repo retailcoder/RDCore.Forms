@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Xml.Linq;
 using RDCore.Forms.Import.VB6;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
@@ -19,7 +20,7 @@ public sealed class FormXamlTests
     private static string Fixture(params string[] path) => Path.Combine([AppContext.BaseDirectory, "Import", "VB6", "Fixtures", .. path]);
 
     private static FormXamlRead Read(string body, string root = "Form", string attributes = "") =>
-        FormXaml.Read($"<{root} xmlns=\"{Ns}\" FormatVersion=\"1\" Name=\"Form1\"{attributes}>{body}</{root}>");
+        FormXaml.Read($"<{root} xmlns=\"{Ns}\" FormatVersion=\"2\" Name=\"Form1\"{attributes}>{body}</{root}>");
 
     private static string[] Kinds(FormXamlRead read) => [.. read.Diagnostics.Select(d => $"{d.Kind} {d.Severity}")];
 
@@ -107,7 +108,7 @@ public sealed class FormXamlTests
     [DataRow("UserControl")]
     public void ARootsFormerDrawWidth_IsItsLineWidth(string rootClass)
     {
-        var read = FormXaml.Read($"<{rootClass} xmlns=\"{Ns}\" FormatVersion=\"1\" Name=\"Root1\" DrawWidth=\"3\" />");
+        var read = FormXaml.Read($"<{rootClass} xmlns=\"{Ns}\" FormatVersion=\"2\" Name=\"Root1\" DrawWidth=\"3\" />");
 
         Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
         Assert.AreEqual((short)3, read.Form!.Root.Get(P.LineWidth));
@@ -310,7 +311,7 @@ public sealed class FormXamlTests
 
         Assert.AreEqual(
             $"""
-            <Form FormatVersion="1" Name="Form1" Caption="Hello" BackColor="ButtonFace" ForeColor="#1234AB" Width="320" xmlns="{Ns}">
+            <Form FormatVersion="2" Name="Form1" Caption="Hello" BackColor="ButtonFace" ForeColor="#1234AB" Width="320" xmlns="{Ns}">
               <CommandButton Name="Command1" Caption="&amp;OK">
                 <CommandButton.Font>
                   <Font Name="Tahoma" Size="9" Weight="700" />
@@ -403,10 +404,54 @@ public sealed class FormXamlTests
     [TestMethod]
     public void ARootWithNoName_LeavesTheDocumentWithNoForm()
     {
-        var read = FormXaml.Read($"<UserControl xmlns=\"{Ns}\" FormatVersion=\"1\" />");
+        var read = FormXaml.Read($"<UserControl xmlns=\"{Ns}\" FormatVersion=\"2\" />");
 
         Assert.IsNull(read.Form);
         CollectionAssert.AreEqual(new[] { "NamelessComponent Error" }, Kinds(read));
+    }
+
+    // Version 1's unit was twips where a component stated none. What its code draws and reads stays the same, and the file says so once written.
+    [TestMethod]
+    [DataRow("Form")]
+    [DataRow("UserControl")]
+    public void AVersion1Document_StatesItsTwips_AndIsWrittenAsVersion2(string root)
+    {
+        var body = "<PictureBox Name=\"Picture1\" /><PictureBox Name=\"Picture2\" ScaleMode=\"Pixel\" /><Line Name=\"Line1\" X1=\"150\" X2=\"450\" />"
+            + "<Frame Name=\"Frame1\"><Line Name=\"Line2\" X1=\"150\" X2=\"450\" /><PictureBox Name=\"Picture3\"><Line Name=\"Line3\" X2=\"450\" /></PictureBox></Frame>";
+        var first = FormXaml.Read($"<{root} xmlns=\"{Ns}\" FormatVersion=\"1\" Name=\"Form1\">{body}</{root}>");
+        var written = FormXaml.Write(first.Form!);
+
+        var again = FormXaml.Read(written);
+
+        Assert.IsEmpty(first.Diagnostics, string.Join(Environment.NewLine, first.Diagnostics));
+        Assert.AreEqual((1, 2), (first.FormatVersion, again.FormatVersion));
+        Expect.Lines(
+        [
+            "Form1 ScaleMode=\"Twip\"",
+            "Picture1 ScaleMode=\"Twip\"",
+            "Picture2 ScaleMode=\"Pixel\"",
+            "Line1 X1=\"150\" X2=\"450\"",
+            "Frame1",
+            "Line2 X1=\"10\" X2=\"30\"",
+            "Picture3 ScaleMode=\"Twip\"",
+            "Line3 X2=\"450\"",
+        ], XDocument.Parse(written).Descendants().Select(element => string.Join(" ", element.Attributes()
+            .Where(a => a.Name.LocalName is "ScaleMode" or "X1" or "X2").Select(a => a.ToString()).Prepend(element.Attribute("Name")!.Value))));
+        Assert.AreEqual(written, FormXaml.Write(again.Form!));
+    }
+
+    // Version 2, or no version that can be read: pixels.
+    [TestMethod]
+    [DataRow(" FormatVersion=\"2\"")]
+    [DataRow("")]
+    public void ADocumentOfNoOlderVersion_IsInPixels_WhereItStatesNoScaleMode(string version)
+    {
+        var form = FormXaml.Read(
+            $"<Form xmlns=\"{Ns}\"{version} Name=\"Form1\"><Frame Name=\"Frame1\"><Line Name=\"Line1\" X2=\"30\" /></Frame></Form>").Form!;
+
+        Assert.AreEqual(ScaleMode.Pixel, form.Root.Get(P.ScaleMode));
+        Assert.IsFalse(form.Root.IsSet(P.ScaleMode));
+        Assert.AreEqual(30d, form.Find("Line1")!.Get(P.X2));
     }
 
     [TestMethod]
@@ -706,7 +751,7 @@ public sealed class FormXamlTests
     {
         var read = FormXaml.Read(
             """
-            <Form FormatVersion="1" Name="Form1" Caption="Orders" Width="320" Height="240" xmlns="https://rubberduckvba.ca/schemas/rdforms">
+            <Form FormatVersion="2" Name="Form1" Caption="Orders" Width="320" Height="240" xmlns="https://rubberduckvba.ca/schemas/rdforms">
               <Form.Font>
                 <Font Name="Tahoma" Size="8.25" />
               </Form.Font>

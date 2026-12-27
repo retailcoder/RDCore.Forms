@@ -161,11 +161,14 @@ public sealed class DrawingSurfaceTests
     }
 
     [TestMethod]
-    public void Scale_SetsAUserScaleOverTheInside_AndScaleWithNoPoints_SetsTwipsBack()
+    [DataRow(CodeUnit.Pixel, ScaleMode.Pixel, 1)]
+    [DataRow(CodeUnit.VB6, ScaleMode.Twip, 15)]
+    public void Scale_SetsAUserScaleOverTheInside_AndScaleWithNoPoints_SetsPixelsBack_OrVB6sTwips(CodeUnit unit, ScaleMode mode, int perPixel)
     {
-        var (user, colour, twips) = UI.Run(() =>
+        var (user, colour, back) = UI.Run(() =>
         {
             var root = Root();
+            root.CodeUnit = unit;
             var surface = Surface(root);
             // 300 by 200 pixels as 0 to 30 across and 0 to 20 down: a unit is 10 pixels.
             surface.Scale(0, 0, 30, 20);
@@ -173,25 +176,49 @@ public sealed class DrawingSurfaceTests
             surface.PSet(new GraphicsPoint(3, 2));
             var colour = surface.Point(3, 2) == Blue && surface.Point(3.1, 2) == White;
             surface.Scale();
-            return (user, colour, (root.Get(P.ScaleMode), root.Get(P.ScaleWidth), root.Get(P.ScaleHeight), surface.Point(450, 300)));
+            return (user, colour, (root.Get(P.ScaleMode), root.Get(P.ScaleWidth), root.Get(P.ScaleHeight),
+                surface.Point(30 * perPixel, 20 * perPixel)));
         });
 
         Assert.AreEqual((ScaleMode.User, 30d, 20d), user);
         Assert.IsTrue(colour);
-        Assert.AreEqual((ScaleMode.Twip, 4500d, 3000d, Blue), twips);
+        Assert.AreEqual((mode, 300d * perPixel, 200d * perPixel, Blue), back);
+    }
+
+    // CurrentX = 10.5 on a form in pixels reads 10.5 back. VB6 reads 10.53333, the nearest whole twip, 158. Both draw on the same pixel.
+    [TestMethod]
+    [DataRow(CodeUnit.Pixel, 10.5, 7.7)]
+    [DataRow(CodeUnit.VB6, 158 / 15d, 116 / 15d)]
+    public void TheCurrentPoint_ReadsBackWhatWasSet_AndVB6sTheNearestTwip(CodeUnit unit, double x, double y)
+    {
+        var (read, pixels) = UI.Run(() =>
+        {
+            var root = Root();
+            root.CodeUnit = unit;
+            var surface = Surface(root);
+            surface.CurrentX = 10.5;
+            surface.CurrentY = 7.7;
+            var read = (surface.CurrentX, surface.CurrentY);
+            surface.PSet(new GraphicsPoint(0, 0, IsRelative: true));
+            return (read, Points(surface, (10, 8), (11, 8)));
+        });
+
+        Assert.AreEqual(x, read.CurrentX, 1e-9);
+        Assert.AreEqual(y, read.CurrentY, 1e-9);
+        CollectionAssert.AreEqual(new[] { White, Blue }, pixels);
     }
 
     // As measured with VB6 on a PictureBox 6000 by 1500 twips: each row sets CurrentX and CurrentY in twips, changes the scale, and
     // reads them back.
     [TestMethod]
-    public void TheCurrentPoint_IsKeptInWholeTwips_WhereverTheScaleGoes()
+    public void AVB6FormsCurrentPoint_IsKeptInWholeTwips_WhereverTheScaleGoes()
     {
         var rows = UI.Run(() =>
         {
             var rows = new List<string>();
             void Row(string label, double x, double y, Action<ComponentInstance, IDrawingSurface> change, bool inPixels = false)
             {
-                var box = new ComponentInstance(ComponentClasses.PictureBox, "Picture1").Set(P.BorderStyle, BorderStyle.None)
+                var box = new ComponentInstance(ComponentClasses.PictureBox, "Picture1") { CodeUnit = CodeUnit.VB6 }.Set(P.BorderStyle, BorderStyle.None)
                     .Set(P.Width, 6000 / 15d).Set(P.Height, 1500 / 15d).Set(P.ScaleMode, inPixels ? ScaleMode.Pixel : ScaleMode.Twip);
                 var surface = new RDFormsDrawingLayer(box);
                 surface.Scale();
