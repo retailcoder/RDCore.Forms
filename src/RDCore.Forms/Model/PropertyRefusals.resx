@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WholeNumber" xml:space="preserve">
+    <value>Enter a whole number from {0} to {1}.</value>
+  </data>
+  <data name="WholeNumberAtLeast" xml:space="preserve">
+    <value>Enter a whole number, {0} or more.</value>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>Enter a number, with a point before the decimals, such as 1.5.</value>
+  </data>
+  <data name="NumberBetween" xml:space="preserve">
+    <value>Enter a number from {0} to {1}, with a point before the decimals.</value>
+  </data>
+  <data name="NumberAtLeast" xml:space="preserve">
+    <value>Enter a number, {0} or more, with a point before the decimals.</value>
+  </data>
+  <data name="NotZero" xml:space="preserve">
+    <value>Enter a number other than 0, with a point before the decimals.</value>
+  </data>
+  <data name="Choice" xml:space="preserve">
+    <value>Choose one of these: {0}.</value>
+  </data>
+  <data name="Color" xml:space="preserve">
+    <value>Enter a system colour's name, such as ButtonFace, or a colour as #RRGGBB.</value>
+  </data>
+  <data name="Picture" xml:space="preserve">
+    <value>Choose a picture file of at most {0} MB.</value>
+  </data>
+  <data name="IconOrCursor" xml:space="preserve">
+    <value>Choose an icon or a cursor file (.ico or .cur).</value>
+  </data>
+  <data name="OneCharacter" xml:space="preserve">
+    <value>Enter one character, or leave it empty.</value>
+  </data>
+  <data name="Shortcut" xml:space="preserve">
+    <value>Enter a key as VB writes it, such as ^O for Ctrl+O, or {F2}.</value>
+  </data>
+  <data name="NotAsText" xml:space="preserve">
+    <value>This one is written as elements in the .xaml, not as text.</value>
+  </data>
+</root>

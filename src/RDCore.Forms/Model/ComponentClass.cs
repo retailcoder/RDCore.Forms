@@ -74,19 +74,24 @@ public sealed class ComponentClass
     /// The properties that VB's class makes read-only at run time and Microsoft Forms 2.0's class lets a program set: a program sets them on
     /// an instance of this class on an RDForms form, such as a TextBox's <c>MultiLine</c>. None where it is <see langword="null"/>.
     /// </param>
+    /// <param name="defaultEvent">
+    /// The class's <see cref="DefaultEvent"/>: one of <paramref name="events"/>, the same definition, that RDForms raises; none where it is
+    /// <see langword="null"/>.
+    /// </param>
     /// <exception cref="ArgumentException">
     /// <paramref name="typeName"/> or <paramref name="defaultName"/> is empty or white space; two properties, two events or two methods share a
     /// name; a default is given for a property the class does not have, or is not a value the property can hold;
     /// <paramref name="notAvailableAtRunTime"/> names a property the class does not have; <paramref name="writableAtRunTimeOnAnRDFormsForm"/>
-    /// names one it does not have, or one whose definition is not read-only at run time; or <paramref name="defaultMember"/> is empty
-    /// or white space.
+    /// names one it does not have, or one whose definition is not read-only at run time; <paramref name="defaultMember"/> is empty
+    /// or white space; or <paramref name="defaultEvent"/> is not one of <paramref name="events"/>, or its
+    /// <see cref="EventDefinition.IsRaised"/> is <see langword="false"/>.
     /// </exception>
     public ComponentClass(string typeName, string defaultName, ComponentKind kind,
         IReadOnlyList<PropertyDefinition> properties, IReadOnlyList<EventDefinition> events,
         IReadOnlyDictionary<PropertyDefinition, object?>? defaults = null,
         bool isContainer = false, bool isWindowless = false, bool hasExtent = true, IReadOnlyList<MethodDefinition>? methods = null,
         IReadOnlyList<PropertyDefinition>? notAvailableAtRunTime = null, string? defaultMember = null, bool hasContainer = true,
-        IReadOnlyList<PropertyDefinition>? writableAtRunTimeOnAnRDFormsForm = null)
+        IReadOnlyList<PropertyDefinition>? writableAtRunTimeOnAnRDFormsForm = null, EventDefinition? defaultEvent = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(typeName);
         ArgumentException.ThrowIfNullOrWhiteSpace(defaultName);
@@ -116,6 +121,10 @@ public sealed class ComponentClass
             if (!eventsByName.TryAdd(@event.Name, @event))
                 throw new ArgumentException($"{typeName} has two events named {@event.Name}.", nameof(events));
         }
+
+        if (defaultEvent is not null && !(ReferenceEquals(Event(defaultEvent.Name), defaultEvent) && defaultEvent.IsRaised))
+            throw new ArgumentException($"{typeName} raises no event {defaultEvent.Name} of its own to be its default.", nameof(defaultEvent));
+        DefaultEvent = defaultEvent;
 
         Methods = [.. methods ?? []];
         methodsByName = new(StringComparer.OrdinalIgnoreCase);
@@ -215,6 +224,15 @@ public sealed class ComponentClass
     /// The class's events.
     /// </summary>
     public IReadOnlyList<EventDefinition> Events { get; }
+
+    /// <summary>
+    /// The event whose handler a designer opens on a double click of an instance; <see langword="null"/> where the class has none.
+    /// </summary>
+    /// <remarks>
+    /// One of <see cref="Events"/>, and one that RDForms raises. A class that <see cref="UserControlClasses.Of"/> makes has none, as have
+    /// <see cref="ComponentClasses.UserControl"/> and <see cref="ComponentClasses.PropertyPage"/>.
+    /// </remarks>
+    public EventDefinition? DefaultEvent { get; }
 
     /// <summary>
     /// The class's property of a given name, compared without regard to case.

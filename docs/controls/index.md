@@ -222,6 +222,30 @@ A ListBox added is snapped to whole rows as it is added, on a form shown or not,
 > [!NOTE]
 > **Not implemented.** The `Controls` collection itself, error 735 for a control used after its removal, and the controls of a form's file coming back after Unload and Load belong to the runtime that runs the program.
 
+## For a designer
+
+The model says of each class and property what a visual designer needs to show and set them.
+
+|Member|What it gives|
+|---|---|
+|[`PropertyDefinition.Editor`](../api/RDCore.Forms.Model.PropertyDefinition.yml)|The kind of editor that sets the property: text, number, choice, colour, font, picture or list. It comes from the property's value type.|
+|`PropertyDefinition.Choices`|The values of a choice, and the system colours of a colour, as a document writes them.|
+|`PropertyDefinition.RefusalOf`|Why a form document cannot hold a text as the property's value, in the current UI culture; nothing where it can.|
+|`PropertyDefinition.Description`, `ComponentInstance.NameDescription` and `IndexDescription`|What a property, a component's name and its index are for, in the current UI culture: English, or French.|
+|`PropertyDefinition.Category` and its `Title`|The group a property grid shows the property under, and the group's title in the current UI culture.|
+|`PropertyDefinition.RunTimeOnly`|True for a property a designer does not show and a form's file does not hold: `SelStart`, `SelLength` and `SelText`.|
+|[`ComponentClass.DefaultEvent`](../api/RDCore.Forms.Model.ComponentClass.yml)|The event whose handler a double click opens: `Load` for a form, `Click` or `Changed` for most controls. Some classes have none.|
+|[`ComponentClasses.AddableTo`](../api/RDCore.Forms.Model.ComponentClasses.yml)|The controls to offer for a container: a MultiPage is offered the `Page` alone, and a form, a Frame, a PictureBox or a `Page` every control but the `Page` and the Data control.|
+
+`FormDesign`, in `RDCore.Forms.Design`, answers a designer from the text of a form's document:
+
+|Member|What it gives|
+|---|---|
+|`PropertiesOf`|The properties of the selected controls, those they share, with their values, descriptions and choices.|
+|`Classes`|The toolbox: each class with its label, its group and the size of a new control.|
+|`Elements`|Where each control's element is in the text.|
+|`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is.|
+
 ## Control arrays
 
 Controls that share a name and each have an `Index` are a control array, a [`FormControlArray`](../api/RDCore.Forms.Model.FormControlArray.yml): `FormDefinition.ArrayOf` gives it by name, compared without regard to case, and the same object each time. Menu items are in [menu arrays](menus.md#menu-arrays). A program's `Load` and `Unload` of an element are its `Load` and `Unload`.

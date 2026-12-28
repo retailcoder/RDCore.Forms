@@ -1,6 +1,9 @@
 ﻿// Derived from HexIDE (https://github.com/hexide-io/HexIDE), commit ae17f1db.
 // Copyright (c) 2024 Bartosz Korczyński. Copyright (c) 2026 The HexIDE Authors. MIT License; see NOTICE.md.
 
+using RDCore.Forms.Xaml;
+using RDCore.SDK.Workspace.Pictures;
+
 namespace RDCore.Forms.Model;
 
 /// <summary>
@@ -28,6 +31,19 @@ public enum PropertyCategory
     /// The items a list control holds.
     /// </summary>
     List,
+}
+
+/// <summary>
+/// What is said of a <see cref="PropertyCategory"/>.
+/// </summary>
+public static class PropertyCategories
+{
+    /// <summary>
+    /// The category's title, in the current UI culture.
+    /// </summary>
+    /// <param name="category">The category.</param>
+    /// <returns>The title; empty for a value that is not a category.</returns>
+    public static string Title(this PropertyCategory category) => PropertyTexts.Description($"Category.{category}");
 }
 
 /// <summary>
@@ -62,6 +78,70 @@ public abstract class PropertyDefinition
     /// The group a designer shows the property under.
     /// </summary>
     public PropertyCategory Category { get; }
+
+    /// <summary>
+    /// What the property is for, in a sentence for the person who sets it, in the current UI culture. Properties of one name have one
+    /// description.
+    /// </summary>
+    /// <remarks>
+    /// Empty for a property that only a UserControl or a property page has, and for <c>SelStart</c>, <c>SelLength</c> and
+    /// <c>SelText</c>, which a designer does not show.
+    /// </remarks>
+    public string Description => PropertyTexts.Description(Name);
+
+    /// <summary>
+    /// The kind of editor that sets the property, which comes from <see cref="ValueType"/>.
+    /// </summary>
+    /// <exception cref="NotSupportedException">No editor is named for the property's value type.</exception>
+    public PropertyEditor Editor => Facts.Editor;
+
+    /// <summary>
+    /// The values to choose from, as a document writes them: the names of an enumeration's members; <c>True</c> and <c>False</c>, and
+    /// <c>Null</c> where a Boolean can be Null; the names of the system colours for a colour. Empty for every other value type.
+    /// </summary>
+    /// <remarks>
+    /// An <see cref="PropertyEditor.Choice"/> takes one of them. A <see cref="PropertyEditor.Color"/> also takes a colour a document
+    /// writes as <c>#RRGGBB</c>.
+    /// </remarks>
+    /// <exception cref="NotSupportedException">No editor is named for the property's value type.</exception>
+    public IReadOnlyList<string> Choices => Facts.Choices;
+
+    /// <summary>
+    /// Why a document cannot hold a text as the property's value, in the current UI culture: a sentence that says what to enter.
+    /// </summary>
+    /// <remarks>
+    /// It asks of the text what the XAML reader asks of an attribute's. It does not ask what <see cref="RunTimeOnly"/> says: the
+    /// reader takes no value of such a property from a document.
+    /// </remarks>
+    /// <param name="text">The text, as a document writes it.</param>
+    /// <returns>The reason, or <see langword="null"/> where the text is a value the property can hold.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is <see langword="null"/>.</exception>
+    /// <exception cref="NotSupportedException">The text is refused and no editor is named for the property's value type.</exception>
+    public string? RefusalOf(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return FormXamlValues.TryParse(ValueType, text, out var value) && Accepts(value) ? null : PropertyTexts.Refusal(Takes ?? TypeRule());
+    }
+
+    // What the property's own rule takes, where its value type does not say it.
+    internal ValueRule? Takes { get; init; }
+
+    // What the value type takes. A string that has no rule of its own is never refused, so a refused line of text is a shortcut.
+    private ValueRule TypeRule() => Editor switch
+    {
+        PropertyEditor.Number when ValueType == typeof(double) => new("Number"),
+        PropertyEditor.Number when ValueType == typeof(short) => new("WholeNumber", short.MinValue, short.MaxValue),
+        PropertyEditor.Number => new("WholeNumber", int.MinValue, int.MaxValue),
+        PropertyEditor.Choice => new("Choice", string.Join(", ", Choices)),
+        PropertyEditor.Color => new("Color"),
+        PropertyEditor.Picture => new("Picture", PictureHeader.MaxBytes / (1024 * 1024)),
+        PropertyEditor.Text => new("Shortcut"),
+        _ => new("NotAsText"),
+    };
+
+    private ValueFacts? facts;
+
+    private ValueFacts Facts => facts ??= ValueFacts.Of(ValueType);
 
     /// <summary>
     /// The CLR type of the property's values. A <see langword="null"/> value is allowed for a reference type and a nullable value type.
