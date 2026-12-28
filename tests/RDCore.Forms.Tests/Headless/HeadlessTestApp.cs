@@ -6,7 +6,7 @@ namespace RDCore.Forms.Tests.Headless;
 
 // The Avalonia application of the control tests: the one RDCore.Forms.Avalonia ships, on Avalonia's headless platform, with no window
 // system, so the tests run the same on every OS. It draws with Skia, as an application does, so that a picture is decoded for real and a
-// frame can be captured; its default font is the Inter font it carries, so that text measures the same with no font installed.
+// frame can be captured. It carries the Inter font, which a test names where its text must measure the same on every machine.
 public sealed class HeadlessTestApp : RDFormsApplication
 {
     // HeadlessUnitTestSession.StartNew finds the application's builder by this name.

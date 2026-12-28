@@ -110,7 +110,7 @@ public sealed class RDFormsUserControl : Control, IRDFormsContainer
     }
 
     // RDForms' own: a box that names the class, in the button face's colour, in its theme variant.
-    private static Border Placeholder(string typeName)
+    internal static Border Placeholder(string typeName)
     {
         var name = new TextBlock
         {

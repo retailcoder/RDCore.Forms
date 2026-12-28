@@ -22,6 +22,10 @@ namespace RDCore.Forms.Avalonia.Controls;
 // taken out of its form holds no handler of its component's.
 internal static class ComponentBinding
 {
+    // Set on a design form's window, and inherited by all it holds: what is hidden shows there.
+    public static readonly AttachedProperty<bool> IsDesignedProperty =
+        AvaloniaProperty.RegisterAttached<Control, bool>("IsDesigned", typeof(RDFormsFormView), inherits: true);
+
     // The component whose properties are being applied again, which no program set: VB fits a Label to its caption as AutoSize is set,
     // even to the value it has, and never as the form loads.
     [ThreadStatic]
@@ -97,7 +101,7 @@ internal static class ComponentBinding
                 control.Height = (double)value!;
                 return true;
             case nameof(P.Visible):
-                control.IsVisible = (bool)value!;
+                control.IsVisible = (bool)value! || control.GetValue(IsDesignedProperty);
                 return true;
             case nameof(P.Enabled):
                 control.IsEnabled = (bool)value!;

@@ -66,7 +66,7 @@ public sealed class RDFormsFormView : Canvas
         ControlEvents.AttachClick<RDFormsFormView>(ClickRelease.OverTheControl);
     }
 
-    private readonly IFileSystem fileSystem;
+    private readonly Func<ComponentInstance, Control?> create;
     private readonly Dictionary<ComponentInstance, Control> controls = new(ReferenceEqualityComparer.Instance);
     // The shown components, in the order the form holds them.
     private readonly List<ComponentInstance> shown = [];
@@ -94,10 +94,16 @@ public sealed class RDFormsFormView : Canvas
     /// <param name="fileSystem">The file system the form's file lists show, from its current directory.</param>
     /// <exception cref="ArgumentNullException"><paramref name="form"/> or <paramref name="fileSystem"/> is <see langword="null"/>.</exception>
     public RDFormsFormView(FormDefinition form, IFileSystem fileSystem)
+        : this(form, fileSystem, component => RDFormsControls.Create(component, fileSystem))
+    {
+    }
+
+    // A design form makes its own controls: a named box for what has no look, and for a control that cannot be made.
+    internal RDFormsFormView(FormDefinition form, IFileSystem fileSystem, Func<ComponentInstance, Control?> create)
     {
         ArgumentNullException.ThrowIfNull(form);
         ArgumentNullException.ThrowIfNull(fileSystem);
-        this.fileSystem = fileSystem;
+        this.create = create;
         Form = form;
         // The aligned boxes are laid out before their controls follow them, so a box's own Resize comes after the ones it causes.
         AlignLayout.Of(form);
@@ -181,7 +187,7 @@ public sealed class RDFormsFormView : Canvas
         int windowed = 0, windowless = WindowlessTop;
         foreach (var component in container.Contents)
         {
-            if (RDFormsControls.Create(component, fileSystem) is not { } control)
+            if (create(component) is not { } control)
                 continue;
             // Each control goes under the ones of its plane placed before it.
             control.ZIndex = component.Class.IsWindowless ? windowless-- : windowed--;
@@ -194,12 +200,29 @@ public sealed class RDFormsFormView : Canvas
         }
     }
 
+    // Makes the control of a component that holds none again, in its place, after a change to the component that the old control doesn't see.
+    // Gives both, or null where the component has no control.
+    internal (Control Old, Control New)? Remake(ComponentInstance component, Action change)
+    {
+        if (!controls.TryGetValue(component, out var old) || old.Parent is not Panel host)
+            return null;
+        var at = host.Children.IndexOf(old);
+        host.Children.RemoveAt(at);
+        change();
+        if (create(component) is not { } control)
+            return null;
+        control.ZIndex = old.ZIndex;
+        host.Children.Insert(at, control);
+        controls[component] = control;
+        return (old, control);
+    }
+
     // A control added at run time: last in its container, so under the controls of its plane already there, and last in the form's
     // order, which breaks a tie of TabIndex.
     private void Added(FormControlEventArgs e)
     {
         var host = ReferenceEquals(e.Container, Form.Root) ? this : (controls.GetValueOrDefault(e.Container) as IRDFormsContainer)?.ChildHost;
-        if (host is null || RDFormsControls.Create(e.Control, fileSystem) is not { } control)
+        if (host is null || create(e.Control) is not { } control)
             return;
         var windowless = e.Control.Class.IsWindowless;
         var plane = host.Children.Where(child => RDFormsControl.GetInstance(child) is { } other && controls.ContainsKey(other)

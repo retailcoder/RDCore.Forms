@@ -10,9 +10,11 @@ namespace RDCore.Forms.Xaml;
 
 // Reads a loaded document into the model, reporting what it keeps as text. `named` is called with the Name attribute of each component
 // the model holds, in the document's order, and with the component; `referred` with each ContextMenu attribute a component sets, which
-// names a menu of the form.
+// names a menu of the form; `written` with each attribute or property element that writes a property of the model as text, or its font, and the
+// component, also where its value is refused.
 internal sealed class FormXamlReader(
-    FormXamlDiagnosticBag diagnostics, Action<XAttribute, ComponentInstance>? named = null, Action<XAttribute>? referred = null)
+    FormXamlDiagnosticBag diagnostics, Action<XAttribute, ComponentInstance>? named = null, Action<XAttribute>? referred = null,
+    Action<ComponentInstance, PropertyDefinition, XObject>? written = null)
 {
     private static readonly XNamespace Ns = FormXaml.Namespace;
 
@@ -169,12 +171,15 @@ internal sealed class FormXamlReader(
         var kept = property?.Name ?? name;
         if (property is null && Array.Find(FormerNames, f => f.Class == instance.Class && f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } former)
         {
+            written?.Invoke(instance, former.Property, at);
             // Where the file has the new name too, it wins: read later, it overwrites this one; read earlier, it is set already.
             if (instance.IsSet(former.Property))
                 return;
             property = former.Property;
             value = former.Values?.GetValueOrDefault(text.Trim()) ?? text;
         }
+        else if (property is { RunTimeOnly: false })
+            written?.Invoke(instance, property, at);
 
         if (property is null or { RunTimeOnly: true })
         {
@@ -275,6 +280,7 @@ internal sealed class FormXamlReader(
         switch (name)
         {
             case "Font" when instance.Class.Has(P.Font):
+                written?.Invoke(instance, P.Font, element);
                 ReadFont(element, instance);
                 return;
             case "Items" when instance.Class.Has(P.Items):
@@ -329,7 +335,7 @@ internal sealed class FormXamlReader(
             Invalid(instance, P.Font.Name, element.ToString(SaveOptions.DisableFormatting), element);
     }
 
-    private static FormFont? ReadFont(XElement font)
+    internal static FormFont? ReadFont(XElement font)
     {
         var name = (string?)font.Attribute("Name");
         double size = 0;

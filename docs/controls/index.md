@@ -65,7 +65,7 @@ sealed class PrintingSink : IComponentEventSink
 
 The sink is called with the component, the event, and its arguments in the order of the event's parameters. A handler's assignment to an argument, such as a `KeyAscii` set to 0, is written back into the array, and the control reads it there.
 
-The window and the controls need an Avalonia application with a theme. A host that has none uses [`RDFormsApplication`](../api/RDCore.Forms.Avalonia.RDFormsApplication.yml): Avalonia's Simple theme, drawn with Skia, with Inter as its default font. Its `Configure` method returns the application's builder, and the host adds the platform:
+The window and the controls need an Avalonia application with a theme. A host that has none uses [`RDFormsApplication`](../api/RDCore.Forms.Avalonia.RDFormsApplication.yml): Avalonia's Simple theme, drawn with Skia. It carries the Inter font. Its default font is the system's, and Inter where the system gives none, as on a machine with no font installed. Its `Configure` method returns the application's builder, and the host adds the platform:
 
 ```csharp
 using Avalonia;
@@ -221,6 +221,39 @@ A ListBox added is snapped to whole rows as it is added, on a form shown or not,
 
 > [!NOTE]
 > **Not implemented.** The `Controls` collection itself, error 735 for a control used after its removal, and the controls of a form's file coming back after Unload and Load belong to the runtime that runs the program.
+
+## For a designer
+
+The model says of each class and property what a visual designer needs to show and set them.
+
+|Member|What it gives|
+|---|---|
+|[`PropertyDefinition.Editor`](../api/RDCore.Forms.Model.PropertyDefinition.yml)|The kind of editor that sets the property: text, number, choice, colour, font, picture or list. It comes from the property's value type.|
+|`PropertyDefinition.Choices`|The values of a choice, and the system colours of a colour, as a document writes them.|
+|`PropertyDefinition.RefusalOf`|Why a form document cannot hold a text as the property's value, in the current UI culture; nothing where it can.|
+|`PropertyDefinition.Description`, `ComponentInstance.NameDescription` and `IndexDescription`|What a property, a component's name and its index are for, in the current UI culture: English, or French.|
+|`PropertyDefinition.Category` and its `Title`|The group a property grid shows the property under, and the group's title in the current UI culture.|
+|`PropertyDefinition.RunTimeOnly`|True for a property a designer does not show and a form's file does not hold: `SelStart`, `SelLength` and `SelText`.|
+|[`ComponentClass.DefaultEvent`](../api/RDCore.Forms.Model.ComponentClass.yml)|The event whose handler a double click opens: `Load` for a form, `Click` or `Changed` for most controls. Some classes have none.|
+|[`ComponentClasses.AddableTo`](../api/RDCore.Forms.Model.ComponentClasses.yml)|The controls to offer for a container: a MultiPage is offered the `Page` alone, and a form, a Frame, a PictureBox or a `Page` every control but the `Page` and the Data control.|
+
+`FormDesign`, in `RDCore.Forms.Design`, answers a designer from the text of a form's document:
+
+|Member|What it gives|
+|---|---|
+|`PropertiesOf`|The properties of the selected controls, those they share, with their values, descriptions and choices.|
+|`Classes`|The toolbox: each class with its label, its group and the size of a new control.|
+|`Elements`|Where each control's element is in the text.|
+|`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is.|
+
+[`DesignForm`](../api/RDCore.Forms.Avalonia.Design.DesignForm.yml), in `RDCore.Forms.Avalonia.Design`, draws the form of a document without running its code. It works on the UI thread of an [`RDFormsApplication`](../api/RDCore.Forms.Avalonia.RDFormsApplication.yml), which a process with no screen starts on Avalonia's headless platform.
+
+|Member|What it gives|
+|---|---|
+|`Read`|Shows a document's text. Where the text holds no form, the last one stays.|
+|`ShowPage`|Shows a page of a MultiPage. The document doesn't change.|
+|`Draw`|The picture of the form, its menu bar included, at the scale given.|
+|`Places`|Where the form and each control are in the picture.|
 
 ## Control arrays
 

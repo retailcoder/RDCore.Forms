@@ -1,0 +1,119 @@
+namespace RDCore.Forms.Design;
+
+/// <summary>
+/// A value a designer offers for a property.
+/// </summary>
+/// <param name="Value">The value, as a document writes it.</param>
+/// <param name="Label">The text to show for it.</param>
+public sealed record DesignChoice(string Value, string Label);
+
+/// <summary>
+/// How a property list edits a property.
+/// </summary>
+public enum DesignEditor
+{
+    /// <summary>
+    /// The property is not edited in the list, such as a picture or a ListBox's items.
+    /// </summary>
+    None,
+    /// <summary>
+    /// Any text.
+    /// </summary>
+    Text,
+    /// <summary>
+    /// A number, with a point before its decimals.
+    /// </summary>
+    Number,
+    /// <summary>
+    /// <c>True</c> or <c>False</c>.
+    /// </summary>
+    YesNo,
+    /// <summary>
+    /// One of the property's choices.
+    /// </summary>
+    Choice,
+    /// <summary>
+    /// A system colour of the property's choices, or a colour as <c>#RRGGBB</c>.
+    /// </summary>
+    Color,
+    /// <summary>
+    /// A font, as the element a document writes: <c>&lt;Font Name="Arial" Size="9" Weight="700" /&gt;</c>. <c>Weight</c>, <c>Italic</c>,
+    /// <c>Underline</c>, <c>Strikethrough</c> and <c>Charset</c> can be left out.
+    /// </summary>
+    Font,
+}
+
+/// <summary>
+/// A property of the selected controls, as a designer's property list shows it.
+/// </summary>
+/// <param name="Name">The property's name, in code and in a document.</param>
+/// <param name="Category">The title of the group it is listed under.</param>
+/// <param name="Description">What it is for, in a sentence.</param>
+/// <param name="Value">
+/// Its value, as a document writes it: the class's default where the document has none. <see langword="null"/> where the controls' values
+/// differ; empty where <paramref name="Editor"/> is <see cref="DesignEditor.None"/>.
+/// </param>
+/// <param name="IsDefault">Whether no selected control sets it.</param>
+/// <param name="Editor">How it is edited.</param>
+/// <param name="Choices">The values to choose from; empty where there is no list of them.</param>
+/// <param name="IsReadOnly">
+/// Whether a list shows it without a field to change it: the control's name and index, a picture, a list, and a font, though
+/// <see cref="FormDesign.Set"/> takes a font's element.
+/// </param>
+/// <param name="Display">
+/// The text to read for the value, in the culture of the request, where <paramref name="Value"/> does not read well: a font's is
+/// <c>MS Sans Serif, 8.25 pt, bold</c>. <see langword="null"/> where <paramref name="Value"/> does, or is <see langword="null"/>.
+/// </param>
+public sealed record DesignProperty(
+    string Name, string Category, string Description, string? Value, bool IsDefault, DesignEditor Editor, IReadOnlyList<DesignChoice> Choices,
+    bool IsReadOnly, string? Display = null);
+
+/// <summary>
+/// A class of the designer's toolbox.
+/// </summary>
+/// <param name="ClassName">The class's name, as a document's element: <c>TextBox</c>.</param>
+/// <param name="Label">The name to show.</param>
+/// <param name="Group">The title of its group.</param>
+/// <param name="Width">The width of a new one, in pixels.</param>
+/// <param name="Height">The height of a new one, in pixels.</param>
+/// <param name="IsContainer">Whether it holds other controls.</param>
+/// <param name="CanMove">Whether it has a place that a user sets.</param>
+/// <param name="CanResize">Whether it has a size that a user sets.</param>
+public sealed record DesignClass(
+    string ClassName, string Label, string Group, double Width, double Height, bool IsContainer, bool CanMove, bool CanResize);
+
+/// <summary>
+/// A control's new place and size, in pixels.
+/// </summary>
+/// <param name="Control">The control, or <see langword="null"/> for the form, which takes its size alone.</param>
+/// <param name="Left">Its left edge, in its container.</param>
+/// <param name="Top">Its top edge, in its container.</param>
+/// <param name="Width">Its width.</param>
+/// <param name="Height">Its height.</param>
+public sealed record DesignMove(DesignControl? Control, double Left, double Top, double Width, double Height);
+
+/// <summary>
+/// A replacement of a part of a document's text.
+/// </summary>
+/// <param name="Offset">Where the part starts, in UTF-16 code units.</param>
+/// <param name="Length">The part's length; 0 to insert.</param>
+/// <param name="Text">The text that replaces it.</param>
+public sealed record DesignTextEdit(int Offset, int Length, string Text);
+
+/// <summary>
+/// What an action of a designer does to a document's text.
+/// </summary>
+/// <param name="Edits">
+/// The replacements, in the text's order and none over another, all against the text the action was given. Empty where nothing changes.
+/// </param>
+/// <param name="Select">The controls to select afterwards; none for the form.</param>
+/// <param name="Problem">Why the action is refused, in a sentence; <see langword="null"/> where it is not.</param>
+public sealed record DesignEdit(IReadOnlyList<DesignTextEdit> Edits, IReadOnlyList<DesignControl> Select, string? Problem);
+
+/// <summary>
+/// Where a control's element is in a document's text, from its start tag to its end tag.
+/// </summary>
+/// <param name="Control">The control, or <see langword="null"/> for the form.</param>
+/// <param name="Offset">The offset of the element's first character, in UTF-16 code units.</param>
+/// <param name="Length">The element's length, what it holds included.</param>
+public sealed record DesignElement(DesignControl? Control, int Offset, int Length);
