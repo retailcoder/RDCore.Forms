@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Group.Common" xml:space="preserve">
+    <value>Common controls</value>
+  </data>
+  <data name="Group.Containers" xml:space="preserve">
+    <value>Containers</value>
+  </data>
+  <data name="Group.Numbers" xml:space="preserve">
+    <value>Numbers and progress</value>
+  </data>
+  <data name="Group.Lists" xml:space="preserve">
+    <value>Data and files</value>
+  </data>
+  <data name="Group.Drawing" xml:space="preserve">
+    <value>Pictures and shapes</value>
+  </data>
+  <data name="Group.Components" xml:space="preserve">
+    <value>Components</value>
+  </data>
+  <data name="Class.Label" xml:space="preserve">
+    <value>Label</value>
+  </data>
+  <data name="Class.TextBox" xml:space="preserve">
+    <value>Text box</value>
+  </data>
+  <data name="Class.CommandButton" xml:space="preserve">
+    <value>Command button</value>
+  </data>
+  <data name="Class.CheckBox" xml:space="preserve">
+    <value>Check box</value>
+  </data>
+  <data name="Class.OptionButton" xml:space="preserve">
+    <value>Option button</value>
+  </data>
+  <data name="Class.ToggleButton" xml:space="preserve">
+    <value>Toggle button</value>
+  </data>
+  <data name="Class.ComboBox" xml:space="preserve">
+    <value>Combo box</value>
+  </data>
+  <data name="Class.ListBox" xml:space="preserve">
+    <value>List box</value>
+  </data>
+  <data name="Class.Frame" xml:space="preserve">
+    <value>Frame</value>
+  </data>
+  <data name="Class.PictureBox" xml:space="preserve">
+    <value>Picture box</value>
+  </data>
+  <data name="Class.MultiPage" xml:space="preserve">
+    <value>Multipage</value>
+  </data>
+  <data name="Class.Page" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="Class.TabStrip" xml:space="preserve">
+    <value>Tab strip</value>
+  </data>
+  <data name="Class.ScrollBar" xml:space="preserve">
+    <value>Scroll bar</value>
+  </data>
+  <data name="Class.SpinButton" xml:space="preserve">
+    <value>Spin button</value>
+  </data>
+  <data name="Class.ProgressBar" xml:space="preserve">
+    <value>Progress bar</value>
+  </data>
+  <data name="Class.DataGrid" xml:space="preserve">
+    <value>Data grid</value>
+  </data>
+  <data name="Class.TreeView" xml:space="preserve">
+    <value>Tree view</value>
+  </data>
+  <data name="Class.DriveListBox" xml:space="preserve">
+    <value>Drive list</value>
+  </data>
+  <data name="Class.DirListBox" xml:space="preserve">
+    <value>Folder list</value>
+  </data>
+  <data name="Class.FileListBox" xml:space="preserve">
+    <value>File list</value>
+  </data>
+  <data name="Class.Image" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="Class.Shape" xml:space="preserve">
+    <value>Shape</value>
+  </data>
+  <data name="Class.Line" xml:space="preserve">
+    <value>Line</value>
+  </data>
+  <data name="Class.StatusBar" xml:space="preserve">
+    <value>Status bar</value>
+  </data>
+  <data name="Class.Timer" xml:space="preserve">
+    <value>Timer</value>
+  </data>
+  <data name="Class.ImageList" xml:space="preserve">
+    <value>Image list</value>
+  </data>
+  <data name="Class.CommonDialog" xml:space="preserve">
+    <value>Common dialog</value>
+  </data>
+  <data name="NoControl" xml:space="preserve">
+    <value>The form has no control {0}.</value>
+  </data>
+  <data name="NoClass" xml:space="preserve">
+    <value>{0} is not a control the designer can add.</value>
+  </data>
+  <data name="CannotHold" xml:space="preserve">
+    <value>{0} cannot hold a control of the class {1}.</value>
+  </data>
+  <data name="NoPage" xml:space="preserve">
+    <value>{0} has no such page to add a control to.</value>
+  </data>
+  <data name="CannotMove" xml:space="preserve">
+    <value>{0} has no place or size of its own to change.</value>
+  </data>
+  <data name="CannotDeleteForm" xml:space="preserve">
+    <value>The form itself cannot be deleted here.</value>
+  </data>
+  <data name="NoProperty" xml:space="preserve">
+    <value>{0} has no property {1}.</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>To change a control's name, rename it, so that the code follows.</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>{0} is changed in the .xaml, not in the property list.</value>
+  </data>
+  <data name="Font" xml:space="preserve">
+    <value>Enter a font as the .xaml writes it, such as &lt;Font Name="Arial" Size="9" /&gt;.</value>
+  </data>
+</root>

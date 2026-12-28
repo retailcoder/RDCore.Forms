@@ -92,6 +92,13 @@ public static class FormXaml
         return ReadDocument(reader);
     }
 
+    // A text's XML, each element and attribute with its line and column.
+    internal static XDocument Load(string document)
+    {
+        using var reader = XmlReader.Create(new StringReader(document), ReaderSettings);
+        return XDocument.Load(reader, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
+    }
+
     private static FormXamlRead ReadDocument(XmlReader reader)
     {
         var diagnostics = new FormXamlDiagnosticBag();
@@ -139,8 +146,7 @@ public static class FormXaml
         XDocument loaded;
         try
         {
-            using var reader = XmlReader.Create(new StringReader(document), ReaderSettings);
-            loaded = XDocument.Load(reader, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
+            loaded = Load(document);
         }
         catch (XmlException)
         {

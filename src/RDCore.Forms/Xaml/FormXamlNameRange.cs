@@ -53,6 +53,9 @@ internal static class FormXamlText
         return new FormXamlNameRange(start, end - start, line + 1, start - lines[line] + 1);
     }
 
+    // The offset of an element's or an attribute's name.
+    public static int OffsetOf(int[] lines, IXmlLineInfo info) => lines[info.LineNumber - 1] + info.LinePosition - 1;
+
     private static int SkipSpace(string text, int index)
     {
         while (index < text.Length && text[index] is ' ' or '\t' or '\r' or '\n')
