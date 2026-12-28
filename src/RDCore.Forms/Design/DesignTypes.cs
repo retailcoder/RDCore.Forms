@@ -56,10 +56,17 @@ public enum DesignEditor
 /// <param name="IsDefault">Whether no selected control sets it.</param>
 /// <param name="Editor">How it is edited.</param>
 /// <param name="Choices">The values to choose from; empty where there is no list of them.</param>
-/// <param name="IsReadOnly">Whether <see cref="FormDesign.Set"/> refuses it.</param>
+/// <param name="IsReadOnly">
+/// Whether a list shows it without a field to change it: the control's name and index, a picture, a list, and a font, though
+/// <see cref="FormDesign.Set"/> takes a font's element.
+/// </param>
+/// <param name="Display">
+/// The text to read for the value, in the culture of the request, where <paramref name="Value"/> does not read well: a font's is
+/// <c>MS Sans Serif, 8.25 pt, bold</c>. <see langword="null"/> where <paramref name="Value"/> does, or is <see langword="null"/>.
+/// </param>
 public sealed record DesignProperty(
     string Name, string Category, string Description, string? Value, bool IsDefault, DesignEditor Editor, IReadOnlyList<DesignChoice> Choices,
-    bool IsReadOnly);
+    bool IsReadOnly, string? Display = null);
 
 /// <summary>
 /// A class of the designer's toolbox.

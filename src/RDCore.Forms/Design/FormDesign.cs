@@ -59,7 +59,8 @@ public static partial class FormDesign
             editor == DesignEditor.None ? "" : Common(components.Select(c => TextOf(property, c.GetBoxed(property)))),
             !components.Any(c => c.IsSet(property)), editor,
             editor is DesignEditor.Choice or DesignEditor.Color ? [.. property.Choices.Select(choice => new DesignChoice(choice, choice))] : [],
-            IsReadOnly: editor == DesignEditor.None);
+            IsReadOnly: editor is DesignEditor.None or DesignEditor.Font,
+            Display: editor == DesignEditor.Font ? Common(components.Select(c => c.GetBoxed(property) is FormFont font ? FontDisplay(font) : null)) : null);
     }
 
     private static string? Common(IEnumerable<string?> values)
@@ -82,6 +83,24 @@ public static partial class FormDesign
     // A value as a document writes it, a font as its element. A menu item with no shortcut has none to write.
     private static string TextOf(PropertyDefinition property, object? value) =>
         value is FormFont font ? FontText(font, "") : FormXamlValues.Format(property.ValueType, value) ?? "";
+
+    // A font in words, as a person reads it: its name, its size, and what is not plain about it.
+    private static string FontDisplay(FormFont font)
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        var text = DesignTexts.Format("FontNameAndSize", font.Name, font.Size.ToString(culture));
+        if (font.Bold)
+            text += ", " + DesignTexts.Get("FontBold");
+        else if (font.Weight != FormFont.NormalWeight)
+            text += ", " + DesignTexts.Format("FontWeight", font.Weight);
+        if (font.Italic)
+            text += ", " + DesignTexts.Get("FontItalic");
+        if (font.Underline)
+            text += ", " + DesignTexts.Get("FontUnderline");
+        if (font.Strikethrough)
+            text += ", " + DesignTexts.Get("FontStrikethrough");
+        return text;
+    }
 
     // The Font element, as FormXamlWriter writes it, with the prefix of the document's elements.
     private static string FontText(FormFont font, string prefix)

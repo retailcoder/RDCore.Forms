@@ -21,6 +21,32 @@ public sealed class FormDesignPropertiesTests
         </Form>
         """;
 
+    [TestMethod]
+    [DataRow("en-CA", "", "Arial, 9 pt")]
+    [DataRow("en-CA", " Weight=\"700\" Italic=\"True\"", "Arial, 9 pt, bold, italic")]
+    [DataRow("fr-CA", " Weight=\"700\" Underline=\"True\" Strikethrough=\"True\"", "Arial, 9 pt, gras, souligné, barré")]
+    [DataRow("en-CA", " Weight=\"300\"", "Arial, 9 pt, weight 300")]
+    public void AFont_IsShownInWords_InTheClientsLanguage(string culture, string attributes, string expected)
+    {
+        var document = Document.Replace(" Weight=\"700\"", attributes);
+
+        var font = Property(FormDesign.PropertiesOf(document, [new("Check1", 3)], CultureInfo.GetCultureInfo(culture))!, "Font");
+
+        Assert.AreEqual((expected, true), (font.Display, font.IsReadOnly));
+    }
+
+    [TestMethod]
+    public void AFontsSize_IsShownWithTheClientsDecimalSeparator() =>
+        Assert.AreEqual("MS Sans Serif, 8,25 pt",
+            Property(FormDesign.PropertiesOf(Document, [new("Command1", null)], CultureInfo.GetCultureInfo("fr-CA"))!, "Font").Display);
+
+    [TestMethod]
+    public void DifferentFonts_AndAValueThatReadsWell_HaveNoDisplay()
+    {
+        Assert.IsNull(Property(Of(new("Check1", 3), new("Command1", null)), "Font").Display);
+        Assert.IsNull(Property(Of(), "Caption").Display);
+    }
+
     private static IReadOnlyList<DesignProperty> Of(params DesignControl[] controls) => FormDesign.PropertiesOf(Document, controls, English)!;
 
     private static DesignProperty Property(IReadOnlyList<DesignProperty> properties, string name) => properties.Single(p => p.Name == name);
@@ -46,7 +72,7 @@ public sealed class FormDesignPropertiesTests
         Assert.AreEqual((value, isDefault, editor), (property.Value, property.IsDefault, property.Editor));
         Assert.AreNotEqual("", property.Description);
         Assert.AreEqual(editor is DesignEditor.Choice or DesignEditor.Color, property.Choices.Count > 0);
-        Assert.AreEqual(editor == DesignEditor.None || name is "Name" or "Index", property.IsReadOnly);
+        Assert.AreEqual(editor is DesignEditor.None or DesignEditor.Font || name is "Name" or "Index", property.IsReadOnly);
     }
 
     [TestMethod]

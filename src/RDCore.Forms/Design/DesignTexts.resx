@@ -144,4 +144,22 @@
   <data name="Font" xml:space="preserve">
     <value>Enter a font as the .xaml writes it, such as &lt;Font Name="Arial" Size="9" /&gt;.</value>
   </data>
+  <data name="FontNameAndSize" xml:space="preserve">
+    <value>{0}, {1} pt</value>
+  </data>
+  <data name="FontBold" xml:space="preserve">
+    <value>bold</value>
+  </data>
+  <data name="FontWeight" xml:space="preserve">
+    <value>weight {0}</value>
+  </data>
+  <data name="FontItalic" xml:space="preserve">
+    <value>italic</value>
+  </data>
+  <data name="FontUnderline" xml:space="preserve">
+    <value>underlined</value>
+  </data>
+  <data name="FontStrikethrough" xml:space="preserve">
+    <value>struck through</value>
+  </data>
 </root>
