@@ -85,6 +85,22 @@ public sealed class DesignFormTests
         Assert.AreEqual(new Rect(50, 100, 100, 0), before.Single(p => p.Name == "level").Bounds);
     }
 
+    [TestMethod]
+    public void AFractionOfAPixel_IsInThePlace_SoThatAMoveAloneLeavesTheSize()
+    {
+        var document = Form("<Label Name=\"lbl\" Left=\"8.3333333333\" Top=\"10\" Width=\"86.66666666666667\" Height=\"17\" />");
+        var bounds = Headless.Headless.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(document);
+            return design.Places.Single(p => p.Name == "lbl").Bounds;
+        });
+
+        var edit = FormDesign.Place(document, [new(new("lbl", null), bounds.X, bounds.Y + 5, bounds.Width, bounds.Height)], CultureInfo.InvariantCulture);
+
+        Assert.AreEqual(document.Replace("Top=\"10\"", "Top=\"15\""), Edited(document, edit));
+    }
+
     private static string Edited(string document, DesignEdit edit)
     {
         Assert.IsNull(edit.Problem);
