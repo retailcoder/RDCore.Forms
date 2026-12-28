@@ -153,7 +153,9 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
             TabOrientation.Right => Dock.Right,
             _ => Dock.Top,
         });
-        headers.Show([.. pages.Select(p => new TabHeader(p.Get(P.Caption), p.Get(P.ToolTipText), p.Get(P.Enabled), p.Get(P.Visible)))], selected,
+        // A design form shows every tab, and lays every page out: the ones not selected are drawn at no opacity, so that their controls have a place.
+        var designed = GetValue(ComponentBinding.IsDesignedProperty);
+        headers.Show([.. pages.Select(p => new TabHeader(p.Get(P.Caption), p.Get(P.ToolTipText), p.Get(P.Enabled), designed || p.Get(P.Visible)))], selected,
             instance.Get(P.TabStyle), orientation, instance.Get(P.MultiRow), instance.Get(P.TabFixedWidth), instance.Get(P.TabFixedHeight), background,
             ActualThemeVariant);
         foreach (var view in ChildHost.Children)
@@ -161,7 +163,10 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
             if (RDFormsControl.GetInstance(view) is { } page)
             {
                 var index = IndexOf(pages, page);
-                view.IsVisible = index >= 0 && index == selected && page.Get(P.Visible);
+                if (designed)
+                    (view.IsVisible, view.Opacity) = (true, index == selected ? 1 : 0);
+                else
+                    view.IsVisible = index >= 0 && index == selected && page.Get(P.Visible);
             }
         }
 
