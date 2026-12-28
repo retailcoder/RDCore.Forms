@@ -33,7 +33,7 @@ namespace RDCore.Forms.Avalonia.Design;
 /// and no event, timer or file list reaches the program or the machine.
 /// </para>
 /// </remarks>
-public sealed class DesignForm : IDisposable
+public sealed partial class DesignForm : IDisposable
 {
     private const double BoxWidth = 80;
     private const double BoxHeight = 32;
@@ -50,6 +50,8 @@ public sealed class DesignForm : IDisposable
     private readonly Dictionary<ComponentInstance, string> failures = new(ReferenceEqualityComparer.Instance);
     private DockPanel? root;
     private RDFormsFormView? view;
+    // The picture of the form as it is now, once it was drawn.
+    private DesignPicture? drawn;
     private bool disposed;
 
     /// <summary>
@@ -89,8 +91,13 @@ public sealed class DesignForm : IDisposable
         if (read.Form is not { } form)
             return read;
 
-        // the controls write to their component, so they are given a copy.
-        Show(form.Copy());
+        if (!TryFollow(form))
+        {
+            // the controls write to their component, so they are given a copy.
+            last = null;
+            Show(form.Copy());
+            last = form.Copy();
+        }
         return read;
     }
 
@@ -110,8 +117,11 @@ public sealed class DesignForm : IDisposable
 
         var key = new DesignControl(component.Name, component.Index);
         chosen[key] = (page, chosen.TryGetValue(key, out var before) ? before.Text : component.Get(P.SelectedIndex));
-        component.Set(P.SelectedIndex, page);
-        Layout();
+        if (component.Get(P.SelectedIndex) != page)
+        {
+            component.Set(P.SelectedIndex, page);
+            Layout();
+        }
         return true;
     }
 
@@ -126,6 +136,8 @@ public sealed class DesignForm : IDisposable
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(scale);
         if (root is null)
             return null;
+        if (drawn?.Scale == scale)
+            return drawn;
 
         Pump();
         var size = new PixelSize(Math.Max(1, (int)Math.Ceiling(root.Bounds.Width * scale)), Math.Max(1, (int)Math.Ceiling(root.Bounds.Height * scale)));
@@ -145,7 +157,7 @@ public sealed class DesignForm : IDisposable
         if (bitmap.Format == PixelFormats.Rgba8888)
             for (var at = 0; at < pixels.Length; at += 4)
                 (pixels[at], pixels[at + 2]) = (pixels[at + 2], pixels[at]);
-        return new DesignPicture(size.Width, size.Height, scale, pixels);
+        return drawn = new DesignPicture(size.Width, size.Height, scale, pixels);
     }
 
     /// <inheritdoc/>
@@ -159,6 +171,8 @@ public sealed class DesignForm : IDisposable
         window.Close();
         view = null;
         root = null;
+        last = null;
+        drawn = null;
         Places = [];
     }
 
@@ -170,6 +184,7 @@ public sealed class DesignForm : IDisposable
 
     private void Show(FormDefinition form)
     {
+        Rebuilds++;
         components.Clear();
         unmodelled.Clear();
         failures.Clear();
@@ -182,8 +197,11 @@ public sealed class DesignForm : IDisposable
         // text is smoothed in greys, whatever the machine's own setting.
         TextOptions.SetTextRenderingMode(panel, TextRenderingMode.Antialias);
         foreach (var component in form.Components)
+        {
+            component.PropertyChanged += OnPropertyChanged;
             if (shown.ControlOf(component) is { } control)
                 components[control] = component;
+        }
         AddUnmodelled(form.Root, shown);
         foreach (var (control, component) in components)
             if (control is IRDFormsContainer container)
@@ -278,6 +296,7 @@ public sealed class DesignForm : IDisposable
 
     private void Layout()
     {
+        drawn = null;
         Pump();
         var component = view!.Form.Root;
         // the scroller is the client area; the view in it moves as it scrolls.

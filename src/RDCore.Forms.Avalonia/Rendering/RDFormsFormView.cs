@@ -200,6 +200,23 @@ public sealed class RDFormsFormView : Canvas
         }
     }
 
+    // Makes the control of a component that holds none again, in its place, after a change to the component that the old control doesn't see.
+    // Gives both, or null where the component has no control.
+    internal (Control Old, Control New)? Remake(ComponentInstance component, Action change)
+    {
+        if (!controls.TryGetValue(component, out var old) || old.Parent is not Panel host)
+            return null;
+        var at = host.Children.IndexOf(old);
+        host.Children.RemoveAt(at);
+        change();
+        if (create(component) is not { } control)
+            return null;
+        control.ZIndex = old.ZIndex;
+        host.Children.Insert(at, control);
+        controls[component] = control;
+        return (old, control);
+    }
+
     // A control added at run time: last in its container, so under the controls of its plane already there, and last in the form's
     // order, which breaks a tie of TabIndex.
     private void Added(FormControlEventArgs e)
