@@ -213,9 +213,6 @@
   <data name="WordWrap" xml:space="preserve">
     <value>Continues a label's long text on the next line, as when AutoSize is False. A ToggleButton does not act on it.</value>
   </data>
-  <data name="AllowDrop" xml:space="preserve">
-    <value>Lets the user drop something on it, and raises DragOver and DragDrop.</value>
-  </data>
   <data name="Archive" xml:space="preserve">
     <value>Kept from VB6. It has no effect.</value>
   </data>
@@ -257,9 +254,6 @@
   </data>
   <data name="DragIcon" xml:space="preserve">
     <value>Kept from VB6, and not shown: the system draws the pointer of a drag.</value>
-  </data>
-  <data name="DragMode" xml:space="preserve">
-    <value>Automatic lets the user drag the control. Manual waits for code to call StartDrag.</value>
   </data>
   <data name="DropDownStyle" xml:space="preserve">
     <value>Lets the user type a text or choose an item, or only choose from the list.</value>

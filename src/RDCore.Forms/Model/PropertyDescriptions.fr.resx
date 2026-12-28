@@ -213,9 +213,6 @@
   <data name="WordWrap" xml:space="preserve">
     <value>Poursuit le texte long d'une étiquette à la ligne, comme quand AutoSize est à False. Sans effet sur un ToggleButton.</value>
   </data>
-  <data name="AllowDrop" xml:space="preserve">
-    <value>Permet à l'utilisateur d'y déposer quelque chose, et déclenche DragOver et DragDrop.</value>
-  </data>
   <data name="Archive" xml:space="preserve">
     <value>Conservée de VB6. Elle n'a aucun effet.</value>
   </data>
@@ -257,9 +254,6 @@
   </data>
   <data name="DragIcon" xml:space="preserve">
     <value>Conservée de VB6, et non affichée : le système dessine le pointeur d'un glissement.</value>
-  </data>
-  <data name="DragMode" xml:space="preserve">
-    <value>Automatic permet à l'utilisateur de glisser le contrôle. Manual attend que le code appelle StartDrag.</value>
   </data>
   <data name="DropDownStyle" xml:space="preserve">
     <value>Permet de saisir un texte ou de choisir un élément, ou seulement de choisir dans la liste.</value>
