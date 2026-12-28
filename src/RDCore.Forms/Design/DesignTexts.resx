@@ -162,4 +162,10 @@
   <data name="FontStrikethrough" xml:space="preserve">
     <value>struck through</value>
   </data>
+  <data name="True" xml:space="preserve">
+    <value>True</value>
+  </data>
+  <data name="False" xml:space="preserve">
+    <value>False</value>
+  </data>
 </root>

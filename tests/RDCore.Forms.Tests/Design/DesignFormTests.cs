@@ -6,8 +6,10 @@ using Avalonia.Threading;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Avalonia.Design;
+using RDCore.Forms.Design;
 using RDCore.Forms.Tests.Headless;
 using RDCore.Forms.Xaml;
+using System.Globalization;
 
 namespace RDCore.Forms.Tests.Design;
 
@@ -48,6 +50,61 @@ public sealed class DesignFormTests
         Assert.AreEqual(("mp", 1, false, 40d), (other.Parent!.Name, other.Page, other.IsShown, other.Bounds.Width), all);
         CollectionAssert.AreEqual(new[] { "One", "Two" }, places.Single(p => p.Name == "mp").Pages.ToArray());
         CollectionAssert.AreEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, png[..4]);
+    }
+
+    // The picture says where a control is, and a move writes where it goes: the two speak of one rectangle.
+    [TestMethod]
+    public void AControlPutWhereItIs_StaysThere()
+    {
+        var culture = CultureInfo.GetCultureInfo("en-CA");
+        var inside = FormDesign.Classes(culture).Where(c => c.ClassName != "Page" && c.CanMove).ToArray();
+        var document = Form("<Line Name=\"level\" X1=\"50\" Y1=\"100\" X2=\"150\" Y2=\"100\" /><Line Name=\"back\" X1=\"90\" Y1=\"20\" X2=\"30\" Y2=\"60\" />"
+            + "<Frame Name=\"box\" Left=\"20\" Top=\"30\" Width=\"100\" Height=\"90\"><Line Name=\"held\" X1=\"5\" Y1=\"6\" X2=\"5\" Y2=\"40\" /></Frame>");
+        foreach (var added in inside)
+            document = Edited(document, FormDesign.Add(document, added.ClassName, null, null, 40, 50, null, null, culture));
+
+        var (before, after) = Headless.Headless.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(document);
+            var places = design.Places.Where(p => p.Name is not null).ToArray();
+            var corners = design.Places.ToDictionary(p => p.Name ?? "", p => p.Inside);
+            var moves = places.Select(p =>
+            {
+                var corner = corners[p.Parent?.Name ?? ""];
+                return new DesignMove(new(p.Name!, p.Index), p.Bounds.X - corner.X, p.Bounds.Y - corner.Y, p.Bounds.Width, p.Bounds.Height);
+            }).Where(m => inside.Any(c => places.First(p => p.Name == m.Control!.Name).ClassName == c.ClassName)).ToArray();
+            design.Read(Edited(document, FormDesign.Place(document, moves, culture)));
+            return (places, design.Places.Where(p => p.Name is not null).ToArray());
+        });
+
+        Assert.IsTrue(before.Length > 20, $"{before.Length} places");
+        var moved = before.Zip(after).Where(p => p.First.Name != p.Second.Name || p.First.Bounds != p.Second.Bounds)
+            .Select(p => $"{p.First.ClassName} {p.First.Name}: {p.First.Bounds} became {p.Second.Bounds}");
+        Assert.AreEqual("", string.Join("; ", moved));
+        Assert.AreEqual(new Rect(50, 100, 100, 0), before.Single(p => p.Name == "level").Bounds);
+    }
+
+    [TestMethod]
+    public void AFractionOfAPixel_IsInThePlace_SoThatAMoveAloneLeavesTheSize()
+    {
+        var document = Form("<Label Name=\"lbl\" Left=\"8.3333333333\" Top=\"10\" Width=\"86.66666666666667\" Height=\"17\" />");
+        var bounds = Headless.Headless.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(document);
+            return design.Places.Single(p => p.Name == "lbl").Bounds;
+        });
+
+        var edit = FormDesign.Place(document, [new(new("lbl", null), bounds.X, bounds.Y + 5, bounds.Width, bounds.Height)], CultureInfo.InvariantCulture);
+
+        Assert.AreEqual(document.Replace("Top=\"10\"", "Top=\"15\""), Edited(document, edit));
+    }
+
+    private static string Edited(string document, DesignEdit edit)
+    {
+        Assert.IsNull(edit.Problem);
+        return edit.Edits.OrderByDescending(e => e.Offset).Aggregate(document, (text, e) => text.Remove(e.Offset, e.Length).Insert(e.Offset, e.Text));
     }
 
     [TestMethod]

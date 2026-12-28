@@ -12,6 +12,8 @@ internal sealed class DesignDocument
     private readonly Dictionary<ComponentInstance, XElement> elements = [];
     private readonly Dictionary<(ComponentInstance, PropertyDefinition), List<XObject>> written = [];
 
+    private int version;
+
     private DesignDocument(string text)
     {
         Text = text;
@@ -45,7 +47,7 @@ internal sealed class DesignDocument
 
         var document = new DesignDocument(text);
         var diagnostics = new FormXamlDiagnosticBag();
-        var form = new FormXamlReader(diagnostics,
+        var reader = new FormXamlReader(diagnostics,
             named: (attribute, component) =>
             {
                 document.Components.Add(component);
@@ -56,7 +58,8 @@ internal sealed class DesignDocument
                 if (!document.written.TryGetValue((component, property), out var places))
                     document.written[(component, property)] = places = [];
                 places.Add(at);
-            }).Read(xml.Root!);
+            });
+        var form = reader.Read(xml.Root!);
         if (form is null)
         {
             problem = FirstError(diagnostics.Items);
@@ -64,8 +67,15 @@ internal sealed class DesignDocument
         }
 
         document.Form = form;
+        document.version = reader.Version;
         return document;
     }
+
+    // A value of the form's as this document writes it: version 1 has the ends of a Line in a Frame or a page in twips, where the form has pixels.
+    public double InText(ComponentClass componentClass, ComponentInstance? container, double value) =>
+        version == 1 && componentClass == ComponentClasses.Line && container is not null && !container.Class.Has(Properties.ScaleMode)
+            ? Units.ToTwips(value)
+            : value;
 
     private static string? FirstError(IReadOnlyList<FormXamlDiagnostic> diagnostics) =>
         diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity == FormXamlSeverity.Error)?.Message;

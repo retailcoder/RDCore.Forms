@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml;
+using RDCore.Forms.Drawing;
 using RDCore.Forms.Model;
 using RDCore.Forms.Xaml;
 using C = RDCore.Forms.Model.ComponentClasses;
@@ -48,17 +49,17 @@ public static partial class FormDesign
                 if (!read.TryFind(move.Control is null ? [] : [move.Control], out var found, out var missing))
                     return Refused("NoControl", TextOf(missing));
                 var component = found[0];
-                var values = PlaceOf(component, move.Left, move.Top, move.Width, move.Height);
+                var values = PlaceOf(component, component.Container, move.Left, move.Top, move.Width, move.Height);
                 if (values.Length == 0)
                     return Refused("CannotMove", component);
                 foreach (var (property, value) in values)
                 {
-                    if (property.RefusalOf(Number(value)) is { } refusal)
+                    if (property.RefusalOf(Number(property, value)) is { } refusal)
                         return Refused(refusal);
                 }
 
-                editor.Write(component, [.. values.Where(v => Math.Abs(component.Get(v.Property) - v.Value) >= 0.005)
-                    .Select(v => ((PropertyDefinition)v.Property, (string?)Number(v.Value)))]);
+                editor.Write(component, [.. values.Where(v => Number(v.Property, component.Get(v.Property)) != Number(v.Property, v.Value))
+                    .Select(v => ((PropertyDefinition)v.Property, (string?)Number(v.Property, read.InText(component.Class, component.Container, v.Value))))]);
             }
 
             return Done(editor, moves.Select(move => move.Control).OfType<DesignControl>());
@@ -106,12 +107,12 @@ public static partial class FormDesign
                 return Refused("CannotHold", holder, entry.Class.ClassName);
 
             var added = new ComponentInstance(entry.Class, FreeName(read, entry.Class, 1));
-            foreach (var (property, value) in PlaceOf(added, left, top, width ?? entry.Width, height ?? entry.Height))
+            foreach (var (property, value) in PlaceOf(added, holder, left, top, width ?? entry.Width, height ?? entry.Height))
             {
-                if (property.RefusalOf(Number(value)) is { } refusal)
+                if (property.RefusalOf(Number(property, value)) is { } refusal)
                     return Refused(refusal);
                 if (entry.Class != C.StatusBar || property == P.Height)
-                    added.Set(property, value);
+                    added.Set(property, read.InText(entry.Class, holder, value));
             }
 
             if (entry.Class.Has(P.TabIndex))
@@ -207,6 +208,8 @@ public static partial class FormDesign
 
                     // As a document writes it: True for true, and an enumeration's name for its number.
                     FormXamlValues.TryParse(definition.ValueType, value, out var parsed);
+                    if (IsLineEnd(definition) && parsed is double end)
+                        parsed = read.InText(component.Class, component.Container, end);
                     editor.Write(component, (definition, FormXamlValues.Format(definition.ValueType, parsed)));
                 }
             }
@@ -230,12 +233,16 @@ public static partial class FormDesign
 
     private static string TextOf(DesignControl control) => control.Index is { } index ? $"{control.Name}({index})" : control.Name;
 
-    // Two decimals at most, and never -0.
-    private static string Number(double value) => FormXamlValues.Format(Math.Round(value, 2) + 0.0)!;
+    // Two decimals at most, four for a Line's end, whose unit can be larger than a pixel; never -0.
+    private static string Number(PropertyDefinition property, double value) =>
+        FormXamlValues.Format(Math.Round(value, IsLineEnd(property) ? 4 : 2) + 0.0)!;
 
-    // The properties that place a component, with their new values; none for a menu item or a page.
-    private static (PropertyDefinition<double> Property, double Value)[] PlaceOf(ComponentInstance component, double left, double top,
-        double width, double height)
+    private static bool IsLineEnd(PropertyDefinition property) => property == P.X1 || property == P.Y1 || property == P.X2 || property == P.Y2;
+
+    // The properties that place a component, with their new values; none for a menu item or a page. The rectangle is in pixels, and so are all of
+    // them but a Line's ends, which are in the scale of its container.
+    private static (PropertyDefinition<double> Property, double Value)[] PlaceOf(ComponentInstance component, ComponentInstance? container,
+        double left, double top, double width, double height)
     {
         width = Math.Max(width, 0);
         height = Math.Max(height, 0);
@@ -243,9 +250,13 @@ public static partial class FormDesign
             return [(P.Width, width), (P.Height, height)];
         if (component.Class == C.Line)
         {
-            var (x1, x2) = component.Get(P.X1) <= component.Get(P.X2) ? (left, left + width) : (left + width, left);
-            var (y1, y2) = component.Get(P.Y1) <= component.Get(P.Y2) ? (top, top + height) : (top + height, top);
-            return [(P.X1, x1), (P.Y1, y1), (P.X2, x2), (P.Y2, y2)];
+            var scale = DrawingScale.Of(container);
+            var (from, to) = (scale.ToTwips(component.Get(P.X1), component.Get(P.Y1)), scale.ToTwips(component.Get(P.X2), component.Get(P.Y2)));
+            var (x1, x2) = from.X <= to.X ? (left, left + width) : (left + width, left);
+            var (y1, y2) = from.Y <= to.Y ? (top, top + height) : (top + height, top);
+            from = scale.FromTwips(Units.ToTwips(x1), Units.ToTwips(y1));
+            to = scale.FromTwips(Units.ToTwips(x2), Units.ToTwips(y2));
+            return [(P.X1, from.X), (P.Y1, from.Y), (P.X2, to.X), (P.Y2, to.Y)];
         }
 
         if (!component.Class.Has(P.Left))
@@ -276,7 +287,7 @@ public static partial class FormDesign
             attributes.Add(("Caption", component.Name));
         PropertyDefinition[] places = component.Class == C.Line ? [P.X1, P.Y1, P.X2, P.Y2] : [P.Left, P.Top, P.Width, P.Height, P.TabIndex];
         foreach (var property in places.Where(component.IsSet))
-            attributes.Add((property.Name, property is PropertyDefinition<double> number ? Number(component.Get(number)) : FormXamlValues.Format(component.GetBoxed(property))!));
+            attributes.Add((property.Name, property is PropertyDefinition<double> number ? Number(property, component.Get(number)) : FormXamlValues.Format(component.GetBoxed(property))!));
         return string.Concat(attributes.Select(a => $" {a.Name}={quote}{DesignTextEditor.Escaped(a.Value, quote)}{quote}"));
     }
 

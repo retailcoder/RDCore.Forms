@@ -310,13 +310,20 @@ public sealed partial class DesignForm : IDisposable
         Places = places;
     }
 
+    // A side as the document has it, where the layout has only rounded it to a whole pixel: a control that is put where it is keeps its numbers.
+    private static double Written(double drawn, double written) => Math.Abs(drawn - written) <= 0.5 ? written : drawn;
+
     private void AddPlaces(List<DesignPlace> places, Canvas host, DesignControl? parent, int? page, bool isShown)
     {
         // the order they are drawn in: by ZIndex, and for one ZIndex as the canvas holds them.
+        var corner = host.TranslatePoint(default, root!) ?? default;
         foreach (var control in host.Children.OrderBy(child => child.ZIndex))
         {
             var origin = control.TranslatePoint(default, root!) ?? default;
-            var bounds = new Rect(origin, control.Bounds.Size);
+            // a Line is where its ends are, which is what a move of it writes: the control is larger, by its pen.
+            var bounds = control is RDFormsLine line
+                ? line.Ends.Translate(corner)
+                : new Rect(origin, control.Bounds.Size);
             if (unmodelled.TryGetValue(control, out var other))
             {
                 places.Add(new DesignPlace(other.Name, null, other.TypeName, bounds, isShown, null, parent, page, origin, [], null));
@@ -324,6 +331,9 @@ public sealed partial class DesignForm : IDisposable
             }
             if (!components.TryGetValue(control, out var component))
                 continue;
+            if (component.Class.Has(P.Left) && component.Class.Has(P.Width))
+                bounds = new Rect(corner.X + Written(bounds.X - corner.X, component.Get(P.Left)), corner.Y + Written(bounds.Y - corner.Y, component.Get(P.Top)),
+                    Written(bounds.Width, component.Get(P.Width)), Written(bounds.Height, component.Get(P.Height)));
 
             var container = control as IRDFormsContainer;
             var inside = container?.ChildHost.TranslatePoint(default, root!) ?? origin;
