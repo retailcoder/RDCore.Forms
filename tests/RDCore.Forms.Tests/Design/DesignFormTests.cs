@@ -86,9 +86,12 @@ public sealed class DesignFormTests
     }
 
     [TestMethod]
-    public void AFractionOfAPixel_IsInThePlace_SoThatAMoveAloneLeavesTheSize()
+    [DataRow("8.3333333333", "86.66666666666667", "17")]
+    [DataRow("8.75", "60.5", "16.25")]
+    [DataRow("8.5", "60.1", "24.25")]
+    public void AFractionOfAPixel_IsInThePlace_SoThatAMoveAloneLeavesTheSize(string left, string width, string height)
     {
-        var document = Form("<Label Name=\"lbl\" Left=\"8.3333333333\" Top=\"10\" Width=\"86.66666666666667\" Height=\"17\" />");
+        var document = Form($"<Label Name=\"lbl\" Left=\"{left}\" Top=\"10\" Width=\"{width}\" Height=\"{height}\" />");
         var bounds = Headless.Headless.Run(() =>
         {
             using var design = new DesignForm();

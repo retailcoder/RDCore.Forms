@@ -310,8 +310,9 @@ public sealed partial class DesignForm : IDisposable
         Places = places;
     }
 
-    // A side as the document has it, where the layout has only rounded it to a whole pixel: a control that is put where it is keeps its numbers.
-    private static double Written(double drawn, double written) => Math.Abs(drawn - written) <= 0.5 ? written : drawn;
+    // A side as the document has it, where the layout has only rounded it to a whole pixel (a size, always up): a control that is put where it is
+    // keeps its numbers.
+    private static double Written(double drawn, double written) => Math.Abs(drawn - written) < 1 ? written : drawn;
 
     private void AddPlaces(List<DesignPlace> places, Canvas host, DesignControl? parent, int? page, bool isShown)
     {
