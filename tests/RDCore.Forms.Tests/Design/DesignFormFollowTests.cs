@@ -46,6 +46,7 @@ public sealed class DesignFormFollowTests
         select new object[] { name, flipped, part };
 
     [TestMethod]
+    [TestCategory("Slow")]
     [DynamicData(nameof(Rows))]
     public void AProperty_ChangedAndTakenBack_ShowsWhatANewFormShows(string className, bool flipped, int part)
     {
