@@ -120,6 +120,11 @@ public sealed class RDFormsLine : Control
         }
     }
 
+    // The rectangle its two ends make on its container, in pixels: a level line's has no height, an upright one's no width.
+    internal Rect Ends =>
+        new Rect(new Point(twips[0] / ScaleModeExtensions.TwipsPerPixel, twips[1] / ScaleModeExtensions.TwipsPerPixel),
+            new Point(twips[2] / ScaleModeExtensions.TwipsPerPixel, twips[3] / ScaleModeExtensions.TwipsPerPixel)).Normalize();
+
     // The rectangle a line covers on its container, in pixels: its pixels and the width of its pen, with a pixel to spare.
     private Rect LineBounds()
     {

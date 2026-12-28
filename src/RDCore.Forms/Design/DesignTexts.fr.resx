@@ -162,4 +162,10 @@
   <data name="FontStrikethrough" xml:space="preserve">
     <value>barré</value>
   </data>
+  <data name="True" xml:space="preserve">
+    <value>Vrai</value>
+  </data>
+  <data name="False" xml:space="preserve">
+    <value>Faux</value>
+  </data>
 </root>

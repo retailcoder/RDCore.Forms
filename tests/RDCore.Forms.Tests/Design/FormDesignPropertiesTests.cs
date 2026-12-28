@@ -71,7 +71,7 @@ public sealed class FormDesignPropertiesTests
 
         Assert.AreEqual((value, isDefault, editor), (property.Value, property.IsDefault, property.Editor));
         Assert.AreNotEqual("", property.Description);
-        Assert.AreEqual(editor is DesignEditor.Choice or DesignEditor.Color, property.Choices.Count > 0);
+        Assert.AreEqual(editor is DesignEditor.Choice or DesignEditor.Color or DesignEditor.YesNo, property.Choices.Count > 0);
         Assert.AreEqual(editor is DesignEditor.None or DesignEditor.Font || name is "Name" or "Index", property.IsReadOnly);
     }
 
@@ -95,6 +95,14 @@ public sealed class FormDesignPropertiesTests
     {
         CollectionAssert.DoesNotContain(Of(new DesignControl("TextBox1", null)).Select(p => p.Name).ToArray(), "SelStart");
         CollectionAssert.DoesNotContain(Of(new DesignControl("Command1", null)).Select(p => p.Name).ToArray(), "Value");
+    }
+
+    [TestMethod]
+    public void AYesOrNo_HasItsTwoChoices_AsTheDocumentWritesThem()
+    {
+        var choices = Property(FormDesign.PropertiesOf(Document, [new("Check1", 3)], CultureInfo.GetCultureInfo("fr-CA"))!, "TripleState").Choices;
+
+        CollectionAssert.AreEqual(new DesignChoice[] { new("True", "Vrai"), new("False", "Faux") }, choices.ToArray());
     }
 
     [TestMethod]

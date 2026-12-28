@@ -1,5 +1,6 @@
 using System.Globalization;
 using RDCore.Forms.Design;
+using RDCore.Forms.Drawing;
 using RDCore.Forms.Model;
 using RDCore.Forms.Xaml;
 using P = RDCore.Forms.Model.Properties;
@@ -41,6 +42,37 @@ public sealed class FormDesignEditsTests
 
     private static readonly DesignControl Label1 = new("Label1", null), Label2 = new("Label2", null), Frame1 = new("Frame1", null),
         Multi1 = new("Multi1", null), Text1 = new("Text1", null), Line1 = new("Line1", null), Option1 = new("Option1", 1);
+
+    // A Line's ends are in the scale of what holds it, and version 1 has them in twips in a Frame too: the designer's rectangle is in pixels.
+    [TestMethod]
+    [DataRow("1", "", "240", "3600", "3000", "480", "3840", "3240", DisplayName = "version 1, on the form")]
+    [DataRow("2", "ScaleMode='Twip'", "240", "3600", "3000", "480", "3840", "3240", DisplayName = "version 2, a form in twips")]
+    [DataRow("2", "", "16", "240", "200", "32", "256", "216", DisplayName = "version 2, pixels")]
+    [DataRow("2", "ScaleMode='Inch'", "1", "2", "2", "1.1667", "2.1667", "2.1667", DisplayName = "version 2, inches")]
+    public void ALine_IsMovedInTheUnitItsContainerHas(string version, string scale, string x1, string y, string x2, string movedX1, string movedY, string movedX2)
+    {
+        var line = $"<Line Name='L' X1='{x1}' Y1='{y}' X2='{x2}' Y2='{y}' />";
+        var text = $"<Form xmlns='{FormXaml.Namespace}' FormatVersion='{version}' Name='f' Width='400' Height='300' {scale}>{line}</Form>";
+        var from = DrawingScale.Of(FormXaml.Read(text).Form!.Root);
+        var (left, top) = from.ToTwips(double.Parse(x1, CultureInfo.InvariantCulture), double.Parse(y, CultureInfo.InvariantCulture));
+        var (right, _) = from.ToTwips(double.Parse(x2, CultureInfo.InvariantCulture), 0);
+
+        var edit = FormDesign.Place(text, [new(new("L", null), left / 15 + 16, top / 15 + 16, (right - left) / 15, 0)], English);
+
+        Assert.AreEqual(text.Replace(line, $"<Line Name='L' X1='{movedX1}' Y1='{movedY}' X2='{movedX2}' Y2='{movedY}' />"), Applied(text, edit));
+    }
+
+    [TestMethod]
+    public void ALineInAFrameOfVersion1_IsWrittenInTwips()
+    {
+        const string text = $"<Form xmlns='{FormXaml.Namespace}' FormatVersion='1' Name='f'><Frame Name='F'><Line Name='L' X1='150' Y1='150' X2='300' Y2='150' /></Frame></Form>";
+        var line = new DesignControl("L", null);
+
+        StringAssert.Contains(Applied(text, FormDesign.Place(text, [new(line, 20, 10, 10, 0)], English)), "X1='300' Y1='150' X2='450' Y2='150'");
+        StringAssert.Contains(Applied(text, FormDesign.Set(text, [line], "X1", "4", English)), "X1='60'");
+        StringAssert.Contains(Applied(text, FormDesign.Add(text, "Line", new("F", null), null, 2, 4, 10, 20, English)), "X1='30' Y1='60' X2='180' Y2='360'");
+    }
+
 
     // An action on the text, and the same one on the form.
     private sealed record Row(string Name, Func<string, DesignEdit> Act, Action<FormDefinition> Mean);

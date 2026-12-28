@@ -58,7 +58,12 @@ public static partial class FormDesign
         return new(property.Name, property.Category.Title(), property.Description,
             editor == DesignEditor.None ? "" : Common(components.Select(c => TextOf(property, c.GetBoxed(property)))),
             !components.Any(c => c.IsSet(property)), editor,
-            editor is DesignEditor.Choice or DesignEditor.Color ? [.. property.Choices.Select(choice => new DesignChoice(choice, choice))] : [],
+            editor switch
+            {
+                DesignEditor.Choice or DesignEditor.Color => [.. property.Choices.Select(choice => new DesignChoice(choice, choice))],
+                DesignEditor.YesNo => [.. new[] { true, false }.Select(value => new DesignChoice(TextOf(property, value), DesignTexts.Get(value ? "True" : "False")))],
+                _ => [],
+            },
             IsReadOnly: editor is DesignEditor.None or DesignEditor.Font,
             Display: editor == DesignEditor.Font ? Common(components.Select(c => c.GetBoxed(property) is FormFont font ? FontDisplay(font) : null)) : null);
     }

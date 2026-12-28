@@ -297,7 +297,10 @@ public sealed class DesignForm : IDisposable
         foreach (var control in host.Children.OrderBy(child => child.ZIndex))
         {
             var origin = control.TranslatePoint(default, root!) ?? default;
-            var bounds = new Rect(origin, control.Bounds.Size);
+            // a Line is where its ends are, which is what a move of it writes: the control is larger, by its pen.
+            var bounds = control is RDFormsLine line
+                ? line.Ends.Translate(host.TranslatePoint(default, root!) ?? default)
+                : new Rect(origin, control.Bounds.Size);
             if (unmodelled.TryGetValue(control, out var other))
             {
                 places.Add(new DesignPlace(other.Name, null, other.TypeName, bounds, isShown, null, parent, page, origin, [], null));
