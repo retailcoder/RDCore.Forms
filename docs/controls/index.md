@@ -246,6 +246,15 @@ The model says of each class and property what a visual designer needs to show a
 |`Elements`|Where each control's element is in the text.|
 |`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is.|
 
+[`DesignForm`](../api/RDCore.Forms.Avalonia.Design.DesignForm.yml), in `RDCore.Forms.Avalonia.Design`, draws the form of a document without running its code. It works on the UI thread of an [`RDFormsApplication`](../api/RDCore.Forms.Avalonia.RDFormsApplication.yml), which a process with no screen starts on Avalonia's headless platform.
+
+|Member|What it gives|
+|---|---|
+|`Read`|Shows a document's text. Where the text holds no form, the last one stays.|
+|`ShowPage`|Shows a page of a MultiPage. The document doesn't change.|
+|`Draw`|The picture of the form, its menu bar included, at the scale given.|
+|`Places`|Where the form and each control are in the picture.|
+
 ## Control arrays
 
 Controls that share a name and each have an `Index` are a control array, a [`FormControlArray`](../api/RDCore.Forms.Model.FormControlArray.yml): `FormDefinition.ArrayOf` gives it by name, compared without regard to case, and the same object each time. Menu items are in [menu arrays](menus.md#menu-arrays). A program's `Load` and `Unload` of an element are its `Load` and `Unload`.

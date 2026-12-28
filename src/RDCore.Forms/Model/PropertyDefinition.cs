@@ -100,7 +100,7 @@ public abstract class PropertyDefinition
     /// <c>Null</c> where a Boolean can be Null; the names of the system colours for a colour. Empty for every other value type.
     /// </summary>
     /// <remarks>
-    /// An <see cref="PropertyEditor.Choice"/> takes one of them. A <see cref="PropertyEditor.Color"/> also takes a colour a document
+    /// A <see cref="PropertyEditor.Choice"/> takes one of them. A <see cref="PropertyEditor.Color"/> also takes a colour a document
     /// writes as <c>#RRGGBB</c>.
     /// </remarks>
     /// <exception cref="NotSupportedException">No editor is named for the property's value type.</exception>
