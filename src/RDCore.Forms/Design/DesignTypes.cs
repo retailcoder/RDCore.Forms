@@ -1,3 +1,6 @@
+using RDCore.Forms.Libraries;
+using RDCore.SDK.Runtime.Libraries;
+
 namespace RDCore.Forms.Design;
 
 /// <summary>
@@ -67,6 +70,21 @@ public enum DesignEditor
 public sealed record DesignProperty(
     string Name, string Category, string Description, string? Value, bool IsDefault, DesignEditor Editor, IReadOnlyList<DesignChoice> Choices,
     bool IsReadOnly, string? Display = null);
+
+/// <summary>
+/// An event of a control or of the form, as a designer lists it.
+/// </summary>
+/// <param name="Name">The event's name.</param>
+/// <param name="Description">
+/// What the event is, in a sentence; <see langword="null"/> where the library has none in the culture of the request. The library has none in
+/// French, and none for the events that VB6's controls do not have.
+/// </param>
+/// <param name="IsDefault">Whether it is the event whose handler a double click opens.</param>
+/// <param name="Parameters">
+/// The event's parameters, in the order a handler declares them: those of the <see cref="RDFormsLibraries.RDForms"/> library. The
+/// <c>Index</c> that a control array's handler has first is not one of them.
+/// </param>
+public sealed record DesignEvent(string Name, string? Description, bool IsDefault, IReadOnlyList<ParameterDescription> Parameters);
 
 /// <summary>
 /// A class of the designer's toolbox.
