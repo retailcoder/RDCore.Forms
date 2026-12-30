@@ -125,6 +125,25 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |Tab order|One order across the whole form, by `TabIndex`, the form's order deciding a tie. A `TabIndex` past the last place takes the first free place, in the form's order.|
 |Focus|Tab skips a control that takes no focus (a Label, a Frame, an Image, a Timer, a Shape, a Line or a Data control), one whose `TabStop` is False, and one that is hidden or disabled or in a hidden or disabled container.|
 
+## RDForms.Units
+
+The `RDForms` library has a module, `Units`, that converts a length in VBA code. A project reaches it when it references `RDForms` or has an RDForms form. The platform that runs the code computes each result; no form is needed.
+
+|Function|Argument|Result|
+|---|---|---|
+|`TwipsToPixels`|`Twips`|`Twips / 15`|
+|`PixelsToTwips`|`Pixels`|`Pixels * 15`|
+|`PointsToPixels`|`Points`|`Points / 0.75`|
+|`PixelsToPoints`|`Pixels`|`Pixels * 0.75`|
+|`InchesToPixels`|`Inches`|`Inches * 96`|
+|`PixelsToInches`|`Pixels`|`Pixels / 96`|
+
+Each takes a `Double` by value and returns a `Double`, not rounded. A pixel is 1/96 inch. A result past what a `Double` holds is error 6, Overflow.
+
+```vb
+Me.Width = RDForms.Units.InchesToPixels(4)
+```
+
 ## Converting from MSForms
 
 [`FormsPortMap.MSForms`](../api/RDCore.Forms.Porting.FormsPortMap.yml) gives the RDForms name of each MSForms class, member, event and constant, for a ported form and its code; [Importing MSForms](../import/msforms.md) reads a form's file with it. Every page of this section lists the names its own controls take. The names of every class:
