@@ -72,7 +72,7 @@ A push button that stays down once clicked. Its `Value` is True while it is down
 |An arrow key|Moves the focus to the previous or next control in its container.|
 |Space|Raises KeyDown, KeyPress and KeyUp, then clicks the button.|
 |`WordWrap` True, the default|A line of the caption wider than the button wraps. False keeps each line whole.|
-|`BackStyle` Transparent|Paints no background, whatever `BackColor` says. While the button is down or the pointer is over it, the theme's colour shows.|
+|`BackStyle` Transparent|Paints no background, whatever `BackColor` says. While the button is down, the theme's colour shows.|
 
 Its behaviour is RDForms' own, not measured with MSForms.
 
