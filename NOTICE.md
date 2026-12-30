@@ -31,6 +31,13 @@ La palette sombre de `FormPalette` (`src/RDCore.Forms.Avalonia/Controls/FormPale
 - microsoft-ui-xaml est distribué sous la licence MIT.
 - La licence de microsoft-ui-xaml est reproduite à la fin de ce fichier, dans sa version anglaise originale, comme elle l'exige : voir [Licence de microsoft-ui-xaml](#microsoft-ui-xaml-licence).
 
+## Icônes de la boîte à outils
+
+Les icônes de la boîte à outils du concepteur (`src/RDCore.Forms/Design/FormDesign.Icons.cs`), sauf celle de ProgressBar, qui est la nôtre, sont des [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons), © 2020 Microsoft Corporation, au _commit_ `acc9fdaa5aa2`, certaines reprises de HexIDE au _commit_ `aac00a0f7`.
+
+- Fluent UI System Icons est distribué sous la licence MIT.
+- La licence de Fluent UI System Icons est reproduite à la fin de ce fichier, dans sa version anglaise originale, comme elle l'exige : voir [Licence de Fluent UI System Icons](#fluent-ui-system-icons-licence).
+
 ## Description de VB6.OLB
 
 Le fichier `src/RDCore.Forms/Libraries/VB.json` est la sortie de `rdc export-library` pour VB6.OLB : il décrit les classes, les membres et les événements que déclare cette bibliothèque de types. Il est distribué sous la licence MIT, comme le reste de RDCore.Forms. VB6.OLB lui-même n'est pas inclus.
@@ -84,6 +91,13 @@ The dark palette of `FormPalette` (`src/RDCore.Forms.Avalonia/Controls/FormPalet
 
 - microsoft-ui-xaml is licensed under the MIT licence.
 - microsoft-ui-xaml's licence is reproduced below, as it requires.
+
+## Toolbox icons
+
+The icons of the designer's toolbox (`src/RDCore.Forms/Design/FormDesign.Icons.cs`), except the one of ProgressBar, which is ours, are [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons), © 2020 Microsoft Corporation, at commit `acc9fdaa5aa2`, some of them by way of HexIDE at commit `aac00a0f7`.
+
+- Fluent UI System Icons is licensed under the MIT licence.
+- The licence of Fluent UI System Icons is reproduced at the end of this file, as it requires: see [Fluent UI System Icons licence](#fluent-ui-system-icons-licence).
 
 ## Description of VB6.OLB
 
@@ -156,4 +170,30 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE
+```
+
+## Fluent UI System Icons licence
+
+```
+MIT License
+
+Copyright (c) 2020 Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
