@@ -29,7 +29,7 @@ internal static class MSFormsDesignerDefaults
         "WordWrap" => legacyClass != "CommandButton",
         "BorderStyle" or "Cycle" or "PictureSizeMode" or "ListStyle" or "ListWidth" or "MaxLength"
             or "EnterFieldBehavior" or "DragBehavior" or "TransitionEffect" or "TransitionPeriod" or "ScrollBars" or "ScrollLeft"
-            or "ScrollTop" or "ScrollWidth" or "ScrollHeight" or "IMEMode" => 0,
+            or "ScrollTop" or "ScrollWidth" or "ScrollHeight" or "IMEMode" or "VerticalScrollBarSide" => 0,
         "MatchEntry" => legacyClass == "ComboBox" ? 1 : 0,
         "Alignment" or "BackStyle" or "BoundColumn" or "ColumnCount" or "DropButtonStyle" => 1,
         "TextAlign" => legacyClass == "ToggleButton" ? 2 : 1,

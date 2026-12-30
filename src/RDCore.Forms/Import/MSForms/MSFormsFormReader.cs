@@ -660,13 +660,20 @@ public static class MSFormsFormReader
         // An MSForms value as the model's property type holds it; a length from points to DIP.
         private static bool TryConvert(Type type, object value, bool isLength, out object? converted)
         {
+            // A CheckBox's or a ToggleButton's stored Value of any other text is Null: a success with no value, which only a bool? holds.
+            if (type == typeof(bool?) && value is string and not ("1" or "0" or ""))
+            {
+                converted = null;
+                return true;
+            }
+
             converted = (type, value) switch
             {
                 _ when type == typeof(double) && value is double length => isLength ? Units.FromPoints(length) : length,
                 _ when type == typeof(bool) || type == typeof(bool?) => value switch
                 {
                     bool flag => flag,
-                    // a CheckBox's or a ToggleButton's Value, as the form stores it.
+                    // a Value, as the form stores it.
                     string text => text switch { "1" => true, "0" or "" => false, _ => null },
                     _ => null,
                 },
