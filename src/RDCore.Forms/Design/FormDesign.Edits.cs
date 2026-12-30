@@ -11,7 +11,7 @@ namespace RDCore.Forms.Design;
 public static partial class FormDesign
 {
     /// <summary>
-    /// Where each control's element is in a document's text, the form's and the menu items' included.
+    /// Where each control's element is in a document's text, and its place in the tab order, the form's and the menu items' included.
     /// </summary>
     /// <param name="document">The document's text.</param>
     /// <returns>The elements, in the document's order, the form's first; none where the text holds no form.</returns>
@@ -21,10 +21,15 @@ public static partial class FormDesign
         if (DesignDocument.Read(document, out _) is not { } read)
             return [];
         var editor = new DesignTextEditor(read);
+        var tabIndexes = TabOrder.Of(read.Form.Components).Index().ToDictionary(place => place.Item, place => place.Index);
         return [.. read.Components.Select(component =>
         {
             var span = editor.SpanOf(read.ElementOf(component));
-            return new DesignElement(component == read.Form.Root ? null : ControlOf(component), span.Start, span.End - span.Start);
+            return new DesignElement(component == read.Form.Root ? null : ControlOf(component), span.Start, span.End - span.Start)
+            {
+                TabIndex = tabIndexes.TryGetValue(component, out var index) ? index : null,
+                IsTabStop = component.Class.Has(P.TabStop) && component.Get(P.TabStop),
+            };
         })];
     }
 

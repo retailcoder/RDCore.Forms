@@ -1,9 +1,12 @@
 using System.Globalization;
+using RDCore.Forms.Avalonia.Controls;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Design;
 using RDCore.Forms.Drawing;
 using RDCore.Forms.Model;
 using RDCore.Forms.Xaml;
 using P = RDCore.Forms.Model.Properties;
+using UI = RDCore.Forms.Tests.Headless.Headless;
 
 namespace RDCore.Forms.Tests.Design;
 
@@ -299,5 +302,37 @@ public sealed class FormDesignEditsTests
         StringAssert.StartsWith(TextOf(elements[8]), "<MultiPage Name=\"Multi1\"");
         StringAssert.EndsWith(TextOf(elements[8]), "</MultiPage>");
         Assert.IsEmpty(FormDesign.Elements("<Form"));
+    }
+
+    // Two at 0, one far past the last place, one that writes none, and one in a Frame.
+    private const string Tabs = $"""
+        <Form xmlns="{FormXaml.Namespace}" FormatVersion="2" Name="Form1">
+          <TextBox Name="Last" TabIndex="4" />
+          <Frame Name="Frame1" TabIndex="0">
+            <TextBox Name="Inner" TabIndex="0" TabStop="False" />
+          </Frame>
+          <Image Name="Image1" />
+          <CommandButton Name="Far" TabIndex="40" />
+          <Label Name="Label1" TabIndex="2" />
+        </Form>
+        """;
+
+    [TestMethod]
+    public void AnElement_HasItsPlaceInTheTabOrder_AndWhetherTabStopsAtIt() =>
+        CollectionAssert.AreEqual(
+            new (string?, int?, bool)[]
+            {
+                (null, null, false), ("Last", 4, true), ("Frame1", 0, false), ("Inner", 1, false), ("Image1", null, false), ("Far", 2, true),
+                ("Label1", 3, false),
+            },
+            FormDesign.Elements(Tabs).Select(e => (e.Control?.Name, e.TabIndex, e.IsTabStop)).ToArray());
+
+    [TestMethod]
+    public void TheTabOrder_IsTheRunningForms()
+    {
+        var running = UI.Run(() => new RDFormsFormView(FormXaml.Read(Tabs).Form!).TabOrder.Select(c => RDFormsControl.GetInstance(c)!.Name).ToArray());
+
+        CollectionAssert.AreEqual(running,
+            FormDesign.Elements(Tabs).Where(e => e.TabIndex is not null).OrderBy(e => e.TabIndex).Select(e => e.Control!.Name).ToArray());
     }
 }

@@ -111,9 +111,24 @@ public sealed record DesignTextEdit(int Offset, int Length, string Text);
 public sealed record DesignEdit(IReadOnlyList<DesignTextEdit> Edits, IReadOnlyList<DesignControl> Select, string? Problem);
 
 /// <summary>
-/// Where a control's element is in a document's text, from its start tag to its end tag.
+/// Where a control's element is in a document's text, from its start tag to its end tag, and the control's place in the tab order.
 /// </summary>
 /// <param name="Control">The control, or <see langword="null"/> for the form.</param>
 /// <param name="Offset">The offset of the element's first character, in UTF-16 code units.</param>
 /// <param name="Length">The element's length, what it holds included.</param>
-public sealed record DesignElement(DesignControl? Control, int Offset, int Length);
+public sealed record DesignElement(DesignControl? Control, int Offset, int Length)
+{
+    /// <summary>
+    /// The control's place in the order Tab goes through the form in, from 0; <see langword="null"/> where its class has no <c>TabIndex</c>.
+    /// </summary>
+    /// <remarks>
+    /// It is the running form's order, one across the whole form, with every tie and gap of the document settled. It differs from the
+    /// <c>TabIndex</c> that the document writes where that one is shared, or leaves a place empty.
+    /// </remarks>
+    public int? TabIndex { get; init; }
+
+    /// <summary>
+    /// Whether Tab stops at the control: its <c>TabStop</c>. <see langword="false"/> where its class has none, as a Label's or a Frame's.
+    /// </summary>
+    public bool IsTabStop { get; init; }
+}
