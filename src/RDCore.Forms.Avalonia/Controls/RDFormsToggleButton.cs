@@ -1,8 +1,11 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Avalonia.Rendering;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
+using DrawnAlignment = Avalonia.Media.TextAlignment;
 
 namespace RDCore.Forms.Avalonia.Controls;
 
@@ -29,6 +32,10 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// where its <c>PicturePosition</c> puts it, one pixel from the caption, and shrunk to fit. The caption takes 4 pixels more across and
 /// down than its text. A bitmap's lower-left pixel is transparent. While the button is down, both are drawn one pixel right and down.
 /// </para>
+/// <para>
+/// Each line of the caption is centred, and a line wider than the button wraps where <c>WordWrap</c> is True. A <c>BackStyle</c> of
+/// Transparent paints no background, except where the theme colours the button, as while it is down.
+/// </para>
 /// </remarks>
 public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesKeyEvents
 {
@@ -53,6 +60,8 @@ public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesK
     {
         ArgumentNullException.ThrowIfNull(instance);
         this.instance = instance;
+        // Inherited by the caption's text block, the theme's or the face's.
+        TextBlock.SetTextAlignment(this, DrawnAlignment.Center);
         ComponentBinding.Bind(this, instance, ComponentClasses.ToggleButton, Apply);
     }
 
@@ -110,6 +119,10 @@ public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesK
         }
         else if (ReferenceEquals(e.Property, P.PicturePosition))
             face.Position = (PicturePosition)e.After!;
+        else if (ReferenceEquals(e.Property, P.WordWrap))
+            TextBlock.SetTextWrapping(this, (bool)e.After! ? TextWrapping.Wrap : TextWrapping.NoWrap);
+        else if (ReferenceEquals(e.Property, P.BackColor) || ReferenceEquals(e.Property, P.BackStyle))
+            Background = instance.Get(P.BackStyle) == BackStyle.Opaque ? ComponentBinding.Brush(this, instance.Get(P.BackColor)) : Brushes.Transparent;
         else
             ComponentBinding.ApplyCommon(this, e.Property, e.After);
     }

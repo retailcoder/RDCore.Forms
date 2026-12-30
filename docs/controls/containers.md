@@ -8,6 +8,7 @@ Frame and PictureBox hold controls; PictureBox and Image draw pictures. The thre
 
 - An etched edge runs through the middle of the caption's line, and the caption paints its own background over it.
 - Its background covers the whole control.
+- A disabled Frame, by its own `Enabled` or a container's, draws its caption in the grey text colour, whatever its `ForeColor`. For a disabled container, this is RDForms' own, not measured with VB6.
 - It takes no focus. It raises MouseUp before Click, and Click only where the release is over the Frame again. A press on a control it holds is that control's.
 - It scrolls the controls it holds: see [Scrolling a form or a Frame](#scrolling-a-form-or-a-frame).
 
@@ -67,6 +68,7 @@ Its key events are RDForms' own, not measured with VB6. With the focus, it raise
 
 - A page, of the class `RDForms.Page`, is placed only in a MultiPage, and a MultiPage holds only pages. A page has no place or size of its own: it fills the MultiPage under its tabs. The controls placed in a page are shown on it, as a Frame's are.
 - A page's tab shows its `Caption`, with its access key, and its `ToolTipText`. A hidden page has no tab. A disabled page's tab is drawn disabled and cannot be selected.
+- A disabled MultiPage, by its own `Enabled` or a container's, draws its tabs' text in the grey text colour, whatever its `ForeColor`.
 - `SelectedIndex` is the index of the selected page, from 0, or -1 where there is none. Only the selected page and its controls are shown. A program can set it to -1 even where there are pages. Any other value outside the pages is error 380: the selection stays, and neither Changed nor SelectionChanged is raised.
 - A press of the left button on an enabled tab selects its page and takes the focus. Where that changes `SelectedIndex`, it raises Changed, then SelectionChanged. A tab raises no Click: a VB6 form that is not ported hears it.
 - Its mouse events take the tab's index first, -1 where the pointer is over no tab: `MouseDown(Index, Button, Shift, X, Y)`. X and Y are in pixels. A double click's second press raises `DblClick(Index, Cancel)` in place of MouseDown, and no Click.
@@ -93,6 +95,7 @@ A MultiPage added by a program gets two pages, named `Page` and the first free n
 
 - Its tabs are its `Tabs` list, two by default, `Tab1` and `Tab2`. Each tab has a `Name`, a `Caption`, a `ToolTipText`, `Enabled`, `Visible` and a `Tag`.
 - `SelectedIndex`, `TabStyle`, `TabOrientation`, `MultiRow`, `TabFixedWidth` and `TabFixedHeight`, the mouse, the keys and the events are a MultiPage's, for its tabs.
+- A disabled TabStrip draws its tabs' text in the grey text colour, as a disabled MultiPage does.
 - `ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` give the client area in pixels from the TabStrip's top left corner: the area inside its edge that the tabs leave, or the whole TabStrip inside its edge where `TabStyle` draws no tabs.
 
 [`Tabs`](../api/RDCore.Forms.Model.Tabs.yml) is a TabStrip's collection of tabs, as a program's `Tabs` is: `Count`, `Item` by index or name, `Add` (named `Tab` and the first free number by default), `Remove`, `Clear` and `SelectedItem`, as a MultiPage's `Pages` has. An index outside the tabs and a name no tab has are error 381, and a name another tab has is error 5. `SelectedItem` is the tab at `SelectedIndex`, or `Nothing` where that is -1. `Tabs` and `SelectedItem` are read-only (383). Assigning a tab's `Index` moves it there, and the other tabs keep their order.

@@ -1142,7 +1142,7 @@ public static class Properties
     public static readonly PropertyDefinition<bool> HideColumnHeaders = new("HideColumnHeaders", PropertyCategory.Appearance);
 
     /// <summary>
-    /// The width of an ImageList's pictures, in pixels; 0 by default, which takes the first picture's.
+    /// The width of an ImageList's pictures, in pixels, as the form holds it. 0, the default, is not set.
     /// </summary>
     public static readonly PropertyDefinition<short> ImageWidth = new("ImageWidth", PropertyCategory.Appearance)
     {
@@ -1151,7 +1151,7 @@ public static class Properties
     };
 
     /// <summary>
-    /// The height of an ImageList's pictures, in pixels; 0 by default, which takes the first picture's.
+    /// The height of an ImageList's pictures, in pixels, as the form holds it. 0, the default, is not set.
     /// </summary>
     public static readonly PropertyDefinition<short> ImageHeight = new("ImageHeight", PropertyCategory.Appearance)
     {

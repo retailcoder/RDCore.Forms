@@ -16,6 +16,8 @@ Label and TextBox. The behaviour below was measured with VB6.
 
 It raises MouseUp before Click, and Click only where the release is over the label again. It raises Changed as its `Caption` changes, and none where the caption is set to the one it has.
 
+A disabled Label, by its own `Enabled` or a container's, draws its caption in the grey text colour, whatever its `ForeColor`. Its background stays. For a disabled container, this is RDForms' own, not measured with VB6.
+
 ### AutoSize
 
 A Label whose `AutoSize` is set fits itself to its caption, in its `Font` and inside its border, in whole pixels. It keeps the size its form's file gives it until a program changes one of these:

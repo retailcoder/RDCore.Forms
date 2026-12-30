@@ -71,6 +71,8 @@ A push button that stays down once clicked. Its `Value` is True while it is down
 |A double click|The second press raises MouseDown, then DblClick.|
 |An arrow key|Moves the focus to the previous or next control in its container.|
 |Space|Raises KeyDown, KeyPress and KeyUp, then clicks the button.|
+|`WordWrap` True, the default|A line of the caption wider than the button wraps. False keeps each line whole.|
+|`BackStyle` Transparent|Paints no background, whatever `BackColor` says. While the button is down or the pointer is over it, the theme's colour shows.|
 
 Its behaviour is RDForms' own, not measured with MSForms.
 
@@ -86,7 +88,7 @@ A ToggleButton with a `Picture` draws it with its caption as an MSForms ToggleBu
 - A ToggleButton with no `Picture` shows its caption alone, centred.
 
 > [!NOTE]
-> **Not implemented.** The button ignores `AutoSize`, `WordWrap` and `BackStyle`. The form's file keeps their values.
+> **Not implemented.** The button ignores `AutoSize`. The form's file keeps its value.
 
 ## CheckAlign
 
