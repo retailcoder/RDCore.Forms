@@ -45,6 +45,8 @@ internal sealed class RDFormsFormInside : DockPanel
     private readonly HashSet<Control> edits = [];
     // Set as the window closes, for good: a handler that closes it is the last one called.
     private bool closed;
+    // Set as the form is hidden, and cleared by an Activate raised while it is on the screen: a form shown again raises one.
+    private bool activateOwed;
     // The Frames the focus is in, the outermost first: the focus entering one raises its GotFocus, and leaving it its Validate.
     private IReadOnlyList<ComponentInstance> enteredFrames = [];
     private bool rootFocused;
@@ -199,6 +201,16 @@ internal sealed class RDFormsFormInside : DockPanel
         enteredFrames = [];
         closed = true;
         move = null;
+    }
+
+    // The frame was hidden. The form stays the program's active one, so that it raises its Deactivate as another of its forms is
+    // activated.
+    public void Hidden() => activateOwed = true;
+
+    private void RaiseActivate()
+    {
+        activateOwed = false;
+        RDFormsControl.Raise(View, Events.Activate);
     }
 
     // A Default, an Enabled or a Visible can move the default look.
@@ -766,10 +778,17 @@ internal sealed class RDFormsFormInside : DockPanel
 
     // The focus as VB moves it between forms: the old form's control's LostFocus, the old form's Deactivate, the new form's Activate,
     // then the new form's control's GotFocus. A form with no control to take the focus raises its own GotFocus and LostFocus.
+    // The form that is the program's active one already raises Activate alone, where it was hidden since its last one.
     public void TakeActivation()
     {
-        if (ReferenceEquals(Program.Active, this) || !Root.Get(P.Enabled))
+        if (!Root.Get(P.Enabled))
             return;
+        if (ReferenceEquals(Program.Active, this))
+        {
+            if (activateOwed)
+                RaiseActivate();
+            return;
+        }
         var previous = Program.Active;
         Program.Active = this;
         if (previous is not null)
@@ -777,7 +796,7 @@ internal sealed class RDFormsFormInside : DockPanel
             previous.LoseFocus();
             RDFormsControl.Raise(previous.View, Events.Deactivate);
         }
-        RDFormsControl.Raise(View, Events.Activate);
+        RaiseActivate();
         TakeFocus();
     }
 
