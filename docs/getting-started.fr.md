@@ -11,6 +11,35 @@ Le paquet RDCore.Forms contient le modèle (l'assemblage `RDCore.Forms`) ainsi q
 dotnet add package RDCore.Forms --prerelease
 ```
 
+## Sous Linux
+
+Un programme qui affiche des formulaires RDForms a besoin d'un affichage et des bibliothèques système suivantes, en plus de ce que [.NET](https://learn.microsoft.com/dotnet/core/install/linux) exige lui-même :
+
+| Bibliothèque | Debian et Ubuntu | Fedora |
+|---|---|---|
+| X11 | `libx11-6` | `libX11` |
+| ICE | `libice6` | `libICE` |
+| SM | `libsm6` | `libSM` |
+| Fontconfig | `libfontconfig1` | `fontconfig` |
+
+```
+sudo apt install libx11-6 libice6 libsm6 libfontconfig1
+sudo dnf install libX11 libICE libSM fontconfig
+```
+
+L'affichage est un serveur X11, ou XWayland dans une session Wayland.
+
+Un formulaire qui affiche un pointeur de souris personnalisé, tiré d'un `MouseIcon`, a aussi besoin de libXcursor : `libxcursor1` sous Debian et Ubuntu, `libXcursor` sous Fedora.
+
+Aucune police n'a besoin d'être installée pour le texte : quand le système ne donne aucune police par défaut, un programme qui utilise [`RDFormsApplication`](api/RDCore.Forms.Avalonia.RDFormsApplication.yml) le dessine en Inter, qui vient avec les dépendances du paquet. Un programme écrit avec sa propre application Avalonia nomme lui-même sa police par défaut.
+
+Un programme à qui il manque quelque chose s'arrête avec une exception :
+
+| Ce qui manque | L'exception |
+|---|---|
+| Une bibliothèque | Elle, ou une exception interne, est une `System.DllNotFoundException`. Pour Fontconfig, elle nomme `libSkiaSharp`, qui a besoin de `libfontconfig.so.1`. |
+| Un affichage | Son message est `XOpenDisplay failed`. |
+
 ## Compiler à partir des sources
 
 À partir de la racine du [référentiel](https://github.com/rubberduck-vba/RDCore.Forms), avec le SDK .NET 11 :
