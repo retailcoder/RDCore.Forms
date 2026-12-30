@@ -1,4 +1,5 @@
 using RDCore.Forms.Libraries;
+using RDCore.Forms.Model;
 using RDCore.SDK.Runtime.Libraries;
 
 namespace RDCore.Forms.Design;
@@ -60,8 +61,7 @@ public enum DesignEditor
 /// <param name="Editor">How it is edited.</param>
 /// <param name="Choices">The values to choose from; empty where there is no list of them.</param>
 /// <param name="IsReadOnly">
-/// Whether a list shows it without a field to change it: the control's name and index, a picture, a list, and a font, though
-/// <see cref="FormDesign.Set"/> takes a font's element.
+/// Whether a list shows it without a field to change it: the control's name and index, a picture and a list.
 /// </param>
 /// <param name="Display">
 /// The text to read for the value, in the culture of the request, where <paramref name="Value"/> does not read well: a font's is
@@ -69,7 +69,17 @@ public enum DesignEditor
 /// </param>
 public sealed record DesignProperty(
     string Name, string Category, string Description, string? Value, bool IsDefault, DesignEditor Editor, IReadOnlyList<DesignChoice> Choices,
-    bool IsReadOnly, string? Display = null);
+    bool IsReadOnly, string? Display = null)
+{
+    /// <summary>
+    /// The font, where <see cref="Editor"/> is <see cref="DesignEditor.Font"/>; <see langword="null"/> where the controls' fonts differ, and for
+    /// any other property.
+    /// </summary>
+    /// <remarks>
+    /// Its size is in points, and is the one it is drawn at (<see cref="FormFont.AtDrawnSize"/>).
+    /// </remarks>
+    public FormFont? Font { get; init; }
+}
 
 /// <summary>
 /// An event of a control or of the form, as a designer lists it.

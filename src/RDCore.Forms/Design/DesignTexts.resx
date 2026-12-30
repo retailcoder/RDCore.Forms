@@ -144,6 +144,9 @@
   <data name="Font" xml:space="preserve">
     <value>Enter a font as the .xaml writes it, such as &lt;Font Name="Arial" Size="9" /&gt;.</value>
   </data>
+  <data name="FontParts" xml:space="preserve">
+    <value>A font needs a name, a size of more than 0 and a weight from 0 to 1000.</value>
+  </data>
   <data name="FontNameAndSize" xml:space="preserve">
     <value>{0}, {1} pt</value>
   </data>

@@ -55,6 +55,7 @@ public static partial class FormDesign
     private static DesignProperty Describe(PropertyDefinition property, IReadOnlyList<ComponentInstance> components)
     {
         var editor = EditorOf(property);
+        var fonts = property == P.Font ? components.Select(c => c.Get(P.Font)).Distinct().Take(2).ToArray() : [];
         return new(property.Name, property.Category.Title(), property.Description,
             editor == DesignEditor.None ? "" : Common(components.Select(c => TextOf(property, c.GetBoxed(property)))),
             !components.Any(c => c.IsSet(property)), editor,
@@ -64,8 +65,11 @@ public static partial class FormDesign
                 DesignEditor.YesNo => [.. new[] { true, false }.Select(value => new DesignChoice(TextOf(property, value), DesignTexts.Get(value ? "True" : "False")))],
                 _ => [],
             },
-            IsReadOnly: editor is DesignEditor.None or DesignEditor.Font,
-            Display: editor == DesignEditor.Font ? Common(components.Select(c => c.GetBoxed(property) is FormFont font ? FontDisplay(font) : null)) : null);
+            IsReadOnly: editor == DesignEditor.None,
+            Display: fonts is [var shown] ? FontDisplay(shown) : null)
+        {
+            Font = fonts is [var font] ? font : null,
+        };
     }
 
     private static string? Common(IEnumerable<string?> values)
@@ -108,19 +112,18 @@ public static partial class FormDesign
     }
 
     // The Font element, as FormXamlWriter writes it, with the prefix of the document's elements.
-    private static string FontText(FormFont font, string prefix)
-    {
-        var text = $"<{prefix}Font Name=\"{DesignTextEditor.Escaped(font.Name, '"')}\" Size=\"{FormXamlValues.Format(font.Size)}\"";
-        if (font.Weight != FormFont.NormalWeight)
-            text += $" Weight=\"{FormXamlValues.Format(font.Weight)}\"";
-        if (font.Italic)
-            text += " Italic=\"True\"";
-        if (font.Underline)
-            text += " Underline=\"True\"";
-        if (font.Strikethrough)
-            text += " Strikethrough=\"True\"";
-        if (font.Charset != 0)
-            text += $" Charset=\"{FormXamlValues.Format(font.Charset)}\"";
-        return text + " />";
-    }
+    internal static string FontText(FormFont font, string prefix) =>
+        $"<{prefix}Font{string.Concat(FontAttributes(font).Where(a => a.Value is not null).Select(a => $" {a.Name}=\"{DesignTextEditor.Escaped(a.Value!, '"')}\""))} />";
+
+    // A font's attributes, null for the ones a document leaves out.
+    internal static (string Name, string? Value)[] FontAttributes(FormFont font) =>
+    [
+        ("Name", font.Name),
+        ("Size", FormXamlValues.Format(font.Size)),
+        ("Weight", font.Weight == FormFont.NormalWeight ? null : FormXamlValues.Format(font.Weight)),
+        ("Italic", font.Italic ? "True" : null),
+        ("Underline", font.Underline ? "True" : null),
+        ("Strikethrough", font.Strikethrough ? "True" : null),
+        ("Charset", font.Charset == 0 ? null : FormXamlValues.Format(font.Charset)),
+    ];
 }

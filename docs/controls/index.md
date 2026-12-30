@@ -245,7 +245,7 @@ The model says of each class and property what a visual designer needs to show a
 |`EventsOf`|The events of a control or of the form that a handler can be written for, with their parameters. The default one is marked.|
 |`Classes`|The toolbox: each class with its label, its group and the size of a new control.|
 |`Elements`|Where each control's element is in the text, its place in the tab order, and whether Tab stops at it.|
-|`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is.|
+|`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is. `Set` takes a font as a `FormFont`, or as the document writes it.|
 
 [`DesignForm`](../api/RDCore.Forms.Avalonia.Design.DesignForm.yml), in `RDCore.Forms.Avalonia.Design`, draws the form of a document without running its code. It works on the UI thread of an [`RDFormsApplication`](../api/RDCore.Forms.Avalonia.RDFormsApplication.yml), which a process with no screen starts on Avalonia's headless platform.
 

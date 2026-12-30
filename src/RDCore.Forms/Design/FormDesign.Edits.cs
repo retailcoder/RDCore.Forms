@@ -181,7 +181,36 @@ public static partial class FormDesign
     /// <remarks>
     /// A control's <c>Name</c> is refused: a rename changes the code too, so it is the language server's.
     /// </remarks>
-    public static DesignEdit Set(string document, IReadOnlyList<DesignControl> controls, string property, string? value, CultureInfo culture)
+    public static DesignEdit Set(string document, IReadOnlyList<DesignControl> controls, string property, string? value, CultureInfo culture) =>
+        Set(document, controls, property, value, null, culture);
+
+    /// <summary>
+    /// Sets a property of controls, a font as a font, or gives it back its default.
+    /// </summary>
+    /// <param name="document">The document's text.</param>
+    /// <param name="controls">The controls; none for the form.</param>
+    /// <param name="property">The property's name, without regard to case.</param>
+    /// <param name="value">The value, as <see cref="DesignProperty.Value"/> has it. A font's is not read where <paramref name="font"/> is given.</param>
+    /// <param name="font">The whole font, its size in points, where the property is a font. It is not read for any other property.</param>
+    /// <param name="culture">The culture of the sentence that refuses the action.</param>
+    /// <returns>
+    /// The replacements; a problem, and none, where one of the controls does not have the property or the property cannot have the value.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="document"/>, <paramref name="controls"/>, <paramref name="property"/> or <paramref name="culture"/> is
+    /// <see langword="null"/>.
+    /// </exception>
+    /// <remarks>
+    /// <para>
+    /// With neither a value nor a font, the property is given back its class's default.
+    /// </para>
+    /// <para>
+    /// A document that has the control's font changes only in the attributes that differ, and a size that is drawn as the one written stays as
+    /// written. A <paramref name="font"/> with a <see cref="FormFont.Charset"/> of 0 keeps the character set the control has.
+    /// </para>
+    /// </remarks>
+    public static DesignEdit Set(string document, IReadOnlyList<DesignControl> controls, string property, string? value, FormFont? font,
+        CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(property);
         return Edit(document, culture, (read, editor) =>
@@ -198,13 +227,20 @@ public static partial class FormDesign
                     return Refused("NoProperty", component, property);
                 if (EditorOf(definition) == DesignEditor.None)
                     return Refused("ReadOnly", definition.Name);
-                if (value is null)
+                if (definition == P.Font && font is { } whole)
+                {
+                    // The reader's own rules: what it would not read back is refused.
+                    if (string.IsNullOrEmpty(whole.Name) || FontOf(FontText(whole, "")) is null)
+                        return Refused("FontParts");
+                    editor.WriteFont(component, whole.Charset == 0 ? whole with { Charset = component.Get(P.Font).Charset } : whole);
+                }
+                else if (value is null)
                     editor.Write(component, (definition, null));
                 else if (definition == P.Font)
                 {
-                    if (FontOf(value) is not { } font)
+                    if (FontOf(value) is not { } written)
                         return Refused("Font");
-                    editor.WriteFont(component, prefix => FontText(font, prefix));
+                    editor.WriteFont(component, written);
                 }
                 else
                 {
