@@ -241,6 +241,7 @@ The model says of each class and property what a visual designer needs to show a
 
 |Member|What it gives|
 |---|---|
+|`EmptyForm`|The text of a new form's document: an empty form with a size, and its name as its caption.|
 |`PropertiesOf`|The properties of the selected controls, those they share, with their values, descriptions and choices.|
 |`EventsOf`|The events of a control or of the form that a handler can be written for, with their parameters. The default one is marked.|
 |`Classes`|The toolbox: each class with its label, its group and the size of a new control.|

@@ -16,6 +16,19 @@ namespace RDCore.Forms.Design;
 public static partial class FormDesign
 {
     /// <summary>
+    /// The text of the document of a new form: an empty one, 320 by 240 pixels, with its name as its caption.
+    /// </summary>
+    /// <param name="name">The form's name. Whether code can use it is the caller's to check.</param>
+    /// <returns>The text, as <see cref="FormXaml.Write"/> writes a form.</returns>
+    /// <exception cref="ArgumentException"><paramref name="name"/> is <see langword="null"/>, empty or white space.</exception>
+    public static string EmptyForm(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var root = new ComponentInstance(ComponentClasses.Form, name).Set(P.Caption, name).Set(P.Width, 320).Set(P.Height, 240);
+        return FormXaml.Write(new FormDefinition(root));
+    }
+
+    /// <summary>
     /// The properties a designer lists for some controls: those that they all have.
     /// </summary>
     /// <param name="document">The document's text.</param>

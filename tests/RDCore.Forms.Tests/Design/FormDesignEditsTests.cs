@@ -371,6 +371,22 @@ public sealed class FormDesignEditsTests
         Assert.IsNotNull(FormDesign.Delete(Document, [], English).Problem);
 
     [TestMethod]
+    [DataRow("Form1")]
+    [DataRow("Échéancier")]
+    public void AnEmptyForm_IsReadBack_AndTakesAFirstControl(string name)
+    {
+        var text = FormDesign.EmptyForm(name);
+
+        var read = FormXaml.Read(text);
+        Assert.IsEmpty(read.Diagnostics);
+        Assert.AreEqual(FormXaml.FormatVersion, read.FormatVersion);
+        var root = read.Form!.Root;
+        Assert.AreEqual((ComponentClasses.Form, name, name, 320d, 240d), (root.Class, root.Name, root.Get(P.Caption), root.Get(P.Width), root.Get(P.Height)));
+        Assert.IsEmpty(root.Contents);
+        Assert.IsNotNull(FormXaml.Read(Applied(text, FormDesign.Add(text, "Label", null, null, 8, 8, null, null, English))).Form!.Find("Label1"));
+    }
+
+    [TestMethod]
     public void EachElement_IsFromItsStartTagToItsEndTag()
     {
         var elements = FormDesign.Elements(Document);
