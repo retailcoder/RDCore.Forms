@@ -107,8 +107,11 @@ public sealed record DesignEvent(string Name, string? Description, bool IsDefaul
 /// <param name="IsContainer">Whether it holds other controls.</param>
 /// <param name="CanMove">Whether it has a place that a user sets.</param>
 /// <param name="CanResize">Whether it has a size that a user sets.</param>
+/// <param name="Icon">
+/// The class's icon: SVG path data in a box of 16 by 16, filled by the nonzero rule, in the color of the user interface's theme.
+/// </param>
 public sealed record DesignClass(
-    string ClassName, string Label, string Group, double Width, double Height, bool IsContainer, bool CanMove, bool CanResize);
+    string ClassName, string Label, string Group, double Width, double Height, bool IsContainer, bool CanMove, bool CanResize, string Icon);
 
 /// <summary>
 /// A control's new place and size, in pixels.

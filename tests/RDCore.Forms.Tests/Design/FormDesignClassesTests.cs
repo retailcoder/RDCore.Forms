@@ -1,6 +1,9 @@
 using System.Globalization;
+using Avalonia;
+using Avalonia.Media;
 using RDCore.Forms.Design;
 using RDCore.Forms.Model;
+using RDCore.Forms.Tests.Headless;
 
 namespace RDCore.Forms.Tests.Design;
 
@@ -29,6 +32,23 @@ public sealed class FormDesignClassesTests
         static string[] Keys(System.Resources.ResourceSet texts) =>
             [.. texts.Cast<System.Collections.DictionaryEntry>().Select(entry => (string)entry.Key)];
     }
+
+    [TestMethod]
+    public void EveryClass_HasAnIconOfItsOwn_ThatStaysInItsBox() => Headless.Headless.Run(() =>
+    {
+        var classes = FormDesign.Classes(CultureInfo.InvariantCulture);
+        // Skia measures a curve in single precision: a shape that reaches the edge may pass it by less than this.
+        var box = new Rect(0, 0, 16, 16).Inflate(0.001);
+
+        foreach (var added in classes)
+        {
+            // F1 is Avalonia's word for the nonzero rule, which the path data alone does not say.
+            var bounds = StreamGeometry.Parse("F1 " + added.Icon).Bounds;
+
+            Assert.IsTrue(bounds.Width > 0 && bounds.Height > 0 && box.Contains(bounds), $"{added.ClassName}: {bounds}");
+        }
+        Assert.AreEqual(classes.Count, classes.Select(c => c.Icon).Distinct(StringComparer.Ordinal).Count());
+    });
 
     [TestMethod]
     [DataRow("TextBox", false, true, true)]
