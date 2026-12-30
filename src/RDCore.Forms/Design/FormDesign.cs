@@ -24,7 +24,8 @@ public static partial class FormDesign
     public static string EmptyForm(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        var root = new ComponentInstance(ComponentClasses.Form, name).Set(P.Caption, name).Set(P.Width, 320).Set(P.Height, 240);
+        var root = new ComponentInstance(ComponentClasses.Form, name).Set(P.Caption, name).Set(P.Width, 320).Set(P.Height, 240)
+            .Set(P.StartUpPosition, StartUpPosition.WindowsDefault);
         return FormXaml.Write(new FormDefinition(root));
     }
 

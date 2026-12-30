@@ -382,6 +382,7 @@ public sealed class FormDesignEditsTests
         Assert.AreEqual(FormXaml.FormatVersion, read.FormatVersion);
         var root = read.Form!.Root;
         Assert.AreEqual((ComponentClasses.Form, name, name, 320d, 240d), (root.Class, root.Name, root.Get(P.Caption), root.Get(P.Width), root.Get(P.Height)));
+        Assert.AreEqual(StartUpPosition.WindowsDefault, root.Get(P.StartUpPosition));
         Assert.IsEmpty(root.Contents);
         Assert.IsNotNull(FormXaml.Read(Applied(text, FormDesign.Add(text, "Label", null, null, 8, 8, null, null, English))).Form!.Find("Label1"));
     }
