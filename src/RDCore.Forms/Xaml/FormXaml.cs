@@ -205,12 +205,28 @@ public static class FormXaml
     /// reference, which <see cref="Read"/> reads back; another XML reader may refuse it.
     /// </para>
     /// </remarks>
-    public static string Write(FormDefinition form)
+    public static string Write(FormDefinition form) => Written(form, wholePixels: false);
+
+    /// <summary>
+    /// Writes a form that a port has read from a VB6 form or a UserForm, with its lengths in whole pixels.
+    /// </summary>
+    /// <param name="form">The form. It is not changed.</param>
+    /// <returns>The document's text, as <see cref="Write"/> writes it, but for the lengths.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="form"/> is <see langword="null"/>.</exception>
+    /// <remarks>
+    /// Each place and size is rounded to the nearest pixel on its own, a half down: <c>Left</c>, <c>Top</c>, <c>Width</c> and <c>Height</c>,
+    /// the area a form or a Frame scrolls and where it is scrolled to, the tabs' size, the width of each column and status bar item, and
+    /// the ends of a Line where they are in pixels. A size above 0 is at least 1. A container's scale, such as <c>ScaleWidth</c>, a Line's
+    /// ends in another scale, and a font's size in points stay as they are.
+    /// </remarks>
+    public static string WritePorted(FormDefinition form) => Written(form, wholePixels: true);
+
+    private static string Written(FormDefinition form, bool wholePixels)
     {
         ArgumentNullException.ThrowIfNull(form);
         var text = new StringBuilder();
         using (var writer = XmlWriter.Create(text, WriterSettings(omitDeclaration: true)))
-            FormXamlWriter.Write(writer, form);
+            FormXamlWriter.Write(writer, form, wholePixels);
         return text.ToString();
     }
 
