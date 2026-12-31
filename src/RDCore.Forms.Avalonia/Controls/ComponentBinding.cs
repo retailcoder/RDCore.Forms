@@ -74,7 +74,21 @@ internal static class ComponentBinding
             ApplyAll();
             control.InvalidateVisual();
         };
+        // Its own Enabled, or a container's, changes the colour of its text. The handler is the control's own, and goes with it.
+        if (GreysDisabledText(control))
+            control.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == InputElement.IsEffectivelyEnabledProperty)
+                    ShowForeColor(control, instance.Get(P.ForeColor));
+            };
     }
+
+    private static bool GreysDisabledText(Control control) => control is RDFormsLabel or RDFormsFrame or RDFormsMultiPage or RDFormsTabStrip;
+
+    // The colour of the text a control that is not templated draws, which what it holds inherits: its ForeColor, or, where a Label, a
+    // Frame, a MultiPage or a TabStrip is disabled, by itself or by a container, the grey text colour.
+    private static void ShowForeColor(Control control, object? value) => control.SetValue(TextElement.ForegroundProperty,
+        GreysDisabledText(control) && !control.IsEffectivelyEnabled ? Brush(control, SystemColor.GrayText) : Brush(control, value));
 
     // Applies a property every control class shares, and answers whether it was one.
     //  - Left, Top, Width and Height are pixels whatever the container's ScaleMode, and place the control in its container's canvas
@@ -138,7 +152,7 @@ internal static class ComponentBinding
             // The text its content draws in. The form and a UserControl hold their controls, which would inherit it: they keep their own.
             if (property.Name != nameof(P.ForeColor) || control is RDFormsFormView or RDFormsUserControl)
                 return false;
-            control.SetValue(TextElement.ForegroundProperty, Brush(control, value));
+            ShowForeColor(control, value);
             return true;
         }
         switch (property.Name)

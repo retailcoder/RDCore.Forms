@@ -1076,7 +1076,28 @@ public sealed class RDFormsLibrariesTests
         Assert.IsNotInstanceOfType<RDCore.SDK.Model.Types.VBUnresolvedType>(declared.ResolvedType);
         Assert.AreEqual(type.Split('.')[^1], declared.ResolvedType.Name);
         Assert.IsEmpty(declared.Parameters);
-        Assert.AreEqual(type, RDForms().Modules.Single().Members.Single(member => member.Name == name).Type);
+        Assert.AreEqual(type, RDForms().Modules.Single(module => module.Name == "Globals").Members.Single(member => member.Name == name).Type);
+    }
+
+    // the platform answers each function by its key; RDForms declares it and computes nothing.
+    [TestMethod]
+    public void TheUnitsModule_HasTheSixConversions_EachADoubleInAndOut()
+    {
+        var declared = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms(), VB()]).OfType<VBFunctionMemberSymbol>()
+            .Where(member => member.GetProperty(SymbolProperties.ExternalTarget) is { } key && key.StartsWith("RDForms.Units.", StringComparison.Ordinal))
+            .ToArray();
+
+        Expect.Lines(
+            [
+                "RDForms.Units.TwipsToPixels/method Twips Double Double",
+                "RDForms.Units.PixelsToTwips/method Pixels Double Double",
+                "RDForms.Units.PointsToPixels/method Points Double Double",
+                "RDForms.Units.PixelsToPoints/method Pixels Double Double",
+                "RDForms.Units.InchesToPixels/method Inches Double Double",
+                "RDForms.Units.PixelsToInches/method Pixels Double Double",
+            ],
+            declared.Select(member => $"{member.GetProperty(SymbolProperties.ExternalTarget)} "
+                + $"{member.Parameters.Single().Name} {member.Parameters.Single().ResolvedType.Name} {member.ResolvedType.Name}"));
     }
 
     // VB's Screen measures in twips. RDForms' declares the members it answers, its size a Double in pixels.

@@ -1,3 +1,7 @@
+using RDCore.Forms.Libraries;
+using RDCore.Forms.Model;
+using RDCore.SDK.Runtime.Libraries;
+
 namespace RDCore.Forms.Design;
 
 /// <summary>
@@ -57,8 +61,7 @@ public enum DesignEditor
 /// <param name="Editor">How it is edited.</param>
 /// <param name="Choices">The values to choose from; empty where there is no list of them.</param>
 /// <param name="IsReadOnly">
-/// Whether a list shows it without a field to change it: the control's name and index, a picture, a list, and a font, though
-/// <see cref="FormDesign.Set"/> takes a font's element.
+/// Whether a list shows it without a field to change it: the control's name and index, a picture and a list.
 /// </param>
 /// <param name="Display">
 /// The text to read for the value, in the culture of the request, where <paramref name="Value"/> does not read well: a font's is
@@ -66,7 +69,32 @@ public enum DesignEditor
 /// </param>
 public sealed record DesignProperty(
     string Name, string Category, string Description, string? Value, bool IsDefault, DesignEditor Editor, IReadOnlyList<DesignChoice> Choices,
-    bool IsReadOnly, string? Display = null);
+    bool IsReadOnly, string? Display = null)
+{
+    /// <summary>
+    /// The font, where <see cref="Editor"/> is <see cref="DesignEditor.Font"/>; <see langword="null"/> where the controls' fonts differ, and for
+    /// any other property.
+    /// </summary>
+    /// <remarks>
+    /// Its size is in points, and is the one it is drawn at (<see cref="FormFont.AtDrawnSize"/>).
+    /// </remarks>
+    public FormFont? Font { get; init; }
+}
+
+/// <summary>
+/// An event of a control or of the form, as a designer lists it.
+/// </summary>
+/// <param name="Name">The event's name.</param>
+/// <param name="Description">
+/// What the event is, in a sentence; <see langword="null"/> where the library has none in the culture of the request. The library has none in
+/// French, and none for the events that VB6's controls do not have.
+/// </param>
+/// <param name="IsDefault">Whether it is the event whose handler a double click opens.</param>
+/// <param name="Parameters">
+/// The event's parameters, in the order a handler declares them: those of the <see cref="RDFormsLibraries.RDForms"/> library. The
+/// <c>Index</c> that a control array's handler has first is not one of them.
+/// </param>
+public sealed record DesignEvent(string Name, string? Description, bool IsDefault, IReadOnlyList<ParameterDescription> Parameters);
 
 /// <summary>
 /// A class of the designer's toolbox.
@@ -79,8 +107,11 @@ public sealed record DesignProperty(
 /// <param name="IsContainer">Whether it holds other controls.</param>
 /// <param name="CanMove">Whether it has a place that a user sets.</param>
 /// <param name="CanResize">Whether it has a size that a user sets.</param>
+/// <param name="Icon">
+/// The class's icon: SVG path data in a box of 16 by 16, filled by the nonzero rule, in the color of the user interface's theme.
+/// </param>
 public sealed record DesignClass(
-    string ClassName, string Label, string Group, double Width, double Height, bool IsContainer, bool CanMove, bool CanResize);
+    string ClassName, string Label, string Group, double Width, double Height, bool IsContainer, bool CanMove, bool CanResize, string Icon);
 
 /// <summary>
 /// A control's new place and size, in pixels.
@@ -111,9 +142,24 @@ public sealed record DesignTextEdit(int Offset, int Length, string Text);
 public sealed record DesignEdit(IReadOnlyList<DesignTextEdit> Edits, IReadOnlyList<DesignControl> Select, string? Problem);
 
 /// <summary>
-/// Where a control's element is in a document's text, from its start tag to its end tag.
+/// Where a control's element is in a document's text, from its start tag to its end tag, and the control's place in the tab order.
 /// </summary>
 /// <param name="Control">The control, or <see langword="null"/> for the form.</param>
 /// <param name="Offset">The offset of the element's first character, in UTF-16 code units.</param>
 /// <param name="Length">The element's length, what it holds included.</param>
-public sealed record DesignElement(DesignControl? Control, int Offset, int Length);
+public sealed record DesignElement(DesignControl? Control, int Offset, int Length)
+{
+    /// <summary>
+    /// The control's place in the order Tab goes through the form in, from 0; <see langword="null"/> where its class has no <c>TabIndex</c>.
+    /// </summary>
+    /// <remarks>
+    /// It is the running form's order, one across the whole form, with every tie and gap of the document settled. It differs from the
+    /// <c>TabIndex</c> that the document writes where that one is shared, or leaves a place empty.
+    /// </remarks>
+    public int? TabIndex { get; init; }
+
+    /// <summary>
+    /// Whether Tab stops at the control: its <c>TabStop</c>. <see langword="false"/> where its class has none, as a Label's or a Frame's.
+    /// </summary>
+    public bool IsTabStop { get; init; }
+}

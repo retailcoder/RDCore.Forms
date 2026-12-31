@@ -5,6 +5,7 @@ using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Import.MSForms;
 using RDCore.Forms.Model;
+using RDCore.Forms.Xaml;
 using RDCore.SDK.Forms;
 using static RDCore.Forms.Tests.Controls.PictureControlTests;
 using static RDCore.Forms.Tests.Model.TestPictures;
@@ -14,7 +15,8 @@ using UI = RDCore.Forms.Tests.Headless.Headless;
 namespace RDCore.Forms.Tests.Import.MSForms;
 
 // The fixtures: AllControls.storage is a form's storage holding one control of each Microsoft Forms class, with no .frx
-// header; Resources.frx and ExampleView.frx are two exported UserForms' companions, with their .frm files.
+// header; Resources.frx and ExampleView.frx are two exported UserForms' companions, with their .frm files. TripleState.frx is the
+// companion of a form made and exported in Excel, embedded in this assembly.
 [TestClass]
 public sealed class MSFormsFormReaderTests
 {
@@ -560,6 +562,100 @@ public sealed class MSFormsFormReaderTests
 
     private static MSFormsFormImport With(string control, string name, object value, bool isStored = true) =>
         AllControls(c => c.Name == control ? c with { Properties = WithValue(c.Properties, name, value, isStored) } : c);
+
+    // TripleState.frx's form, with one property of one control set as the file would store it.
+    private static MSFormsFormImport TripleStateForm(string? control = null, string name = "", object? value = null)
+    {
+        var assembly = typeof(MSFormsFormReaderTests).Assembly;
+        using var stream = assembly.GetManifestResourceStream(
+            assembly.GetManifestResourceNames().Single(resource => resource.EndsWith(".TripleState.frx", StringComparison.Ordinal)))!;
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        var design = MSFormsReader.Read(buffer.ToArray());
+        return MSFormsFormReader.Read(UserForm("TripleState", "ClientHeight = 3015", "ClientWidth = 4560"),
+            control is null ? design : new MSFormsDesign(Changed(design.Form,
+                c => c.Name == control ? c with { Properties = WithValue(c.Properties, name, value!) } : c)));
+    }
+
+    // The form's file stores TripleState True on CheckBox1, CheckBox3, OptionButton1 and ToggleButton1.
+    [TestMethod]
+    [DataRow("CheckBox1", true)]
+    [DataRow("CheckBox2", false)]
+    [DataRow("CheckBox3", true)]
+    [DataRow("ToggleButton1", true)]
+    [DataRow("ToggleButton2", false)]
+    public void TripleState_OfACheckBoxOrAToggleButton_IsImported_WithNoReport(string name, bool expected)
+    {
+        var import = TripleStateForm();
+
+        Assert.AreEqual(expected, Find(import, name).Get(P.TripleState));
+        CollectionAssert.DoesNotContain(Unmodelled(import), name + ".TripleState");
+    }
+
+    // An RDForms OptionButton has no TripleState.
+    [TestMethod]
+    public void TripleStateTrue_OfAnOptionButton_IsReported_AndKept()
+    {
+        var import = TripleStateForm();
+
+        CollectionAssert.Contains(Unmodelled(import), "OptionButton1.TripleState", string.Join("\n", import.Diagnostics));
+        CollectionAssert.DoesNotContain(Unmodelled(import), "OptionButton2.TripleState");
+        Assert.IsTrue(Find(import, "OptionButton1").UnmodelledProperties.Any(p => p.Name == "TripleState" && p.Text == "True"));
+    }
+
+    // CheckBox3 was saved with Value Null, which the file holds as "2".
+    [TestMethod]
+    public void ANullCheckBox_IsImportedAsNull_WithNoReport_AndRoundTrips()
+    {
+        var import = TripleStateForm();
+
+        var check = Find(import, "CheckBox3");
+        Assert.IsNull(check.Get(P.TriStateValue));
+        Assert.IsEmpty(import.Diagnostics.Where(d => d.Component == "CheckBox3" && d.Property == "Value"), string.Join("\n", import.Diagnostics));
+        Assert.IsFalse(check.UnmodelledProperties.Any(p => p.Name == "Value"));
+        var again = FormXaml.Read(FormXaml.Write(import.Form!)).Form!;
+        Assert.IsNull(again.Components.Single(c => c.Name == "CheckBox3").Get(P.TriStateValue));
+    }
+
+    [TestMethod]
+    [DataRow("CheckBox1", "1", true)]
+    [DataRow("CheckBox1", "", false)]
+    [DataRow("ToggleButton1", "2", null)]
+    public void AStoredValue_OfACheckBoxOrAToggleButton_IsTrueFalseOrNull(string name, string stored, bool? expected)
+    {
+        var import = TripleStateForm(name, "Value", stored);
+
+        Assert.AreEqual(expected, Find(import, name).Get(P.TriStateValue));
+        Assert.IsEmpty(import.Diagnostics.Where(d => d.Component == name && d.Property == "Value"), string.Join("\n", import.Diagnostics));
+    }
+
+    // an OptionButton's Value is a Boolean in RDForms, so a Null is still reported.
+    [TestMethod]
+    public void ANullOptionButton_IsAnInvalidValue()
+    {
+        var import = TripleStateForm("OptionButton1", "Value", "2");
+
+        var reported = import.Diagnostics.Single(d => d.Component == "OptionButton1" && d.Property == "Value");
+        Assert.AreEqual(MSFormsImportDiagnosticKind.InvalidValue, reported.Kind);
+    }
+
+    // Frame2's bar is on the right. The property is set here, so the test does not depend on the SDK reading it from the file.
+    [TestMethod]
+    [DataRow(0, false)]
+    [DataRow(1, true)]
+    public void AFramesVerticalScrollBarSide_IsReportedOnlyOnTheLeft(int side, bool isReported)
+    {
+        var import = TripleStateForm("Frame2", "VerticalScrollBarSide", side);
+
+        Assert.AreEqual(isReported, Unmodelled(import).Contains("Frame2.VerticalScrollBarSide"), string.Join("\n", import.Diagnostics));
+    }
+
+    [TestMethod]
+    public void TheDesignersVerticalScrollBarSide_IsTheRight()
+    {
+        Assert.AreEqual(true, MSFormsDesignerDefaults.IsDefault("Frame", "VerticalScrollBarSide", 0));
+        Assert.AreEqual(false, MSFormsDesignerDefaults.IsDefault("Frame", "VerticalScrollBarSide", 1));
+    }
 
     [TestMethod]
     public void ExampleView_ReportsTheFourPropertiesItSets()

@@ -1,5 +1,6 @@
 using System.Globalization;
 using RDCore.Forms.Design;
+using RDCore.Forms.Model;
 using RDCore.Forms.Xaml;
 
 namespace RDCore.Forms.Tests.Design;
@@ -32,7 +33,7 @@ public sealed class FormDesignPropertiesTests
 
         var font = Property(FormDesign.PropertiesOf(document, [new("Check1", 3)], CultureInfo.GetCultureInfo(culture))!, "Font");
 
-        Assert.AreEqual((expected, true), (font.Display, font.IsReadOnly));
+        Assert.AreEqual((expected, false), (font.Display, font.IsReadOnly));
     }
 
     [TestMethod]
@@ -45,6 +46,15 @@ public sealed class FormDesignPropertiesTests
     {
         Assert.IsNull(Property(Of(new("Check1", 3), new("Command1", null)), "Font").Display);
         Assert.IsNull(Property(Of(), "Caption").Display);
+    }
+
+    [TestMethod]
+    public void AFont_HasItsParts_WhereTheControlsHaveTheSame()
+    {
+        Assert.AreEqual(new FormFont("Arial", 9, FormFont.BoldWeight), Property(Of(new DesignControl("Check1", 3)), "Font").Font);
+        Assert.AreEqual(FormFont.Default, Property(Of(new("Command1", null), new("TextBox1", null)), "Font").Font);
+        Assert.IsNull(Property(Of(new("Check1", 3), new("Command1", null)), "Font").Font);
+        Assert.IsNull(Property(Of(), "Caption").Font);
     }
 
     private static IReadOnlyList<DesignProperty> Of(params DesignControl[] controls) => FormDesign.PropertiesOf(Document, controls, English)!;
@@ -72,7 +82,7 @@ public sealed class FormDesignPropertiesTests
         Assert.AreEqual((value, isDefault, editor), (property.Value, property.IsDefault, property.Editor));
         Assert.AreNotEqual("", property.Description);
         Assert.AreEqual(editor is DesignEditor.Choice or DesignEditor.Color or DesignEditor.YesNo, property.Choices.Count > 0);
-        Assert.AreEqual(editor is DesignEditor.None or DesignEditor.Font || name is "Name" or "Index", property.IsReadOnly);
+        Assert.AreEqual(editor is DesignEditor.None || name is "Name" or "Index", property.IsReadOnly);
     }
 
     [TestMethod]

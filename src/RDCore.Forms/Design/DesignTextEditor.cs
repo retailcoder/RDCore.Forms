@@ -86,9 +86,8 @@ internal sealed class DesignTextEditor(DesignDocument document)
                 Remove(place);
             if (kept is XAttribute attribute)
             {
-                var range = FormXamlText.ValueRange(text, lines, attribute)!.Value;
                 if (attribute.Value != value)
-                    edits.Add(new(range.Offset, range.Length, Escaped(value!, text[range.Offset - 1])));
+                    Replace(attribute, value!);
             }
             else if (kept is XElement element)
             {
@@ -100,18 +99,30 @@ internal sealed class DesignTextEditor(DesignDocument document)
                 added.Add((property.Name, value));
         }
 
+        AddAttributes(document.ElementOf(component), added);
+    }
+
+    private void Replace(XAttribute attribute, string value)
+    {
+        var range = FormXamlText.ValueRange(text, lines, attribute)!.Value;
+        edits.Add(new(range.Offset, range.Length, Escaped(value, text[range.Offset - 1])));
+    }
+
+    // Adds attributes after an element's last one, which it has, spaced and quoted as that one is.
+    private void AddAttributes(XElement owner, IReadOnlyList<(string Name, string Value)> added)
+    {
         if (added.Count == 0)
             return;
-        var owner = document.ElementOf(component);
         var end = EndOfAttributes(SpanOf(owner));
         var quote = text[end - 1];
         var name = FormXamlText.OffsetOf(lines, owner.Attributes().Last());
         var space = text[StartOfSpace(name)..name];
-        edits.Add(new(end, 0, string.Concat(added.Select(a => $"{space}{a.Item1}={quote}{Escaped(a.Item2, quote)}{quote}"))));
+        edits.Add(new(end, 0, string.Concat(added.Select(a => $"{space}{a.Name}={quote}{Escaped(a.Value, quote)}{quote}"))));
     }
 
-    // Writes a component's font element, made with the prefix of the document's elements.
-    public void WriteFont(ComponentInstance component, Func<string, string> font)
+    // Writes a component's font. The Font element it has changes only in the attributes that say something else; a component with none gets
+    // one where FormXamlWriter writes it, with the prefix of the document's elements.
+    public void WriteFont(ComponentInstance component, FormFont font)
     {
         var owner = document.ElementOf(component);
         var name = TagName(owner);
@@ -120,14 +131,47 @@ internal sealed class DesignTextEditor(DesignDocument document)
         var kept = places.FirstOrDefault(place => place.Elements().Count() == 1);
         foreach (var place in places.Where(place => place != kept))
             Remove(place);
-        if (kept is not null)
+        if (kept is null)
         {
-            var span = SpanOf(kept.Elements().Single());
-            if (text[span.Start..span.End] != font(prefix))
-                edits.Add(new(span.Start, span.End - span.Start, font(prefix)));
+            // A root's control libraries come before its font.
+            var libraries = owner.Elements().LastOrDefault(e => e.Name.LocalName == $"{owner.Name.LocalName}.ControlLibraries");
+            Insert(owner, libraries, indent => Element($"{name}.Font", "", [_ => FormDesign.FontText(font, prefix)], indent));
+            return;
         }
-        else
-            Insert(owner, after: null, indent => Element($"{name}.Font", "", [_ => font(prefix)], indent));
+
+        var held = kept.Elements().Single();
+        if (held.Name != XName.Get("Font", FormXaml.Namespace) || !held.HasAttributes)
+        {
+            var span = SpanOf(held);
+            edits.Add(new(span.Start, span.End - span.Start, FormDesign.FontText(font, prefix)));
+            return;
+        }
+
+        // What the element says now, the attributes it leaves out included; null where it isn't a font.
+        Dictionary<string, string?>? says = null;
+        if (FormXamlReader.ReadFont(held) is { } now)
+        {
+            // The model holds a font at the size it is drawn at: an 8 that is drawn at 8.25 stays an 8.
+            if ((font with { Size = now.Size }).AtDrawnSize() == font.AtDrawnSize())
+                font = font with { Size = now.Size };
+            says = FormDesign.FontAttributes(now).ToDictionary(a => a.Name, a => a.Value);
+        }
+
+        var added = new List<(string, string)>();
+        foreach (var (attributeName, value) in FormDesign.FontAttributes(font))
+        {
+            var attribute = held.Attribute(attributeName);
+            if (value == (says is null ? attribute?.Value : says[attributeName]))
+                continue;
+            if (attribute is null)
+                added.Add((attributeName, value!));
+            else if (value is null)
+                Remove(attribute);
+            else
+                Replace(attribute, value);
+        }
+
+        AddAttributes(held, added);
     }
 
     // Removes an attribute with the space before it, or an element.

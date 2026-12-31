@@ -85,7 +85,7 @@
     <value>The colour behind the text or the picture.</value>
   </data>
   <data name="BackStyle" xml:space="preserve">
-    <value>Whether the background is filled, or lets what is behind show through. A ToggleButton does not act on it.</value>
+    <value>Whether the background is filled, or lets what is behind show through. A ToggleButton that is down stays filled.</value>
   </data>
   <data name="BorderColor" xml:space="preserve">
     <value>The colour of the line, or of the outline of the shape.</value>
@@ -211,7 +211,7 @@
     <value>Uses &amp; in the caption to mark the Alt key. False shows the &amp; itself.</value>
   </data>
   <data name="WordWrap" xml:space="preserve">
-    <value>Continues a label's long text on the next line, as when AutoSize is False. A ToggleButton does not act on it.</value>
+    <value>Continues a long caption on the next line, on a ToggleButton and a label. A label also does so when AutoSize is False.</value>
   </data>
   <data name="Archive" xml:space="preserve">
     <value>Kept from VB6. It has no effect.</value>
@@ -262,7 +262,7 @@
     <value>Kept from VB6. It has no effect.</value>
   </data>
   <data name="Enabled" xml:space="preserve">
-    <value>Lets the user work with it. False stops that, and stops a Timer. Label, Image and PictureBox do not turn grey.</value>
+    <value>Lets the user work with it. False stops that, and stops a Timer. Image and PictureBox do not turn grey.</value>
   </data>
   <data name="Exclusive" xml:space="preserve">
     <value>Kept from VB6. It has no effect.</value>

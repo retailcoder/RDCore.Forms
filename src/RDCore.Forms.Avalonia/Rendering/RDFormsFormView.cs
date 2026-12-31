@@ -300,22 +300,7 @@ public sealed class RDFormsFormView : Canvas
     }
 
     // The shown components with a TabIndex, in the form's tab order.
-    private List<ComponentInstance> TabOrderOf()
-    {
-        var indexed = shown.Where(c => c.Class.Has(P.TabIndex)).ToList();
-        var places = new Dictionary<ComponentInstance, int>(ReferenceEqualityComparer.Instance);
-        foreach (var component in indexed)
-            places[component] = component.Get(P.TabIndex);
-        var taken = places.Values.Where(place => place < indexed.Count).ToHashSet();
-        foreach (var component in indexed.Where(c => places[c] >= indexed.Count))
-        {
-            var free = Enumerable.Range(0, indexed.Count).First(place => !taken.Contains(place));
-            places[component] = free;
-            taken.Add(free);
-        }
-        // OrderBy is stable, so a tie keeps the form's order.
-        return [.. indexed.OrderBy(c => places[c])];
-    }
+    private IReadOnlyList<ComponentInstance> TabOrderOf() => Model.TabOrder.Of(shown);
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {

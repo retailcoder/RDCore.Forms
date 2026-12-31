@@ -1,6 +1,11 @@
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
@@ -101,6 +106,72 @@ public sealed class ToggleButtonControlTests
 
         Assert.IsFalse(value);
         Assert.IsFalse(raised.Any(e => e.EndsWith(".Changed") || e.EndsWith(".Click")), string.Join(", ", raised));
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "the caption alone")]
+    [DataRow(true, DisplayName = "with a picture")]
+    public void ACaptionLongerThanTheButton_WrapsCentred_UnlessWordWrapIsFalse(bool picture)
+    {
+        var (made, unwrapped, again, alignment) = UI.Run(() =>
+        {
+            var instance = new ComponentInstance(ComponentClasses.ToggleButton, "ToggleButton1").Set(P.Caption, "Alpha Beta Gamma Delta");
+            if (picture)
+                instance.Set(P.Picture, PictureControlTests.Png(16, 16, [.. Enumerable.Repeat(0xFFFF0000u, 256)]));
+            var button = new RDFormsToggleButton(instance);
+            var (window, _) = ControlHost.Show((button, new Rect(0, 0, 70, 90)));
+            TextBlock Caption()
+            {
+                window.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                return button.GetVisualDescendants().OfType<TextBlock>().Single();
+            }
+            var made = Caption().TextLayout.TextLines.Count;
+            instance.Set(P.WordWrap, false);
+            var unwrapped = Caption().TextLayout.TextLines.Count;
+            instance.Set(P.WordWrap, true);
+            var again = Caption().TextLayout.TextLines.Count;
+            var alignment = Caption().TextAlignment;
+            window.Close();
+            return (made, unwrapped, again, alignment);
+        });
+
+        Assert.IsGreaterThan(1, made);
+        Assert.AreEqual(1, unwrapped);
+        Assert.AreEqual(made, again);
+        Assert.AreEqual(global::Avalonia.Media.TextAlignment.Center, alignment);
+    }
+
+    [TestMethod]
+    public void ATransparentButton_PaintsNoBackground_WhateverItsBackColor_ExceptWhileDown()
+    {
+        var (transparent, recoloured, down, opaque) = UI.Run(() =>
+        {
+            var instance = new ComponentInstance(ComponentClasses.ToggleButton, "ToggleButton1")
+                .Set(P.BackColor, FormColor.FromRgb(255, 0, 0)).Set(P.BackStyle, BackStyle.Transparent);
+            var button = new RDFormsToggleButton(instance);
+            var (window, _) = ControlHost.Show(button);
+            Color Drawn()
+            {
+                Dispatcher.UIThread.RunJobs();
+                var presenter = button.GetVisualDescendants().OfType<ContentPresenter>().First(p => p.Name == "PART_ContentPresenter");
+                return ((ISolidColorBrush)presenter.Background!).Color;
+            }
+            var transparent = Drawn();
+            instance.Set(P.BackColor, FormColor.FromRgb(0, 255, 0));
+            var recoloured = Drawn();
+            instance.Set(P.TriStateValue, true);
+            var down = Drawn();
+            instance.Set(P.TriStateValue, false).Set(P.BackStyle, BackStyle.Opaque);
+            var opaque = Drawn();
+            window.Close();
+            return (transparent, recoloured, down, opaque);
+        });
+
+        Assert.AreEqual(Colors.Transparent, transparent);
+        Assert.AreEqual(Colors.Transparent, recoloured);
+        Assert.AreNotEqual(Colors.Transparent, down);
+        Assert.AreEqual(Color.FromRgb(0, 255, 0), opaque);
     }
 
     [TestMethod]

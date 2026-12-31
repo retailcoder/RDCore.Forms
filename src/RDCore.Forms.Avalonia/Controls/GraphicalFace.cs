@@ -26,6 +26,10 @@ internal sealed class GraphicalFace : Control
     private static readonly Thickness Inset = new(4);
     private static readonly Thickness CaptionPadding = new(0, 2, 4, 2);
 
+    // A push button's inset of a caption it shows alone: none above or below, so the caption has the whole height inside the border, as
+    // VB6 and Windows give it. The theme's inset there cuts the foot of the letters in a button of a usual height.
+    public static readonly Thickness CaptionInset = new(4, 0);
+
     private readonly RDFormsPicture.Holder picture = new();
     private readonly RDFormsPicture.Holder downPicture = new();
     private readonly RDFormsPicture.Holder disabledPicture = new();

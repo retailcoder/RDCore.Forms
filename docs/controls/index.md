@@ -125,6 +125,25 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |Tab order|One order across the whole form, by `TabIndex`, the form's order deciding a tie. A `TabIndex` past the last place takes the first free place, in the form's order.|
 |Focus|Tab skips a control that takes no focus (a Label, a Frame, an Image, a Timer, a Shape, a Line or a Data control), one whose `TabStop` is False, and one that is hidden or disabled or in a hidden or disabled container.|
 
+## RDForms.Units
+
+The `RDForms` library has a module, `Units`, that converts a length in VBA code. A project reaches it when it references `RDForms` or has an RDForms form. The platform that runs the code computes each result; no form is needed.
+
+|Function|Argument|Result|
+|---|---|---|
+|`TwipsToPixels`|`Twips`|`Twips / 15`|
+|`PixelsToTwips`|`Pixels`|`Pixels * 15`|
+|`PointsToPixels`|`Points`|`Points / 0.75`|
+|`PixelsToPoints`|`Pixels`|`Pixels * 0.75`|
+|`InchesToPixels`|`Inches`|`Inches * 96`|
+|`PixelsToInches`|`Pixels`|`Pixels / 96`|
+
+Each takes a `Double` by value and returns a `Double`, not rounded. A pixel is 1/96 inch. A result past what a `Double` holds is error 6, Overflow.
+
+```vb
+Me.Width = RDForms.Units.InchesToPixels(4)
+```
+
 ## Converting from MSForms
 
 [`FormsPortMap.MSForms`](../api/RDCore.Forms.Porting.FormsPortMap.yml) gives the RDForms name of each MSForms class, member, event and constant, for a ported form and its code; [Importing MSForms](../import/msforms.md) reads a form's file with it. Every page of this section lists the names its own controls take. The names of every class:
@@ -241,10 +260,12 @@ The model says of each class and property what a visual designer needs to show a
 
 |Member|What it gives|
 |---|---|
+|`EmptyForm`|The text of a new form's document: an empty form with a size, and its name as its caption.|
 |`PropertiesOf`|The properties of the selected controls, those they share, with their values, descriptions and choices.|
+|`EventsOf`|The events of a control or of the form that a handler can be written for, with their parameters. The default one is marked.|
 |`Classes`|The toolbox: each class with its label, its group and the size of a new control.|
-|`Elements`|Where each control's element is in the text.|
-|`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is.|
+|`Elements`|Where each control's element is in the text, its place in the tab order, and whether Tab stops at it.|
+|`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is. `Set` takes a font as a `FormFont`, or as the document writes it.|
 
 [`DesignForm`](../api/RDCore.Forms.Avalonia.Design.DesignForm.yml), in `RDCore.Forms.Avalonia.Design`, draws the form of a document without running its code. It works on the UI thread of an [`RDFormsApplication`](../api/RDCore.Forms.Avalonia.RDFormsApplication.yml), which a process with no screen starts on Avalonia's headless platform.
 

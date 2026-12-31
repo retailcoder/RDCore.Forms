@@ -8,6 +8,7 @@ using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using RDCore.Forms.Tests.Controls;
+using FormState = RDCore.Forms.Model.WindowState;
 using P = RDCore.Forms.Model.Properties;
 using UI = RDCore.Forms.Tests.Headless.Headless;
 
@@ -272,6 +273,183 @@ public sealed class FormEventTests
         Assert.DoesNotContain("Form1.Resize", raised);
     }
 
+    private static List<string> WithoutPaint(RecordingSink sink) => sink.Raised.Where(e => !e.EndsWith(".Paint", StringComparison.Ordinal)).ToList();
+
+    [TestMethod]
+    public void AFormShownAgainAfterHide_WithNoOtherFormActivated_RaisesActivateAlone_AtEachShow()
+    {
+        var raised = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var window = Open(Root(), sink);
+            for (var again = 0; again < 2; again++)
+            {
+                window.Hide();
+                Dispatcher.UIThread.RunJobs();
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+            }
+            var result = WithoutPaint(sink);
+            window.Close();
+            return result;
+        });
+
+        Expect.Lines(["Form1.Resize", "Form1.Activate", "Form1.GotFocus", "Form1.Activate", "Form1.Activate"], raised);
+    }
+
+    [TestMethod]
+    public void ADisabledFormShownAgainAfterHide_RaisesActivateOnceItIsEnabledAndActivated()
+    {
+        var (disabled, enabled) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var root = Root();
+            var window = Open(root, sink);
+            sink.Raised.Clear();
+            window.Hide();
+            root.Set(P.Enabled, false);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var whileDisabled = TakeRaised(sink);
+            root.Set(P.Enabled, true);
+            window.Activate();
+            Dispatcher.UIThread.RunJobs();
+            var result = (whileDisabled, TakeRaised(sink));
+            window.Close();
+            return result;
+        });
+
+        Assert.IsEmpty(disabled);
+        Expect.Lines(["Form1.Activate"], enabled);
+    }
+
+    // As X11 can: the window is active before it is hidden and after it is shown again, and no change is told.
+    [TestMethod]
+    public void AFormShownAgainAfterHide_WithNoActivationTold_RaisesActivateAlone()
+    {
+        var raised = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var window = Open(Root(), sink);
+            sink.Raised.Clear();
+            window.PlatformImpl!.GetType().GetProperty("Deactivated")!.SetValue(window.PlatformImpl, null);
+            window.Hide();
+            window.ShowActivated = false;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var result = WithoutPaint(sink);
+            window.Close();
+            return result;
+        });
+
+        Expect.Lines(["Form1.Activate"], raised);
+    }
+
+    // The owner's activation, told after the call that hides the dialog, comes after the next show has begun.
+    [TestMethod]
+    public void AModalFormShownInALoopUntilItIsValid_RaisesOneActivateAtEachShow()
+    {
+        var activated = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var owner = Open(Root("Form1"), sink);
+            var dialog = new RDFormsFormWindow(new FormDefinition(Root("Form2")));
+            RDFormsControl.SetEventSink(dialog, sink);
+            sink.Raised.Clear();
+            for (var show = 1; show <= 3; show++)
+            {
+                _ = dialog.ShowDialog(owner);
+                Dispatcher.UIThread.RunJobs();
+                if (show < 3)
+                    dialog.Hide();
+            }
+            var result = sink.Raised.Where(e => e.EndsWith(".Activate", StringComparison.Ordinal)).ToList();
+            dialog.Close();
+            owner.Close();
+            return result;
+        });
+
+        Expect.Lines(["Form2.Activate", "Form1.Activate", "Form2.Activate", "Form1.Activate", "Form2.Activate"], activated);
+    }
+
+    [TestMethod]
+    public void AModalFormHiddenOverItsOwner_ThenShownAgain_RaisesTheSwitchOnceEachWay()
+    {
+        var raised = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var owner = Open(Root("Form1"), sink);
+            var dialog = new RDFormsFormWindow(new FormDefinition(Root("Form2")));
+            RDFormsControl.SetEventSink(dialog, sink);
+            sink.Raised.Clear();
+            _ = dialog.ShowDialog(owner);
+            Dispatcher.UIThread.RunJobs();
+            dialog.Hide();
+            // The window system activates the owner of a dialog that hides.
+            owner.Activate();
+            Dispatcher.UIThread.RunJobs();
+            _ = dialog.ShowDialog(owner);
+            Dispatcher.UIThread.RunJobs();
+            var result = WithoutPaint(sink);
+            dialog.Close();
+            owner.Close();
+            return result;
+        });
+
+        Expect.Lines(["Form2.Resize", "Form1.LostFocus", "Form1.Deactivate", "Form2.Activate", "Form2.GotFocus",
+            "Form2.LostFocus", "Form2.Deactivate", "Form1.Activate", "Form1.GotFocus",
+            "Form1.LostFocus", "Form1.Deactivate", "Form2.Activate", "Form2.GotFocus"], raised);
+    }
+
+    [TestMethod]
+    public void AFormActivatedInsideTheShowThatShowsItAgain_RaisesOneActivate()
+    {
+        var raised = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var first = Open(Root("Form1"), sink);
+            var second = Open(Root("Form2"), sink);
+            second.Hide();
+            first.Activate();
+            Dispatcher.UIThread.RunJobs();
+            sink.Raised.Clear();
+            ShowActivatedInside(second, () =>
+            {
+                second.Show();
+                sink.Raised.Add("Show returns");
+            });
+            var result = WithoutPaint(sink);
+            second.Close();
+            first.Close();
+            return result;
+        });
+
+        Expect.Lines(["Form1.LostFocus", "Form1.Deactivate", "Form2.Activate", "Form2.GotFocus", "Show returns"], raised);
+    }
+
+    [TestMethod]
+    public void AFormItsActivateHidesInsideTheShow_RaisesNoSecondActivate()
+    {
+        var activations = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var first = Open(Root("Form1"), sink);
+            var second = Open(Root("Form2"), sink);
+            second.Hide();
+            first.Activate();
+            Dispatcher.UIThread.RunJobs();
+            Answer(sink, Events.Activate, _ => second.Hide());
+            sink.Raised.Clear();
+            ShowActivatedInside(second, second.Show);
+            var result = sink.Raised.Count(e => e == "Form2.Activate");
+            second.Close();
+            first.Close();
+            return result;
+        });
+
+        Assert.AreEqual(1, activations);
+    }
+
     [TestMethod]
     public void AnotherFormActivated_RaisesLostFocusAndDeactivateOnTheActiveOne_ThenActivateAndGotFocus()
     {
@@ -330,6 +508,141 @@ public sealed class FormEventTests
         });
 
         Expect.Lines(["Form1.Resize", "Form1.Paint"], raised);
+    }
+
+    // Windows and macOS activate a window inside its show, before Avalonia raises Opened: the headless platform posts the activation instead.
+    private static void ShowActivatedInside(RDFormsFormWindow window, Action show)
+    {
+        void OnShown(object? sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == Visual.IsVisibleProperty && window.IsVisible)
+                ((Action)window.PlatformImpl!.GetType().GetProperty("Activated")!.GetValue(window.PlatformImpl)!)();
+        }
+        window.PropertyChanged += OnShown;
+        show();
+        window.PropertyChanged -= OnShown;
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static List<string> TakeRaised(RecordingSink sink)
+    {
+        var raised = WithoutPaint(sink);
+        sink.Raised.Clear();
+        return raised;
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "Hidden each time")]
+    [DataRow(true, DisplayName = "Hidden, then unloaded")]
+    public void AModalFormItsActivateHidesOrUnloads_ShownTwice_EndsEachTime(bool unloads)
+    {
+        var (first, second, activated) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var owner = Open(Root("Form1"), sink);
+            var dialog = new RDFormsFormWindow(new FormDefinition(Root("Form2")));
+            RDFormsControl.SetEventSink(dialog, sink);
+            var activations = 0;
+            sink.Handler = (source, raised, _) =>
+            {
+                if (!ReferenceEquals(source, dialog.Root) || !ReferenceEquals(raised, Events.Activate))
+                    return;
+                if (++activations == 2 && unloads)
+                    dialog.Unload();
+                else
+                    dialog.Hide();
+            };
+            sink.Raised.Clear();
+            Task? modal = null;
+            // A task that has not completed by now never does: nothing is left to run.
+            ShowActivatedInside(dialog, () => modal = dialog.ShowDialog(owner));
+            var firstEnded = modal!.IsCompleted;
+            ShowActivatedInside(dialog, () => modal = dialog.ShowDialog(owner));
+            var result = (firstEnded, modal.IsCompleted, TakeRaised(sink).Where(e => e.EndsWith(".Activate", StringComparison.Ordinal)).ToList());
+            if (dialog.PlatformImpl is not null)
+                dialog.Close();
+            owner.Close();
+            return result;
+        });
+
+        Assert.IsTrue(first, "The first show has not ended.");
+        Assert.IsTrue(second, "The second show has not ended.");
+        Expect.Lines(["Form2.Activate", "Form1.Activate", "Form2.Activate", "Form1.Activate"], activated);
+    }
+
+    [TestMethod]
+    public void AFormShownAgain_ActivatedInsideItsShow_RaisesResizeForItsNewState_ThenTheSwitch_ThenItsControlsGotFocus()
+    {
+        var raised = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var first = Open(Root("Form1"), sink);
+            var root = Root("Form2");
+            Add(root, ComponentClasses.TextBox, "Text1", 0, 0, 80, 19);
+            var second = Open(root, sink);
+            second.Hide();
+            root.Set(P.WindowState, FormState.Maximized);
+            first.Activate();
+            Dispatcher.UIThread.RunJobs();
+            sink.Raised.Clear();
+            ShowActivatedInside(second, second.Show);
+            var result = TakeRaised(sink);
+            second.Close();
+            first.Close();
+            return result;
+        });
+
+        Expect.Lines(["Form2.Resize", "Form1.LostFocus", "Form1.Deactivate", "Form2.Activate", "Text1.GotFocus"], raised);
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "By its first Resize")]
+    [DataRow(true, DisplayName = "By a host's handler of Opened")]
+    public void AFormHiddenAsItIsFirstShown_RaisesNoActivate_UntilItIsShownAgain(bool byTheHost)
+    {
+        var (hidden, shown) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var window = new RDFormsFormWindow(new FormDefinition(Root()));
+            RDFormsControl.SetEventSink(window, sink);
+            void HideIt(object? sender, EventArgs e) => window.Hide();
+            if (byTheHost)
+                window.Opened += HideIt;
+            else
+                Answer(sink, Events.Resize, _ => window.Hide());
+            ShowActivatedInside(window, window.Show);
+            window.Opened -= HideIt;
+            var whileHidden = TakeRaised(sink);
+            ShowActivatedInside(window, window.Show);
+            var result = (whileHidden, TakeRaised(sink));
+            window.Close();
+            return result;
+        });
+
+        Expect.Lines(["Form1.Resize"], hidden);
+        Expect.Lines(["Form1.Activate", "Form1.GotFocus"], shown);
+    }
+
+    [TestMethod]
+    public void AFormTheWindowSystemShowsWithoutActivatingIt_RaisesActivateOnceItIsActivated()
+    {
+        var (shown, activated) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var window = new RDFormsFormWindow(new FormDefinition(Root())) { ShowActivated = false };
+            RDFormsControl.SetEventSink(window, sink);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var notActivated = TakeRaised(sink);
+            window.Activate();
+            Dispatcher.UIThread.RunJobs();
+            var result = (notActivated, TakeRaised(sink));
+            window.Close();
+            return result;
+        });
+
+        Expect.Lines(["Form1.Resize"], shown);
+        Expect.Lines(["Form1.Activate", "Form1.GotFocus"], activated);
     }
 
     [TestMethod]

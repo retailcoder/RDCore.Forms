@@ -51,8 +51,9 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// </description></item>
 /// <item><description>
 /// Activate, as the window becomes the active one of its <see cref="Program"/>'s form windows, after the Resize that shows it; Deactivate
-/// on the window of that program that was, before it. Another application, or another program's window, taking the activation and giving
-/// it back raises nothing. A window whose root is disabled is shown without being activated.
+/// on the window of that program that was, before it. A window shown again after it was hidden raises Activate again, alone where no
+/// other window of the program became active meanwhile. Another application, or another program's window, taking the activation and
+/// giving it back raises nothing. A window whose root is disabled is shown without being activated.
 /// </description></item>
 /// <item><description>
 /// The focus, as the window is activated: after the Activate, the control that last had the focus on the form takes it again, or the
@@ -84,7 +85,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     // The form itself: what it shows, its focus, its keys and its unload. The window gives it a place, a size and a state.
     private readonly RDFormsFormInside inside;
 
-    // Whether the window has been shown, and its state and the root's size when Resize was last raised.
+    // Whether the window has ever been shown, and its state and the root's size when Resize was last raised.
     private bool opened;
     private (PlatformState State, double Width, double Height) resizedAt;
     // The window's state as the form last followed it, Normal, Minimized or Maximized, and the one before it.
@@ -99,8 +100,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     private bool dragged;
     private Size? resizedFrom;
     private SizeToContent? sizedBefore;
-    // The window system activated the window before it was shown: Activate follows the Resize that shows it.
-    private bool activatePending;
+    // Set from Opened until the window is hidden or closed. Windows and macOS activate a window inside its show, before Avalonia can end a
+    // modal one: a handler of Activate that hides it there would leave ShowDialog waiting. Activate waits for Opened, at every show.
+    private bool shown;
+    // The window system told the activation inside the show, before Opened.
+    private bool activatedInShow;
     // Set while the window's size goes to the root, so that the two values raise one Resize.
     private bool following;
     // The client size the window system last reported.
@@ -604,6 +608,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+        // A host's own handler of Opened can have hidden it.
+        shown = IsVisible;
         MenuHosts.Register(this);
         Root.PropertyChanged -= OnRootChanged;
         Root.PropertyChanged += OnRootChanged;
@@ -617,12 +623,30 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         Settle();
         FollowPosition();
         Program.IsInFront(this);
+        // Its state can have been set while it was hidden.
         if (opened)
-        {
-            // Its state can have been set while it was hidden.
             FollowWindow();
-            return;
-        }
+        else
+            RaiseFirstResize();
+        var activated = activatedInShow;
+        activatedInShow = false;
+        if (activated)
+            TakeActivationWhileActive();
+        // X11 tells the activation later, or not at all for a window hidden and shown again at once, which it had active all along. What is on
+        // its way comes first, and a form that has raised its Activate by then raises no other.
+        else
+            Dispatcher.UIThread.Post(TakeActivationWhileActive, DispatcherPriority.Background);
+    }
+
+    // A handler called since the window was activated can have hidden it, or activated another one.
+    private void TakeActivationWhileActive()
+    {
+        if (shown && IsActive)
+            inside.TakeActivation();
+    }
+
+    private void RaiseFirstResize()
+    {
         TakeState();
         opened = true;
         resizedAt = StateAndSize();
@@ -635,11 +659,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         {
             if (View.ControlOf(box) is { } control)
                 RDFormsControl.Raise(control, Events.Resize);
-        }
-        if (activatePending)
-        {
-            activatePending = false;
-            inside.TakeActivation();
         }
     }
 
@@ -695,6 +714,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == IsVisibleProperty && !IsVisible)
+            shown = false;
         if (change.Property == SizeToContentProperty && change.GetOldValue<SizeToContent>() == SizeToContent.WidthAndHeight)
             sizedBefore = SizeToContent.WidthAndHeight;
         // Avalonia lays nothing out for the change alone, and content wider than the window wants no more than the window's width: it would
@@ -719,7 +740,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
             PostFollow();
         // Windows shows a window again in the state code last set, and not the one the user gave it since.
         else if (change.Property == IsVisibleProperty && opened && !IsVisible)
+        {
+            inside.Hidden();
             WindowState = StateNow();
+        }
     }
 
     // The window's state, and the root's size with it.
@@ -1041,10 +1065,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     private void OnWindowActivated()
     {
         Program.IsInFront(this);
-        if (opened)
+        if (shown)
             inside.TakeActivation();
         else
-            activatePending = true;
+            activatedInShow = IsVisible;
     }
 
     // VB's UnloadMode for a close the user or the system asks for: none for a close VB has no mode for.

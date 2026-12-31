@@ -54,13 +54,13 @@ public enum PortDiagnosticKind
     ExitPortedToValidate,
 
     /// <summary>
-    /// An expression the code port wrapped in a call of the <c>RDForms.Units</c> module, such as <c>FromTwips(...)</c>, to keep it
+    /// An expression the code port wrapped in a call of the <c>RDForms.Units</c> module, such as <c>TwipsToPixels(...)</c>, to keep it
     /// in its legacy unit.
     /// </summary>
     UnitWrapped,
 
     /// <summary>
-    /// A handler the code port gave two first lines converting <c>X</c> and <c>Y</c> back to the legacy unit.
+    /// A handler whose <c>X</c> and <c>Y</c> the code port converted back to the legacy unit.
     /// </summary>
     CoordinatesConverted,
 
@@ -223,14 +223,14 @@ public sealed record PortDiagnostic
     /// <summary>
     /// An expression wrapped to keep its legacy unit: <see cref="PortDiagnosticKind.UnitWrapped"/>.
     /// </summary>
-    /// <param name="function">The <c>RDForms.Units</c> function it is wrapped in, such as <c>FromTwips</c>.</param>
+    /// <param name="function">The <c>RDForms.Units</c> function it is wrapped in, such as <c>TwipsToPixels</c>.</param>
     /// <returns>The diagnostic.</returns>
     public static PortDiagnostic UnitWrapped(string function) => new(PortDiagnosticKind.UnitWrapped, function);
 
     /// <summary>
     /// A handler whose X and Y are converted back to the legacy unit: <see cref="PortDiagnosticKind.CoordinatesConverted"/>.
     /// </summary>
-    /// <param name="function">The <c>RDForms.Units</c> function the lines call, such as <c>ToPoints</c>.</param>
+    /// <param name="function">The <c>RDForms.Units</c> function that converts them, such as <c>PixelsToPoints</c>.</param>
     /// <returns>The diagnostic.</returns>
     public static PortDiagnostic CoordinatesConverted(string function) => new(PortDiagnosticKind.CoordinatesConverted, function);
 

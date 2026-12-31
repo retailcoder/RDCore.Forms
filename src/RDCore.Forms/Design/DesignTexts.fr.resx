@@ -144,6 +144,9 @@
   <data name="Font" xml:space="preserve">
     <value>Entrez une police comme le .xaml l'écrit, par exemple &lt;Font Name="Arial" Size="9" /&gt;.</value>
   </data>
+  <data name="FontParts" xml:space="preserve">
+    <value>Une police doit avoir un nom, une taille supérieure à 0 et une graisse de 0 à 1000.</value>
+  </data>
   <data name="FontNameAndSize" xml:space="preserve">
     <value>{0}, {1} pt</value>
   </data>

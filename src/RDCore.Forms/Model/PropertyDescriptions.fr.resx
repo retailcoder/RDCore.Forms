@@ -85,7 +85,7 @@
     <value>La couleur derrière le texte ou l'image.</value>
   </data>
   <data name="BackStyle" xml:space="preserve">
-    <value>Indique si le fond est rempli, ou s'il laisse voir ce qui est derrière. Sans effet sur un ToggleButton.</value>
+    <value>Indique si le fond est rempli, ou s'il laisse voir ce qui est derrière. Un ToggleButton enfoncé reste rempli.</value>
   </data>
   <data name="BorderColor" xml:space="preserve">
     <value>La couleur de la ligne, ou du contour de la forme.</value>
@@ -211,7 +211,7 @@
     <value>Fait du &amp; du texte la marque de la touche Alt. False affiche le &amp; lui-même.</value>
   </data>
   <data name="WordWrap" xml:space="preserve">
-    <value>Poursuit le texte long d'une étiquette à la ligne, comme quand AutoSize est à False. Sans effet sur un ToggleButton.</value>
+    <value>Poursuit une légende longue à la ligne (ToggleButton, étiquette). Une étiquette le fait aussi si AutoSize est à False.</value>
   </data>
   <data name="Archive" xml:space="preserve">
     <value>Conservée de VB6. Elle n'a aucun effet.</value>
@@ -262,7 +262,7 @@
     <value>Conservée de VB6. Elle n'a aucun effet.</value>
   </data>
   <data name="Enabled" xml:space="preserve">
-    <value>Permet à l'utilisateur de s'en servir. False l'empêche et arrête un Timer. Label, Image et PictureBox non grisés.</value>
+    <value>Permet à l'utilisateur de s'en servir. False l'empêche et arrête un Timer. Image et PictureBox non grisés.</value>
   </data>
   <data name="Exclusive" xml:space="preserve">
     <value>Conservée de VB6. Elle n'a aucun effet.</value>

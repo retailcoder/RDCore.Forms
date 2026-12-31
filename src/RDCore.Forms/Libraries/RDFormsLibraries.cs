@@ -40,9 +40,10 @@ namespace RDCore.Forms.Libraries;
 /// <c>RDForms.ListItem</c>, those of a StatusBar's, <c>RDForms.StatusBarItems</c> and <c>RDForms.StatusBarItem</c>, those of a TreeView's,
 /// <c>RDForms.TreeItems</c> and <c>RDForms.TreeItem</c>, and those an ImageList's <c>ListImages</c> gives, <c>RDForms.ListImages</c> and
 /// <c>RDForms.ListImage</c>, which no legacy class ports to, and a TabStrip's <c>RDForms.Tabs</c> and <c>RDForms.Tab</c>. The model describes
-/// all of these classes of items and collections (<see cref="ItemClass"/>). The library also has a module,
+/// all of these classes of items and collections (<see cref="ItemClass"/>). The library also has two modules:
 /// <c>RDForms.Globals</c>, whose <c>Clipboard</c> is the system's clipboard, an <c>RDForms.DataObject</c>, and whose <c>Screen</c> is the
-/// primary screen, an <c>RDForms.Screen</c>: a class with members of VB's <c>Screen</c>, whose <c>Width</c> and <c>Height</c> are in pixels.
+/// primary screen, an <c>RDForms.Screen</c> (a class with members of VB's <c>Screen</c>, whose <c>Width</c> and <c>Height</c> are in pixels), and
+/// <c>RDForms.Units</c>, whose functions convert a length between pixels and twips, points or inches, each a <c>Double</c> in and out.
 /// Every other class has, in this order and each only where a member of its name is not there already:
 /// </para>
 /// <list type="bullet">
@@ -213,9 +214,34 @@ public sealed class RDFormsLibraries : ILibrarySource
                 .DistinctBy(dependency => dependency.Name, StringComparer.OrdinalIgnoreCase)],
             Enums = [.. enums.Select(declared => declared with { IsAddition = false })],
             Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms))), .. itemClasses.Select(Owned), Owned(screen)],
-            Modules = [Globals],
+            Modules = [Globals, LengthConversions],
         };
     }
+
+    // The conversions between a form's units; the platform that runs the code computes them. A pixel is 1/96 inch.
+    private static readonly ModuleDescription LengthConversions = new()
+    {
+        Name = "Units",
+        Description = "Conversions of a length between pixels and twips, points or inches.",
+        Members =
+        [
+            Conversion("TwipsToPixels", "Twips", "A length in twips, in pixels."),
+            Conversion("PixelsToTwips", "Pixels", "A length in pixels, in twips."),
+            Conversion("PointsToPixels", "Points", "A length in points, in pixels."),
+            Conversion("PixelsToPoints", "Pixels", "A length in pixels, in points."),
+            Conversion("InchesToPixels", "Inches", "A length in inches, in pixels."),
+            Conversion("PixelsToInches", "Pixels", "A length in pixels, in inches."),
+        ],
+    };
+
+    private static MemberDescription Conversion(string name, string parameter, string description) => new()
+    {
+        Name = name,
+        Kind = MemberKind.Method,
+        Type = "Double",
+        Parameters = [Parameter(parameter, "Double", byVal: true)],
+        Description = description,
+    };
 
     // The names a program uses with no object before them, in any project that has RDForms.
     private static readonly ModuleDescription Globals = new()

@@ -26,8 +26,9 @@ The root raises Resize for a change of size whether its window is shown, hidden,
 |---|---|
 |The window is shown for the first time|Activate, then GotFocus on the first control of the tab order that can take the focus.|
 |Another of the program's form windows becomes active|On the form that was active, LostFocus on its focused control, then Deactivate; then, on the new one, Activate, then GotFocus on its control.|
+|The window is shown again after `Hide`, and no other of the program's form windows became active meanwhile|Activate alone, at each `Show`, as MS-VBA raises it. VB6 raises nothing here for a program's only visible form.|
 |Another application, or another program's form window in the same process, takes the activation and gives it back|Nothing. Each program has its own active form.|
-|A window whose root is disabled is shown|No Activate: it is shown without being activated.|
+|A window whose root is disabled is shown|No Activate: it is shown without being activated. Once the root is enabled, the window raises it as it is activated.|
 |The window is shown minimised|Activate. The GotFocus is raised when the window is restored, after its Resize.|
 |The active form is minimised, then restored, and no other of the program's form windows becomes active meanwhile|No LostFocus and no GotFocus.|
 

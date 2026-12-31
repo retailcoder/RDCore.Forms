@@ -67,11 +67,11 @@ Les valeurs du concepteur, qui ne sont pas toujours les valeurs par défaut du f
 |---|---|
 |False|`AutoSize`, `AutoTab`, `EnterKeyBehavior`, `TabKeyBehavior`, `ColumnHeads`, `MatchRequired`, `Locked`, `PictureTiling`, `TripleState`; le `WordWrap` d'un CommandButton.|
 |True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `TakeFocusOnClick`, `ProportionalThumb`, `SelectionMargin`; `WordWrap` ailleurs.|
-|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`; le `MatchEntry` d'un ListBox.|
+|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`, `VerticalScrollBarSide`; le `MatchEntry` d'un ListBox.|
 |1|`Alignment`, `BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`; le `MatchEntry` d'un ComboBox.|
 |Autres|Le `TextAlign` 2 d'un ToggleButton, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `ListRows` 8, `Delay` 50, `Zoom` 100, `TextColumn` -1, `ColumnWidths` et `GroupName` vides, `BorderColor` `&H80000006&` (`&H80000012&` sur un UserForm ou un Frame), le `ForeColor` `&H80000012&` d'un CommandButton, le `BackColor` `&H8000000F&` d'une Image.|
 
-Une propriété que ce tableau ne nomme pas est signalée quand les données de conception l'enregistrent. Les `ScrollWidth` et `ScrollHeight` d'une Page ne sont signalés que quand les données les enregistrent. `VerticalScrollBarSide` et `TripleState` ne sont pas lus dans les données de conception, donc ils ne sont pas signalés.
+Une propriété que ce tableau ne nomme pas est signalée quand les données de conception l'enregistrent. Les `ScrollWidth` et `ScrollHeight` d'une Page ne sont signalés que quand les données les enregistrent.
 
 |Diagnostic|Gravité|Ce que fait le lecteur|
 |---|---|---|
