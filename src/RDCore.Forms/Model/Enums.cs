@@ -524,6 +524,27 @@ public enum OLEDropMode
 }
 
 /// <summary>
+/// What the characters typed in a ListBox or a ComboBox are matched with: its <c>MatchEntry</c>. The values are those of MSForms'
+/// <c>fmMatchEntry</c>.
+/// </summary>
+public enum MatchEntry
+{
+    /// <summary>
+    /// The first letter: the items that start with the character typed, a ListBox's default.
+    /// </summary>
+    FirstLetter = 0,
+    /// <summary>
+    /// The characters typed add up into a word, and the items it matches are the ones that start with it, then the ones whose humps it
+    /// matches. A ComboBox's default.
+    /// </summary>
+    Complete = 1,
+    /// <summary>
+    /// Typing selects and matches no item.
+    /// </summary>
+    None = 2,
+}
+
+/// <summary>
 /// Whether a ListBox or a FileListBox selects more than one item, and how: its <c>SelectionMode</c>, VB's <c>MultiSelect</c>, with
 /// VB's values.
 /// </summary>

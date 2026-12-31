@@ -731,6 +731,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         // The model's enums whose values an fm enum has are typed as it, so one concept has one type on every class.
         var type when type == typeof(PictureSizeMode) => "fmPictureSizeMode",
         var type when type == typeof(PicturePosition) => "fmPicturePosition",
+        var type when type == typeof(MatchEntry) => "fmMatchEntry",
         var type when type == typeof(ControlOrientation) => "fmOrientation",
         var type when type.IsEnum => "Long",
         _ => "Variant",

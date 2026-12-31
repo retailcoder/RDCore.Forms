@@ -592,6 +592,35 @@ public sealed class MSFormsFormReaderTests
         CollectionAssert.DoesNotContain(Unmodelled(import), name + ".TripleState");
     }
 
+    // Read from the file's own bytes: a ListRows of 8, which the format stores in no form that has it, is the default.
+    [TestMethod]
+    public void AComboBoxsListRows_IsRead_AndAValueBelowOneIsReported()
+    {
+        var five = With("Choices", "ListRows", 5);
+        var none = With("Choices", "ListRows", 0);
+
+        Assert.AreEqual(5, Find(five, "Choices").Get(P.ListRows));
+        Assert.IsEmpty(five.Diagnostics);
+        Assert.AreEqual(8, Find(none, "Choices").Get(P.ListRows));
+        Assert.AreEqual(MSFormsImportDiagnosticKind.InvalidValue, none.Diagnostics.Single().Kind);
+    }
+
+    // MSForms draws a sunken control's edge where its BorderStyle is None, as a new TextBox's. Entry is a TextBox, Picture1 an Image.
+    [TestMethod]
+    [DataRow("Entry", 2, 0, BorderStyle.FixedSingle, DisplayName = "a new TextBox, sunken")]
+    [DataRow("Entry", 0, 0, BorderStyle.None, DisplayName = "a flat TextBox with no border")]
+    [DataRow("Entry", 0, 1, BorderStyle.FixedSingle, DisplayName = "a flat TextBox with a border")]
+    [DataRow("Picture1", 2, 0, BorderStyle.FixedSingle, DisplayName = "a sunken Image")]
+    [DataRow("Picture1", 0, 0, BorderStyle.None, DisplayName = "a flat Image with no border")]
+    public void ASunkenControl_HasABorder_WhateverItsBorderStyle(string name, int effect, int border, BorderStyle expected)
+    {
+        var import = AllControls(control => control.Name == name
+            ? control with { Properties = WithValue(WithValue(control.Properties, "SpecialEffect", effect), "BorderStyle", border) } : control);
+
+        Assert.AreEqual(expected, Find(import, name).Get(P.BorderStyle));
+        Assert.IsEmpty(import.Diagnostics.Where(diagnostic => diagnostic.Component == name));
+    }
+
     // MSForms' default for EnterKeyBehavior is False, stored or not, and RDForms' is True.
     [TestMethod]
     public void ATextBoxsEnterKeyBehaviorAndWordWrap_AreRead_WithNoReport()
@@ -723,12 +752,12 @@ public sealed class MSFormsFormReaderTests
     [TestMethod]
     [DataRow("Choices", DisplayName = "ComboBox")]
     [DataRow("Items", DisplayName = "ListBox")]
-    public void AMatchEntryOfNone_WhichTheDataDoesNotStore_IsReportedAndKept(string name)
+    public void AMatchEntryOfNone_WhichTheDataDoesNotStore_IsRead(string name)
     {
         var import = With(name, "MatchEntry", 2, isStored: false);
 
-        CollectionAssert.AreEqual(new[] { name + ".MatchEntry" }, Unmodelled(import));
-        Assert.AreEqual("2", Find(import, name).UnmodelledProperties.Single(p => p.Name == "MatchEntry").Text);
+        Assert.AreEqual(MatchEntry.None, Find(import, name).Get(P.MatchEntry));
+        Assert.IsEmpty(import.Diagnostics);
     }
 
     // Go is a CommandButton, Picture1 an Image, Entry a TextBox, Page1 a Page, Switch a ToggleButton, Scroller a ScrollBar.

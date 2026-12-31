@@ -456,12 +456,33 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
             Search(character);
     }
 
+    // The word its characters add up where its MatchEntry is Complete, and set while it selects an item.
+    private readonly TypedWord word = new();
+    private bool searching;
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // Any other change of the selection starts the word again. A property set as the list is made comes before its word is.
+        if (change.Property == SelectedIndexProperty && !searching)
+            word?.Forget();
+    }
+
     // The item a character selects takes the keyboard focus, so that an arrow moves on from it.
     private void Search(char character)
     {
-        if (ListSearch.NextStartingWith(Items, SelectedIndex, character) is not { } index)
+        if (word.Next(Items, SelectedIndex, character, instance.Get(P.MatchEntry)) is not { } index)
             return;
-        SelectedIndex = index;
+        searching = true;
+        try
+        {
+            SelectedIndex = index;
+        }
+        finally
+        {
+            searching = false;
+        }
         ScrollIntoView(index);
         ContainerFromIndex(index)?.Focus(NavigationMethod.Unspecified);
         RDFormsControl.Raise(this, Events.Click);
@@ -502,6 +523,10 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
             foreach (var container in GetRealizedContainers())
                 container.Height = Row;
             Snap(instance.Get(P.Height));
+        }
+        else if (ReferenceEquals(e.Property, P.MatchEntry))
+        {
+            // Read as a character is typed.
         }
         else if (ReferenceEquals(e.Property, P.IntegralHeight))
             Snap(instance.Get(P.Height));

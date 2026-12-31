@@ -294,6 +294,8 @@ internal sealed class RDFormsFormInside : DockPanel
             return Integer((int)frame.State);
         else if (ReferenceEquals(method, Methods.TextLength))
             return FormValue.FromLong(TextOf(control).Length);
+        else if (ReferenceEquals(method, Methods.DropDown) && control is RDFormsComboBox dropping)
+            dropping.ShowDropDown();
         else if (ReferenceEquals(method, Methods.LineCount))
             return FormValue.FromLong(control is RDFormsTextBox box ? box.LineCount : 1);
         else if (ScaleMember(component, control, method, given) is { } length)

@@ -46,7 +46,7 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 |A MultiPage|An `RDForms.MultiPage`. Each of its pages is an `RDForms.Page`, with its tab's `Caption` and the controls it holds; a page fills its MultiPage, so its own size is not kept.|
 |A TabStrip|An `RDForms.TabStrip`, with its `Tabs` in their order: each tab's name, its `Caption` with its `Accelerator`, its `ControlTipText` as `ToolTipText`, its `Tag`, `Enabled` and `Visible`.|
 |`Caption` and `Accelerator`|`Caption`, with each literal `&` doubled and a `&` before the first letter that matches the `Accelerator`. A form's caption is kept as it is.|
-|`SpecialEffect`|`Appearance`: flat (0) is 0, and sunken (2) is 1 (3D). Raised, etched and bump have no equivalent. A Frame is drawn etched.|
+|`SpecialEffect`|`Appearance`: flat (0) is 0, and sunken (2) is 1 (3D). Raised, etched and bump have no equivalent. A TextBox, a Label or an Image with any effect but flat takes `BorderStyle` 1, as MSForms draws the effect where `BorderStyle` is 0. A Frame is drawn etched.|
 |An Image's `PictureSizeMode`|Kept: Clip, Stretch and Zoom.|
 |`Picture`, `MouseIcon`|The picture's bytes. A CommandButton with a picture is graphical (`ButtonStyle` 1), as MSForms always shows its picture.|
 |`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` and the members of the same name|Copied.|
@@ -67,9 +67,9 @@ The designer's values, which are not always the file format's defaults (a new Co
 |---|---|
 |False|`AutoSize`, `AutoTab`, `TabKeyBehavior`, `ColumnHeads`, `MatchRequired`, `Locked`, `PictureTiling`, `TripleState`; a CommandButton's `WordWrap`.|
 |True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `TakeFocusOnClick`, `ProportionalThumb`, `SelectionMargin`; `WordWrap` elsewhere.|
-|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`, `VerticalScrollBarSide`; a ListBox's `MatchEntry`.|
-|1|`Alignment`, `BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`; a ComboBox's `MatchEntry`.|
-|Other|A ToggleButton's `TextAlign` 2, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `ListRows` 8, `Delay` 50, `Zoom` 100, `TextColumn` -1, `ColumnWidths` and `GroupName` empty, `BorderColor` `&H80000006&` (`&H80000012&` on a UserForm or a Frame), a CommandButton's `ForeColor` `&H80000012&`, an Image's `BackColor` `&H8000000F&`.|
+|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`, `VerticalScrollBarSide`.|
+|1|`Alignment`, `BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`.|
+|Other|A ToggleButton's `TextAlign` 2, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `Delay` 50, `Zoom` 100, `TextColumn` -1, `ColumnWidths` and `GroupName` empty, `BorderColor` `&H80000006&` (`&H80000012&` on a UserForm or a Frame), a CommandButton's `ForeColor` `&H80000012&`, an Image's `BackColor` `&H8000000F&`.|
 
 A property this table does not name is reported when the designer data stores it. A Page's `ScrollWidth` and `ScrollHeight` are reported only when the data stores them.
 

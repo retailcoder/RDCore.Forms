@@ -38,6 +38,56 @@ public sealed class ComboDropDownTests
         Dispatcher.UIThread.RunJobs();
     }
 
+    // Rows of 13 pixels in a border of a pixel on each side; the open list follows a new ListRows.
+    [TestMethod]
+    [DataRow(DropDownStyle.DropdownCombo)]
+    [DataRow(DropDownStyle.DropdownList)]
+    public void ADroppedList_ShowsListRowsAtMost(DropDownStyle style)
+    {
+        var (three, twelve, items) = UI.Run(() =>
+        {
+            var (window, _, combo) = Show(style);
+            var instance = RDFormsControl.GetInstance(combo)!.Set(P.ListRows, 3);
+            Drop(combo, true);
+            var three = List(combo).Bounds.Height;
+            instance.Set(P.ListRows, 12);
+            Drop(combo, true);
+            var twelve = List(combo).Bounds.Height;
+            instance.Set(P.ListRows, 40);
+            Drop(combo, true);
+            var items = List(combo).Bounds.Height;
+            window.Close();
+            return (three, twelve, items);
+        });
+
+        Assert.AreEqual(41, three);
+        Assert.AreEqual(158, twelve);
+        Assert.IsGreaterThan(158, items);
+    }
+
+    [TestMethod]
+    [DataRow(DropDownStyle.DropdownCombo, false, true)]
+    [DataRow(DropDownStyle.DropdownList, false, true)]
+    [DataRow(DropDownStyle.SimpleCombo, false, false)]
+    [DataRow(DropDownStyle.DropdownCombo, true, false)]
+    public void DropDownFromCode_OpensTheList_WithItsEventOnce(DropDownStyle style, bool locked, bool opens)
+    {
+        var (open, raised) = UI.Run(() =>
+        {
+            var (window, sink, combo) = Show(style);
+            RDFormsControl.GetInstance(combo)!.Set(P.Locked, locked);
+            combo.ShowDropDown();
+            combo.ShowDropDown();
+            Dispatcher.UIThread.RunJobs();
+            var open = combo.IsDropDownOpen;
+            window.Close();
+            return (open, sink.Raised.Count(line => line == "Combo1.DropDown"));
+        });
+
+        Assert.AreEqual(opens, open);
+        Assert.AreEqual(opens ? 1 : 0, raised);
+    }
+
     // The open list: the popup's border, and the viewer of its rows.
     private static Border List(RDFormsComboBox combo) => (Border)combo.GetVisualDescendants().OfType<Popup>().Single().Child!;
 

@@ -679,6 +679,27 @@ public static class Properties
     public static readonly PropertyDefinition<bool> EnterKeyBehavior = new("EnterKeyBehavior", PropertyCategory.Behavior, true);
 
     /// <summary>
+    /// What the characters typed in a ListBox or a ComboBox are matched with. A ListBox's is <see cref="Model.MatchEntry.FirstLetter"/> by
+    /// default, and a ComboBox's <see cref="Model.MatchEntry.Complete"/>.
+    /// </summary>
+    public static readonly PropertyDefinition<MatchEntry> MatchEntry = new("MatchEntry", PropertyCategory.Behavior, Model.MatchEntry.FirstLetter)
+    {
+        Valid = static match => Enum.IsDefined(match),
+    };
+
+    /// <summary>
+    /// The most rows a ComboBox's list shows as it opens, 8 by default: a list with more items scrolls. It takes 1 or more, and refuses
+    /// another value (380 for a program). It has no effect on a Simple Combo, whose list takes the rest of its height.
+    /// </summary>
+    public static readonly PropertyDefinition<int> ListRows = new("ListRows", PropertyCategory.Behavior, 8)
+    {
+        Valid = static rows => rows >= LeastRows,
+        Takes = new("WholeNumber", LeastRows, int.MaxValue),
+    };
+
+    private const int LeastRows = 1;
+
+    /// <summary>
     /// A TextBox's scroll bars. A box that is not multi-line has none.
     /// </summary>
     public static readonly PropertyDefinition<ScrollBars> ScrollBars =

@@ -189,7 +189,7 @@ public static class ComponentClasses
     public static readonly ComponentClass ListBox = Control("RDForms.ListBox", "List",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Items, P.SelectionMode, P.CheckBoxes, P.IntegralHeight, P.Sorted,
          P.DragIcon, P.MousePointer, P.MouseIcon, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation,
-         P.ControlSource, P.RowSource],
+         P.ControlSource, P.RowSource, P.MatchEntry],
         [Changed, SelectionChanged, Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Scroll,
          Validate, Validated, BeforeDragOver, BeforeDropOrPaste, Error],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
@@ -204,12 +204,12 @@ public static class ComponentClasses
     public static readonly ComponentClass ComboBox = Control("RDForms.ComboBox", "Combo",
         [P.TextValue, P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Items, P.Locked, P.DropDownStyle, P.IntegralHeight,
          P.Sorted, P.MousePointer, P.MouseIcon, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.SelStart, P.SelLength, P.SelText,
-         P.CausesValidation, P.ControlSource, P.RowSource],
+         P.CausesValidation, P.ControlSource, P.RowSource, P.MatchEntry, P.ListRows],
         [Changed, SelectionChanged, DblClick, DropDown, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Scroll, Validate, Validated,
          BeforeDragOver, BeforeDropOrPaste, Error],
-        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
+        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.MatchEntry, MatchEntry.Complete)),
         methods: [M.AddItem, M.RemoveItem, M.Clear, M.List, M.ItemData, M.ItemIcon, M.Items, M.SelectedItem, M.SelectedValue, M.SelectedIndex,
-            M.ItemCount, M.NewIndex, M.ListValue, M.TopIndex, M.TextLength, M.LineCount],
+            M.ItemCount, M.NewIndex, M.ListValue, M.TopIndex, M.TextLength, M.LineCount, M.DropDown],
         writableOnAnRDFormsForm: [P.DropDownStyle], defaultEvent: Changed);
 
     /// <summary>

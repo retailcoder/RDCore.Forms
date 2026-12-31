@@ -57,6 +57,8 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |`SelCount` As Integer|Read-only property|yes|no|
 |`Value` As String|Property|yes|yes|
 |`TopIndex` As Integer|Property|yes|yes|
+|`DropDown`|Method|no|yes|
+|`TextLength`, `LineCount` As Long|Read-only properties|no|yes|
 
 |Rule|Behaviour|
 |---|---|
@@ -68,6 +70,8 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |`ItemIcon`|An object (`FormValue.FromObject`): the bytes of the item's picture file, or `Nothing` for none. Assigning anything else is error 13, and a picture that is refused error 481 (see [Item icons](#item-icons)).|
 |`Column`|Error 438: VB6's ListBox has no `Column`, which is an MSForms ListBox's.|
 |`TopIndex`|Error 380 outside 0 to `ItemCount` - 1: see [TopIndex](#topindex).|
+|`DropDown`|Opens the list and raises DropDown. It does nothing where the list is open, on a Simple Combo, and on a combo that is locked, disabled or not shown.|
+|`TextLength`, `LineCount`|The number of characters of the combo's text, and 1.|
 
 The index and argument rules follow RDForms' own rules, as a method's do. A ListBox or ComboBox that `Controls.Add` adds takes the same members as one of the form's file.
 
@@ -158,7 +162,7 @@ An item keeps its value, its name, its tag and its icon as items go in before it
 
 ## TopIndex
 
-`TopIndex` is the item in the list's top row, from 0. A ListBox shows the rows its height takes, a Simple Combo's list the rows under its edit box, and a Dropdown Combo's and a Dropdown List's list 8. The top is at most the item in the top row where the last item fills the last row: with 30 items and 10 rows, 20.
+`TopIndex` is the item in the list's top row, from 0. A ListBox shows the rows its height takes, a Simple Combo's list the rows under its edit box, and a Dropdown Combo's and a Dropdown List's list `ListRows`, 8 by default. The top is at most the item in the top row where the last item fills the last row: with 30 items and 10 rows, 20.
 
 |Case|Behaviour|
 |---|---|
@@ -193,7 +197,7 @@ list.SetItemIcon(0, File.ReadAllBytes("open.png"));
 |Changed|Raised as the selection changes, whatever changes it: at the press, at each item a drag reaches, before the Click of a key or of code, and where the selected item goes. `RemoveItem` of it raises Click too, as Excel's does, and `Clear` doesn't. VB6's ListBox has none.|
 |SelectionChanged|After each Changed: a list's value is its selection.|
 |A key or code that moves the selection|Raises Changed, with `SelectedIndex` already the new value. Setting it again, a key that can go no further, and another change to the items raise none. A key's Click comes before its KeyUp: see [A control's key events](form-events.md#a-controls-key-events).|
-|A character typed|Where `SelectionMode` is Single, selects the next item that starts with it, after the selected one and from the top again past the last, without regard to case.|
+|A character typed|Where `SelectionMode` is Single, selects the next item that starts with it, after the selected one and from the top again past the last, without regard to case. That is `MatchEntry`'s `FirstLetter`, a ListBox's default. `Complete` adds the characters up into a word, as a Dropdown List does: see [Completion](#completion). `None` selects nothing.|
 |`GetSelected`, `SetSelected`|Read and set an item's selection; 381 for an index outside the items. `SetSelected` raises Changed when it changes something.|
 |`SelCount`|The number of items selected.|
 |`Value`|The text of the item at `SelectedIndex`, or "". `SetText` selects the first item whose whole text it is, without regard to case. It raises Changed where the selection moves, and Click always; on a multi-select list it raises Click and changes nothing.|
@@ -255,7 +259,7 @@ On an RDForms form, a program can set `DropDownStyle` (see [Properties set only 
 
 ### Dropped list
 
-A Dropdown Combo's and a Dropdown List's list drops under the combo, as wide as the combo whatever its items. It shows a row of a line of the combo's font for each item, 8 at most, with a scroll bar where it has more, and one row where it has none, in a border of a pixel on each side: 8 rows are 106 pixels high at MS Sans Serif 8, and 162 at MS Sans Serif 12. Where it opens and how it scrolls: see [TopIndex](#topindex).
+A Dropdown Combo's and a Dropdown List's list drops under the combo, as wide as the combo whatever its items. It shows a row of a line of the combo's font for each item, `ListRows` at most, with a scroll bar where it has more, and one row where it has none, in a border of a pixel on each side: 8 rows are 106 pixels high at MS Sans Serif 8, and 162 at MS Sans Serif 12. Where it opens and how it scrolls: see [TopIndex](#topindex).
 
 ### Simple Combo
 
@@ -290,7 +294,7 @@ A `Locked` combo keeps out the user, not code. Its edit box takes no typing, its
 
 ### Completion
 
-**RD-VBA addition.** Typing in a combo completes an item's text as RD-VBA's code completion completes a name. What is typed matches an item, without regard to case:
+**RD-VBA addition.** Where a combo's `MatchEntry` is `Complete`, its default, typing completes an item's text as RD-VBA's code completion completes a name. What is typed matches an item, without regard to case:
 
 - by its start: `mu` matches `MultiPlayer`;
 - or by its humps, each part of what is typed starting the next one, from the first hump: `MP` and `MuPl` match `MultiPlayer`, `Pl` does not. A hump starts at the first letter, at a capital after a lowercase letter or a digit, at the last capital of a run that a lowercase letter follows (`IOError` is `IO`, `Error`), at a run of digits (`Win32Api` is `Win`, `32`, `Api`), and after an underscore.
@@ -302,6 +306,13 @@ An item matched by its start is a better match than one matched by its humps; be
 |Dropdown Combo|Opens the list on the items the text matches, best first, and highlights the best. Up and Down move the highlight; Enter chooses the highlighted item, as a click does, and raises Click. Until then the text stays what was typed, and no item is selected. Where no item matches, the list closes.|
 |Dropdown List|The characters typed add up into a word, which selects its best match and raises Click. A character that no item matches with the word starts a new word, which selects the next item it matches after the selected one, as a ListBox's character does. The word starts again after any other change of the selection.|
 |Simple Combo|No completion: the text stays what was typed, and the list shows every item.|
+
+The other values of `MatchEntry`, which has the names and the numbers of MSForms' `fmMatchEntry`:
+
+|DropDownStyle|`FirstLetter`, 0|`None`, 2|
+|---|---|---|
+|Dropdown Combo|The list opens on the items that start with the text's first character, in their order.|The list does not open, and the text stays what was typed.|
+|Dropdown List|A character selects the next item that starts with it, as in a ListBox.|A character selects nothing.|
 
 ## DataGrid
 

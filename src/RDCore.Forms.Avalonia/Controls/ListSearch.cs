@@ -22,6 +22,42 @@ internal static class ListSearch
         }
         return null;
     }
+
+    // The items whose text starts with a character, without regard to case, in the list's order.
+    public static List<int> StartingWith(System.Collections.IList items, char character)
+    {
+        var wanted = char.ToUpperInvariant(character);
+        return [.. Enumerable.Range(0, items.Count)
+            .Where(index => items[index]?.ToString() is { Length: > 0 } text && char.ToUpperInvariant(text[0]) == wanted)];
+    }
+}
+
+// The items the characters typed in a list select, by its MatchEntry: a ListBox's, and a Dropdown List's.
+internal sealed class TypedWord
+{
+    private string word = "";
+
+    public void Forget() => word = "";
+
+    // The item a character selects, or none. The word it grows selects its best match. Where no item matches the grown word, the character
+    // starts a new one, which selects the next item it matches after the selected one, as a first letter does; where none matches the
+    // character either, the word is forgotten.
+    public int? Next(System.Collections.IList items, int selected, char character, MatchEntry match)
+    {
+        if (match != MatchEntry.Complete)
+        {
+            word = "";
+            return match == MatchEntry.FirstLetter ? ListSearch.NextStartingWith(items, selected, character) : null;
+        }
+        if (word.Length > 0 && ItemCompletion.Matches(items, word + character) is { Count: > 0 } grown)
+        {
+            word += character;
+            return grown[0] == selected ? null : grown[0];
+        }
+        var matches = ItemCompletion.Matches(items, character.ToString());
+        word = matches.Count == 0 ? "" : character.ToString();
+        return matches.Count == 0 || matches[(matches.IndexOf(selected) + 1) % matches.Count] is var next && next == selected ? null : next;
+    }
 }
 
 // The icons of a list's items, or of a StatusBar's, decoded once for each picture, and shown before the text of their items.

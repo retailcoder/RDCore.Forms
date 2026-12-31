@@ -54,17 +54,18 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// in its box too; a Dropdown Combo's edit box shows text only. A metafile icon is not drawn. Item icons are an RD-VBA addition.
 /// </para>
 /// <para>
-/// Typing completes an item's text as RD-VBA's code completion completes a name (an RD-VBA addition): an item whose text starts with
+/// Where its <c>MatchEntry</c> is Complete, the default, typing completes an item's text as RD-VBA's code completion completes a name (an RD-VBA addition): an item whose text starts with
 /// what is typed matches first, then one whose humps it matches (<c>MP</c> matches <c>MultiPlayer</c>), without regard to case. A
 /// Dropdown List adds up the characters typed into a word while an item matches it, and selects the best match; a character that no item matches with the
 /// word starts a new one, which selects the next item it matches after the selected one. A Dropdown Combo's typing opens its list and
 /// shows only the items its text matches, best first and highlighted: Up and Down move the highlight, and Enter chooses the
 /// highlighted item, as a click on an item does. The text stays what was typed until an item is chosen, and the list closes where no
-/// item matches.
+/// item matches. At a <c>MatchEntry</c> of FirstLetter, a Dropdown List's character selects the next item that starts with it, and a
+/// Dropdown Combo's list shows the items that start with the text's first character. At None, typing selects and shows no item.
 /// </para>
 /// <para>
 /// A Dropdown Combo's and a Dropdown List's list, as measured with VB6, drops under the combo, as wide as the combo whatever its
-/// items. It shows a row of a line of its font for each item, 8 at most, with a scroll bar where it has more, and one row where it
+/// items. It shows a row of a line of its font for each item, <c>ListRows</c> at most, 8 by default, with a scroll bar where it has more, and one row where it
 /// has none. Its border takes a pixel on each side: 8 rows are 106 pixels high at the default font.
 /// </para>
 /// <para>
@@ -103,7 +104,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     // Whether the last selection the combo reported left an item selected (Chose, SelectionLeft).
     private bool itemSelected;
     // A Dropdown List's typing: the word its characters add up, and set while it selects an item.
-    private string word = "";
+    private readonly TypedWord word = new();
     private bool searching;
     // A Dropdown Combo's typing: the items its text matches, best first, while they narrow its open list, and the highlighted one's place.
     private List<int>? narrowed;
@@ -170,9 +171,9 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     /// <inheritdoc/>
     protected override Type StyleKeyOverride => typeof(ComboBox);
 
-    // A Dropdown Combo's and a Dropdown List's list, as measured with VB6: its items' rows, 8 at most and one where it has no item,
-    // and a border of a pixel on each side, as the popup's. It is as wide as the combo, whatever its items.
-    private const int DropDownRows = 8;
+    // A Dropdown Combo's and a Dropdown List's list, as measured with VB6: its items' rows, ListRows at most (8 by default) and one where it
+    // has no item, and a border of a pixel on each side, as the popup's. It is as wide as the combo, whatever its items.
+    private int DropDownRows => instance.Get(P.ListRows);
     private const double DropDownBorder = 2;
 
     /// <summary>
@@ -182,7 +183,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     /// Set outside 0 to <see cref="ListCount"/> - 1, and on an empty combo: 380, Invalid property value.
     /// </exception>
     /// <remarks>
-    /// The list shows 8 rows, and a Simple Combo's list the rows its height takes. The top is at most the item in the top row where
+    /// The list shows <c>ListRows</c> rows, and a Simple Combo's list the rows its height takes. The top is at most the item in the top row where
     /// the last item fills the last row, and an item set past it shows the last rows. Setting it raises Scroll where the list scrolls.
     /// Where the combo's selection is set, by <see cref="ListIndex"/>, a Dropdown List's <c>Value</c>, an <see cref="AddItem"/> before
     /// the selected item or a <c>List</c> of any item, the selected item goes to the top row, and item 0 with none selected. A key
@@ -309,7 +310,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         if (IsDropDownOpen)
             SetCurrentValue(IsDropDownOpenProperty, false);
         EndNarrowing();
-        word = "";
+        word.Forget();
         RemoveHandler(PointerPressedEvent, PressList);
         RemoveHandler(PointerReleasedEvent, ReleaseList);
         if (value == DropDownStyle.SimpleCombo)
@@ -827,13 +828,25 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         else if (change.Property == SelectedIndexProperty)
         {
             if (!searching)
-                word = "";
+                word.Forget();
             if (icons.Any)
                 ShowSelectedIcon();
         }
     }
 
-    // A dropping list is sized as VB6's: its rows, 8 at most and one where it has no item, at the combo's width.
+    /// <summary>
+    /// Opens the combo's list, as code's <c>DropDown</c> does. DropDown is raised as it opens.
+    /// </summary>
+    /// <remarks>
+    /// It does nothing where the list is open, on a Simple Combo, and on a combo that is locked, disabled or not shown.
+    /// </remarks>
+    public void ShowDropDown()
+    {
+        if (IsEffectivelyVisible && IsEffectivelyEnabled && !locked && style != DropDownStyle.SimpleCombo)
+            SetCurrentValue(IsDropDownOpenProperty, true);
+    }
+
+    // A dropping list is sized as VB6's: its rows, ListRows at most and one where it has no item, at the combo's width.
     private void Drop()
     {
         MaxDropDownHeight = DropDownRows * Row + DropDownBorder;
@@ -893,30 +906,9 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
             Search(character);
     }
 
-    // The word grown by the character selects its best match. Where no item matches the grown word, the character starts a new one, which
-    // selects the next item it matches after the selected one, as a ListBox's character does; where none matches the character either,
-    // the word is forgotten and the selection stays.
     private void Search(char character)
     {
-        var matches = word.Length > 0 ? ItemCompletion.Matches(Items, word + character) : [];
-        int index;
-        if (matches.Count > 0)
-        {
-            word += character;
-            index = matches[0];
-        }
-        else
-        {
-            word = character.ToString();
-            matches = ItemCompletion.Matches(Items, word);
-            if (matches.Count == 0)
-            {
-                word = "";
-                return;
-            }
-            index = matches[(matches.IndexOf(SelectedIndex) + 1) % matches.Count];
-        }
-        if (index == SelectedIndex)
+        if (word.Next(Items, SelectedIndex, character, instance.Get(P.MatchEntry)) is not { } index)
             return;
         searching = true;
         try
@@ -936,7 +928,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     // box has taken the key, so that the closing does not select the text of the box.
     private void Narrow(string text)
     {
-        var matches = ItemCompletion.Matches(Items, text);
+        var matches = MatchesOf(text);
         if (matches.Count == 0)
         {
             if (narrowed is not null)
@@ -953,9 +945,17 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         ShowNarrowing();
     }
 
+    // The items a typed text matches, by the combo's MatchEntry, best first.
+    private List<int> MatchesOf(string text) => instance.Get(P.MatchEntry) switch
+    {
+        MatchEntry.Complete => ItemCompletion.Matches(Items, text),
+        MatchEntry.FirstLetter when text.Length > 0 => ListSearch.StartingWith(Items, text[0]),
+        _ => [],
+    };
+
     private void CloseUnmatched()
     {
-        if (narrowed is null || !IsDropDownOpen || ItemCompletion.Matches(Items, base.Text ?? "").Count > 0)
+        if (narrowed is null || !IsDropDownOpen || MatchesOf(base.Text ?? "").Count > 0)
             return;
         var (start, end) = editBox is { } box ? (box.SelectionStart, box.SelectionEnd) : (0, 0);
         SetCurrentValue(IsDropDownOpenProperty, false);
@@ -1188,6 +1188,15 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
                 box.IsReadOnly = locked;
             if (locked && IsDropDownOpen)
                 SetCurrentValue(IsDropDownOpenProperty, false);
+        }
+        else if (ReferenceEquals(e.Property, P.MatchEntry))
+        {
+            // Read as a character is typed.
+        }
+        else if (ReferenceEquals(e.Property, P.ListRows))
+        {
+            if (isDropped)
+                Drop();
         }
         else if (ReferenceEquals(e.Property, P.DropDownStyle))
         {
