@@ -10,6 +10,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Design;
@@ -314,6 +315,18 @@ public sealed partial class DesignForm : IDisposable
     // keeps its numbers.
     private static double Written(double drawn, double written) => Math.Abs(drawn - written) < 1 ? written : drawn;
 
+    // Where the controls in a container show: its canvas, but for a Frame's, which covers the whole Frame and scrolls.
+    private Rect ClientOf(Control control, Canvas host)
+    {
+        var area = control is RDFormsFrame frame ? InPicture(frame, frame.Client) : InPicture(host, new Rect(host.Bounds.Size));
+        for (Visual? around = host; around is not null && !ReferenceEquals(around, root); around = around.GetVisualParent())
+            if (around.ClipToBounds)
+                area = area.Intersect(InPicture(around, new Rect(around.Bounds.Size)));
+        return area;
+    }
+
+    private Rect InPicture(Visual visual, Rect area) => area.Translate(visual.TranslatePoint(default, root!) ?? default);
+
     private void AddPlaces(List<DesignPlace> places, Canvas host, DesignControl? parent, int? page, bool isShown)
     {
         // the order they are drawn in: by ZIndex, and for one ZIndex as the canvas holds them.
@@ -348,7 +361,10 @@ public sealed partial class DesignForm : IDisposable
             }
             var self = new DesignControl(component.Name, component.Index);
             places.Add(new DesignPlace(component.Name, component.Index, component.Class.ClassName, bounds, isShown,
-                failures.GetValueOrDefault(component), parent, page, inside, pages, selected));
+                failures.GetValueOrDefault(component), parent, page, inside, pages, selected)
+            {
+                Client = container is null ? null : ClientOf(control, container.ChildHost),
+            });
             if (container is null)
                 continue;
             if (ReferenceEquals(component.Class, ComponentClasses.MultiPage))
