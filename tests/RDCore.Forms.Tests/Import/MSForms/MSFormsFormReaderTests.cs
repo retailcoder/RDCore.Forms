@@ -577,6 +577,32 @@ public sealed class MSFormsFormReaderTests
                 c => c.Name == control ? c with { Properties = WithValue(c.Properties, name, value!) } : c)));
     }
 
+    // The form's file stores TripleState True on CheckBox1, CheckBox3, OptionButton1 and ToggleButton1.
+    [TestMethod]
+    [DataRow("CheckBox1", true)]
+    [DataRow("CheckBox2", false)]
+    [DataRow("CheckBox3", true)]
+    [DataRow("ToggleButton1", true)]
+    [DataRow("ToggleButton2", false)]
+    public void TripleState_OfACheckBoxOrAToggleButton_IsImported_WithNoReport(string name, bool expected)
+    {
+        var import = TripleStateForm();
+
+        Assert.AreEqual(expected, Find(import, name).Get(P.TripleState));
+        CollectionAssert.DoesNotContain(Unmodelled(import), name + ".TripleState");
+    }
+
+    // An RDForms OptionButton has no TripleState.
+    [TestMethod]
+    public void TripleStateTrue_OfAnOptionButton_IsReported_AndKept()
+    {
+        var import = TripleStateForm();
+
+        CollectionAssert.Contains(Unmodelled(import), "OptionButton1.TripleState", string.Join("\n", import.Diagnostics));
+        CollectionAssert.DoesNotContain(Unmodelled(import), "OptionButton2.TripleState");
+        Assert.IsTrue(Find(import, "OptionButton1").UnmodelledProperties.Any(p => p.Name == "TripleState" && p.Text == "True"));
+    }
+
     // CheckBox3 was saved with Value Null, which the file holds as "2".
     [TestMethod]
     public void ANullCheckBox_IsImportedAsNull_WithNoReport_AndRoundTrips()
