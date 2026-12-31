@@ -26,7 +26,7 @@ The `Controls` of a Frame and of a page is a [`ContainerControls`](../api/RDCore
 
 `ActiveControl` is the form's [`ActiveControl`](methods.md#activecontrol) where that control is in the container, at any depth, and `Nothing` otherwise. Both are read-only (383).
 
-That a Frame's `Controls` finds a control in the Frame, and no other control of the form, is measured with MSForms. The rest is RDForms' own. A VB6 form's Frame has neither member.
+In MS-VBA too, a Frame's `Controls` finds a control in the Frame, and no other control of the form. The rest is RDForms' own. A VB6 form's Frame has neither member.
 
 A control removed at run time, by itself or with its container, leaves the form at once: the form keeps nothing of it, and a program that still holds it does not keep the form.
 

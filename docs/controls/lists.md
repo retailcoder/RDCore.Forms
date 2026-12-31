@@ -178,7 +178,7 @@ Both names are compared without regard to case, and a name no column has is the 
 |An item's icon|It is drawn before the first cell that shows.|
 |A screen reader|Reads the cells that show, in order. A hidden cell is not read out.|
 
-`AddItem`, and `List(Index)` when it is assigned, give a row's first cell, whether its column shows or not.
+`AddItem`, and `List(Index)` when it is assigned, give a row's first cell, whether its column shows or not. The form's file holds no other cell: the `Text` of an item in it is its row's first cell.
 
 A .NET host gives a row its cells with the item's `Cells`:
 

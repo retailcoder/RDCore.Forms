@@ -17,7 +17,8 @@ public sealed record ListItem(string Text) : TextItem(Text)
 
     /// <summary>
     /// The item's cells, one for each column of its list from the first, each of the type it was given; none for an item that has only its
-    /// <see cref="TextItem.Text"/>, which is then its first cell. A row can have fewer cells than its list has columns, or more.
+    /// <see cref="TextItem.Text"/>, which is then its first cell. A row can have fewer cells than its list has columns, or more. A form's document does
+    /// not hold them.
     /// </summary>
     public IReadOnlyList<FormValue> Cells { get; init; } = [];
 
