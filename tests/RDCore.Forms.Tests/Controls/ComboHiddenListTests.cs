@@ -1,5 +1,6 @@
 using System.IO.Abstractions.TestingHelpers;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -112,6 +113,59 @@ public sealed class ComboHiddenListTests
 
         Assert.AreEqual((1, false, false), first);
         Assert.AreEqual((1, true, true), again);
+    }
+
+    // A handler unloads the form, or removes the combo, as its list opens. Neither leaves a window to show the combo again, so after a few
+    // rounds the failsafe takes it out of its panel, which ends the rounds: the failure is then a failed assertion.
+    [TestMethod]
+    [DataRow("form closed")]
+    [DataRow("combo removed")]
+    public void AComboWhoseWindowIsGoneAsItsListOpens_ShowsNoList_AndRaisesDropDownOnce(string gone)
+    {
+        var result = UI.Run(() =>
+        {
+            var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
+            var placed = gone == "form closed" ? Add(root, ComponentClasses.ComboBox, "Combo1").SetItems(["alpha", "beta"]) : null;
+            var form = new FormDefinition(root);
+            var window = new RDFormsFormWindow(form);
+            var sink = new RecordingSink();
+            RDFormsControl.SetEventSink(window, sink);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            // Only a control added at run time can be removed.
+            var component = placed ?? form.AddControl(ComponentClasses.ComboBox, "Combo1").SetItems(["alpha", "beta"])
+                .Set(P.Width, 120d).Set(P.Height, 21d);
+            var combo = (RDFormsComboBox)window.View.ControlOf(component)!;
+            combo.ApplyTemplate();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            combo.Focus();
+            Dispatcher.UIThread.RunJobs();
+            var popups = combo.GetVisualDescendants().OfType<Popup>().ToList();
+            Assert.HasCount(1, popups, $"the combo's popup: top level {TopLevel.GetTopLevel(combo)}, bounds {combo.Bounds}, " +
+                string.Join(' ', combo.GetVisualDescendants().Select(visual => visual.GetType().Name)));
+
+            var drops = 0;
+            sink.Handler = (_, definition, _) =>
+            {
+                if (!ReferenceEquals(definition, Events.DropDown))
+                    return;
+                if (++drops > Rounds)
+                    (combo.Parent as Panel)?.Children.Remove(combo);
+                else if (gone == "form closed")
+                    window.Unload();
+                else
+                    form.RemoveControl(component);
+            };
+
+            window.Invoke(component, Methods.DropDown, []);
+            Dispatcher.UIThread.RunJobs();
+            var result = (drops, combo.IsDropDownOpen, popups[0].IsOpen);
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual((1, false, false), result);
     }
 
     // The list of a combo hidden before: opened as its button, F4 or UI Automation open it, and by code, which leaves TopIndex alone.
