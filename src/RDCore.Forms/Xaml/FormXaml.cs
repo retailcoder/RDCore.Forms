@@ -38,6 +38,10 @@ public static class FormXaml
     /// </summary>
     public const string Namespace2026_1 = "https://rubberduckvba.ca/schemas/2026.1/rdforms";
 
+    // The root's word, in the format 2026.1, for a form whose Controls goes from the control on top to the one at the back, and its one value.
+    internal const string ControlsOrder = "ControlsOrder";
+    internal const string FrontToBack = "FrontToBack";
+
     // The latest format, as a person reads it, and the address of a format: its year and number are between the two.
     private const string LatestFormat = "2026.1";
     private const string AddressStart = "https://rubberduckvba.ca/schemas/";

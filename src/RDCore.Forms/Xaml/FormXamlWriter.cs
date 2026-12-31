@@ -48,6 +48,8 @@ internal sealed class FormXamlWriter
         else
             writer.WriteAttributeString("FormatVersion", FormXaml.FormatVersion.ToString(CultureInfo.InvariantCulture));
         WriteAttributes(root);
+        if (form.ListsFrontToBack)
+            writer.WriteAttributeString(FormXaml.ControlsOrder, FormXaml.FrontToBack);
         if (form.ControlLibraries.Count > 0)
         {
             writer.WriteStartElement($"{root.Class.ClassName}.ControlLibraries", ns);

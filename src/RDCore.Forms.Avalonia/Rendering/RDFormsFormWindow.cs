@@ -413,8 +413,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// shown form that is not the active one: these two rules were not measured, and RDForms sets them.
     /// </para>
     /// <para>
-    /// <c>ZOrder</c> brings a control to the front of its plane in its container, for a <c>Position</c> of 0 or none, and sends it to the
-    /// back for 1. A windowless control stays under every windowed one, and a container takes its controls with it. The position is an
+    /// <c>ZOrder</c> brings a control to the front of its container's controls, for a <c>Position</c> of 0 or none, and sends it to the
+    /// back for 1. A container takes its controls with it. On a form in a format before 2026.1, a windowless control stays under every windowed
+    /// one. The position is an
     /// Integer, rounded half to even: another number is error 5, and a string that is not a number, or Null, is error 13.
     /// </para>
     /// <para>

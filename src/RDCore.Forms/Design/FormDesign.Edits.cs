@@ -21,7 +21,7 @@ public static partial class FormDesign
         if (DesignDocument.Read(document, out _) is not { } read)
             return [];
         var editor = new DesignTextEditor(read);
-        var tabIndexes = TabOrder.Of(read.Form.Components).Index().ToDictionary(place => place.Item, place => place.Index);
+        var tabIndexes = TabOrder.Of(read.Form.Controls).Index().ToDictionary(place => place.Item, place => place.Index);
         return [.. read.Components.Select(component =>
         {
             var span = editor.SpanOf(read.ElementOf(component));

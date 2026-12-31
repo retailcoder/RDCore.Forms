@@ -249,6 +249,16 @@ internal sealed class FormXamlReader(
     // A property's value written as text, in an attribute or a property element.
     private void ReadValue(ComponentInstance instance, string name, string text, XObject at)
     {
+        // How the form lists its controls: not a property, so that no code and no designer has it.
+        if (format == FormFormat.V2026_1 && instance.Class.Kind == ComponentKind.Root && name.Equals(FormXaml.ControlsOrder, StringComparison.OrdinalIgnoreCase))
+        {
+            if (text.Equals(FormXaml.FrontToBack, StringComparison.OrdinalIgnoreCase))
+                form!.ListsFrontToBack = true;
+            else
+                Invalid(instance, FormXaml.ControlsOrder, text, at);
+            return;
+        }
+
         // A property only a running program sets is not the form's.
         var property = instance.Class.Property(name);
         var value = text;

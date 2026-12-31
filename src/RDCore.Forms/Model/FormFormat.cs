@@ -11,7 +11,7 @@ public enum FormFormat
 {
     /// <summary>
     /// The format before 2026.1, version 1 or 2 of <see cref="Xaml.FormXaml.Namespace"/>. A UserForm that is not ported follows it too, and so does a
-    /// form made in code.
+    /// form made in code. In each container, an earlier control is on top of the later ones, and a windowless one is under every windowed one.
     /// </summary>
     Former,
 
@@ -21,7 +21,8 @@ public enum FormFormat
     VB6,
 
     /// <summary>
-    /// The format 2026.1, of <see cref="Xaml.FormXaml.Namespace2026_1"/>.
+    /// The format 2026.1, of <see cref="Xaml.FormXaml.Namespace2026_1"/>. In each container, a later control is on top of the earlier ones, whatever
+    /// their classes.
     /// </summary>
     V2026_1,
 }
