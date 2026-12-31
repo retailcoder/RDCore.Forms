@@ -71,8 +71,14 @@ public static class FormXaml
     public static FormXamlRead Read(string document)
     {
         ArgumentNullException.ThrowIfNull(document);
+        return ReadNamed(document, named: null);
+    }
+
+    // The same, with what FormXamlReader calls with the Name attribute of each component.
+    internal static FormXamlRead ReadNamed(string document, Action<XAttribute, ComponentInstance>? named)
+    {
         using var reader = XmlReader.Create(new StringReader(document), ReaderSettings);
-        return ReadDocument(reader);
+        return ReadDocument(reader, named);
     }
 
     /// <summary>
@@ -99,7 +105,7 @@ public static class FormXaml
         return XDocument.Load(reader, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
     }
 
-    private static FormXamlRead ReadDocument(XmlReader reader)
+    private static FormXamlRead ReadDocument(XmlReader reader, Action<XAttribute, ComponentInstance>? named = null)
     {
         var diagnostics = new FormXamlDiagnosticBag();
         XDocument document;
@@ -113,7 +119,7 @@ public static class FormXaml
             return new FormXamlRead(null, 0, diagnostics.Items);
         }
 
-        var read = new FormXamlReader(diagnostics);
+        var read = new FormXamlReader(diagnostics, named);
         var form = read.Read(document.Root!);
         return new FormXamlRead(form, read.Version, diagnostics.Items);
     }

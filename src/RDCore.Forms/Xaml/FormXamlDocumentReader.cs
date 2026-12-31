@@ -1,4 +1,6 @@
+using System.Xml.Linq;
 using RDCore.Forms.Model;
+using RDCore.SDK.Model.Source;
 using RDCore.SDK.Workspace;
 using RDCore.SDK.Workspace.Forms;
 using P = RDCore.Forms.Model.Properties;
@@ -47,7 +49,7 @@ public sealed class FormXamlDocumentReader : IFormDocumentReader
     /// <item>its root's name, and its class in the <c>RDForms</c> library (<c>RDForms.Form</c>);</item>
     /// <item>its properties as the document writes them, by name, its lengths in device-independent pixels;</item>
     /// <item>its controls and menu items, in the document's order, each with its class, its <c>TabIndex</c> and its <c>Index</c> in a control array
-    /// where it has them, and the controls it holds;</item>
+    /// where it has them, the place of its name in the text (<see cref="FormControlDescriptor.NameRange"/>), and the controls it holds;</item>
     /// <item>the document's text, as its <see cref="FormDescriptor.DesignerText"/>.</item>
     /// </list>
     /// A component the model cannot hold, kept as text (<see cref="UnmodelledComponent"/>), is not one of its controls.
@@ -57,14 +59,23 @@ public sealed class FormXamlDocumentReader : IFormDocumentReader
     public static FormDescriptor DescriptorOf(string document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        if (FormXaml.Read(document).Form is not { } form)
+        var names = new Dictionary<ComponentInstance, XAttribute>(ReferenceEqualityComparer.Instance);
+        if (FormXaml.ReadNamed(document, named: (attribute, component) => names[component] = attribute).Form is not { } form)
             throw new FormDesignerFormatException(FormDesignerFormatProblem.InvalidDocument);
 
         var root = form.Root;
-        return new FormDescriptor(root.Name, FormDesignerKind.RDForms, ClassOf(root.Class), PropertiesOf(root), [.. root.Contents.Select(ControlOf)])
+        var lines = FormXamlText.LineStarts(document);
+        return new FormDescriptor(root.Name, FormDesignerKind.RDForms, ClassOf(root.Class), PropertiesOf(root),
+            [.. root.Contents.Select(component => ControlOf(component, NameRangeOf))])
         {
             DesignerText = document,
         };
+
+        // Where the text writes a component's name, between the quotes. XML counts lines and columns from 1, and a source range from 0.
+        SourceRange? NameRangeOf(ComponentInstance component) =>
+            names.TryGetValue(component, out var attribute) && FormXamlText.ValueRange(document, lines, attribute) is { } name
+                ? new SourceRange(name.Line - 1, name.Column - 1, name.Line - 1, name.Column - 1 + name.Length)
+                : null;
     }
 
     // `RDForms.TextBox`: the library and the class.
@@ -90,7 +101,7 @@ public sealed class FormXamlDocumentReader : IFormDocumentReader
     }
 
     // Depth first on an explicit stack, as the reader and the writer go: a deep nesting costs no call stack.
-    private static FormControlDescriptor ControlOf(ComponentInstance top)
+    private static FormControlDescriptor ControlOf(ComponentInstance top, Func<ComponentInstance, SourceRange?> nameRangeOf)
     {
         var made = new Dictionary<ComponentInstance, FormControlDescriptor>(ReferenceEqualityComparer.Instance);
         var pending = new Stack<(ComponentInstance Component, bool Visited)>([(top, false)]);
@@ -106,7 +117,10 @@ public sealed class FormXamlDocumentReader : IFormDocumentReader
 
             var component = next.Component;
             made[component] = new FormControlDescriptor(component.Name, ClassOf(component.Class),
-                component.IsSet(P.TabIndex) ? component.Get(P.TabIndex) : null, component.Index, [.. component.Contents.Select(child => made[child])]);
+                component.IsSet(P.TabIndex) ? component.Get(P.TabIndex) : null, component.Index, [.. component.Contents.Select(child => made[child])])
+            {
+                NameRange = nameRangeOf(component),
+            };
         }
 
         return made[top];
