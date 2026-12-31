@@ -136,6 +136,27 @@ Looking for object with ProgID: {0}</value>
   <data name="Error740" xml:space="preserve">
     <value>Controls.Remove can only remove container controls that contain controls added with Controls.Add.  '{0}' was not added with Controls.Add.</value>
   </data>
+  <data name="UserFormInvalidArgument" xml:space="preserve">
+    <value>Invalid argument.</value>
+  </data>
+  <data name="UserFormObjectNotFound" xml:space="preserve">
+    <value>Could not find the specified object.</value>
+  </data>
+  <data name="UserFormNoItem" xml:space="preserve">
+    <value>Could not get the Item property. Invalid argument.</value>
+  </data>
+  <data name="UserFormNotInserted" xml:space="preserve">
+    <value>Could not insert the control. Invalid argument.</value>
+  </data>
+  <data name="UserFormNotDeleted" xml:space="preserve">
+    <value>Could not delete the control. Invalid argument.</value>
+  </data>
+  <data name="UserFormDesignTimeControls" xml:space="preserve">
+    <value>Could not delete the controls. This method can't be used in this context.</value>
+  </data>
+  <data name="UserFormNeedsTheFocus" xml:space="preserve">
+    <value>Could not get the {0} property. The control needs to have the focus. Move the focus to the control before referencing this property or method by using the SetFocus method.</value>
+  </data>
   <data name="Error382Named" xml:space="preserve">
     <value>Could not set the {0} property. Can not set property at runtime.</value>
   </data>

@@ -168,7 +168,7 @@ public static class MSFormsFormReader
             }
 
             var rootClass = ComponentClasses.ByTypeName(Map.TypeOf("UserForm")!.RDFormsName)!;
-            var root = new ComponentInstance(rootClass, rootBlock.Name);
+            var root = new ComponentInstance(rootClass, rootBlock.Name) { IsOnUserForm = true };
             ReadDesignerBlock(root, rootBlock);
             var form = new FormDefinition(root);
 

@@ -134,6 +134,7 @@ public sealed class MSFormsFormReaderTests
         var import = AllControls();
 
         Assert.AreEqual("All controls", import.Form!.Root.Get(P.Caption));
+        Assert.IsTrue(import.Form.Root.IsOnUserForm);
         foreach (var (name, typeName) in new[]
         {
             ("Caption1", "RDForms.Label"), ("Entry", "RDForms.TextBox"), ("Choices", "RDForms.ComboBox"), ("Items", "RDForms.ListBox"),

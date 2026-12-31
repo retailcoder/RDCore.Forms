@@ -53,7 +53,7 @@ public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
     /// <returns>The control.</returns>
     /// <exception cref="FormErrorException">No control has the index: 5, Invalid procedure call or argument.</exception>
     public ComponentInstance this[int index] =>
-        All is var all && index >= 0 && index < all.Count ? all[index] : throw new FormErrorException(FormError.InvalidProcedureCall);
+        Find(index) ?? throw new FormErrorException(Container.IsOnUserForm ? FormError.UserFormInvalidArgument : FormError.InvalidProcedureCall);
 
     /// <summary>
     /// The control of a name, compared without regard to case.
@@ -64,8 +64,7 @@ public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
     /// No control in the container has the name, though one elsewhere on the form may: 730, Control not found.
     /// </exception>
     public ComponentInstance this[string name] =>
-        All.FirstOrDefault(control => string.Equals(control.Name, name, StringComparison.OrdinalIgnoreCase))
-        ?? throw new FormErrorException(FormError.ControlNotFound(name));
+        Find(name) ?? throw new FormErrorException(Container.IsOnUserForm ? FormError.UserFormObjectNotFound : FormError.ControlNotFound(name));
 
     /// <summary>
     /// Adds a control to the container, as <see cref="FormDefinition.AddControl(string, string, ComponentInstance?)"/> does: hidden, and under
@@ -102,7 +101,9 @@ public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
     /// No control in the container has the name: 730, Control not found. Otherwise as
     /// <see cref="FormDefinition.RemoveControl(ComponentInstance)"/>.
     /// </exception>
-    public void Remove(string name) => form.RemoveControl(this[name]);
+    public void Remove(string name) =>
+        form.RemoveControl(Find(name) ?? throw new FormErrorException(Container.IsOnUserForm
+            ? FormError.UserFormInvalidArgument : FormError.ControlNotFound(name)));
 
     /// <summary>
     /// Removes every control the container holds.
@@ -113,7 +114,7 @@ public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
     public void Clear()
     {
         if (All.Any(control => !form.IsAddedAtRunTime(control) || control.Index is not null))
-            throw new FormErrorException(FormError.CanOnlyRemoveAddedControls);
+            throw new FormErrorException(Container.IsOnUserForm ? FormError.UserFormDesignTimeControls : FormError.CanOnlyRemoveAddedControls);
         foreach (var control in Container.Contents.Reverse().ToList())
             form.RemoveControl(control);
     }
@@ -122,6 +123,11 @@ public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
     public IEnumerator<ComponentInstance> GetEnumerator() => All.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    private ComponentInstance? Find(int index) => All is var all && index >= 0 && index < all.Count ? all[index] : null;
+
+    private ComponentInstance? Find(string name) =>
+        All.FirstOrDefault(control => string.Equals(control.Name, name, StringComparison.OrdinalIgnoreCase));
 
     private IReadOnlyList<ComponentInstance> All
     {

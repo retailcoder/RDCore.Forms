@@ -106,6 +106,20 @@ public sealed class ComponentInstance
         set => ansi = value;
     }
 
+    private bool isUserForm;
+
+    // Whether the component is on a UserForm that is not ported, which its root holds as it holds its unit: MSFormsFormReader sets it, and a document does not
+    // hold it. Its controls then answer as Microsoft Forms 2.0 does, as measured with MS-VBA, where RDForms answers otherwise on purpose.
+    internal bool IsOnUserForm
+    {
+        get => Root.isUserForm;
+        set => isUserForm = value;
+    }
+
+    // Set on a UserForm's MultiPage or TabStrip while its SelectedIndex follows a change of its pages or tabs: whether Microsoft Forms raises a Change for it,
+    // whatever its value was before. None elsewhere: a Changed is raised where the value differs (ValueEvents.Selected, which clears it as it reads it).
+    internal bool? RaisesSelection { get; set; }
+
     private ComponentInstance Root
     {
         get

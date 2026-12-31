@@ -120,6 +120,21 @@ A MultiPage added by a program gets two pages, named `Page` and the first free n
 
 [`Tabs`](../api/RDCore.Forms.Model.Tabs.yml) is a TabStrip's collection of tabs, as a program's `Tabs` is: `Count`, `Item` by index or name, `Add` (named `Tab` and the first free number by default), `Remove`, `Clear` and `SelectedItem`, as a MultiPage's `Pages` has. An index outside the tabs and a name no tab has are error 381, and a name another tab has is error 5. `SelectedItem` is the tab at `SelectedIndex`, or `Nothing` where that is -1. `Tabs` and `SelectedItem` are read-only (383). Assigning a tab's `Index` moves it there, and the other tabs keep their order.
 
+## Containers of a UserForm that is not ported
+
+Where a host runs a UserForm without porting it, its containers answer its code as MS-VBA's do:
+
+|Member|Behaviour|
+|---|---|
+|`ActiveControl` of a Frame or a page|The control placed in it that has the focus, or that holds it: a Frame inside, not the control in that Frame. It stays once the focus has left.|
+|The name given to `Add`|Any name is accepted, one that is taken or empty too. A name finds the first control that has it.|
+|`Controls`|A name or an index it doesn't have is error -2147024809. Removing a control of the form's file, or `Clear` where there is one, is error 444, and nothing is removed.|
+|`Pages`|A name no page has is error -2147024809, and an index outside them is error 5.|
+|`Tabs`|A name or an index it doesn't have is error -2147024809.|
+|`Change` of a MultiPage|Raised where another page is selected, or none. Where only the index of the selected page moves, as pages are added, removed or moved, there is no `Change`. Removing the selected page raises one, even where `Value` stays the same, and `Clear` raises one.|
+|`Change` of a TabStrip|As tabs are added, removed or moved, raised only where the last tab is removed while it is selected, and where the first tab is added.|
+|A page's or a tab's `Index`|The selected page stays selected, but in two cases. A page moved from before it to after it leaves `Value` as it is, which selects the next page. Where the first page is selected, a page moved to the left, to a place after the first, leaves `Value` at -1.|
+
 > [!NOTE]
 > **Not implemented.** A page's `Picture` is not drawn, and a page has no scroll bars. A MultiPage declares Layout, AddControl and RemoveControl and does not raise them, and it has no Scroll event. The order of the events was not measured with MSForms.
 
