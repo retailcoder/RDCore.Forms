@@ -305,9 +305,17 @@ public sealed partial class DesignForm : IDisposable
     {
         drawn = null;
         Pump();
+        // A list makes only the items that its window shows, so the window is as large as the form.
+        var size = root!.Bounds.Size;
+        if (window.ClientSize != size)
+        {
+            (window.Width, window.Height) = (size.Width, size.Height);
+            Pump();
+        }
+
         var component = view!.Form.Root;
         // the scroller is the client area; the view in it moves as it scrolls.
-        var scroller = root!.Children[1];
+        var scroller = root.Children[1];
         var client = new Rect(scroller.TranslatePoint(default, root) ?? default, new Size(component.Get(P.Width), component.Get(P.Height)));
         var places = new List<DesignPlace>
         {

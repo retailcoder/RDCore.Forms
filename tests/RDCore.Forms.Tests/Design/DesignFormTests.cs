@@ -111,9 +111,12 @@ public sealed class DesignFormTests
     }
 
     [TestMethod]
-    public void ADesignForm_DrawsWhatTheRunningFormsViewDraws()
+    [DataRow("""<Label Name="lbl" Caption="Name" Left="8" Top="8" Width="60" Height="17" /><CheckBox Name="c" Caption="Vest" Left="8" Top="40" Width="90" Height="17" />""", DisplayName = "a label and a check box")]
+    [DataRow("""<ListBox Name="l" Left="8" Top="8" Width="100" Height="80"><ListBox.Items><ListItem Text="one" /><ListItem Text="two" /><ListItem Text="three" /></ListBox.Items></ListBox>""", DisplayName = "a list")]
+    [DataRow("""<TreeView Name="t" Left="150" Top="100" Width="100" Height="80"><TreeView.Items><TreeItem Text="one" Expanded="True"><TreeItem Text="two" /></TreeItem><TreeItem Text="three" /></TreeView.Items></TreeView>""", DisplayName = "a tree")]
+    public void ADesignForm_DrawsWhatTheRunningFormsViewDraws(string controls)
     {
-        var document = Form("""<Label Name="lbl" Caption="Name" Left="8" Top="8" Width="60" Height="17" /><CheckBox Name="c" Caption="Vest" Left="8" Top="40" Width="90" Height="17" />""");
+        var document = Form(controls);
         var (design, running) = Headless.Headless.Run(() =>
         {
             using var form = new DesignForm();
