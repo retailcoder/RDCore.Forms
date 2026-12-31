@@ -95,16 +95,17 @@ public sealed class InheritedLookTests
     {
         var (moved, there) = UI.Run(() =>
         {
-            const string label = "<Label Name=\"x\" Caption=\"One\" BackStyle=\"Opaque\" Width=\"60\" Height=\"40\" />";
-            const string frame = "Name=\"G\" Left=\"100\" Width=\"150\" Height=\"100\" BackColor=\"#FF0000\" ForeColor=\"#FFFFFF\"";
-            var form = Form($"<Frame {frame} />{label}");
+            const string label = "<Label Name=\"x\" Caption=\"One\" BackStyle=\"Opaque\" Width=\"60\" Height=\"40\"";
+            const string colours = "BackColor=\"#FF0000\" ForeColor=\"#FFFFFF\"";
+            const string frame = $"Name=\"G\" Left=\"100\" Width=\"150\" Height=\"100\" {colours}";
+            var form = Form($"<Frame {frame} />{label} />");
             var window = new RDFormsFormWindow(form);
             window.Show();
             PictureOf(window);
             form.SetContainer(form.Find("x")!, form.Find("G"));
             var moved = PictureOf(window);
             window.Close();
-            window = new RDFormsFormWindow(Form($"<Frame {frame}>{label}</Frame>"));
+            window = new RDFormsFormWindow(Form($"<Frame {frame}>{label} {colours} /></Frame>"));
             window.Show();
             var there = PictureOf(window);
             window.Close();
