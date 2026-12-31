@@ -744,6 +744,9 @@ internal sealed class RDFormsFormInside : DockPanel
             frame.Move(moves);
             return;
         }
+        // A size moves a control held to its right or its bottom side, or to none: it is set first, and the control goes where it is asked to.
+        if (component.Format == FormFormat.V2026_1)
+            moves = [.. moves.Skip(2), .. moves.Take(2)];
         void SetAll()
         {
             foreach (var (property, pixels) in moves)

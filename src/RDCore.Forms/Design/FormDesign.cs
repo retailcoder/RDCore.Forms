@@ -60,11 +60,13 @@ public static partial class FormDesign
         });
 
     // What a designer lists. A CommandButton's Value is what a running program sets to click it: no designer shows it.
-    private static bool IsListed(PropertyDefinition property) => !property.RunTimeOnly && property != P.CommandButtonValue;
+    // Nor does one show a property that the form's format does not have.
+    private static bool IsListed(PropertyDefinition property, FormFormat format) =>
+        !property.RunTimeOnly && property != P.CommandButtonValue && FormLayout.Has(format, property);
 
     // One definition is one meaning: a TextBox's Value and a CheckBox's are two properties of one name.
     private static IEnumerable<PropertyDefinition> Shared(IReadOnlyList<ComponentInstance> components) =>
-        components[0].Class.Properties.Where(p => IsListed(p) && components.All(c => c.Class.Property(p.Name) == p));
+        components[0].Class.Properties.Where(p => IsListed(p, components[0].Format) && components.All(c => c.Class.Property(p.Name) == p));
 
     // The language server renames a control, and a control's index is not a property the model sets.
     private static DesignProperty Identity(string name, string description, DesignEditor editor, IEnumerable<string?> values) =>

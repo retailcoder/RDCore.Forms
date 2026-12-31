@@ -177,6 +177,7 @@ public sealed class RDFormsLabel : Control
     // VB6 fits a Label whose AutoSize is set to its caption as shown, in its font, inside its border, and gives it whole pixels: across
     // to its longest line, or, where WordWrap is set, down to its lines wrapped at its width, across only to a line wider than that. A
     // fit from a Width set keeps that width where the lines fit it. Its alignment's edge stays: the left one, the right one or the centre.
+    // A label that its Anchor holds to another side than the left one, or than the top one, stays held to it instead.
     // It answers whether the label was fitted.
     private bool Fit(bool widthSet)
     {
@@ -203,7 +204,11 @@ public sealed class RDFormsLabel : Control
         fitting = true;
         try
         {
-            instance.Set(P.Width, fitted).Set(P.Height, lines.Widths.Length * font.Line + border).Set(P.Left, at).Set(P.Top, Whole(top));
+            instance.Set(P.Width, fitted).Set(P.Height, lines.Widths.Length * font.Line + border);
+            if (!FormLayout.Decides(instance, P.Left))
+                instance.Set(P.Left, at);
+            if (!FormLayout.Decides(instance, P.Top))
+                instance.Set(P.Top, Whole(top));
         }
         finally
         {

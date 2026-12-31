@@ -273,6 +273,71 @@ public static class Properties
     };
 
     /// <summary>
+    /// The sides of its container a control is held to: the left and the top by default. Held to one side, it keeps its size and its distance from that
+    /// side as the container is resized; held to two opposite sides, it keeps both distances, and its size follows; held to neither, its centre keeps
+    /// its distance from the middle.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Setting it moves nothing: the distances are those the control has then. A docked control keeps it, and does not read it.
+    /// </para>
+    /// <para>
+    /// A form in a format before 2026.1, and a VB6 form that is not ported, hold a control to the left and the top alone, and any other value is refused there.
+    /// </para>
+    /// </remarks>
+    public static readonly PropertyDefinition<AnchorSides> Anchor = new("Anchor", PropertyCategory.Position, AnchorSides.Left | AnchorSides.Top)
+    {
+        Valid = sides => (sides & ~(AnchorSides.Left | AnchorSides.Top | AnchorSides.Right | AnchorSides.Bottom)) == 0,
+        ValidOn = (component, sides) => component.Format == FormFormat.V2026_1 || sides == (AnchorSides.Left | AnchorSides.Top),
+        Takes = new("Anchor"),
+    };
+
+    /// <summary>
+    /// A control's distances from the sides of the room it is in: what its container has inside, less what its docked neighbours take. 0 by default.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The left and the top ones place a control that has no <see cref="Left"/> or <see cref="Top"/> of its own. The right and the bottom ones hold a control
+    /// whose <see cref="Anchor"/> names those sides, and setting one moves it. For such a side, it reads how far the control is from it.
+    /// </para>
+    /// <para>
+    /// A form in a format before 2026.1, and a VB6 form that is not ported, have no margins, and any value but 0 is refused there.
+    /// </para>
+    /// </remarks>
+    public static readonly PropertyDefinition<ControlMargin> Margin = new("Margin", PropertyCategory.Position)
+    {
+        Valid = margin => double.IsFinite(margin.Left) && double.IsFinite(margin.Top) && double.IsFinite(margin.Right) && double.IsFinite(margin.Bottom),
+        ValidOn = (component, margin) => component.Format == FormFormat.V2026_1 || margin == default,
+        Read = FormLayout.MarginOf,
+        Takes = new("Margin"),
+    };
+
+    /// <summary>
+    /// The edge of its container a control is docked to, which it takes whole, with its own thickness. Docked controls take their edges in the order of the
+    /// document, the first one outermost, and a hidden one takes no room. A StatusBar is docked to the bottom by default, and any other control to nothing.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Its values have the numbers of <see cref="Align"/>. Setting it to <see cref="DockSide.None"/> leaves the control where it is. A PictureBox and the other
+    /// controls that have an <see cref="Align"/> are always docked on an MDI form.
+    /// </para>
+    /// <para>
+    /// On a form in a format before 2026.1, and on a VB6 form that is not ported, it is the control's <see cref="Align"/>, and a control that has none can be
+    /// docked to nothing.
+    /// </para>
+    /// </remarks>
+    public static readonly PropertyDefinition<DockSide> Dock = new("Dock", PropertyCategory.Position)
+    {
+        Valid = Enum.IsDefined,
+        ValidOn = (component, side) => side == DockSide.None || component.Format == FormFormat.V2026_1 || component.Class.Has(Align),
+        Coerce = FormLayout.Taken,
+        Read = FormLayout.EdgeOf,
+        Assign = (component, side) => component.Format != FormFormat.V2026_1 && component.Class.Has(Align)
+            ? [[(Align, (Align)side)]]
+            : [[(Dock!, side)]],
+    };
+
+    /// <summary>
     /// Whether a form or a PictureBox keeps what its drawing methods draw and raises no Paint event. RDForms keeps the drawing either
     /// way; where this is False, it raises Paint.
     /// </summary>

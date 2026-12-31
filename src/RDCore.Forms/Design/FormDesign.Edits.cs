@@ -223,7 +223,7 @@ public static partial class FormDesign
                 return Refused("ReadOnly", "Index");
             foreach (var component in components)
             {
-                if (component.Class.Property(property) is not { } definition || !IsListed(definition))
+                if (component.Class.Property(property) is not { } definition || !IsListed(definition, component.Format))
                     return Refused("NoProperty", component, property);
                 if (EditorOf(definition) == DesignEditor.None)
                     return Refused("ReadOnly", definition.Name);

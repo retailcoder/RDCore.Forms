@@ -131,6 +131,15 @@ public sealed class ComponentInstance
     // whatever its value was before. None elsewhere: a Changed is raised where the value differs (ValueEvents.Selected, which clears it as it reads it).
     internal bool? RaisesSelection { get; set; }
 
+    // The layout of the form whose root this is, where it has one: FormLayout.Of makes it.
+    internal FormLayout? Layout { get; set; }
+
+    // The layout of the component's form, or null where it has none.
+    internal FormLayout? LayoutOfForm => Root.Layout;
+
+    // What the layout knows of the component.
+    internal LayoutPlace? Held { get; set; }
+
     private ComponentInstance Root
     {
         get
@@ -373,6 +382,13 @@ public sealed class ComponentInstance
     /// <returns><see langword="true"/> when the property is set.</returns>
     public bool IsSet(PropertyDefinition property) => values.ContainsKey(property);
 
+    // The value the component holds of a property, or its class's default, whatever the property reads.
+    internal T Stored<T>(PropertyDefinition<T> property)
+    {
+        RequireProperty(property);
+        return values.TryGetValue(property, out var value) ? (T)value! : Class.DefaultOf(property);
+    }
+
     /// <summary>
     /// The properties set on this instance, with their values.
     /// </summary>
@@ -442,6 +458,9 @@ public sealed class ComponentInstance
         Store([(property, value)], property);
     }
 
+    // The same, of several properties at once: what handles the change of one sees all of them.
+    internal void Place(IReadOnlyList<(PropertyDefinition Property, object? Value)> step) => Store(step, null);
+
     /// <summary>
     /// Clears <paramref name="property"/>, so it has its class's default again, or its container's value where it inherits the property.
     /// </summary>
@@ -455,6 +474,7 @@ public sealed class ComponentInstance
         if (property.IsInheritable)
             before = GetBoxed(property);
         values.Remove(property);
+        FormLayout.Changed(this, [(property, GetBoxed(property))], [before]);
         PropertyChanged?.Invoke(this, new ComponentPropertyChangedEventArgs(property, before, GetBoxed(property)));
         RaiseInherited(inherited);
         return true;
@@ -473,7 +493,7 @@ public sealed class ComponentInstance
     }
 
     // The values are stored together, so the handler of each one's PropertyChanged sees all of them.
-    private void Store(IReadOnlyList<(PropertyDefinition Property, object? Value)> step, PropertyDefinition assigned)
+    private void Store(IReadOnlyList<(PropertyDefinition Property, object? Value)> step, PropertyDefinition? assigned)
     {
         var before = new object?[step.Count];
         List<InheritedValue>? inherited = null;
@@ -484,6 +504,7 @@ public sealed class ComponentInstance
         }
         foreach (var (property, value) in step)
             values[property] = value;
+        FormLayout.Changed(this, step, before);
         for (var i = 0; i < step.Count; i++)
             PropertyChanged?.Invoke(this, new ComponentPropertyChangedEventArgs(step[i].Property, before[i],
                 step[i].Property.IsInheritable ? GetBoxed(step[i].Property) : step[i].Value, assigned));

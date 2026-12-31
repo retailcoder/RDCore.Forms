@@ -8,7 +8,7 @@ namespace RDCore.Forms.Model;
 public enum PropertyEditor
 {
     /// <summary>
-    /// A line of text, such as a caption or a menu item's shortcut.
+    /// A line of text, such as a caption, a menu item's shortcut, a margin, or the sides a control is held to.
     /// </summary>
     Text,
     /// <summary>
@@ -42,7 +42,7 @@ internal sealed record ValueFacts(PropertyEditor Editor, IReadOnlyList<string> C
 {
     public static ValueFacts Of(Type type)
     {
-        if (type == typeof(string) || type == typeof(MenuShortcut?))
+        if (type == typeof(string) || type == typeof(MenuShortcut?) || type == typeof(ControlMargin) || type == typeof(AnchorSides))
             return new(PropertyEditor.Text, []);
         if (type == typeof(short) || type == typeof(int) || type == typeof(double))
             return new(PropertyEditor.Number, []);

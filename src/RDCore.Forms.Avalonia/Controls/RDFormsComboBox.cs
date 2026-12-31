@@ -1423,7 +1423,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         snapping = true;
         try
         {
-            instance.Set(P.Height, stored);
+            FormLayout.Settle(instance, P.Height, stored);
         }
         finally
         {

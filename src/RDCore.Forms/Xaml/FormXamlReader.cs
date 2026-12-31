@@ -260,7 +260,7 @@ internal sealed class FormXamlReader(
         }
 
         // A property only a running program sets is not the form's.
-        var property = instance.Class.Property(name);
+        var property = instance.Class.Property(name) is { } modelled && FormLayout.Has(format, modelled) ? modelled : null;
         var value = text;
         // What is kept as text keeps the name the file wrote for a former one.
         var kept = property?.Name ?? name;

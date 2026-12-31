@@ -8,6 +8,7 @@ using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using RDCore.Forms.Tests.Controls;
+using RDCore.Forms.Xaml;
 using FormState = RDCore.Forms.Model.WindowState;
 using M = RDCore.Forms.Model.Methods;
 using P = RDCore.Forms.Model.Properties;
@@ -333,6 +334,47 @@ public sealed class FormWindowStateTests
 
         Assert.AreEqual("1024 30", maximised);
         Assert.AreEqual("1024 30", minimised);
+    }
+
+    // A form of the format 2026.1 is laid out before its Resize: what that handler reads of an anchored and of a docked control is final, as the user sizes the
+    // window, maximises it and restores it. While it is minimised they keep the places they had. Code moves a control held to the right where it says.
+    [TestMethod]
+    public void AFormOf2026_1_IsLaidOutBeforeItsResize_AndNotWhileItIsMinimised()
+    {
+        var log = UI.Run(() =>
+        {
+            var form = FormXaml.Read($"""
+                <Form xmlns="{FormXaml.Namespace2026_1}" Name="Form1" Width="320" Height="240">
+                  <CommandButton Name="cmd" Width="96" Height="32" Anchor="Right, Bottom" Margin="0, 0, 20, 20" />
+                  <StatusBar Name="bar" Height="24" />
+                </Form>
+                """).Form!;
+            var (command, bar) = (form.Find("cmd")!, form.Find("bar")!);
+            string Places() => FormattableString.Invariant($"{command.Get(P.Left)},{command.Get(P.Top)} {bar.Get(P.Top)} {SizeOf(bar)}");
+            var read = new List<string>();
+            var sink = new RecordingSink
+            {
+                Handler = (source, raised, _) =>
+                {
+                    if (source == form.Root && raised.Name == "Resize")
+                        read.Add(Places());
+                },
+            };
+            var window = new RDFormsFormWindow(form);
+            RDFormsControl.SetEventSink(window, sink);
+            Show(window);
+            TellSize(window, new Size(400, 300), WindowResizeReason.User);
+            Dispatcher.UIThread.RunJobs();
+            Maximize(window);
+            Minimize(window);
+            Restore(window);
+            window.Invoke(command, M.Move, [.. new[] { 10f, 20f, 50f, 30f }.Select(FormValue.FromSingle)], CodeUnit.Pixel);
+            read.Add($"{Places()} {SizeOf(command)}");
+            window.Close();
+            return read;
+        });
+
+        Expect.Lines(["204,164 216 320 24", "284,224 276 400 24", "908,624 676 1024 24", "908,624 676 1024 24", "204,164 216 320 24", "10,20 216 320 24 50 30"], log);
     }
 
     [TestMethod]

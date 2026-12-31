@@ -15,6 +15,8 @@ internal static class FormXamlValues
         bool flag => flag ? "True" : "False",
         short or int => Convert.ToString(value, CultureInfo.InvariantCulture),
         double number => number.ToString("R", CultureInfo.InvariantCulture),
+        AnchorSides sides => sides.ToString(),
+        ControlMargin margin => margin.ToString(),
         Enum member => Enum.IsDefined(member.GetType(), member)
             ? member.ToString()
             : Convert.ToInt64(member, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture),
@@ -87,6 +89,10 @@ internal static class FormXamlValues
         else if (type == typeof(double) && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
             && double.IsFinite(number))
             value = number;
+        else if (type == typeof(AnchorSides))
+            value = ParseSides(text);
+        else if (type == typeof(ControlMargin) && ControlMargin.TryParse(text, out var margin))
+            value = margin;
         else if (type.IsEnum)
             value = ParseEnum(type, text);
         else if (type == typeof(FormColor))
@@ -106,6 +112,20 @@ internal static class FormXamlValues
             return Enum.ToObject(type, number);
         var name = Enum.GetNames(type).FirstOrDefault(n => string.Equals(n, text.Trim(), StringComparison.OrdinalIgnoreCase));
         return name is null ? null : Enum.Parse(type, name);
+    }
+
+    // The names of the sides, with commas between them, in any order.
+    private static object? ParseSides(string text)
+    {
+        var sides = AnchorSides.None;
+        foreach (var name in text.Split(','))
+        {
+            if (Enum.GetNames<AnchorSides>().FirstOrDefault(n => string.Equals(n, name.Trim(), StringComparison.OrdinalIgnoreCase)) is not { } side)
+                return null;
+            sides |= Enum.Parse<AnchorSides>(side);
+        }
+
+        return sides;
     }
 
     private static object? ParseColor(string text)

@@ -1,7 +1,9 @@
+using System.Globalization;
 using Avalonia;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
+using RDCore.Forms.Xaml;
 using P = RDCore.Forms.Model.Properties;
 using UI = RDCore.Forms.Tests.Headless.Headless;
 
@@ -24,6 +26,61 @@ public sealed class LabelAutoSizeTests
             .Set(P.Left, left).Set(P.Top, top).Set(P.Width, 120d).Set(P.Height, 30d);
 
     private static string Size(ComponentInstance label) => $"{label.Get(P.Width)} {label.Get(P.Height)}";
+
+    // On a form of the format 2026.1, its Anchor says which edge stays, whatever its Alignment is.
+    [TestMethod]
+    [DataRow("Right, Bottom", TextAlignment.LeftJustify, "-1 -1", DisplayName = "held to the right and the bottom")]
+    [DataRow("None", TextAlignment.RightJustify, "-0.5 -0.5", DisplayName = "held to no side")]
+    [DataRow("Left, Top", TextAlignment.RightJustify, "-1 0", DisplayName = "held to the left and the top, its text to the right")]
+    public void ALabelThatSizesItself_StaysHeldAsItsAnchorSays(string anchor, TextAlignment alignment, string expected)
+    {
+        var moved = UI.Run(() =>
+        {
+            var form = FormXaml.Read($"""
+                <Form xmlns="{FormXaml.Namespace2026_1}" Name="F" Width="480" Height="320">
+                  <Label Name="lbl" Left="200" Top="100" Width="20" Height="10" Anchor="{anchor}" Alignment="{alignment}" AutoSize="True" />
+                </Form>
+                """).Form!;
+            _ = new RDFormsFormWindow(form);
+            var label = form.Find("lbl")!;
+            var before = (Left: label.Get(P.Left), Top: label.Get(P.Top), Width: label.Get(P.Width), Height: label.Get(P.Height));
+            label.Set(P.Caption, "a caption that is much longer\r\nand has\r\nfour\r\nlines");
+            var (wider, higher) = (label.Get(P.Width) - before.Width, label.Get(P.Height) - before.Height);
+            Assert.IsTrue(wider > 10 && higher > 10, $"{wider} {higher}");
+            // How far it moved, of how much it grew, to the nearest half.
+            string Share(double by, double of) => (Math.Round(by / of * 2, MidpointRounding.AwayFromZero) / 2 + 0d).ToString(CultureInfo.InvariantCulture);
+            return $"{Share(label.Get(P.Left) - before.Left, wider)} {Share(label.Get(P.Top) - before.Top, higher)}";
+        });
+
+        Assert.AreEqual(expected, moved);
+    }
+
+    // A ListBox that shows whole rows takes less than the height it is given: it is still held to the bottom by its margin, at any height of the form.
+    [TestMethod]
+    public void AListOfWholeRows_StaysHeldByItsMargin()
+    {
+        var (heights, margin) = UI.Run(() =>
+        {
+            var form = FormXaml.Read($"""
+                <Form xmlns="{FormXaml.Namespace2026_1}" Name="F" Width="480" Height="320">
+                  <ListBox Name="lst" Left="8" Top="8" Anchor="Left, Top, Bottom" Margin="0, 0, 0, 8" IntegralHeight="True" />
+                </Form>
+                """).Form!;
+            _ = new RDFormsFormWindow(form);
+            var list = form.Find("lst")!;
+            var heights = new List<double>();
+            for (var height = 320; height <= 340; height++)
+            {
+                form.Root.Set(P.Height, (double)height);
+                heights.Add(height - 16 - list.Get(P.Height));
+            }
+            return (heights, list.Get(P.Margin).Bottom);
+        });
+
+        // What is left under the last row is less than a row, and more than nothing at some heights.
+        Assert.IsTrue(heights.All(left => left is >= 0 and < 20) && heights.Any(left => left > 0), string.Join(", ", heights));
+        Assert.AreEqual(8d, margin);
+    }
 
     [TestMethod]
     public void ALabelThatSizesItself_FitsItsCaption_AsAProgramSetsIt_OnAFormNotShown_AndNotAsItLoads()

@@ -88,12 +88,12 @@ public sealed partial class DesignForm
                 foreach (var property in changed)
                 {
                     setting = property;
-                    Take(component, next, property);
+                    Reload(component, () => Take(component, next, property));
                 }
             else
             {
                 setting = null;
-                if (shown.Remake(component, () => TakeAll(component, next)) is not var (old, made))
+                if (shown.Remake(component, () => Reload(component, () => TakeAll(component, next))) is not var (old, made))
                     return false;
                 components.Remove(old);
                 components[made] = component;
@@ -117,6 +117,9 @@ public sealed partial class DesignForm
         // a docked box is placed with the others.
         if (component.Class.Has(P.Align) && (component.Get(P.Align) != Align.None || next.Get(P.Align) != Align.None))
             return false;
+        // so is one that is held to other sides of its container than the left and the top.
+        if (before.Format == FormFormat.V2026_1 && component.Class.Kind != ComponentKind.Root && !(IsPlacedByItself(component) && IsPlacedByItself(next)))
+            return false;
         if (!HoldsControls(component))
             return true;
         // a MultiPage is laid out around its tabs, which nearly all of its properties and its pages' change: only its place is given.
@@ -136,7 +139,7 @@ public sealed partial class DesignForm
     // another container than the form, which is not aligned there.
     private bool IsWrittenOver(ComponentInstance live, ComponentInstance was) =>
         live.SetValues.Keys.Any(property => !property.RunTimeOnly && !IsBounds(property) && !IsScaledSize(property)
-            && !(property == P.SelectedIndex && chosen.ContainsKey(new DesignControl(live.Name, live.Index)))
+            && property != P.Margin && !(property == P.SelectedIndex && chosen.ContainsKey(new DesignControl(live.Name, live.Index)))
             && !Same(live.GetBoxed(property), was.GetBoxed(property)));
 
     private static bool IsBounds(PropertyDefinition property) =>
@@ -155,6 +158,20 @@ public sealed partial class DesignForm
         var isFitted = current is null && IsBounds(e.Property) && remade.Contains((ComponentInstance)sender!);
         disturbed |= !isOwn && !isFitted;
     }
+
+    // Changes a component as a new form would have it: its place follows from its document's values.
+    private void Reload(ComponentInstance component, Action change)
+    {
+        if (FormLayout.Of(view!.Form) is { } layout)
+            layout.Reload(component, change);
+        else
+            change();
+    }
+
+    // Whether a control is held to its left and its top side by its Left and its Top, so that nothing but its document's values places it.
+    private static bool IsPlacedByItself(ComponentInstance component) =>
+        FormLayout.EdgeOf(component) == DockSide.None && !component.IsSet(P.Anchor) && !component.IsSet(P.Margin)
+        && (!component.Class.Has(P.Anchor) || component.IsSet(P.Left) && component.IsSet(P.Top));
 
     private static void Take(ComponentInstance component, ComponentInstance next, PropertyDefinition property)
     {
