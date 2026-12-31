@@ -473,9 +473,11 @@ public sealed class ComponentInstance
         var inherited = Followed(property);
         if (property.IsInheritable)
             before = GetBoxed(property);
+        var turned = SizeToTurn(property);
         values.Remove(property);
         FormLayout.Changed(this, [(property, GetBoxed(property))], [before]);
         PropertyChanged?.Invoke(this, new ComponentPropertyChangedEventArgs(property, before, GetBoxed(property)));
+        RaiseTurned(turned);
         RaiseInherited(inherited);
         return true;
     }
@@ -497,9 +499,11 @@ public sealed class ComponentInstance
     {
         var before = new object?[step.Count];
         List<InheritedValue>? inherited = null;
+        (double Width, double Height)? turned = null;
         for (var i = 0; i < step.Count; i++)
         {
             before[i] = GetBoxed(step[i].Property);
+            turned ??= SizeToTurn(step[i].Property);
             inherited ??= Followed(step[i].Property);
         }
         foreach (var (property, value) in step)
@@ -508,7 +512,36 @@ public sealed class ComponentInstance
         for (var i = 0; i < step.Count; i++)
             PropertyChanged?.Invoke(this, new ComponentPropertyChangedEventArgs(step[i].Property, before[i],
                 step[i].Property.IsInheritable ? GetBoxed(step[i].Property) : step[i].Value, assigned));
+        RaiseTurned(turned);
         RaiseInherited(inherited);
+    }
+
+    // The size of a component before its Orientation changes, which turns a size that nothing sets; null for any other property.
+    private (double Width, double Height)? SizeToTurn(PropertyDefinition property) =>
+        ReferenceEquals(property, Properties.Orientation) ? (Get(Properties.Width), Get(Properties.Height)) : null;
+
+    // Tells of the width and the height that a new Orientation gave: nothing sets them.
+    private void RaiseTurned((double Width, double Height)? before)
+    {
+        if (before is not var (width, height))
+            return;
+        List<(PropertyDefinition Property, object? Value)> after = [];
+        List<object?> had = [];
+        Add(Properties.Width, width);
+        Add(Properties.Height, height);
+        if (after.Count == 0)
+            return;
+        FormLayout.Changed(this, after, [.. had]);
+        for (var i = 0; i < after.Count; i++)
+            PropertyChanged?.Invoke(this, new ComponentPropertyChangedEventArgs(after[i].Property, had[i], GetBoxed(after[i].Property)));
+
+        void Add(PropertyDefinition<double> property, double value)
+        {
+            if (IsSet(property) || Get(property) == value)
+                return;
+            after.Add((property, Get(property)));
+            had.Add(value);
+        }
     }
 
     // What the components this one holds have of a property it may give them, before the property changes; null where nothing can change.

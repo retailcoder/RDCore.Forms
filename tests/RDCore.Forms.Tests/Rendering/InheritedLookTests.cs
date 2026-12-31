@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -116,6 +117,35 @@ public sealed class InheritedLookTests
     }
 
     // The pointer is the container's on the screen only: code that saves it, shows an hourglass and puts it back leaves Default.
+    // A bar whose document writes no size turns with its Orientation, on the screen as in what code reads, and stays held to the right.
+    [TestMethod]
+    [DataRow("ScrollBar", ControlOrientation.Horizontal, "303 85x17", "235 85x17")]
+    [DataRow("SpinButton", ControlOrientation.Horizontal, "303 34x17", "286 34x17")]
+    [DataRow("ProgressBar", ControlOrientation.Vertical, "160 24x160", "296 24x160")]
+    public void ABarWithNoSizeOfItsOwn_TurnsWithItsOrientation(string className, ControlOrientation orientation, string expected, string held)
+    {
+        var (shown, read, isWritten, shownHeld) = UI.Run(() =>
+        {
+            var form = Form($"<{className} Name=\"x\" Left=\"{expected.Split(' ')[0]}\" Top=\"0\" /><{className} Name=\"held\" Anchor=\"Right\" />");
+            var window = new RDFormsFormWindow(form);
+            window.Show();
+            string Turn(string name)
+            {
+                form.Find(name)!.Set(P.Orientation, orientation);
+                Dispatcher.UIThread.RunJobs();
+                var control = window.View.ControlOf(form.Find(name)!)!;
+                return FormattableString.Invariant($"{Canvas.GetLeft(control)} {control.Bounds.Width}x{control.Bounds.Height}");
+            }
+            var bar = form.Find("x")!;
+            var result = (Turn("x"), FormattableString.Invariant($"{bar.Get(P.Left)} {bar.Get(P.Width)}x{bar.Get(P.Height)}"), bar.IsSet(P.Width) || bar.IsSet(P.Height),
+                Turn("held"));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual((expected, expected, false, held), (shown, read, isWritten, shownHeld));
+    }
+
     [TestMethod]
     public void AnInheritedPointer_IsShown_AndCodeReadsDefault()
     {
