@@ -293,6 +293,11 @@ public readonly record struct FormError(int Number, string Description)
     /// </summary>
     public static FormError UnspecifiedError => Standard(unchecked((int)0x80004005));
 
+    // MSForms' own type mismatch and invalid argument, DISP_E_TYPEMISMATCH and E_INVALIDARG: a program reads their numbers, not 13 and 5.
+    internal static FormError HostedTypeMismatch => Standard(unchecked((int)0x80020005));
+
+    internal static FormError HostedInvalidArgument => Standard(unchecked((int)0x80070057));
+
     /// <summary>
     /// The error's number and description, such as <c>380: Invalid property value</c>.
     /// </summary>

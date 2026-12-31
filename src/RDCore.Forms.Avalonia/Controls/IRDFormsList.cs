@@ -33,9 +33,11 @@ internal interface IRDFormsList
 
     void SetList(int index, string text);
 
-    // Another item in the place of the one at the index, and other items in the place of all, none selected.
-    void SetItem(int index, ListItem item);
+    // Another item in the place of the one at the index: chosen, it is raised as a choice of the selected item, Changed, SelectionChanged, then Click.
+    void SetItem(int index, ListItem item, bool chosen);
 
+    // Other items in the place of all. The selected index stays where they have it, which a ListBox raises as a choice; on a multi-select list, and
+    // where they are fewer, none is selected.
     void SetItems(IReadOnlyList<ListItem> items);
 
     int GetItemData(int index);
@@ -120,6 +122,20 @@ internal static class ListMembers
         var items = instance.Get(Properties.Items);
         ListItem[] fitted = [.. items.Select(item => item.In(instance))];
         return fitted.Where((item, at) => !ReferenceEquals(item, items[at])).Any() ? fitted : null;
+    }
+
+    // Puts the texts of items in the places of those a list shows; one that is the same stays.
+    public static void Show(IReadOnlyList<ListItem> items, ItemCollection shown)
+    {
+        while (shown.Count > items.Count)
+            shown.RemoveAt(shown.Count - 1);
+        for (var index = 0; index < items.Count; index++)
+        {
+            if (index >= shown.Count)
+                shown.Add(items[index].Text);
+            else if (shown[index] as string != items[index].Text)
+                shown[index] = items[index].Text;
+        }
     }
 
     // Whether items have the texts a list shows, in the order it shows them.

@@ -135,14 +135,9 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
         }
     }
 
-    /// <summary>
-    /// The number of lines the box's text takes: the ones it wraps count, an empty text is one, and a text that ends with a new line has an
-    /// empty line after it. A box that is not multi-line has one.
-    /// </summary>
-    /// <remarks>
-    /// The lines of a box that is not shown, or whose form is not, are those of a box of its size.
-    /// </remarks>
-    public int LineCount
+    // The number of lines the box's text takes: the ones it wraps count, an empty text is one, and a text that ends with a new line has an empty line
+    // after it. A box that is not multi-line has one. The lines of a box that is not shown, or whose form is not, are those of a box of its size.
+    internal int LineCount
     {
         get
         {

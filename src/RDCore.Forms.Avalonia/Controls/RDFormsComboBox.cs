@@ -654,15 +654,72 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         ArgumentNullException.ThrowIfNull(text);
         ListMembers.Require(ItemCount, index);
         var item = instance.Get(P.Items)[index];
-        ((IRDFormsList)this).SetItem(index, item.Cells.Count > 0 ? item.WithCell(0, FormValue.FromString(text)) : item with { Text = text });
+        Show(ListMembers.With(instance, index, item.Cells.Count > 0 ? item.WithCell(0, FormValue.FromString(text)) : item with { Text = text }));
     }
 
-    void IRDFormsList.SetItem(int index, ListItem item) => Show(ListMembers.With(instance, index, item));
+    // The text the selected item was chosen by, where it is the item's in another case; null otherwise. A Dropdown List shows the item's.
+    internal string? Assigned { get; private set; }
+
+    // Selects an item by its text, whose case the edit box keeps, with the events of ListIndex.
+    internal void Choose(int index, string text)
+    {
+        var moved = index != SelectedIndex;
+        var before = Text;
+        SelectedIndex = index;
+        if (IsEditable && base.Text != text)
+        {
+            // Matched against the items, the text keeps the item selected, but for one that comes before it and differs in case only.
+            textFromSelection = true;
+            TextSearch.SetTextBinding(this, null);
+            try
+            {
+                base.Text = text;
+                if (SelectedIndex != index)
+                    SelectedIndex = index;
+                instance.Set(P.TextValue, base.Text ?? "");
+            }
+            finally
+            {
+                TextSearch.SetTextBinding(this, noItemMatches);
+                textFromSelection = false;
+            }
+        }
+
+        Assigned = Text == text ? null : text;
+        if (moved)
+        {
+            top.MoveTo(index, raise: false);
+            Chose();
+        }
+        else if (Text != before)
+            ValueEvents.Changed(this);
+    }
+
+    void IRDFormsList.SetItem(int index, ListItem item, bool chosen)
+    {
+        var items = ListMembers.With(instance, index, item);
+        if (!chosen)
+        {
+            Show(items);
+            return;
+        }
+
+        Replace(items);
+        Chose();
+    }
 
     void IRDFormsList.SetItems(IReadOnlyList<ListItem> items)
     {
+        ListItem[] rows = [.. items.Select(item => item.In(instance))];
+        if (SelectedIndex >= 0 && SelectedIndex < rows.Length)
+        {
+            Show(rows);
+            newIndex = -1;
+            return;
+        }
+
         Clear();
-        instance.Set(P.Items, [.. items.Select(item => item.In(instance))]);
+        instance.Set(P.Items, rows);
     }
 
     // The columns its list shows, and each item's text and value by them.
@@ -676,28 +733,28 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
             Drop();
     }
 
-    // As many items as there are, in their places: the selected one stays selected, and the combo raises Changed where that changes its text.
-    private void Show(IReadOnlyList<ListItem> items) =>
-        Report(() =>
+    // The combo raises Changed where the items change its text.
+    private void Show(IReadOnlyList<ListItem> items) => Report(() => Replace(items));
+
+    // Puts items in the places of its own. The selected index, which is one of theirs or -1, stays, and the combo raises nothing.
+    private void Replace(IReadOnlyList<ListItem> items)
+    {
+        var selected = SelectedIndex;
+        // Selecting the item again is a choice of it: the edit box and the component take its new text quietly (see OnPropertyChanged).
+        textFromComponent = true;
+        try
         {
-            var selected = SelectedIndex;
-            // Selecting the item again is a choice of it: the edit box and the component take its new text quietly (see OnPropertyChanged).
-            textFromComponent = true;
-            try
-            {
-                for (var index = 0; index < items.Count; index++)
-                    if (Items[index] as string != items[index].Text)
-                        Items[index] = items[index].Text;
-                if (SelectedIndex != selected)
-                    SelectedIndex = selected;
-            }
-            finally
-            {
-                textFromComponent = false;
-            }
-            Write(items);
-            top.MoveTo(Math.Max(SelectedIndex, 0), raise: false);
-        });
+            ListMembers.Show(items, Items);
+            if (SelectedIndex != selected)
+                SelectedIndex = selected;
+        }
+        finally
+        {
+            textFromComponent = false;
+        }
+        Write(items);
+        top.MoveTo(Math.Max(SelectedIndex, 0), raise: false);
+    }
 
     /// <summary>
     /// Gets an item's <see cref="TextItem.Value"/> as a Long, as VB6's <c>ItemData(Index)</c> does.
@@ -854,6 +911,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         }
         else if (change.Property == SelectedIndexProperty)
         {
+            Assigned = null;
             if (!searching)
                 word.Forget();
             if (icons.Any)
@@ -861,13 +919,9 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         }
     }
 
-    /// <summary>
-    /// Opens the combo's list, as code's <c>DropDown</c> does. DropDown is raised as it opens.
-    /// </summary>
-    /// <remarks>
-    /// It does nothing where the list is open, on a Simple Combo, and on a combo that is locked, disabled or not shown.
-    /// </remarks>
-    public void ShowDropDown()
+    // Opens the list, as code's DropDown does, and raises DropDown as it opens. It does nothing where the list is open, on a Simple Combo, and on a
+    // combo that is locked, disabled or not shown.
+    internal void ShowDropDown()
     {
         if (IsEffectivelyVisible && IsEffectivelyEnabled && !locked && style != DropDownStyle.SimpleCombo)
             SetCurrentValue(IsDropDownOpenProperty, true);

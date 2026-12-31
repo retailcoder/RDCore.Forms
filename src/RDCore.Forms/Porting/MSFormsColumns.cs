@@ -32,6 +32,12 @@ internal sealed record MSFormsColumns
     // Kept, and not drawn: MSForms takes the titles from the row above a RowSource.
     public bool HasHeads { get; init; }
 
+    // The columns of the array the list was given; none for one filled by AddItem, which has its own number, whatever its ColumnCount.
+    public int? OfArray { get; init; }
+
+    // The columns List and Column reach.
+    public int Held => OfArray ?? 10;
+
     public static MSFormsColumns Of(ComponentInstance list) => list.MSFormsColumns ?? Default;
 
     // Gives a list the columns, whose rows have a number of cells. A column past ColumnCount that the value or the text comes from is hidden.
@@ -49,18 +55,23 @@ internal sealed record MSFormsColumns
             list.Set(P.Columns, columns);
     }
 
-    // The widths as the designer writes them: "72 pt;0 pt", and nothing for a column with none.
+    // The widths as the designer writes them, in whole twips: "72 pt;0 pt", and nothing for a column with none.
     public string WidthsText => string.Join(";", Widths.Select(width =>
-        width is { } points ? string.Create(CultureInfo.InvariantCulture, $"{points:0.##} pt") : ""));
+        width is { } points ? string.Create(CultureInfo.InvariantCulture, $"{Math.Round(points * 20) / 20:0.##} pt") : ""));
 
-    // Widths separated by semicolons, in points or with their unit (pt, in, cm); a blank or -1 is a column with none. False for any other text.
+    // Widths separated by semicolons, or by commas where a comma is not the decimal separator, in points or with their unit (pt, in, cm). A blank
+    // or a negative one is a column with none, and a last separator adds no column. False for any other text.
     public static bool TryParseWidths(string text, out IReadOnlyList<double?> widths)
     {
         var read = new List<double?>();
         widths = read;
         if (text.Trim().Length == 0)
             return true;
-        foreach (var part in text.Split(';'))
+        text = text.Trim();
+        char[] separators = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator == "," ? [';'] : [';', ','];
+        if (separators.Contains(text[^1]))
+            text = text[..^1];
+        foreach (var part in text.Split(separators))
         {
             var number = part.Trim();
             var points = 1d;
@@ -80,7 +91,7 @@ internal sealed record MSFormsColumns
 
             if (!double.TryParse(number, NumberStyles.Float, CultureInfo.CurrentCulture, out var width)
                 && !double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out width)
-                || !double.IsFinite(width) || width < 0 && width != -1)
+                || !double.IsFinite(width))
                 return false;
             read.Add(width < 0 ? null : width * points);
         }

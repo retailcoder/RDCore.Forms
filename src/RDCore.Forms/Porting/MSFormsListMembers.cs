@@ -27,8 +27,10 @@ internal static class MSFormsListMembers
 
     public static readonly MethodDefinition Value = Property("Value", "Variant");
 
+    public static readonly MethodDefinition Text = Property("Text", "String");
+
     private static readonly MethodDefinition[] All =
-        [AddItem, List, Column, ColumnCount, ColumnWidths, ColumnHeads, BoundColumn, TextColumn, Value];
+        [AddItem, List, Column, ColumnCount, ColumnWidths, ColumnHeads, BoundColumn, TextColumn, Value, Text];
 
     public static MethodDefinition? Find(string className, string member) =>
         className.Equals("ListBox", StringComparison.OrdinalIgnoreCase) || className.Equals("ComboBox", StringComparison.OrdinalIgnoreCase)

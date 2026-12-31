@@ -11,25 +11,30 @@ namespace RDCore.Forms.Avalonia.Rendering;
 // DisplayMember. The answers of Value are those measured with MS-VBA.
 internal static class MSFormsListAnswers
 {
-    // The columns of a list a program fills by itself, whatever its ColumnCount.
-    private const int UnboundColumns = 10;
-
     public static FormValue Invoke(ComponentInstance component, IRDFormsList list, MethodDefinition method, FormValue?[] given)
     {
         var columns = MSFormsColumns.Of(component);
         if (ReferenceEquals(method, M.AddItem))
         {
+            // The first row of an empty list makes it one filled by AddItem.
+            if (list.ListCount == 0 && columns.OfArray is not null)
+                component.MSFormsColumns = columns with { OfArray = null };
             list.AddItem(given[0] is { } item ? MethodArguments.String(item) : "", given[1] is { } at ? MethodArguments.Long(at) : null);
+            if (given[0] is null)
+                list.SetItem(list.NewIndex, component.Get(P.Items)[list.NewIndex].WithCell(0, FormValue.Null), chosen: false);
             return FormValue.Empty;
         }
         if (ReferenceEquals(method, M.List) || ReferenceEquals(method, M.Column))
         {
+            if (list.ListCount == 0)
+                return FormValue.Null;
             var transposed = ReferenceEquals(method, M.Column);
-            return CellOf(component, list, transposed, given) is var (row, column)
+            return CellOf(columns, list, transposed, given, FormError.HostedInvalidArgument) is var (row, column)
                 ? component.Get(P.Items)[row].CellAt(column) ?? FormValue.Null
                 : Rows(component, transposed);
         }
         return ReferenceEquals(method, M.Value) ? ValueOf(component, list, columns)
+            : ReferenceEquals(method, M.Text) ? FormValue.FromString(TextOf(list, columns))
             : ReferenceEquals(method, M.ColumnCount) ? FormValue.FromLong(columns.Count)
             : ReferenceEquals(method, M.ColumnWidths) ? FormValue.FromString(columns.WidthsText)
             : ReferenceEquals(method, M.ColumnHeads) ? FormValue.FromBoolean(columns.HasHeads)
@@ -42,16 +47,17 @@ internal static class MSFormsListAnswers
         if (ReferenceEquals(property, M.List) || ReferenceEquals(property, M.Column))
         {
             var transposed = ReferenceEquals(property, M.Column);
-            if (CellOf(component, list, transposed, given) is var (row, column))
-            {
-                Require(value);
-                list.SetItem(row, component.Get(P.Items)[row].WithCell(column, value));
-            }
+            if (CellOf(columns, list, transposed, given, FormError.InvalidPropertyValue) is var (row, column))
+                SetCell(component, list, columns, row, column, value);
             else
-                list.SetItems(ItemsOf(value, transposed));
+            {
+                var (rows, width) = ItemsOf(value, transposed);
+                component.MSFormsColumns = columns with { OfArray = width };
+                list.SetItems(rows);
+            }
             // A ColumnCount of -1 follows the rows.
-            if (columns.Count < 0)
-                columns.ApplyTo(component, WidestRow(component));
+            if (MSFormsColumns.Of(component) is { Count: < 0 } following)
+                following.ApplyTo(component, WidestRow(component));
             return;
         }
         if (ReferenceEquals(property, M.Value))
@@ -59,20 +65,25 @@ internal static class MSFormsListAnswers
             SetValue(component, list, columns, value);
             return;
         }
+        if (ReferenceEquals(property, M.Text))
+        {
+            SetText(component, list, columns, MethodArguments.String(value));
+            return;
+        }
         if (ReferenceEquals(property, M.ColumnHeads))
             columns = columns with { HasHeads = MethodArguments.Boolean(value) };
         else if (ReferenceEquals(property, M.ColumnWidths))
             columns = columns with
             {
-                Widths = MSFormsColumns.TryParseWidths(MethodArguments.String(value), out var widths) ? widths : throw Invalid(),
+                Widths = MSFormsColumns.TryParseWidths(MethodArguments.String(value), out var widths) ? widths
+                    : throw new FormErrorException(FormError.HostedTypeMismatch),
             };
         else if (ReferenceEquals(property, M.ColumnCount))
             columns = columns with { Count = AtLeast(-1, value) };
         else if (ReferenceEquals(property, M.BoundColumn))
             columns = columns with { Bound = AtLeast(0, value) };
         else
-            // A Text that is the row's index is not one RDForms has.
-            columns = columns with { Text = AtLeast(-1, value) is not 0 and var text ? text : throw Invalid() };
+            columns = columns with { Text = AtLeast(-1, value) is var text && (list.ListCount == 0 || text <= columns.Held) ? text : throw Invalid() };
         columns.ApplyTo(component, WidestRow(component));
     }
 
@@ -87,12 +98,24 @@ internal static class MSFormsListAnswers
             throw new FormErrorException(FormError.TypeMismatch);
     }
 
+    // A cell a program writes is its text, whatever the type given. That of the selected row's value is a choice of the row again.
+    private static void SetCell(ComponentInstance component, IRDFormsList list, MSFormsColumns columns, int row, int column, FormValue value)
+    {
+        if (value.Kind is FormValueKind.Null or FormValueKind.Object or FormValueKind.Array)
+            throw new FormErrorException(FormError.HostedTypeMismatch);
+        var cell = FormValue.FromString(value.ToText(CultureInfo.CurrentCulture));
+        var item = component.Get(P.Items)[row];
+        var chosen = row == list.ListIndex && column == columns.Bound - 1 && !IsMultiSelect(component) && item.CellAt(column) != cell;
+        list.SetItem(row, item.WithCell(column, cell), chosen);
+    }
+
     private static int WidestRow(ComponentInstance component) =>
         component.Get(P.Items).Select(item => item.Cells.Count).DefaultIfEmpty().Max();
 
     // The cell List(row, column) or Column(column, row) names, or null where neither has an argument: the whole list. A row left out of Column is the
     // selected one, and a column left out of List the first.
-    private static (int Row, int Column)? CellOf(ComponentInstance component, IRDFormsList list, bool transposed, FormValue?[] given)
+    private static (int Row, int Column)? CellOf(
+        MSFormsColumns columns, IRDFormsList list, bool transposed, FormValue?[] given, FormError noSuchColumn)
     {
         var (givenRow, givenColumn) = transposed ? (given[1], given[0]) : (given[0], given[1]);
         if (givenRow is null && givenColumn is null)
@@ -102,17 +125,14 @@ internal static class MSFormsListAnswers
         var row = givenRow is { } at ? MethodArguments.Long(at) : list.ListIndex;
         var column = givenColumn is { } across ? MethodArguments.Long(across) : 0;
         ListMembers.Require(list.ListCount, row);
-        ListMembers.Require(Math.Max(UnboundColumns, Math.Max(MSFormsColumns.Of(component).Count, WidestRow(component))), column);
-        return (row, column);
+        return column >= 0 && column < columns.Held ? (row, column) : throw new FormErrorException(noSuchColumn);
     }
 
-    // The list as an array of its cells from 0, rows by columns or columns by rows; Null for a list with no rows.
+    // The list as an array of its cells from 0, rows by columns or columns by rows.
     private static FormValue Rows(ComponentInstance component, bool transposed)
     {
         var items = component.Get(P.Items);
-        if (items.Count == 0)
-            return FormValue.Null;
-        var width = Math.Max(1, Math.Max(MSFormsColumns.Of(component).Count, WidestRow(component)));
+        var width = MSFormsColumns.Of(component).Held;
         var cells = transposed ? new FormValue[width, items.Count] : new FormValue[items.Count, width];
         for (var row = 0; row < items.Count; row++)
             for (var column = 0; column < width; column++)
@@ -126,8 +146,9 @@ internal static class MSFormsListAnswers
         return FormValue.FromObject(cells);
     }
 
-    // The rows of an array a program assigns: one of two dimensions, whatever its bounds, or, to List, one of one dimension, which is one column.
-    private static ListItem[] ItemsOf(FormValue value, bool transposed)
+    // The rows of an array a program assigns, and their columns: one of two dimensions, whatever its bounds, or one of one dimension, which is one
+    // column to List and one row to Column.
+    private static (ListItem[] Rows, int Columns) ItemsOf(FormValue value, bool transposed)
     {
         static ListItem Item(IEnumerable<FormValue> cells)
         {
@@ -136,16 +157,23 @@ internal static class MSFormsListAnswers
                 Require(cell);
             return new ListItem(own[0].ToText(CultureInfo.CurrentCulture)) { Cells = own };
         }
-        if (value is { Kind: FormValueKind.Array } && !transposed)
-            return [.. value.AsArray().Elements.Select(cell => Item([cell]))];
-        if (value is not { Kind: FormValueKind.Object, ClrValue: FormValue[,] cells })
+        if (value.Kind == FormValueKind.Array)
+        {
+            FormValue[] elements = [.. value.AsArray().Elements];
+            return !transposed ? ([.. elements.Select(cell => Item([cell]))], 1)
+                : elements.Length > 0 ? ([Item(elements)], elements.Length) : throw Invalid();
+        }
+
+        if (value.Kind != FormValueKind.Object)
+            throw new FormErrorException(FormError.InvalidPropertyArrayIndex);
+        if (value.ClrValue is not FormValue[,] cells)
             throw Invalid();
         var (first, second) = (cells.GetLowerBound(0), cells.GetLowerBound(1));
         var (rows, columns) = transposed ? (cells.GetLength(1), cells.GetLength(0)) : (cells.GetLength(0), cells.GetLength(1));
         if (columns == 0)
             throw Invalid();
-        return [.. Enumerable.Range(0, rows).Select(row => Item(Enumerable.Range(0, columns).Select(column =>
-            transposed ? cells[first + column, second + row] : cells[first + row, second + column])))];
+        return ([.. Enumerable.Range(0, rows).Select(row => Item(Enumerable.Range(0, columns).Select(column =>
+            transposed ? cells[first + column, second + row] : cells[first + row, second + column])))], columns);
     }
 
     // Whether the control's own text is its value: that of a ComboBox whose bound column is the one it shows.
@@ -158,12 +186,40 @@ internal static class MSFormsListAnswers
     private static FormValue ValueOf(ComponentInstance component, IRDFormsList list, MSFormsColumns columns)
     {
         if (IsText(component, list, columns))
-            return FormValue.FromString(list.Text);
+            return FormValue.FromString((list as RDFormsComboBox)?.Assigned ?? list.Text);
         var index = list.ListIndex;
         var items = component.Get(P.Items);
         if (IsMultiSelect(component) || index < 0 || index >= items.Count)
             return FormValue.Null;
         return columns.Bound == 0 ? FormValue.FromLong(index) : items[index].CellAt(columns.Bound - 1) ?? FormValue.Null;
+    }
+
+    // The shown column's cell of the selected row, or its index with a TextColumn of 0; the text of a ComboBox with no row selected.
+    private static string TextOf(IRDFormsList list, MSFormsColumns columns) =>
+        columns.Text == 0 && list.ListIndex >= 0 ? list.ListIndex.ToString(CultureInfo.CurrentCulture)
+            : (list as RDFormsComboBox)?.Assigned ?? list.Text;
+
+    // Selects the first row that has the text, without regard to case. With none, a ComboBox that takes text has it, and any other list is 380.
+    private static void SetText(ComponentInstance component, IRDFormsList list, MSFormsColumns columns, string text)
+    {
+        if (IsMultiSelect(component))
+        {
+            list.SetText(text);
+            return;
+        }
+
+        var items = component.Get(P.Items);
+        for (var row = 0; row < items.Count && text.Length > 0; row++)
+        {
+            if (!string.Equals(columns.Text == 0 ? row.ToString(CultureInfo.CurrentCulture) : items[row].Text, text, StringComparison.OrdinalIgnoreCase))
+                continue;
+            list.ListIndex = row;
+            return;
+        }
+
+        if (list is not RDFormsComboBox || component.Get(P.DropDownStyle) == DropDownStyle.DropdownList)
+            throw Invalid();
+        list.SetText(text);
     }
 
     private static void SetValue(ComponentInstance component, IRDFormsList list, MSFormsColumns columns, FormValue value)
@@ -195,23 +251,22 @@ internal static class MSFormsListAnswers
         {
             if (!Has(row, text))
                 continue;
-            list.ListIndex = row;
+            if (list is RDFormsComboBox combo && IsText(component, list, columns))
+                combo.Choose(row, text);
+            else
+                list.ListIndex = row;
             return;
         }
 
-        var selected = list.ListIndex;
         if (takesText)
         {
             // The text of the selected row, which its value does not find, selects none.
-            if (selected >= 0 && list.Text == text)
+            if (list.ListIndex >= 0 && list.Text == text)
                 list.ListIndex = -1;
             list.SetText(text);
             return;
         }
 
-        // Refused, the list looks for the value it had, and a cell that is not a String is not found either.
-        if (selected >= 0 && items[selected].CellAt(columns.Bound - 1) is not { Kind: FormValueKind.String })
-            list.ListIndex = -1;
         throw Invalid();
     }
 }

@@ -197,19 +197,20 @@ A host that runs a UserForm without porting it gives its code MSForms' members. 
 |Member|Behaviour|
 |---|---|
 |`ColumnCount`|The number of columns shown. -1 shows as many as the widest row has.|
-|`ColumnWidths`|Widths separated by semicolons, in points or with `pt`, `in` or `cm`. 0 hides a column. Columns with no width share what the others leave, and take 72 points at least.|
+|`ColumnWidths`|Widths separated by semicolons, in points or with `pt`, `in` or `cm`. 0 hides a column. Columns with no width share what the others leave, and take 72 points at least. A comma separates too, where it is not the decimal separator.|
 |`BoundColumn`|The column of `Value`, from 1. With 0, `Value` is the row's index.|
-|`TextColumn`|The column of `Text`, from 1. With -1, it is the first column that shows. 0 is error 380.|
+|`TextColumn`|The column of `Text`, from 1. With -1, it is the first column that shows. With 0, `Text` is the row's index. A column past the last is error 380.|
 |`ColumnHeads`|Kept. No header is drawn.|
-|`List(row, column)`, `Column(column, row)`|A cell, of the type it was given. One never given reads `Null`. A row or a column outside the list is error 381: a list has 10 columns, or more where its rows do.|
-|`Column(column)`|The selected row's cell, or error 381 with no row selected.|
-|`List` and `Column`, with no argument|The whole list, as a two-dimensional array from 0. Assigning an array replaces the rows and selects none. `List` also takes an array of one dimension, as one column.|
-|`AddItem`|Adds a row. With no argument, its first cell is "".|
-|`Value` of a ListBox, or of a ComboBox bound to a column it does not show|The selected row's cell of the bound column, or `Null`. Assigning it selects the first row whose cell is that text; a value no row has is error 380. `Null`, `Empty` and "" select none.|
-|`Value` of a ComboBox bound to the column it shows|Its text. A value no row has becomes the text.|
+|`List(row, column)`, `Column(column, row)`|A cell. Assigned, it keeps the value's text: `12` reads back as "12", and `Null` is a type mismatch. One never given reads `Null`. A list filled by `AddItem` has 10 columns, and one given an array has the array's. A row outside the list is error 381. A column outside it is error -2147024809 when read, and 380 when assigned.|
+|`Column(column)`|The selected row's cell, or error 381 with no row selected. An empty list gives `Null`.|
+|`List` and `Column`, with no argument|The whole list, as a two-dimensional array from 0. Assigning an array replaces the rows, and their cells keep the array's types. The selected index stays where the new rows have it: a ListBox then raises Changed, SelectionChanged and Click, and a ComboBox nothing. An array of one dimension is one column to `List`, and one row to `Column`.|
+|`AddItem`|Adds a row. With no argument, its first cell is `Null`.|
+|`Value` of a ListBox, or of a ComboBox bound to a column it does not show|The selected row's cell of the bound column, or `Null`. Assigning it selects the first row whose cell is that text; a value no row has is error 380, and the selection stays. `Null`, `Empty` and "" select none.|
+|`Value` of a ComboBox bound to the column it shows|Its text. Assigning it selects the first row that has it, without regard to case, and it keeps the case it was assigned in. A value no row has becomes the text.|
+|`Text`|The selected row's cell of the text column. Assigning it selects the first row that has it, without regard to case. A text no row has is error 380, except in a ComboBox that takes text, where it becomes the text.|
 |`Value` of a multi-select ListBox|`Null`. Assigning it changes nothing.|
 
-`Value` finds a cell that is a String only: after `List = Array(5, 10)`, no row has the value 10.
+`Value` finds a cell that is a String only: after `List = Array(5, 10)`, no row has the value 10. A number assigned to a cell is its text, so `Value` finds it: after `List(0, 1) = 12` and `BoundColumn = 2`, both 12 and "12" select row 0.
 
 ## Sorted
 

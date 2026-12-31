@@ -259,32 +259,52 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         ArgumentNullException.ThrowIfNull(text);
         RequireItem(index);
         var item = instance.Get(P.Items)[index];
-        ((IRDFormsList)this).SetItem(index, item.Cells.Count > 0 ? item.WithCell(0, FormValue.FromString(text)) : item with { Text = text });
+        Show(ListMembers.With(instance, index, item.Cells.Count > 0 ? item.WithCell(0, FormValue.FromString(text)) : item with { Text = text }));
     }
 
-    void IRDFormsList.SetItem(int index, ListItem item) => Show(ListMembers.With(instance, index, item));
+    void IRDFormsList.SetItem(int index, ListItem item, bool chosen)
+    {
+        Show(ListMembers.With(instance, index, item));
+        if (chosen)
+            Selected(click: true);
+    }
 
     void IRDFormsList.SetItems(IReadOnlyList<ListItem> items)
     {
+        ListItem[] rows = [.. items.Select(item => item.In(instance))];
+        if (multi is null && SelectedIndex >= 0 && SelectedIndex < rows.Length)
+        {
+            Show(rows);
+            newIndex = -1;
+            Selected(click: true);
+            return;
+        }
+
         Clear();
-        instance.Set(P.Items, [.. items.Select(item => item.In(instance))]);
+        instance.Set(P.Items, rows);
     }
 
-    // As many items as there are, in their places: each keeps its selection, and the list raises nothing.
+    // Puts items in the places of its own: each place keeps its selection, and the list raises nothing. A multi-select list is given as many as it has.
     private void Show(IReadOnlyList<ListItem> items)
     {
         var focus = multi?.Focus;
         Quietly(() =>
         {
+            if (multi is null)
+            {
+                var place = SelectedIndex;
+                ListMembers.Show(items, Items);
+                SelectedIndex = place;
+                return;
+            }
+
             for (var index = 0; index < items.Count; index++)
             {
                 if (Items[index] as string == items[index].Text)
                     continue;
-                var selected = multi?.IsSelected(index) ?? index == SelectedIndex;
+                var selected = multi.IsSelected(index);
                 Items[index] = items[index].Text;
-                if (multi is null && selected)
-                    SelectedIndex = index;
-                else if (selected)
+                if (selected)
                     Selection.Select(index);
             }
         });

@@ -86,6 +86,9 @@ public sealed class MSFormsListColumnTests
         }
     }
 
+    private const int TypeMismatch = -2147352571;
+    private const int ReadPastTheColumns = -2147024809;
+
     private static FormValue S(string text) => FormValue.FromString(text);
 
     private static FormValue L(int number) => FormValue.FromLong(number);
@@ -160,7 +163,7 @@ public sealed class MSFormsListColumnTests
 
     // After List = Array(5, 10) and ListIndex = 0, no number among the cells is found.
     [TestMethod]
-    [DataRow(ListBox, "Integer [5] 0 [5]", 380, "Null [] -1 []")]
+    [DataRow(ListBox, "Integer [5] 0 [5]", 380, "Integer [5] 0 [5]")]
     [DataRow(ComboBox, "String [5] 0 [5]", 0, "String [5] -1 [5]")]
     public void AListOfNumbers_KeepsThem_AndValueFindsNone(string type, string first, int error, string after)
     {
@@ -179,6 +182,222 @@ public sealed class MSFormsListColumnTests
         Assert.AreEqual(first, before);
         Assert.AreEqual(error, raised);
         Assert.AreEqual(after, state);
+    }
+
+    // A cell written in a list filled by AddItem keeps the text of its value.
+    [TestMethod]
+    [DataRow(ListBox)]
+    [DataRow(ComboBox)]
+    public void ANumberWrittenToACell_IsKeptAsText_AndFoundByValue(string type)
+    {
+        UI.Run(() =>
+        {
+            var list = new Legacy(type);
+            list.Let("ColumnCount", L(2));
+            list.Get("AddItem", S("Oak"));
+            list.Let("List", FormValue.FromInteger(12), L(0), L(1));
+            list.Let("BoundColumn", L(2));
+            foreach (var value in new[] { FormValue.FromInteger(12), S("12"), FormValue.FromDouble(12) })
+            {
+                list.Let("ListIndex", L(-1));
+                list.Let("Value", value);
+                Assert.AreEqual("String [12] 0 [Oak]", list.State(), value.Kind.ToString());
+            }
+
+            Assert.AreEqual(TypeMismatch, list.ErrorOfLet("List", FormValue.Null, L(0), L(1)));
+            Assert.AreEqual(S("12"), list.Get("List", L(0), L(1)));
+            list.Let("List", FormValue.Empty, L(0), L(1));
+            Assert.AreEqual(S(""), list.Get("List", L(0), L(1)));
+            list.Window.Close();
+            return 0;
+        });
+    }
+
+    // Row 0 of List = Array(5, 12) in the bound column: a Value no row has raises nothing but the error.
+    [TestMethod]
+    [DataRow(ListBox, DropDownStyle.DropdownCombo)]
+    [DataRow(ComboBox, DropDownStyle.DropdownCombo)]
+    [DataRow(ComboBox, DropDownStyle.DropdownList)]
+    public void ARefusedValue_KeepsTheSelection(string type, DropDownStyle style)
+    {
+        UI.Run(() =>
+        {
+            var list = new Legacy(type, c => { if (type == ComboBox) c.Set(P.DropDownStyle, style); });
+            list.Let("List", FormValue.FromObject(new[,] { { S("a"), FormValue.FromInteger(5) }, { S("b"), FormValue.FromInteger(12) } }));
+            list.Let("ColumnCount", L(2));
+            list.Let("BoundColumn", L(2));
+            list.Let("ListIndex", L(0));
+            list.Sink.Raised.Clear();
+            foreach (var value in new[] { FormValue.FromInteger(12), S("5"), FormValue.FromInteger(5), S("zz") })
+                Assert.AreEqual(380, list.ErrorOfLet("Value", value));
+
+            Assert.AreEqual("Integer [5] 0 [a]", list.State());
+            Assert.IsEmpty(list.Sink.Raised);
+            list.Window.Close();
+            return 0;
+        });
+    }
+
+    // From row 1 of three: the same rows again, more rows, then fewer than the index.
+    [TestMethod]
+    [DataRow(ListBox, "List1.Changed List1.SelectionChanged List1.Click")]
+    [DataRow(ComboBox, "")]
+    public void ListAssignedAgain_KeepsAnIndexItStillHas(string type, string events)
+    {
+        UI.Run(() =>
+        {
+            static FormValue Rows(int count) => FormValue.FromArray(new FormArray(FormValueKind.String, 0, [.. "abcde"[..count].Select(c => S($"{c}"))]));
+            var list = new Legacy(type);
+            list.Let("List", Rows(3));
+            list.Let("ListIndex", L(1));
+            foreach (var count in new[] { 3, 5, 2 })
+            {
+                list.Sink.Raised.Clear();
+                list.Let("List", Rows(count));
+                Assert.AreEqual("String [b] 1 [b]", list.State(), $"{count} rows");
+                Assert.AreEqual(L(count), list.Get("ListCount"));
+                Assert.AreEqual(events, string.Join(' ', list.Sink.Raised), $"{count} rows");
+            }
+
+            list.Let("List", Rows(1));
+            Assert.AreEqual(L(-1), list.Get("ListIndex"));
+            list.Window.Close();
+            return 0;
+        });
+    }
+
+    // Column(c, r) of the selected row: the cell of its value is a choice of the row, another cell is not.
+    [TestMethod]
+    [DataRow(ListBox, "List1.Changed List1.SelectionChanged List1.Click")]
+    [DataRow(ComboBox, "List1.Changed List1.SelectionChanged List1.Click")]
+    public void TheSelectedRowsBoundCell_IsChosenAgainAsItIsWritten(string type, string events)
+    {
+        UI.Run(() =>
+        {
+            var list = new Legacy(type).WithRows(1);
+            list.Let("ListIndex", L(2));
+            list.Sink.Raised.Clear();
+            list.Let("Column", S("new"), L(1));
+            Assert.IsEmpty(list.Sink.Raised);
+            list.Let("Column", S("z"), L(0));
+
+            Assert.AreEqual(events, string.Join(' ', list.Sink.Raised));
+            Assert.AreEqual("String [z] 2 [z]", list.State());
+            list.Window.Close();
+            return 0;
+        });
+    }
+
+    // Rows ABC and b, from the second: a ComboBox's Value keeps the case it is given, and its Text takes the row's.
+    [TestMethod]
+    [DataRow(ComboBox, DropDownStyle.DropdownCombo, "Value", "abc", "String [abc] 0 [abc]")]
+    [DataRow(ComboBox, DropDownStyle.DropdownCombo, "Value", "zz", "String [zz] -1 [zz]")]
+    [DataRow(ComboBox, DropDownStyle.DropdownList, "Value", "abc", "String [abc] 0 [abc]")]
+    [DataRow(ComboBox, DropDownStyle.DropdownList, "Text", "abc", "String [ABC] 0 [ABC]")]
+    [DataRow(ListBox, DropDownStyle.DropdownCombo, "Value", "abc", "String [ABC] 0 [ABC]")]
+    [DataRow(ListBox, DropDownStyle.DropdownCombo, "Text", "abc", "String [ABC] 0 [ABC]")]
+    public void ARowFoundInAnotherCase_IsSelected_AndAComboBoxsValueKeepsIt(string type, DropDownStyle style, string member, string text, string after)
+    {
+        var (state, chosenAgain) = UI.Run(() =>
+        {
+            var list = new Legacy(type, c => { if (type == ComboBox) c.Set(P.DropDownStyle, style); });
+            list.Get("AddItem", S("ABC"));
+            list.Get("AddItem", S("b"));
+            list.Let("ListIndex", L(1));
+            list.Let(member, S(text));
+            var state = list.State();
+            list.Let("ListIndex", L(1));
+            list.Let("ListIndex", L(0));
+            var chosenAgain = list.State();
+            list.Window.Close();
+            return (state, chosenAgain);
+        });
+
+        Assert.AreEqual(after, state);
+        Assert.AreEqual("String [ABC] 0 [ABC]", chosenAgain);
+    }
+
+    [TestMethod]
+    [DataRow(ListBox, DropDownStyle.DropdownCombo)]
+    [DataRow(ComboBox, DropDownStyle.DropdownList)]
+    public void ATextNoRowHas_Is380_AndKeepsTheSelection(string type, DropDownStyle style)
+    {
+        UI.Run(() =>
+        {
+            var list = new Legacy(type, c => { if (type == ComboBox) c.Set(P.DropDownStyle, style); }).WithRows(1);
+            list.Let("ListIndex", L(1));
+            Assert.AreEqual(380, list.ErrorOfLet("Text", S("zz")));
+            Assert.AreEqual("String [b] 1 [b]", list.State());
+            list.Window.Close();
+            return 0;
+        });
+    }
+
+    [TestMethod]
+    [DataRow(ListBox)]
+    [DataRow(ComboBox)]
+    public void ATextColumnOf0_MakesTheTextTheRowsIndex(string type)
+    {
+        UI.Run(() =>
+        {
+            var list = new Legacy(type).WithRows(1);
+            list.Let("ListIndex", L(2));
+            list.Let("TextColumn", L(0));
+            Assert.AreEqual("String [c] 2 [2]", list.State());
+            list.Let("Text", S("1"));
+            Assert.AreEqual("String [b] 1 [1]", list.State());
+            Assert.AreEqual(380, list.ErrorOfLet("TextColumn", L(11)));
+            list.Window.Close();
+            return 0;
+        });
+    }
+
+    [TestMethod]
+    [DataRow("1 in;2 cm;30", "72 pt;56.7 pt;30 pt")]
+    [DataRow("50,60;", "50 pt;60 pt")]
+    [DataRow("-5;40", ";40 pt")]
+    public void ColumnWidths_AreReadWithTheirUnitsAndSeparators(string text, string read)
+    {
+        var (widths, error, after) = UI.Run(() =>
+        {
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            try
+            {
+                var list = new Legacy(ListBox);
+                list.Let("ColumnWidths", S(text));
+                var widths = list.Get("ColumnWidths");
+                var error = list.ErrorOfLet("ColumnWidths", S("abc"));
+                var after = list.Get("ColumnWidths");
+                list.Window.Close();
+                return (widths, error, after);
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = culture;
+            }
+        });
+
+        Assert.AreEqual(S(read), widths);
+        Assert.AreEqual(TypeMismatch, error);
+        Assert.AreEqual(S(read), after);
+    }
+
+    [TestMethod]
+    public void AnArrayOfOneDimension_IsAColumnToList_AndARowToColumn()
+    {
+        UI.Run(() =>
+        {
+            var array = FormValue.FromArray(new FormArray(FormValueKind.String, 0, [S("p"), S("q")]));
+            var list = new Legacy(ListBox);
+            list.Let("List", array);
+            CollectionAssert.AreEqual(new[,] { { S("p") }, { S("q") } }, (FormValue[,])list.Get("List").ClrValue!);
+            list.Let("Column", array);
+            CollectionAssert.AreEqual(new[,] { { S("p"), S("q") } }, (FormValue[,])list.Get("List").ClrValue!);
+            Assert.AreEqual(381, list.ErrorOfLet("List", S("x")));
+            list.Window.Close();
+            return 0;
+        });
     }
 
     [TestMethod]
@@ -221,7 +440,12 @@ public sealed class MSFormsListColumnTests
 
             list.Let("Column", list.Get("Column"));
             CollectionAssert.AreEqual(Table(), (FormValue[,])list.Get("List").ClrValue!);
-            Assert.AreEqual(L(-1), list.Get("ListIndex"));
+            Assert.AreEqual(L(0), list.Get("ListIndex"), "an index the new rows have stays");
+            Assert.AreEqual(ReadPastTheColumns, ErrorOf(() => list.Get("List", L(0), L(3))), "the array's own number of columns");
+            Assert.AreEqual(380, list.ErrorOfLet("List", S("x"), L(0), L(3)));
+            list.Get("AddItem", S("Elm"));
+            Assert.AreEqual(FormValue.Null, list.Get("List", L(2), L(2)));
+            Assert.AreEqual(2, ((FormValue[,])list.Get("List").ClrValue!).GetUpperBound(1));
             list.Window.Close();
             return 0;
         });
@@ -236,19 +460,24 @@ public sealed class MSFormsListColumnTests
         {
             var list = new Legacy(type);
             list.Get("AddItem");
+            Assert.AreEqual(FormValue.Null, list.Get("List", L(0)), "AddItem with no argument");
             list.Let("List", S("first"), L(0), L(0));
             list.Let("List", L(7), L(0), L(2));
             list.Get("AddItem", S("top"), L(0));
 
             Assert.AreEqual(S("first"), list.Get("List", L(1), L(0)));
             Assert.AreEqual(FormValue.Null, list.Get("List", L(1), L(1)), "never given");
-            Assert.AreEqual(L(7), list.Get("List", L(1), L(2)));
+            Assert.AreEqual(S("7"), list.Get("List", L(1), L(2)));
             Assert.AreEqual(381, ErrorOf(() => list.Get("List", L(2), L(0))));
-            Assert.AreEqual(381, list.ErrorOfLet("List", S("x"), L(0), L(10)));
+            Assert.AreEqual(ReadPastTheColumns, ErrorOf(() => list.Get("List", L(0), L(10))));
+            Assert.AreEqual(380, list.ErrorOfLet("List", S("x"), L(0), L(10)));
+            Assert.AreEqual(9, ((FormValue[,])list.Get("List").ClrValue!).GetUpperBound(1), "the last of 10 columns, whatever ColumnCount");
             list.Get("RemoveItem", L(0));
-            Assert.AreEqual(L(7), list.Get("List", L(0), L(2)));
+            Assert.AreEqual(S("7"), list.Get("List", L(0), L(2)));
             list.Get("Clear");
             Assert.AreEqual(FormValue.Null, list.Get("List"));
+            Assert.AreEqual(FormValue.Null, list.Get("List", L(0)));
+            Assert.AreEqual(FormValue.Null, list.Get("Column", L(0)));
             list.Window.Close();
             return 0;
         });
