@@ -271,6 +271,7 @@ public sealed class OneStackTests
         Assert.AreEqual(expected, string.Join(" ", designed));
         Assert.AreEqual(afterAnArrow, focused);
     }
+
     // A program that places a control again lists it last, and a tie follows, on a former form too.
     [TestMethod]
     [DataRow(true)]
