@@ -121,15 +121,16 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
     private IEnumerable<RDFormsOptionButton> Group => GroupOf(instance.Get(P.GroupName));
 
     private IEnumerable<RDFormsOptionButton> GroupOf(string name) =>
-        (Parent as Panel)?.Children.OfType<RDFormsOptionButton>().Where(o => o.instance.Get(P.GroupName) == name) ?? [this];
+        (Parent as Panel)?.Children.OfType<RDFormsOptionButton>().Where(o => Names.Same(o.instance.Get(P.GroupName), name)) ?? [this];
 
     // What tells a container's groups from another's.
     private static readonly ConditionalWeakTable<Panel, string> ContainerIds = [];
 
-    // Avalonia's group of a name is the whole window's, where this one is its container's. Its group of no name is its container's.
+    // Avalonia's group of a name is the whole window's, and regards case, where this one is its container's, and does not. Its group of no name is its
+    // container's.
     private void ShowGroupName() =>
         GroupName = instance.Get(P.GroupName) is { Length: > 0 } name && Parent is Panel container
-            ? ContainerIds.GetValue(container, _ => Guid.NewGuid().ToString("N")) + name
+            ? ContainerIds.GetValue(container, _ => Guid.NewGuid().ToString("N")) + name.ToUpperInvariant()
             : null;
 
     /// <inheritdoc/>
@@ -208,7 +209,7 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
             ShowGroupName();
             UpdateGroupTabStops();
             // The group it left may have lost its selected button.
-            if (e.Before is string left && left != (string)e.After!)
+            if (e.Before is string left && !Names.Same(left, (string)e.After!))
                 GroupOf(left).FirstOrDefault()?.UpdateGroupTabStops();
         }
         else if (ReferenceEquals(e.Property, P.TabStop))
