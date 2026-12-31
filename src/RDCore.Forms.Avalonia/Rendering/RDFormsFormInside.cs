@@ -60,8 +60,8 @@ internal sealed class RDFormsFormInside : DockPanel
         this.frame = frame;
         View = new RDFormsFormView(form, fileSystem);
         // After the view's own, so that a control removed is out of the view, and the focus where it goes.
-        form.ControlAdded += (_, e) => Added(e.Control);
-        form.ControlRemoved += (_, e) => Removed(e.Control);
+        form.ControlAdded += OnControlAdded;
+        form.ControlRemoved += OnControlRemoved;
         MenuBar = new RDFormsMenuBar(form.Root);
         DockPanel.SetDock(MenuBar, Dock.Top);
         // The client area scrolls by the form's ScrollLeft and ScrollTop, and keeps the form's size.
@@ -200,19 +200,19 @@ internal sealed class RDFormsFormInside : DockPanel
         component.PropertyChanged += OnControlChanged;
     }
 
-    private void Added(ComponentInstance control)
+    private void OnControlAdded(object? sender, FormControlEventArgs e)
     {
         if (!follows)
             return;
-        foreach (var component in control.Descendants().Prepend(control))
+        foreach (var component in e.Control.Descendants().Prepend(e.Control))
             Follow(component);
     }
 
     // A control taken out of the form, with what it holds: the form keeps nothing of them, and they nothing of the form, whatever the
     // program still holds.
-    private void Removed(ComponentInstance control)
+    private void OnControlRemoved(object? sender, FormControlEventArgs e)
     {
-        foreach (var component in control.Descendants().Prepend(control))
+        foreach (var component in e.Control.Descendants().Prepend(e.Control))
             component.PropertyChanged -= OnControlChanged;
         edits.RemoveWhere(edited => !IsInTheView(edited));
         if (focused is not null && !IsInTheView(focused))
@@ -229,10 +229,17 @@ internal sealed class RDFormsFormInside : DockPanel
 
     private bool IsInTheView(Control control) => ReferenceEquals(control, View) || View.IsVisualAncestorOf(control);
 
-    // The frame closed, for good.
+    public bool IsClosed => closed;
+
+    // The frame closed, for good. The form's model holds nothing of it from now on: a program can hold the model, and the closed window goes all the same.
     public void Closed()
     {
+        closed = true;
         follows = false;
+        View.Form.ControlAdded -= OnControlAdded;
+        View.Form.ControlRemoved -= OnControlRemoved;
+        View.LetGo();
+        MenuBar.LetGo();
         foreach (var component in Controls)
             component.PropertyChanged -= OnControlChanged;
         if (ReferenceEquals(Program.Active, this))
@@ -240,7 +247,6 @@ internal sealed class RDFormsFormInside : DockPanel
         focused = null;
         rootFocused = false;
         enteredFrames = [];
-        closed = true;
         move = null;
     }
 

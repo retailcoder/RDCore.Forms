@@ -31,10 +31,12 @@ public sealed class RDFormsProgram
     // The program's windows, the front one last, in the order they were opened, activated or moved by a form's ZOrder.
     private readonly List<RDFormsFormWindow> stack = [];
 
+    // A window can be told that it was activated, or opened, after it has closed: a closed one stays out.
     internal void IsInFront(RDFormsFormWindow window)
     {
         stack.Remove(window);
-        stack.Add(window);
+        if (!window.IsClosed)
+            stack.Add(window);
     }
 
     internal void IsClosed(RDFormsFormWindow window) => stack.Remove(window);
