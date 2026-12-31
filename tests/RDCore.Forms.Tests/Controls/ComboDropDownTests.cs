@@ -88,6 +88,46 @@ public sealed class ComboDropDownTests
         Assert.AreEqual(opens ? 1 : 0, raised);
     }
 
+    // As measured with MS-VBA: only a Locked combo keeps its list closed.
+    [TestMethod]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    public void DropDownFromCode_OpensADisabledCombosList_AndRaisesDropDownOnAHiddenOne(bool enabled, bool visible)
+    {
+        var (open, raised) = UI.Run(() =>
+        {
+            var (window, sink, combo) = Show(DropDownStyle.DropdownCombo, 3);
+            RDFormsControl.GetInstance(combo)!.Set(P.Enabled, enabled).Set(P.Visible, visible);
+            Dispatcher.UIThread.RunJobs();
+            combo.ShowDropDown();
+            Dispatcher.UIThread.RunJobs();
+            var result = (combo.IsDropDownOpen, sink.Raised.Count(line => line == "Combo1.DropDown"));
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual(visible, open);
+        Assert.AreEqual(1, raised);
+    }
+
+    // As measured with MS-VBA: 0 is accepted, and the items show.
+    [TestMethod]
+    public void AListRowsOfZero_ShowsTheItems()
+    {
+        var heights = UI.Run(() => new[] { 8, 0 }.Select(rows =>
+        {
+            var (window, _, combo) = Show(DropDownStyle.DropdownCombo, 5);
+            RDFormsControl.GetInstance(combo)!.Set(P.ListRows, rows);
+            Drop(combo, true);
+            var height = List(combo).Bounds.Height;
+            window.Close();
+            return height;
+        }).ToArray());
+
+        Assert.IsGreaterThan(0d, heights[0]);
+        Assert.AreEqual(heights[0], heights[1]);
+    }
+
     // The open list: the popup's border, and the viewer of its rows.
     private static Border List(RDFormsComboBox combo) => (Border)combo.GetVisualDescendants().OfType<Popup>().Single().Child!;
 

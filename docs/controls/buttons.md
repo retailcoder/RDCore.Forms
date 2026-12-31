@@ -43,7 +43,7 @@ A CommandButton has no `ForeColor`, as in VB6, where a program's read or assignm
 
 [`RDFormsOptionButton`](../api/RDCore.Forms.Avalonia.Controls.RDFormsOptionButton.yml)
 
-The option buttons in one container with the same `GroupName` are a group: selecting one clears the others. The ones with no `GroupName`, the default, are a group too. The same name in two containers is two groups. Names compare with regard to case, and a program can set one while the form is open: the button then belongs to its new group, and no `Value` changes. MSForms' `GroupName` ports to it. VB6 has none.
+The option buttons in one container with the same `GroupName` are a group: selecting one clears the others. The ones with no `GroupName`, the default, are a group too. The same name in two containers is two groups. Names compare without regard to case, and a program can set one while the form is open: the button then belongs to its new group, and no `Value` changes. MSForms' `GroupName` ports to it. VB6 has none.
 
 |Case|Behaviour|
 |---|---|

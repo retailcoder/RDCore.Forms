@@ -269,8 +269,9 @@ public static class Methods
     public static readonly MethodDefinition Modified = new("Modified") { Value = new MethodParameter("Modified", "Boolean"), IsReadOnly = true };
 
     /// <summary>
-    /// <c>DropDown</c>: opens the list of a ComboBox. It does nothing where the list is open, on a Simple Combo, whose list always shows, and on a
-    /// combo that is locked, disabled or not shown.
+    /// <c>DropDown</c>: opens the list of a ComboBox. It does nothing where the list is open, on a Simple Combo, whose list always shows, on a
+    /// combo that is locked, and while its form is not shown. A combo that is disabled opens its list, and
+    /// one that is hidden raises DropDown, with no list to show.
     /// </summary>
     public static readonly MethodDefinition DropDown = new("DropDown");
 

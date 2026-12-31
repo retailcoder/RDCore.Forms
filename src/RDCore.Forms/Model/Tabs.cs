@@ -53,6 +53,8 @@ public sealed class Tabs : ItemCollection<Tab>
     public Tab Add(string? name = null, string? caption = null, int? index = null)
     {
         var at = index ?? Count;
+        if (Component.IsOnUserForm && (at < 0 || at > Count))
+            throw new FormErrorException(FormError.UserFormNotInserted);
         name ??= FreeName();
         var tab = Insert(new Tab(name, caption ?? name), at);
         SelectedIndexes.Inserted(Component, at, Count);
@@ -69,6 +71,8 @@ public sealed class Tabs : ItemCollection<Tab>
     /// <inheritdoc/>
     public override void Remove(int index)
     {
+        if (Component.IsOnUserForm && (index < 0 || index >= Count))
+            throw new FormErrorException(FormError.UserFormNotDeleted);
         base.Remove(index);
         SelectedIndexes.Removed(Component, index, Count);
     }
@@ -77,7 +81,8 @@ public sealed class Tabs : ItemCollection<Tab>
     public override void Clear()
     {
         base.Clear();
-        Component.Set(Properties.SelectedIndex, -1);
+        // On a UserForm, a TabStrip raises no Change for it, where a MultiPage raises one.
+        SelectedIndexes.Follow(Component, -1, raises: false);
     }
 
     // Moves a tab to the index of one of the tabs. The others keep their order, and the selected tab stays selected.
@@ -90,6 +95,12 @@ public sealed class Tabs : ItemCollection<Tab>
             return tab;
         var selected = SelectedItem;
         Store(Kept.RemoveAt(from).Insert(index, tab), tab, null);
+        if (Component.IsOnUserForm)
+        {
+            SelectedIndexes.MovedOnUserForm(Component, from, index);
+            return tab;
+        }
+
         if (selected is not null && IndexOf(selected) is >= 0 and var at && at != Component.Get(Properties.SelectedIndex))
             Component.Set(Properties.SelectedIndex, at);
         return tab;
@@ -97,6 +108,11 @@ public sealed class Tabs : ItemCollection<Tab>
 
     private protected override IReadOnlyList<Tab> All => Component.IsSet(Properties.Tabs) ? base.All
         : defaults.GetValue(Component, static tabStrip => Copied(tabStrip.Class.DefaultOf(Properties.Tabs)));
+
+    private protected override FormError NoItem => Component.IsOnUserForm ? FormError.UserFormNoItem : base.NoItem;
+
+    // Microsoft Forms takes a name another tab has.
+    private protected override bool TakesNameOfAnother => Component.IsOnUserForm;
 
     // A tab named "" is found by it.
     private protected override bool IsName(string name) => true;

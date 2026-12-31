@@ -193,7 +193,7 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
     {
         get
         {
-            var item = index >= 0 && index < Count ? All[index] : throw new FormErrorException(FormError.InvalidPropertyArrayIndex);
+            var item = index >= 0 && index < Count ? All[index] : throw new FormErrorException(NoItem);
             ((ItemIdentity)item.Identity).LastIndex = index;
             return item;
         }
@@ -282,6 +282,12 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
     // An item as it takes the place of the current one: its values checked, after its name is.
     private protected virtual T Checked(T item, T current) => item;
 
+    // The error of an index or a name no item has.
+    private protected virtual FormError NoItem => FormError.InvalidPropertyArrayIndex;
+
+    // Whether an item can have the name of another.
+    private protected virtual bool TakesNameOfAnother => false;
+
     // Whether a name finds an item: an empty one is no name.
     private protected virtual bool IsName(string name) => name.Length > 0;
 
@@ -321,7 +327,7 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
 
     private void RefuseNameOfAnother(T item, T? current)
     {
-        if (Named(item.Name) is { } named && !ReferenceEquals(named, current))
+        if (!TakesNameOfAnother && Named(item.Name) is { } named && !ReferenceEquals(named, current))
             throw new FormErrorException(FormError.InvalidProcedureCall);
     }
 }

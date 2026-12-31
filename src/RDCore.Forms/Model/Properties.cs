@@ -688,8 +688,8 @@ public static class Properties
     };
 
     /// <summary>
-    /// The most rows a ComboBox's list shows as it opens, 8 by default: a list with more items scrolls. It takes 1 or more, and refuses
-    /// another value (380 for a program). It has no effect on a Simple Combo, whose list takes the rest of its height.
+    /// The most rows a ComboBox's list shows as it opens, 8 by default: a list with more items scrolls. It takes 0 or more, and refuses
+    /// another value (380 for a program); 0 shows as many rows as the default. It has no effect on a Simple Combo, whose list takes the rest of its height.
     /// </summary>
     public static readonly PropertyDefinition<int> ListRows = new("ListRows", PropertyCategory.Behavior, 8)
     {
@@ -697,7 +697,7 @@ public static class Properties
         Takes = new("WholeNumber", LeastRows, int.MaxValue),
     };
 
-    private const int LeastRows = 1;
+    private const int LeastRows = 0;
 
     /// <summary>
     /// A TextBox's scroll bars. A box that is not multi-line has none.
@@ -808,7 +808,7 @@ public static class Properties
     /// <summary>
     /// The group an OptionButton is in among the option buttons of its container: the ones with the same name are a group, and selecting
     /// one clears the others. The ones with no name, the default, are a group too. A name in two containers is two groups. Names
-    /// compare with regard to case.
+    /// compare without regard to case, as every name does.
     /// </summary>
     public static readonly PropertyDefinition<string> GroupName = new("GroupName", PropertyCategory.Misc, "");
 

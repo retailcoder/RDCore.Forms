@@ -207,7 +207,7 @@ public sealed class ButtonControlTests
         (new RDFormsOptionButton(option = new ComponentInstance(ComponentClasses.OptionButton, name).Set(P.GroupName, group)
             .Set(P.OptionButtonValue, selected)), new Rect(10, top, 120, 20));
 
-    // From Microsoft's documentation of GroupName: the ones of one name in one container exclude each other.
+    // From Microsoft's documentation of GroupName: the ones of one name in one container exclude each other. A name in another case is the same name.
     [TestMethod]
     [DataRow(false, DisplayName = "by a click")]
     [DataRow(true, DisplayName = "from code")]
@@ -216,7 +216,7 @@ public sealed class ButtonControlTests
         var (values, raised) = UI.Run(() =>
         {
             var (window, sink) = ControlHost.Show(
-                OptionAt(5, "Red", "Color", out var red, selected: true), OptionAt(30, "Blue", "Color", out var blue),
+                OptionAt(5, "Red", "Color", out var red, selected: true), OptionAt(30, "Blue", "COLOR", out var blue),
                 OptionAt(55, "Small", "Size", out var small, selected: true), OptionAt(80, "Other", "", out var other, selected: true));
             if (fromCode)
                 blue.Set(P.OptionButtonValue, true);

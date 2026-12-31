@@ -18,7 +18,7 @@ public sealed class DataObjectTests
         Assert.IsNull(data.GetText("Rtf"));
         Assert.IsTrue(data.GetFormat());
         Assert.IsTrue(data.GetFormat("Html"));
-        Assert.IsFalse(data.GetFormat("html"));
+        Assert.IsTrue(data.GetFormat("html"));
         CollectionAssert.AreEqual(new string?[] { null, "Html" }, data.Formats.ToArray());
     }
 
