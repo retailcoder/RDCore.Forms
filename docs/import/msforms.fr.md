@@ -65,7 +65,7 @@ Les valeurs du concepteur, qui ne sont pas toujours les valeurs par défaut du f
 
 |Valeur par défaut|Propriétés|
 |---|---|
-|False|`AutoSize`, `AutoTab`, `EnterKeyBehavior`, `TabKeyBehavior`, `ColumnHeads`, `MatchRequired`, `Locked`, `PictureTiling`, `TripleState`; le `WordWrap` d'un CommandButton.|
+|False|`AutoSize`, `AutoTab`, `TabKeyBehavior`, `ColumnHeads`, `MatchRequired`, `Locked`, `PictureTiling`, `TripleState`; le `WordWrap` d'un CommandButton.|
 |True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `TakeFocusOnClick`, `ProportionalThumb`, `SelectionMargin`; `WordWrap` ailleurs.|
 |0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`, `VerticalScrollBarSide`; le `MatchEntry` d'un ListBox.|
 |1|`Alignment`, `BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`; le `MatchEntry` d'un ComboBox.|

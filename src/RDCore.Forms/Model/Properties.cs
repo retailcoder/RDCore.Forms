@@ -230,7 +230,8 @@ public static class Properties
 
     /// <summary>
     /// Whether a Label whose <see cref="AutoSize"/> is set grows down, wrapping its caption at its width, or across, keeping its caption
-    /// on one line. It has no effect when <see cref="AutoSize"/> is not set.
+    /// on one line: it has no effect on a Label when <see cref="AutoSize"/> is not set. Whether a ToggleButton wraps its caption, and a
+    /// TextBox that is <see cref="MultiLine"/> its lines, both by default. A multi-line TextBox with a horizontal scroll bar wraps none.
     /// </summary>
     public static readonly PropertyDefinition<bool> WordWrap = new("WordWrap", PropertyCategory.Appearance);
 
@@ -665,10 +666,17 @@ public static class Properties
     };
 
     /// <summary>
-    /// Whether a TextBox holds more than one line. A multi-line box takes Enter as a new line, and wraps its lines unless it has a
-    /// horizontal scroll bar.
+    /// Whether a TextBox holds more than one line. A multi-line box takes Enter as a new line, where its <see cref="EnterKeyBehavior"/> is
+    /// True, and wraps its lines, where its <see cref="WordWrap"/> is True and it has no horizontal scroll bar.
     /// </summary>
     public static readonly PropertyDefinition<bool> MultiLine = new("MultiLine", PropertyCategory.Behavior) { ReadOnlyAtRunTime = true };
+
+    /// <summary>
+    /// Whether Enter stays in a TextBox, the default: a <see cref="MultiLine"/> box takes it as a new line, and another box types nothing.
+    /// Where it is False, Enter moves the focus to the next control in the tab order, as Tab does, whatever <see cref="MultiLine"/> is, and
+    /// Ctrl+Enter types a multi-line box's new line.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> EnterKeyBehavior = new("EnterKeyBehavior", PropertyCategory.Behavior, true);
 
     /// <summary>
     /// A TextBox's scroll bars. A box that is not multi-line has none.

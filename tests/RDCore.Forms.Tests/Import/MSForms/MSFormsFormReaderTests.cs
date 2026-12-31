@@ -592,6 +592,23 @@ public sealed class MSFormsFormReaderTests
         CollectionAssert.DoesNotContain(Unmodelled(import), name + ".TripleState");
     }
 
+    // MSForms' default for EnterKeyBehavior is False, stored or not, and RDForms' is True.
+    [TestMethod]
+    public void ATextBoxsEnterKeyBehaviorAndWordWrap_AreRead_WithNoReport()
+    {
+        var plain = AllControls(control => control);
+        var name = plain.Form!.Controls.First(control => ReferenceEquals(control.Class, ComponentClasses.TextBox)).Name;
+
+        var set = AllControls(control => control.Name == name
+            ? control with { Properties = WithValue(WithValue(control.Properties, "EnterKeyBehavior", true), "WordWrap", false) } : control);
+
+        Assert.IsFalse(Find(plain, name).Get(P.EnterKeyBehavior));
+        Assert.IsTrue(Find(plain, name).Get(P.WordWrap));
+        Assert.IsTrue(Find(set, name).Get(P.EnterKeyBehavior));
+        Assert.IsFalse(Find(set, name).Get(P.WordWrap));
+        Assert.HasCount(plain.Diagnostics.Count, set.Diagnostics);
+    }
+
     [TestMethod]
     public void AGroupName_IsReadIntoAnOptionButton_WithNoReport()
     {

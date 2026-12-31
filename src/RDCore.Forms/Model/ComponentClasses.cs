@@ -131,10 +131,11 @@ public static class ComponentClasses
         [P.TextValue, P.Enabled, P.BackColor, P.ForeColor, P.Font, P.TabStop, P.MousePointer, P.MouseIcon, P.TabIndex, P.ToolTipText, P.Locked,
          P.Alignment,
          P.Appearance, P.BorderStyle, P.MultiLine, P.ScrollBars, P.PasswordChar, P.MaxLength, P.SelStart, P.SelLength, P.SelText,
-         P.CausesValidation, P.ControlSource],
+         P.CausesValidation, P.ControlSource, P.WordWrap, P.EnterKeyBehavior],
         [KeyDown, KeyPress, KeyUp, Changed, Click, DblClick, GotFocus, LostFocus, MouseDown, MouseMove, MouseUp, Validate, Validated,
          BeforeDragOver, BeforeDropOrPaste, Error],
-        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.BorderStyle, BorderStyle.FixedSingle)),
+        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.BorderStyle, BorderStyle.FixedSingle), (P.WordWrap, true)),
+        methods: [M.TextLength, M.LineCount],
         writableOnAnRDFormsForm: [P.MultiLine, P.ScrollBars], defaultEvent: Changed);
 
     /// <summary>
@@ -208,7 +209,7 @@ public static class ComponentClasses
          BeforeDragOver, BeforeDropOrPaste, Error],
         Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
         methods: [M.AddItem, M.RemoveItem, M.Clear, M.List, M.ItemData, M.ItemIcon, M.Items, M.SelectedItem, M.SelectedValue, M.SelectedIndex,
-            M.ItemCount, M.NewIndex, M.ListValue, M.TopIndex],
+            M.ItemCount, M.NewIndex, M.ListValue, M.TopIndex, M.TextLength, M.LineCount],
         writableOnAnRDFormsForm: [P.DropDownStyle], defaultEvent: Changed);
 
     /// <summary>

@@ -23,7 +23,7 @@ internal static class MSFormsDesignerDefaults
 
     private static object? DefaultOf(string legacyClass, string name) => name switch
     {
-        "AutoSize" or "AutoTab" or "EnterKeyBehavior" or "TabKeyBehavior" or "ColumnHeads" or "MatchRequired" or "Locked"
+        "AutoSize" or "AutoTab" or "TabKeyBehavior" or "ColumnHeads" or "MatchRequired" or "Locked"
             or "PictureTiling" or "TripleState" => false,
         "AutoWordSelect" or "HideSelection" or "IntegralHeight" or "TakeFocusOnClick" or "ProportionalThumb" or "SelectionMargin" => true,
         "WordWrap" => legacyClass != "CommandButton",

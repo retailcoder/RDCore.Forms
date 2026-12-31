@@ -244,6 +244,17 @@ public static class Methods
     public static readonly MethodDefinition Modified = new("Modified") { Value = new MethodParameter("Modified", "Boolean"), IsReadOnly = true };
 
     /// <summary>
+    /// <c>TextLength</c>, a read-only property: the number of characters of a TextBox's or a ComboBox's text. A new line is two, CR and LF.
+    /// </summary>
+    public static readonly MethodDefinition TextLength = new("TextLength") { Value = new MethodParameter("TextLength", "Long"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>LineCount</c>, a read-only property: the number of lines a TextBox's text takes, the ones it wraps included, or 1 for a ComboBox and
+    /// for a TextBox that is not multi-line. An empty text is one line, and one that ends with a new line has an empty line after it.
+    /// </summary>
+    public static readonly MethodDefinition LineCount = new("LineCount") { Value = new MethodParameter("LineCount", "Long"), IsReadOnly = true };
+
+    /// <summary>
     /// <c>SelCount</c>, a read-only property: the number of items of a ListBox that are selected.
     /// </summary>
     public static readonly MethodDefinition SelCount = new("SelCount") { Value = new MethodParameter("SelCount", "Integer"), IsReadOnly = true };

@@ -211,7 +211,7 @@
     <value>Uses &amp; in the caption to mark the Alt key. False shows the &amp; itself.</value>
   </data>
   <data name="WordWrap" xml:space="preserve">
-    <value>Continues a long caption on the next line, on a ToggleButton and a label. A label also does so when AutoSize is False.</value>
+    <value>Continues a long line on the next one. A TextBox does so if MultiLine is True, and a label also when AutoSize is False.</value>
   </data>
   <data name="Archive" xml:space="preserve">
     <value>Kept from VB6. It has no effect.</value>
@@ -299,6 +299,9 @@
   </data>
   <data name="Max" xml:space="preserve">
     <value>The end value: at the right or bottom of a scroll bar, a spin button's up or right arrow, or a full bar.</value>
+  </data>
+  <data name="EnterKeyBehavior" xml:space="preserve">
+    <value>True: Enter stays in the box, and types a new line if MultiLine is True. False: Enter moves to the next control.</value>
   </data>
   <data name="GroupName" xml:space="preserve">
     <value>The option buttons of one container with the same name are a group. Selecting one clears the others.</value>

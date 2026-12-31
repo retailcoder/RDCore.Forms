@@ -58,6 +58,116 @@ public sealed class TextBoxPropertyViewTests
     }
 
     [TestMethod]
+    [DataRow(true, TextWrapping.NoWrap, ScrollBarVisibility.Hidden)]
+    [DataRow(false, TextWrapping.NoWrap, ScrollBarVisibility.Hidden)]
+    public void ABoxWhoseWordWrapIsFalse_KeepsEachLineWhole_AndScrollsAlongItWithNoBar(bool multiLine, TextWrapping wrapping, ScrollBarVisibility across)
+    {
+        var (lines, again) = UI.Run(() =>
+        {
+            var instance = new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.MultiLine, multiLine);
+            var box = new RDFormsTextBox(instance);
+            var (window, _) = ControlHost.Show(box);
+            instance.Set(P.WordWrap, false);
+            var lines = Lines(box);
+            instance.Set(P.WordWrap, true);
+            var again = Lines(box);
+            window.Close();
+            return (lines, again);
+        });
+
+        Assert.AreEqual((wrapping, multiLine, across, ScrollBarVisibility.Hidden), lines);
+        Assert.AreEqual(multiLine ? TextWrapping.Wrap : TextWrapping.NoWrap, again.Item1);
+    }
+
+    // A form of three boxes, in the tab order Text1, Text2, Text3, with the focus in Text1.
+    private static (RDFormsFormWindow Window, ComponentInstance Text1) ThreeBoxes(Action<ComponentInstance> first)
+    {
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
+        foreach (var (name, index) in new[] { ("Text1", 0), ("Text3", 2), ("Text2", 1) })
+            new ComponentInstance(ComponentClasses.TextBox, name).Set(P.Left, 8d).Set(P.Top, 8d + 70 * index).Set(P.Width, 60d).Set(P.Height, 60d)
+                .Set(P.TabIndex, (short)index).SetContainer(root);
+        var form = new FormDefinition(root);
+        var text1 = form.Components.Single(c => c.Name == "Text1");
+        first(text1);
+        var window = new RDFormsFormWindow(form);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        window.View.ControlOf(text1)!.Focus();
+        return (window, text1);
+    }
+
+    // From Microsoft's documentation of EnterKeyBehavior: False moves the focus whatever MultiLine is, and Ctrl+Enter types a multi-line box's line.
+    [TestMethod]
+    [DataRow(true, false, RawInputModifiers.None, "", "Text2")]
+    [DataRow(false, false, RawInputModifiers.None, "", "Text2")]
+    [DataRow(true, false, RawInputModifiers.Control, "\r\n", "Text1")]
+    [DataRow(true, true, RawInputModifiers.None, "\r\n", "Text1")]
+    [DataRow(false, true, RawInputModifiers.None, "", "Text1")]
+    public void Enter_StaysInTheBox_OrMovesTheFocusToTheNextControl_ByEnterKeyBehavior(
+        bool multiLine, bool stays, RawInputModifiers modifiers, string text, string focused)
+    {
+        var (held, focus) = UI.Run(() =>
+        {
+            var (window, text1) = ThreeBoxes(box => box.Set(P.MultiLine, multiLine).Set(P.EnterKeyBehavior, stays));
+            Enter(window, modifiers);
+            var focus = RDFormsControl.GetInstance((Control)window.FocusManager!.GetFocusedElement()!)!.Name;
+            window.Close();
+            return (text1.Get(P.TextValue), focus);
+        });
+
+        Assert.AreEqual(text, held);
+        Assert.AreEqual(focused, focus);
+    }
+
+    [TestMethod]
+    [DataRow("", 1)]
+    [DataRow("a\r\nb", 2)]
+    [DataRow("a\r\n", 2)]
+    [DataRow("aaaaaaaaaaaaaaa aaaaaaaaaaaaaaa", 0)]
+    public void LineCount_IsTheLinesTheBoxShows_ShownOrNot_AndTextLengthItsCharacters(string text, int lines)
+    {
+        var (shown, whole, hidden, single, length) = UI.Run(() =>
+        {
+            var (window, text1) = ThreeBoxes(box => box.Set(P.MultiLine, true).Set(P.TextValue, text));
+            int LineCount() => window.Invoke(text1, Methods.LineCount, []).AsLong();
+            var shown = LineCount();
+            var length = window.Invoke(text1, Methods.TextLength, []).AsLong();
+            text1.Set(P.Visible, false);
+            var hidden = LineCount();
+            text1.Set(P.Visible, true).Set(P.WordWrap, false);
+            var whole = LineCount();
+            text1.Set(P.MultiLine, false);
+            var single = LineCount();
+            window.Close();
+            return (shown, whole, hidden, single, length);
+        });
+
+        if (lines > 0)
+            Assert.AreEqual(lines, shown);
+        else
+            Assert.IsGreaterThan(1, shown);
+        Assert.AreEqual(shown, hidden);
+        Assert.AreEqual(lines > 0 ? lines : 1, whole);
+        Assert.AreEqual(1, single);
+        Assert.AreEqual(text.Length, length);
+    }
+
+    [TestMethod]
+    public void TextLengthAndLineCount_AreReadOnly()
+    {
+        var errors = UI.Run(() =>
+        {
+            var (window, text1) = ThreeBoxes(_ => { });
+            var errors = new[] { Methods.TextLength, Methods.LineCount }.Select(member =>
+                Assert.ThrowsExactly<FormErrorException>(() => window.Assign(text1, member, [], FormValue.FromLong(1))).Error.Number).ToArray();
+            window.Close();
+            return errors;
+        });
+
+        CollectionAssert.AreEqual(new[] { 383, 383 }, errors);
+    }
+
+    [TestMethod]
     public void ASingleLineBox_TypesNothingForEnter_AndAMultiLineBoxTypesCRLF_ForEnterAndCtrlEnter()
     {
         var (single, singleRaised, multi, multiRaised) = UI.Run(() =>

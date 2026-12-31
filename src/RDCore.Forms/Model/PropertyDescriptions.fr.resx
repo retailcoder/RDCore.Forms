@@ -211,7 +211,7 @@
     <value>Fait du &amp; du texte la marque de la touche Alt. False affiche le &amp; lui-même.</value>
   </data>
   <data name="WordWrap" xml:space="preserve">
-    <value>Poursuit une légende longue à la ligne (ToggleButton, étiquette). Une étiquette le fait aussi si AutoSize est à False.</value>
+    <value>Poursuit un texte long à la ligne. Un TextBox le fait si MultiLine est à True, une étiquette aussi sans AutoSize.</value>
   </data>
   <data name="Archive" xml:space="preserve">
     <value>Conservée de VB6. Elle n'a aucun effet.</value>
@@ -299,6 +299,9 @@
   </data>
   <data name="Max" xml:space="preserve">
     <value>Valeur du bout : droite ou bas d'une barre de défilement, flèche haut ou droite d'un SpinButton, barre pleine.</value>
+  </data>
+  <data name="EnterKeyBehavior" xml:space="preserve">
+    <value>True : Entrée reste dans la zone, et y va à la ligne si MultiLine est à True. False : Entrée passe au contrôle suivant.</value>
   </data>
   <data name="GroupName" xml:space="preserve">
     <value>Les boutons d'option de même nom dans un conteneur forment un groupe. En choisir un désélectionne les autres.</value>
