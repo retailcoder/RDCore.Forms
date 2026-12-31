@@ -253,7 +253,7 @@ public sealed class ComponentInstance
 
     /// <summary>
     /// The value of <paramref name="property"/>: the value set, the value made from the instance's other properties for a property
-    /// that has one (a TextBox's <c>SelText</c>), or the class's default.
+    /// that has one (a TextBox's <c>SelText</c>), or the one it has where nothing sets it: its container's, its class's usual size or default.
     /// </summary>
     /// <remarks>
     /// It does not ask whether the instance has the property: see <see cref="TryGet"/>.
@@ -367,7 +367,7 @@ public sealed class ComponentInstance
     }
 
     /// <summary>
-    /// Whether <paramref name="property"/> is set on this instance, rather than taken from its class's default.
+    /// Whether <paramref name="property"/> is set on this instance, rather than its class's default or its container's value.
     /// </summary>
     /// <param name="property">The property.</param>
     /// <returns><see langword="true"/> when the property is set.</returns>
@@ -376,6 +376,10 @@ public sealed class ComponentInstance
     /// <summary>
     /// The properties set on this instance, with their values.
     /// </summary>
+    /// <remarks>
+    /// A font that is set in part has the default for each part it leaves to the container (<see cref="InheritedParts"/>). A read of the property gives
+    /// the whole font.
+    /// </remarks>
     public IReadOnlyDictionary<PropertyDefinition, object?> SetValues => values;
 
     /// <summary>

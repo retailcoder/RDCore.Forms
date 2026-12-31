@@ -21,9 +21,9 @@ namespace RDCore.Forms.Xaml;
 /// <para>
 /// A read never throws on what a document holds. It keeps what the model cannot hold as text, as an <see cref="UnmodelledProperty"/>
 /// or an <see cref="UnmodelledComponent"/>, and reports it in <see cref="FormXamlRead.Diagnostics"/>. A DTD is refused, nothing
-/// outside the document is read. A document in a later format, or that uses something reserved for a later version of RDForms, holds no form that this
-/// version can show, and a document is read up to <see cref="MaxDocumentCharacters"/> characters and
-/// <see cref="MaxNestingDepth"/> components deep.
+/// outside the document is read, and a document is read up to <see cref="MaxDocumentCharacters"/> characters and
+/// <see cref="MaxNestingDepth"/> components deep. A document in a later format, or one that uses something reserved for a later version of RDForms,
+/// gives no form.
 /// </para>
 /// </remarks>
 public static class FormXaml
