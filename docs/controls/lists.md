@@ -203,10 +203,10 @@ A host that runs a UserForm without porting it gives its code MSForms' members. 
 |`ColumnHeads`|Kept. No header is drawn.|
 |`List(row, column)`, `Column(column, row)`|A cell. Assigned, it keeps the value's text: `12` reads back as "12", and `Null` is a type mismatch. One never given reads `Null`. A list filled by `AddItem` has 10 columns, and one given an array has the array's. A row outside the list is error 381. A column outside it is error -2147024809 when read, and 380 when assigned.|
 |`Column(column)`|The selected row's cell, or error 381 with no row selected. An empty list gives `Null`.|
-|`List` and `Column`, with no argument|The whole list, as a two-dimensional array from 0. Assigning an array replaces the rows, and their cells keep the array's types. The selected index stays where the new rows have it: a ListBox then raises Changed, SelectionChanged and Click, and a ComboBox nothing. An array of one dimension is one column to `List`, and one row to `Column`.|
+|`List` and `Column`, with no argument|The whole list, as a two-dimensional array from 0. Assigning an array replaces the rows, and their cells keep the array's types. The selected index stays where the new rows have it: a ListBox then raises Changed, SelectionChanged and Click, and a ComboBox raises Changed only where that changes its text. A multi-select ListBox selects none. An array of one dimension is one column to `List`, and one row to `Column`.|
 |`AddItem`|Adds a row. With no argument, its first cell is `Null`.|
 |`Value` of a ListBox, or of a ComboBox bound to a column it does not show|The selected row's cell of the bound column, or `Null`. Assigning it selects the first row whose cell is that text; a value no row has is error 380, and the selection stays. `Null`, `Empty` and "" select none.|
-|`Value` of a ComboBox bound to the column it shows|Its text. Assigning it selects the first row that has it, without regard to case, and it keeps the case it was assigned in. A value no row has becomes the text.|
+|`Value` of a ComboBox bound to the column it shows|Its text. Assigning it selects the first row that has it, without regard to case, and it keeps the case it was assigned in. A value no row has becomes the text, and in a Dropdown List is error 380.|
 |`Text`|The selected row's cell of the text column. Assigning it selects the first row that has it, without regard to case. A text no row has is error 380, except in a ComboBox that takes text, where it becomes the text.|
 |`Value` of a multi-select ListBox|`Null`. Assigning it changes nothing.|
 

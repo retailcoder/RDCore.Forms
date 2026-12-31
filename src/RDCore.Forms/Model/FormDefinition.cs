@@ -190,6 +190,9 @@ public sealed class FormDefinition
     /// <para>
     /// Any other name is accepted, even one that starts with a digit, holds a space, is a keyword, or is the form's own name.
     /// </para>
+    /// <para>
+    /// A UserForm that is not ported takes any name, one taken and an empty one too.
+    /// </para>
     /// </remarks>
     public ComponentInstance AddControl(ComponentClass type, string name, ComponentInstance? container = null) =>
         AddControl(type, name, container, -1);
@@ -319,6 +322,9 @@ public sealed class FormDefinition
     /// The form has no control of that name: 730, Control not found. The name is a control array's: -2147467262 (&amp;H80004002), No such
     /// interface supported. Otherwise as <see cref="RemoveControl(ComponentInstance)"/>.
     /// </exception>
+    /// <remarks>
+    /// On a UserForm that is not ported, a name no control has is -2147024809, and a control of the form's file is 444.
+    /// </remarks>
     public void RemoveControl(string name)
     {
         ArgumentNullException.ThrowIfNull(name);

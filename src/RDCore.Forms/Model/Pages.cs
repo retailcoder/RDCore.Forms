@@ -10,6 +10,10 @@ namespace RDCore.Forms.Model;
 /// The MultiPage's <see cref="Properties.SelectedIndex"/> follows its selected page as pages are added and removed:
 /// a page added before it, one removed before it, or one moved from one side of it to the other, moves it along; removing the
 /// selected page selects the one that takes its place, or the last; a MultiPage with no pages has none selected (-1).
+/// <para>
+/// On a UserForm that is not ported, a name no page has is -2147024809. A page moved from before the selected one to after it leaves the index
+/// as it is, and where the first page is selected, a page moved to the left, to a place after the first, leaves none selected.
+/// </para>
 /// </remarks>
 public sealed class Pages : IReadOnlyList<ComponentInstance>
 {

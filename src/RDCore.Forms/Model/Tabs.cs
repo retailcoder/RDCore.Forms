@@ -9,6 +9,9 @@ namespace RDCore.Forms.Model;
 /// <remarks>
 /// The TabStrip's <c>SelectedIndex</c> follows its selected tab as tabs are added and removed, as a MultiPage's follows its page
 /// (<see cref="Pages"/>).
+/// <para>
+/// On a UserForm that is not ported, a tab can take a name another tab has, and an index or a name that finds no tab is -2147024809.
+/// </para>
 /// </remarks>
 public sealed class Tabs : ItemCollection<Tab>
 {

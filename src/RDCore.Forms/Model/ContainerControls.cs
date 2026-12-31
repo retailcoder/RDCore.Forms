@@ -7,7 +7,13 @@ namespace RDCore.Forms.Model;
 /// <see cref="FormDefinition.Controls"/> that are in the container, in the same order, and each is one of the form's controls too.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The collection reads the form at each call: it holds no control itself, and follows the controls added, removed and moved.
+/// </para>
+/// <para>
+/// On a UserForm that is not ported, the errors are Microsoft Forms 2.0's: -2147024809 where a name or an index finds no control, and 444 where a
+/// control of the form's file would be removed.
+/// </para>
 /// </remarks>
 public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
 {
