@@ -73,7 +73,7 @@ Its key events are RDForms' own, not measured with VB6. With the focus, it raise
 
 ## Image
 
-[`RDFormsImage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsImage.yml) is windowless: it takes no focus, and it is under every windowed control in its container.
+[`RDFormsImage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsImage.yml) is windowless: it takes no focus, and on a form in a format before 2026.1 it is under every windowed control in its container.
 
 - Its single border is a sunken edge.
 - Its `Picture` is drawn inside its border: stretched over the whole of it where `PictureSizeMode` is Stretch, and otherwise at its own size in pixels from the top left corner, clipped.

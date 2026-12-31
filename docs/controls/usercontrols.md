@@ -63,7 +63,7 @@ A placed control has no `Enabled`, `hWnd` or data-binding member (438 in VB6). I
 |`Enabled` False|None of the UserControl's controls takes input.|
 |`ControlContainer` True|The controls a form places in it are shown over the UserControl's own, placed from the UserControl's top left corner.|
 |`InvisibleAtRuntime` True|Nothing is shown, and `Create` returns `null`.|
-|`Windowless` True|The control is under the windowed controls of its container, as a Label is.|
+|`Windowless` True|On a form in a format before 2026.1, the control is under the windowed controls of its container, as a Label is.|
 
 A UserControl placed in another one is shown with its own controls. A UserControl that holds itself, at any depth, is shown once, with a box that names its class, such as `Project1.Gauge`, where it holds itself (RDForms' own).
 

@@ -121,6 +121,10 @@ A form is written in the format it was read in. New forms and ported ones are st
 </Form>
 ```
 
+In each container, a later control is on top of the earlier ones, whatever their classes: a `Label` written after a `CommandButton` covers it. In a former document, the first control is on top, and a `Label`, an `Image`, a `Shape` or a `Line` is under every other control.
+
+`ControlsOrder="FrontToBack"` on the root changes the order of the form's `Controls`, and no picture. In each container, the last control is then listed first, before the controls it holds. Menu items and pages are listed after the controls, in the document's order, and controls that code adds come last. Without it, `Controls` has the document's order. It suits a form whose code expects the control on top first, as in a VB6 form.
+
 A control with no `Width` or no `Height` has its class's usual one. In a former document, it is 0.
 
 |Class|Usual size|Class|Usual size|

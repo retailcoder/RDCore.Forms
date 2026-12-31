@@ -4,7 +4,7 @@ Label and TextBox. The behaviour below was measured with VB6.
 
 ## Label
 
-[`RDFormsLabel`](../api/RDCore.Forms.Avalonia.Controls.RDFormsLabel.yml) is windowless: it takes no focus, and it is under every windowed control in its container.
+[`RDFormsLabel`](../api/RDCore.Forms.Avalonia.Controls.RDFormsLabel.yml) is windowless: it takes no focus, and on a form in a format before 2026.1 it is under every windowed control in its container.
 
 |Property|Behaviour|
 |---|---|
