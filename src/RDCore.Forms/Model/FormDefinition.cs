@@ -261,7 +261,19 @@ public sealed class FormDefinition
         // A VB6 form's PictureBox is in twips.
         if (type.Has(Properties.ScaleMode) && Root.CodeUnit == CodeUnit.VB6)
             control.Set(Properties.ScaleMode, ScaleMode.Twip);
+        if (Root.IsOnUserForm)
+            GiveMSFormsDefaults(control);
         return control;
+    }
+
+    // What MSForms gives a new control where RDForms' class has another default.
+    private static void GiveMSFormsDefaults(ComponentInstance control)
+    {
+        if (ReferenceEquals(control.Class, ComponentClasses.CheckBox) || ReferenceEquals(control.Class, ComponentClasses.OptionButton))
+            control.Set(Properties.WordWrap, true);
+        else if (ReferenceEquals(control.Class, ComponentClasses.Image))
+            control.Set(Properties.AutoSize, false).Set(Properties.BackStyle, BackStyle.Opaque).Set(Properties.BorderStyle, BorderStyle.FixedSingle)
+                .Set(Properties.Appearance, Appearance.Flat);
     }
 
     // A new element of a control array, of an index, copied from another (FormControlArray.Load): hidden, with the next TabIndex, last in

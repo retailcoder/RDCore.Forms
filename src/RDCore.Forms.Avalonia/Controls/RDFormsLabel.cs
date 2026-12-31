@@ -21,7 +21,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <remarks>
 /// <para>
 /// Its caption's <c>&amp;</c> marks an access key where <c>UseMnemonic</c> is set; otherwise every <c>&amp;</c> is drawn. A
-/// <c>BackStyle</c> of Transparent paints no background. A single border is a sunken edge when 3-D, and one pixel when flat.
+/// <c>BackStyle</c> of Transparent paints no background. A single border is the edge its <c>Appearance</c> names: one pixel when flat.
 /// </para>
 /// <para>
 /// Where <c>AutoSize</c> is set, it sets its component's size to its caption's, as VB6 does: as a program sets another caption, sets

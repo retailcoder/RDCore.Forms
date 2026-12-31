@@ -140,16 +140,30 @@ Where a host runs a UserForm without porting it, its containers answer its code 
 
 ## A size from the picture
 
-An Image whose `PictureSizeMode` is Clip, and a PictureBox whose `AutoSize` is set, take the size of their `Picture` inside their border. A sunken border adds 2 pixels on each side, and a flat one 1.
+An Image whose `PictureSizeMode` is Clip and whose `AutoSize` is True, as they are by default, and a PictureBox whose `AutoSize` is set, take the size of their `Picture` inside their border. A flat border adds 1 pixel on each side, and any other 2.
 
 |Case|Image, `PictureSizeMode` Clip|PictureBox, `AutoSize` set|
 |---|---|---|
 |`Picture` set|Takes the picture's size. Its `Left` and `Top` go to whole pixels.|Takes the picture's size. Its `Left` and `Top` are kept.|
 |A picture from the form's `.frx`|Takes the picture's size as the control is made, whatever size the form file holds.|The same.|
 |`Picture` cleared|Keeps its size.|Keeps its size.|
-|`PictureSizeMode` set to Clip, or `AutoSize` set, where there is a picture|Takes the picture's size.|Takes the picture's size.|
+|An Image's `PictureSizeMode` set to Clip, or `AutoSize` set, where there is a picture|Takes the picture's size.|Takes the picture's size.|
 |`PictureSizeMode` set to Stretch, or `AutoSize` cleared|Keeps its size.|Keeps its size.|
 |`Width` or `Height` set by code|Kept, also when the same picture is set again.|Kept, also when the same picture is set again.|
+
+An Image of a VBA UserForm has an `AutoSize` of False, as MSForms gives it, so it keeps its size.
+
+## An Image's border and background
+
+By default an Image draws no background, and its border is sunken, as VB6's. These members come from MSForms:
+
+|Member|Behaviour|
+|---|---|
+|`BackStyle` Opaque|Paints the `BackColor` behind the picture. Transparent is the default.|
+|`Appearance`|The look of its border, where `BorderStyle` is FixedSingle: a line (Flat), or an edge two pixels wide: sunken (ThreeD, the default), Raised, Etched or Bump. A Label and a PictureBox take the same five.|
+|`BorderColor`|The colour of a Flat border.|
+
+MSForms' `SpecialEffect` ports to `Appearance`. In MSForms, `BorderStyle` and `SpecialEffect` exclude each other: the code of a UserForm that is not ported reads 0 from one where the other is set, and assigning one other than 0 clears the other.
 
 ## A PictureBox's Resize
 

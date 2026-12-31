@@ -194,18 +194,36 @@ public static class Properties
     };
 
     /// <summary>
-    /// How the control aligns its text, or its caption.
+    /// How the control aligns its text, or its caption. A CheckBox and an OptionButton align their caption in the room their box leaves, and a
+    /// ToggleButton's is centred by default.
     /// </summary>
     public static readonly PropertyDefinition<TextAlignment> Alignment = new("Alignment", PropertyCategory.Appearance);
 
     /// <summary>
-    /// Whether the control is drawn flat or with a three-dimensional edge.
+    /// Whether the control is drawn flat or with a three-dimensional edge, and which one.
     /// </summary>
-    public static readonly PropertyDefinition<Appearance> Appearance = new("Appearance", PropertyCategory.Appearance, Model.Appearance.ThreeD);
+    /// <remarks>
+    /// Raised, Etched and Bump are for a class whose border <see cref="BorderStyle"/> shows: a program that gives one to another class gets error
+    /// 380.
+    /// </remarks>
+    public static readonly PropertyDefinition<Appearance> Appearance = new("Appearance", PropertyCategory.Appearance, Model.Appearance.ThreeD)
+    {
+        Valid = Enum.IsDefined,
+        ValidOn = static (component, appearance) => appearance is Model.Appearance.Flat or Model.Appearance.ThreeD || DrawsEveryEdge(component.Class),
+    };
+
+    // Whether a class draws a border of each Appearance, where the others draw the same edge for all, or none.
+    internal static bool DrawsEveryEdge(ComponentClass componentClass) =>
+        componentClass.Kind == ComponentKind.Control && componentClass.Has(Appearance) && componentClass.Has(BorderStyle)
+        && !ReferenceEquals(componentClass, ComponentClasses.TextBox);
 
     /// <summary>
-    /// Whether the control resizes itself to fit its contents.
+    /// Whether the control resizes itself to fit its contents: its caption, its text or its picture. False by default, and True on an Image,
+    /// which takes its picture's size where its <see cref="PictureSizeMode"/> is Clip.
     /// </summary>
+    /// <remarks>
+    /// The control takes the size as a program or a designer sets what it fits to, and keeps the size its form's file gives it until then.
+    /// </remarks>
     public static readonly PropertyDefinition<bool> AutoSize = new("AutoSize", PropertyCategory.Position);
 
     /// <summary>
@@ -230,8 +248,9 @@ public static class Properties
 
     /// <summary>
     /// Whether a Label whose <see cref="AutoSize"/> is set grows down, wrapping its caption at its width, or across, keeping its caption
-    /// on one line: it has no effect on a Label when <see cref="AutoSize"/> is not set. Whether a ToggleButton wraps its caption, and a
-    /// TextBox that is <see cref="MultiLine"/> its lines, both by default. A multi-line TextBox with a horizontal scroll bar wraps none.
+    /// on one line: it has no effect on a Label when <see cref="AutoSize"/> is not set. Whether a CommandButton, a CheckBox, an OptionButton or
+    /// a ToggleButton wraps its caption, which only a ToggleButton does by default, and grows down where <see cref="AutoSize"/> is set. Whether a
+    /// TextBox that is <see cref="MultiLine"/> wraps its lines, as it does by default. A multi-line TextBox with a horizontal scroll bar wraps none.
     /// </summary>
     public static readonly PropertyDefinition<bool> WordWrap = new("WordWrap", PropertyCategory.Appearance);
 
@@ -712,12 +731,14 @@ public static class Properties
         new("PasswordChar", PropertyCategory.Behavior, "") { Valid = character => character.Length <= 1, Takes = new("OneCharacter") };
 
     /// <summary>
-    /// Whether a Label's or Shape's background is drawn.
+    /// Whether the control's background is drawn, in its <see cref="BackColor"/>. A Shape and an Image draw none by default, and a control with
+    /// a caption or a text draws its own.
     /// </summary>
     public static readonly PropertyDefinition<BackStyle> BackStyle = new("BackStyle", PropertyCategory.Appearance, Model.BackStyle.Transparent);
 
     /// <summary>
-    /// The colour of a Shape's border or of a Line.
+    /// The colour of a Line, or of a Shape's border, or of a control's border that is a single line: one whose <see cref="Appearance"/> is Flat. A
+    /// three-dimensional border keeps the system's colours.
     /// </summary>
     public static readonly PropertyDefinition<FormColor> BorderColor = new("BorderColor", PropertyCategory.Appearance, FormColor.Black);
 
@@ -819,9 +840,16 @@ public static class Properties
     public static readonly PropertyDefinition<bool> CommandButtonValue = new("Value", PropertyCategory.Misc);
 
     /// <summary>
-    /// Whether the user is prevented from changing a TextBox's or a ComboBox's text.
+    /// Whether the user is prevented from changing the control's value, which code still changes. The control keeps its look, takes the focus and
+    /// raises its mouse and key events. A CommandButton has no value to change: its <c>Locked</c> reads back what it was given, and has no effect.
     /// </summary>
     public static readonly PropertyDefinition<bool> Locked = new("Locked", PropertyCategory.Behavior);
+
+    /// <summary>
+    /// Whether a click on a CommandButton moves the focus to it, as it does by default. Where it is False, the control that has the focus keeps it,
+    /// and raises no Validate for the click; the Tab key and <c>SetFocus</c> still give the button the focus.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> TakeFocusOnClick = new("TakeFocusOnClick", PropertyCategory.Behavior, true);
 
     /// <summary>
     /// Whether a ListBox selects more than one item, and how.

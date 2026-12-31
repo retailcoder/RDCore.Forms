@@ -359,6 +359,9 @@ public sealed class FormsPortMapTests
     [DataRow("TextBox")]
     [DataRow("ListBox")]
     [DataRow("ComboBox")]
+    [DataRow("CheckBox")]
+    [DataRow("OptionButton")]
+    [DataRow("ToggleButton")]
     public void TextAlign_IsAlignment_WithVBsValues(string legacyClass)
     {
         var port = MSForms.MemberOf(legacyClass, "TextAlign");
@@ -367,13 +370,13 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
-    [DataRow("CheckBox", "CheckAlign")]
-    [DataRow("OptionButton", "CheckAlign")]
-    [DataRow("ToggleButton", "Alignment")]
-    public void AnMSFormsCaptionsSide_IsTheBoxsSide_Inverted(string legacyClass, string name)
+    [DataRow("CheckBox")]
+    [DataRow("OptionButton")]
+    [DataRow("ToggleButton")]
+    public void AnMSFormsCaptionsSide_IsTheBoxsSide_Inverted(string legacyClass)
     {
         var port = MSForms.MemberOf(legacyClass, "Alignment");
-        Assert.AreEqual(name, port?.RDFormsName);
+        Assert.AreEqual("CheckAlign", port?.RDFormsName);
         Assert.AreEqual(1, port?.Value?.Convert(0).Value);
         Assert.AreEqual(0, port?.Value?.Convert(1).Value);
     }

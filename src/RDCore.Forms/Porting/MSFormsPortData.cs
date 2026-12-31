@@ -1,4 +1,6 @@
+using System.Globalization;
 using RDCore.Forms.Libraries;
+using RDCore.Forms.Model;
 using static RDCore.Forms.Porting.PortUnit;
 
 namespace RDCore.Forms.Porting;
@@ -84,24 +86,22 @@ internal static class MSFormsPortData
         .. new[] { "ListBox", "ComboBox" }.Select(c => Member(c, "ListWidth", "ListWidth", Length)),
 
         // TextAlign's left, center and right are VB's Alignment values.
-        .. new[] { "Label", "TextBox", "ListBox", "ComboBox" }.Select(c => Member(c, "TextAlign", "Alignment", value: new ValuePort(
+        .. new[] { "Label", "TextBox", "ListBox", "ComboBox", "CheckBox", "OptionButton", "ToggleButton" }.Select(c => Member(c, "TextAlign", "Alignment", value: new ValuePort(
             new Dictionary<object, object> { [1] = 0, [2] = 2, [3] = 1 },
             new Dictionary<string, string> { ["fmTextAlignLeft"] = "0", ["fmTextAlignCenter"] = "2", ["fmTextAlignRight"] = "1" }))),
 
         // MSForms names the caption's side, VB the box's: fmAlignmentRight, the default, has the box on the left, as VB's 0.
-        // RDForms names a CheckBox's and an OptionButton's CheckAlign; a ToggleButton has no box, and keeps Alignment.
-        .. new[] { ("CheckBox", "CheckAlign"), ("OptionButton", "CheckAlign"), ("ToggleButton", "Alignment") }.Select(c => Member(c.Item1,
-            "Alignment", c.Item2, value: new ValuePort(
+        // RDForms names it CheckAlign. A ToggleButton has no box, and its class no CheckAlign: its Alignment has no effect in MSForms.
+        .. new[] { "CheckBox", "OptionButton", "ToggleButton" }.Select(c => Member(c,
+            "Alignment", "CheckAlign", value: new ValuePort(
                 new Dictionary<object, object> { [0] = 1, [1] = 0 },
                 new Dictionary<string, string> { ["fmAlignmentLeft"] = "1", ["fmAlignmentRight"] = "0" }))),
 
-        // SpecialEffect's flat and sunken are Appearance's two values; raised, etched and bump have no equivalent. A CheckBox and an OptionButton
-        // name theirs fmButtonEffect. A ToggleButton has no Appearance.
-        .. new[] { "UserForm", "Frame", "Label", "TextBox", "ListBox", "ComboBox", "Image" }.Select(c => (Class: c, Constant: "fmSpecialEffect"))
-            .Concat(new[] { "CheckBox", "OptionButton" }.Select(c => (Class: c, Constant: "fmButtonEffect")))
-            .Select(c => Member(c.Class, "SpecialEffect", "Appearance", value: new ValuePort(
-                new Dictionary<object, object> { [0] = 0, [2] = 1 },
-                new Dictionary<string, string> { [c.Constant + "Flat"] = "0", [c.Constant + "Sunken"] = "1" }))),
+        // SpecialEffect's five edges are Appearance's, where the class draws them. A CheckBox and an OptionButton have the flat and the sunken one
+        // alone, which they name fmButtonEffect. A ToggleButton has no Appearance.
+        .. SpecialEffects(["Label", "Image"], "fmSpecialEffect", Enum.GetValues<Appearance>()),
+        .. SpecialEffects(["UserForm", "Frame", "TextBox", "ListBox", "ComboBox"], "fmSpecialEffect", [Appearance.Flat, Appearance.ThreeD]),
+        .. SpecialEffects(["CheckBox", "OptionButton"], "fmButtonEffect", [Appearance.Flat, Appearance.ThreeD]),
 
         // A ListBox shows check boxes where ListStyle is fmListStyleOption: RDForms' CheckBoxes, a Boolean.
         Member("ListBox", "ListStyle", "CheckBoxes", value: new ValuePort(
@@ -135,6 +135,28 @@ internal static class MSFormsPortData
             Member(c, "ListCount", "ItemCount"),
         }),
     ];
+
+    // MSForms' value of an Appearance, and the name its constant ends with.
+    private static (int Value, string Name) SpecialEffectOf(Appearance appearance) => appearance switch
+    {
+        Appearance.Flat => (0, "Flat"),
+        Appearance.Raised => (1, "Raised"),
+        Appearance.ThreeD => (2, "Sunken"),
+        Appearance.Etched => (3, "Etched"),
+        _ => (6, "Bump"),
+    };
+
+    // The Appearance of a value of SpecialEffect, or null for a number that is none.
+    internal static Appearance? AppearanceOf(int specialEffect) =>
+        Enum.GetValues<Appearance>().Where(appearance => SpecialEffectOf(appearance).Value == specialEffect).Select(appearance => (Appearance?)appearance)
+            .FirstOrDefault();
+
+    internal static int ValueOf(Appearance appearance) => SpecialEffectOf(appearance).Value;
+
+    private static IEnumerable<MemberPort> SpecialEffects(string[] classes, string constant, Appearance[] taken) => classes.Select(c =>
+        Member(c, "SpecialEffect", "Appearance", value: new ValuePort(
+            taken.ToDictionary(appearance => (object)SpecialEffectOf(appearance).Value, appearance => (object)(int)appearance),
+            taken.ToDictionary(appearance => constant + SpecialEffectOf(appearance).Name, appearance => ((int)appearance).ToString(CultureInfo.InvariantCulture)))));
 
     private static EventPort[] Events()
     {

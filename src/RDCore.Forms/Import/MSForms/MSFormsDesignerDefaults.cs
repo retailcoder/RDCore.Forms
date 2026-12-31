@@ -24,13 +24,13 @@ internal static class MSFormsDesignerDefaults
     {
         "AutoSize" or "AutoTab" or "TabKeyBehavior" or "ColumnHeads" or "MatchRequired" or "Locked"
             or "PictureTiling" or "TripleState" => false,
-        "AutoWordSelect" or "HideSelection" or "IntegralHeight" or "TakeFocusOnClick" or "ProportionalThumb" or "SelectionMargin" => true,
-        "WordWrap" => legacyClass != "CommandButton",
+        "AutoWordSelect" or "HideSelection" or "IntegralHeight" or "ProportionalThumb" or "SelectionMargin" => true,
+        "WordWrap" => true,
         "BorderStyle" or "Cycle" or "PictureSizeMode" or "ListStyle" or "ListWidth" or "MaxLength"
             or "EnterFieldBehavior" or "DragBehavior" or "TransitionEffect" or "TransitionPeriod" or "ScrollBars" or "ScrollLeft"
             or "ScrollTop" or "ScrollWidth" or "ScrollHeight" or "IMEMode" or "VerticalScrollBarSide" => 0,
         "Alignment" or "BackStyle" or "BoundColumn" or "ColumnCount" or "DropButtonStyle" => 1,
-        "TextAlign" => legacyClass == "ToggleButton" ? 2 : 1,
+        "TextAlign" => 1,
         "PictureAlignment" or "ShowDropButtonWhen" => 2,
         "KeepScrollBarsVisible" => 3,
         "PicturePosition" => 7,
@@ -39,8 +39,6 @@ internal static class MSFormsDesignerDefaults
         "TextColumn" => -1,
         "GroupName" => "",
         "BorderColor" => legacyClass is "UserForm" or "Frame" ? 0x80000012u : 0x80000006u,
-        "ForeColor" when legacyClass == "CommandButton" => 0x80000012u,
-        "BackColor" when legacyClass == "Image" => 0x8000000Fu,
         _ => null,
     };
 }

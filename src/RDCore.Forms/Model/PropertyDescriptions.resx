@@ -16,7 +16,7 @@
     <value>The edge of the form it is docked to. None leaves it where you put it.</value>
   </data>
   <data name="AutoSize" xml:space="preserve">
-    <value>Resizes a label or a PictureBox to fit its text or picture. A ToggleButton does not act on it.</value>
+    <value>Resizes the control to fit its caption, its text or its picture.</value>
   </data>
   <data name="Height" xml:space="preserve">
     <value>How tall it is, in pixels.</value>
@@ -79,7 +79,7 @@
     <value>Which side the text is aligned to: left, right or center.</value>
   </data>
   <data name="Appearance" xml:space="preserve">
-    <value>Draws edges flat or in 3D (ThreeD). No effect on a TextBox, a button, a check box, an option button or a list.</value>
+    <value>Draws edges flat or in 3D: sunken (ThreeD), raised, etched or as a ridge. No effect on a button, a check box or a list.</value>
   </data>
   <data name="BackColor" xml:space="preserve">
     <value>The colour behind the text or the picture.</value>
@@ -88,7 +88,7 @@
     <value>Whether the background is filled, or lets what is behind show through. A ToggleButton that is down stays filled.</value>
   </data>
   <data name="BorderColor" xml:space="preserve">
-    <value>The colour of the line, or of the outline of the shape.</value>
+    <value>The colour of the line, of the outline of the shape, or of a flat border.</value>
   </data>
   <data name="BorderStyle" xml:space="preserve">
     <value>Whether a border is drawn around the control.</value>
@@ -464,5 +464,8 @@
   </data>
   <data name="Category.Position" xml:space="preserve">
     <value>Position</value>
+  </data>
+  <data name="TakeFocusOnClick" xml:space="preserve">
+    <value>True: a click gives the button the focus. False: the control that has the focus keeps it.</value>
   </data>
 </root>

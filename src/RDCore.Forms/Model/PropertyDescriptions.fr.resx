@@ -16,7 +16,7 @@
     <value>Le bord du formulaire auquel il est ancré. None le laisse où vous le placez.</value>
   </data>
   <data name="AutoSize" xml:space="preserve">
-    <value>Ajuste une étiquette ou un PictureBox à son texte ou à son image. Sans effet sur un ToggleButton.</value>
+    <value>Ajuste le contrôle à sa légende, à son texte ou à son image.</value>
   </data>
   <data name="Height" xml:space="preserve">
     <value>Sa hauteur, en pixels.</value>
@@ -79,7 +79,7 @@
     <value>Le côté où le texte est aligné : à gauche, à droite ou au centre.</value>
   </data>
   <data name="Appearance" xml:space="preserve">
-    <value>Bords plats ou en relief (ThreeD). Sans effet sur un TextBox, un bouton, une case à cocher ou d'option, une liste.</value>
+    <value>Bords plats ou en relief : ThreeD (enfoncé), Raised, Etched ou Bump. Sans effet sur un bouton, une case ou une liste.</value>
   </data>
   <data name="BackColor" xml:space="preserve">
     <value>La couleur derrière le texte ou l'image.</value>
@@ -88,7 +88,7 @@
     <value>Indique si le fond est rempli, ou s'il laisse voir ce qui est derrière. Un ToggleButton enfoncé reste rempli.</value>
   </data>
   <data name="BorderColor" xml:space="preserve">
-    <value>La couleur de la ligne, ou du contour de la forme.</value>
+    <value>La couleur de la ligne, du contour de la forme ou d'une bordure plate.</value>
   </data>
   <data name="BorderStyle" xml:space="preserve">
     <value>Indique si une bordure est dessinée autour du contrôle.</value>
@@ -464,5 +464,8 @@
   </data>
   <data name="Category.Position" xml:space="preserve">
     <value>Position</value>
+  </data>
+  <data name="TakeFocusOnClick" xml:space="preserve">
+    <value>True : un clic donne le focus au bouton. False : le contrôle qui a le focus le garde.</value>
   </data>
 </root>

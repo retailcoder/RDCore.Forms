@@ -336,6 +336,8 @@ internal sealed class RDFormsFormInside : DockPanel
             ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
         if (control is IRDFormsList hosted && Porting.MSFormsListMembers.Has(component.Class, method))
             return MSFormsListAnswers.Invoke(component, hosted, method, MethodArguments.Given(method, arguments));
+        if (Porting.MSFormsEdgeMembers.Has(component.Class, method))
+            return FormValue.FromLong(Porting.MSFormsEdgeMembers.Read(component, method));
         if (!ReferenceEquals(component.Class.Method(method.Name), method))
             throw new ArgumentException($"{component.Class.TypeName} has no method {method.Name}.", nameof(method));
         var given = MethodArguments.Of(method, arguments);
@@ -465,6 +467,11 @@ internal sealed class RDFormsFormInside : DockPanel
         if (property.IsProperty && control is IRDFormsList hosted && Porting.MSFormsListMembers.Has(component.Class, property))
         {
             MSFormsListAnswers.Assign(component, hosted, property, MethodArguments.Given(property, arguments), value);
+            return;
+        }
+        if (Porting.MSFormsEdgeMembers.Has(component.Class, property))
+        {
+            Porting.MSFormsEdgeMembers.Assign(component, property, MethodArguments.Long(value));
             return;
         }
         if (!property.IsProperty || !ReferenceEquals(component.Class.Method(property.Name), property))

@@ -398,7 +398,8 @@ public sealed class RDFormsLibraries : ILibrarySource
         {
             var declared = members.Select(member => member.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             members.RemoveAll(member =>
-                FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name) is { IsRenamed: true } port && declared.Contains(port.RDFormsName));
+                FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name) is { IsRenamed: true } port && declared.Contains(port.RDFormsName)
+                && !(string.Equals(member.Name, P.Alignment.Name, StringComparison.OrdinalIgnoreCase) && modelled?.Property(member.Name) is not null));
         }
 
         // VB's hidden default member of a String is the member RDForms names Value: code that writes the access out in full names it.
@@ -441,11 +442,13 @@ public sealed class RDFormsLibraries : ILibrarySource
     private static bool IsCreated(string msformsClass) => FormsPortMap.MSForms.ProgIdOf($"Forms.{msformsClass}.1") is not null;
 
     // Whether a legacy member is the model's property of another name, which the model's class has no property of the member's own name for: VB's Style
-    // of a ListBox is RDForms' CheckBoxes, and its ListIndex the SelectedIndex that the window answers.
+    // of a ListBox is RDForms' CheckBoxes, and its ListIndex the SelectedIndex that the window answers. The Alignment of a CheckBox and an OptionButton is
+    // their CheckAlign, though the model has an Alignment, which aligns their caption.
     private static bool IsPortedToAnotherProperty([NotNullWhen(true)] MemberPort? port, string legacyName, ComponentClass modelled)
     {
         bool IsModelled(string name) => modelled.Property(name) is not null || modelled.Method(name) is { IsProperty: true };
-        return port is not null && port.IsRenamed && !IsModelled(legacyName) && IsModelled(port.RDFormsName);
+        return port is not null && port.IsRenamed && IsModelled(port.RDFormsName)
+            && (!IsModelled(legacyName) || string.Equals(legacyName, P.Alignment.Name, StringComparison.OrdinalIgnoreCase));
     }
 
     // Whether RDForms renames a member of VB6.OLB's class to the name, or holds in a property of the name what VB says by its class: a scroll
@@ -472,6 +475,9 @@ public sealed class RDFormsLibraries : ILibrarySource
             // SelectedValue, though the model has a Value of its own.
             if (modelled is not null && port is { IsRenamed: true } && (modelled.Method(port.RDFormsName) is { IsProperty: true }
                 || port.Value is not null && IsPortedToAnotherProperty(port, accessors.Key, modelled)))
+                continue;
+            // MSForms declares an Alignment of a ToggleButton, which has no box to put on a side: RDForms' has no CheckAlign.
+            if (modelled is not null && port?.RDFormsName == P.CheckAlign.Name && modelled.Property(P.CheckAlign.Name) is null)
                 continue;
 
             var name = port?.RDFormsName ?? accessors.Key;
