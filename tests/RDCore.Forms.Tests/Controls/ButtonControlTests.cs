@@ -203,6 +203,89 @@ public sealed class ButtonControlTests
         Expect.Lines(new[] { "Option1.Changed", "Option2.Changed", "Option2.Click" }, raised);
     }
 
+    private static (Control, Rect) OptionAt(double top, string name, string group, out ComponentInstance option, bool selected = false) =>
+        (new RDFormsOptionButton(option = new ComponentInstance(ComponentClasses.OptionButton, name).Set(P.GroupName, group)
+            .Set(P.OptionButtonValue, selected)), new Rect(10, top, 120, 20));
+
+    // From Microsoft's documentation of GroupName: the ones of one name in one container exclude each other.
+    [TestMethod]
+    [DataRow(false, DisplayName = "by a click")]
+    [DataRow(true, DisplayName = "from code")]
+    public void OptionButtonsOfOneGroupName_ExcludeEachOther_AndNoOther(bool fromCode)
+    {
+        var (values, raised) = UI.Run(() =>
+        {
+            var (window, sink) = ControlHost.Show(
+                OptionAt(5, "Red", "Color", out var red, selected: true), OptionAt(30, "Blue", "Color", out var blue),
+                OptionAt(55, "Small", "Size", out var small, selected: true), OptionAt(80, "Other", "", out var other, selected: true));
+            if (fromCode)
+                blue.Set(P.OptionButtonValue, true);
+            else
+            {
+                window.MouseDown(new Point(60, 40), MouseButton.Left);
+                window.MouseUp(new Point(60, 40), MouseButton.Left);
+            }
+            window.Close();
+            return (new[] { red, blue, small, other }.Select(o => o.Get(P.OptionButtonValue)).ToArray(), sink.Raised);
+        });
+
+        CollectionAssert.AreEqual(new[] { false, true, true, true }, values);
+        Expect.Lines(["Red.Changed", "Blue.Changed"], raised.Where(line => line.EndsWith(".Changed")));
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "by a click")]
+    [DataRow(true, DisplayName = "from code")]
+    public void OneGroupNameInTwoContainers_IsTwoGroups(bool fromCode)
+    {
+        var (outside, inside) = UI.Run(() =>
+        {
+            var frame = new Canvas { Width = 200, Height = 60 };
+            Canvas.SetTop(frame, 100);
+            var (window, _) = ControlHost.Show(OptionAt(5, "Outside", "Color", out var outside, selected: true));
+            ((Canvas)window.Content!).Children.Add(frame);
+            frame.Children.Add(OptionAt(0, "Inside", "Color", out var inside).Item1);
+            inside.Set(P.Left, 10d).Set(P.Width, 120d).Set(P.Height, 20d);
+            Dispatcher.UIThread.RunJobs();
+            if (fromCode)
+                inside.Set(P.OptionButtonValue, true);
+            else
+            {
+                window.MouseDown(new Point(60, 110), MouseButton.Left);
+                window.MouseUp(new Point(60, 110), MouseButton.Left);
+            }
+            window.Close();
+            return (outside.Get(P.OptionButtonValue), inside.Get(P.OptionButtonValue));
+        });
+
+        Assert.IsTrue(outside);
+        Assert.IsTrue(inside);
+    }
+
+    [TestMethod]
+    public void AGroupNameSetWhileTheFormRuns_MovesTheButtonToThatGroup()
+    {
+        var (stops, values) = UI.Run(() =>
+        {
+            var (red, blue, small) = (OptionAt(5, "Red", "Color", out var redOne, selected: true), OptionAt(30, "Blue", "Color", out var blueOne),
+                OptionAt(55, "Small", "Size", out var smallOne));
+            var (window, _) = ControlHost.Show(red, blue, small);
+            bool[] Stops() => [.. new[] { red, blue, small }.Select(o => KeyboardNavigation.GetIsTabStop(o.Item1))];
+            var before = Stops();
+            redOne.Set(P.GroupName, "Size");
+            var after = Stops();
+            smallOne.Set(P.OptionButtonValue, true);
+            blueOne.Set(P.OptionButtonValue, true);
+            window.Close();
+            return ((before, after), new[] { redOne, blueOne, smallOne }.Select(o => o.Get(P.OptionButtonValue)).ToArray());
+        });
+
+        // A group is one tab stop, its selected button, or each of them where none is selected.
+        CollectionAssert.AreEqual(new[] { true, false, true }, stops.before);
+        CollectionAssert.AreEqual(new[] { true, true, false }, stops.after);
+        CollectionAssert.AreEqual(new[] { false, true, true }, values);
+    }
+
     [TestMethod]
     public void TheSelectedOptionButtonClearedFromCode_LeavesNoneSelected_AndRaisesChangeOnly()
     {

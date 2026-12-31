@@ -292,6 +292,12 @@ internal sealed class RDFormsFormInside : DockPanel
             return FormValue.FromBoolean(edits.Contains(control));
         else if (ReferenceEquals(method, Methods.WindowState))
             return Integer((int)frame.State);
+        else if (ReferenceEquals(method, Methods.TextLength))
+            return FormValue.FromLong(TextOf(control).Length);
+        else if (ReferenceEquals(method, Methods.DropDown) && control is RDFormsComboBox dropping)
+            dropping.ShowDropDown();
+        else if (ReferenceEquals(method, Methods.LineCount))
+            return FormValue.FromLong(control is RDFormsTextBox box ? box.LineCount : 1);
         else if (ScaleMember(component, control, method, given) is { } length)
             return length;
         else if (control is IRDFormsList list && ListMember(component, list, method, given) is { } result)
@@ -306,6 +312,13 @@ internal sealed class RDFormsFormInside : DockPanel
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         return FormValue.Empty;
     }
+
+    private static string TextOf(Control control) => control switch
+    {
+        RDFormsTextBox box => box.Text ?? "",
+        RDFormsComboBox combo => combo.Text,
+        _ => "",
+    };
 
     // The items of a component, where the property is the one that gives them: Items, Tabs or ListImages.
     private static ItemCollection? ItemsOf(ComponentInstance component, MethodDefinition property) =>
@@ -384,7 +397,7 @@ internal sealed class RDFormsFormInside : DockPanel
             AssignGrid(grid, property, value);
             return;
         }
-        if (control is not (IRDFormsList or IFileSystemList or RDFormsTreeView))
+        if (control is not (IRDFormsList or IFileSystemList or RDFormsTreeView or RDFormsTextBox))
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         if (property.IsReadOnly)
         {

@@ -7,8 +7,10 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
 using ScrollBars = RDCore.Forms.Model.ScrollBars;
@@ -133,6 +135,32 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
         }
     }
 
+    /// <summary>
+    /// The number of lines the box's text takes: the ones it wraps count, an empty text is one, and a text that ends with a new line has an
+    /// empty line after it. A box that is not multi-line has one.
+    /// </summary>
+    /// <remarks>
+    /// The lines of a box that is not shown, or whose form is not, are those of a box of its size.
+    /// </remarks>
+    public int LineCount
+    {
+        get
+        {
+            if (!instance.Get(P.MultiLine))
+                return 1;
+            UpdateLayout();
+            if (presenter is { IsArrangeValid: true, IsEffectivelyVisible: true, Bounds.Width: > 0 } shown)
+                return shown.TextLayout.TextLines.Count;
+            var beside = BorderThickness.Left + BorderThickness.Right + Padding.Left + Padding.Right
+                + (ScrollViewer.GetVerticalScrollBarVisibility(this) == ScrollBarVisibility.Visible ? ScrollBarWidth : 0);
+            using var layout = new TextLayout(Text ?? "", new Typeface(FontFamily, FontStyle, FontWeight), FontSize, null,
+                textWrapping: TextWrapping, maxWidth: TextWrapping == TextWrapping.NoWrap ? double.PositiveInfinity : Math.Max(1, instance.Get(P.Width) - beside));
+            return layout.TextLines.Count;
+        }
+    }
+
+    private double ScrollBarWidth => this.TryFindResource("ScrollBarThickness", out var width) && width is double thickness ? thickness : 0;
+
     private void Select(PropertyDefinition property, object value)
     {
         if (!instance.TrySet(property, value))
@@ -178,15 +206,18 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
     // The underline and the strikethrough of its font, drawn over its text.
     private TextBoxLines? lines;
 
+    private TextPresenter? presenter;
+
     /// <inheritdoc/>
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
         // Avalonia's presenter draws neither: they are drawn over it, in the panel that scrolls it.
         lines = null;
-        if (e.NameScope.Find<TextPresenter>("PART_TextPresenter") is { } presenter && presenter.GetVisualParent() is Panel panel)
+        presenter = e.NameScope.Find<TextPresenter>("PART_TextPresenter");
+        if (presenter is { } shown && shown.GetVisualParent() is Panel panel)
         {
-            lines = new TextBoxLines(presenter, () => instance.Get(P.Font));
+            lines = new TextBoxLines(shown, () => instance.Get(P.Font));
             panel.Children.Add(lines);
         }
     }
@@ -247,10 +278,18 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
             }
         }
         // Enter and Esc, where no button took them, type nothing in a single-line box. In a multi-line one, Enter and Ctrl+Enter type
-        // a new line, CR LF, unless the KeyPress cancels it or types another character.
+        // a new line, CR LF, unless the KeyPress cancels it or types another character. Where the box's EnterKeyBehavior is False, Enter
+        // moves the focus as Tab does, unless the KeyPress cancels it.
         else if (!e.Handled && ControlKeys.AsciiOf(e) is { } code)
         {
             var ascii = KeyPress(code);
+            if (code == 13 && !instance.Get(P.EnterKeyBehavior))
+            {
+                e.Handled = true;
+                if (ascii != 0)
+                    RDFormsFormView.MoveTheFocusFrom(this);
+                return;
+            }
             if (code is 13 or 10 && instance.Get(P.MultiLine))
             {
                 e.Handled = true;
@@ -292,8 +331,12 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
             TextAlignment = ToAvalonia((ModelTextAlignment)e.After!);
         else if (ReferenceEquals(e.Property, P.BorderStyle))
             BorderThickness = (BorderStyle)e.After! == BorderStyle.None ? new Thickness(0) : new Thickness(1);
-        else if (ReferenceEquals(e.Property, P.MultiLine) || ReferenceEquals(e.Property, P.ScrollBars))
+        else if (ReferenceEquals(e.Property, P.MultiLine) || ReferenceEquals(e.Property, P.ScrollBars) || ReferenceEquals(e.Property, P.WordWrap))
             ApplyLines();
+        else if (ReferenceEquals(e.Property, P.EnterKeyBehavior))
+        {
+            // Read as Enter is pressed.
+        }
         else if (ReferenceEquals(e.Property, P.PasswordChar))
             PasswordChar = e.After is string { Length: 1 } character ? character[0] : '\0';
         else if (ReferenceEquals(e.Property, P.MaxLength))
@@ -302,17 +345,18 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
             ComponentBinding.ApplyCommon(this, e.Property, e.After);
     }
 
-    // A single-line box scrolls along its line with no scroll bar. A multi-line box wraps its lines unless it has a horizontal scroll
-    // bar, and scrolls down them with or without a vertical one.
+    // A single-line box scrolls along its line with no scroll bar. A multi-line box wraps its lines unless its WordWrap is False or it has a
+    // horizontal scroll bar, and scrolls down them with or without a vertical one.
     private void ApplyLines()
     {
         var multiLine = instance.Get(P.MultiLine);
         var bars = multiLine ? instance.Get(P.ScrollBars) : ScrollBars.None;
         var horizontal = bars is ScrollBars.Horizontal or ScrollBars.Both;
         AcceptsReturn = multiLine;
-        TextWrapping = multiLine && !horizontal ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        var wraps = multiLine && !horizontal && instance.Get(P.WordWrap);
+        TextWrapping = wraps ? TextWrapping.Wrap : TextWrapping.NoWrap;
         ScrollViewer.SetHorizontalScrollBarVisibility(this,
-            horizontal ? ScrollBarVisibility.Visible : multiLine ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Hidden);
+            horizontal ? ScrollBarVisibility.Visible : wraps ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Hidden);
         ScrollViewer.SetVerticalScrollBarVisibility(this,
             bars is ScrollBars.Vertical or ScrollBars.Both ? ScrollBarVisibility.Visible : ScrollBarVisibility.Hidden);
     }

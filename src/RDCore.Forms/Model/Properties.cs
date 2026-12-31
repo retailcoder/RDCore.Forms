@@ -230,7 +230,8 @@ public static class Properties
 
     /// <summary>
     /// Whether a Label whose <see cref="AutoSize"/> is set grows down, wrapping its caption at its width, or across, keeping its caption
-    /// on one line. It has no effect when <see cref="AutoSize"/> is not set.
+    /// on one line: it has no effect on a Label when <see cref="AutoSize"/> is not set. Whether a ToggleButton wraps its caption, and a
+    /// TextBox that is <see cref="MultiLine"/> its lines, both by default. A multi-line TextBox with a horizontal scroll bar wraps none.
     /// </summary>
     public static readonly PropertyDefinition<bool> WordWrap = new("WordWrap", PropertyCategory.Appearance);
 
@@ -665,10 +666,38 @@ public static class Properties
     };
 
     /// <summary>
-    /// Whether a TextBox holds more than one line. A multi-line box takes Enter as a new line, and wraps its lines unless it has a
-    /// horizontal scroll bar.
+    /// Whether a TextBox holds more than one line. A multi-line box takes Enter as a new line, where its <see cref="EnterKeyBehavior"/> is
+    /// True, and wraps its lines, where its <see cref="WordWrap"/> is True and it has no horizontal scroll bar.
     /// </summary>
     public static readonly PropertyDefinition<bool> MultiLine = new("MultiLine", PropertyCategory.Behavior) { ReadOnlyAtRunTime = true };
+
+    /// <summary>
+    /// Whether Enter stays in a TextBox, the default: a <see cref="MultiLine"/> box takes it as a new line, and another box types nothing.
+    /// Where it is False, Enter moves the focus to the next control in the tab order, as Tab does, whatever <see cref="MultiLine"/> is, and
+    /// Ctrl+Enter types a multi-line box's new line.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> EnterKeyBehavior = new("EnterKeyBehavior", PropertyCategory.Behavior, true);
+
+    /// <summary>
+    /// What the characters typed in a ListBox or a ComboBox are matched with. A ListBox's is <see cref="Model.MatchEntry.FirstLetter"/> by
+    /// default, and a ComboBox's <see cref="Model.MatchEntry.Complete"/>.
+    /// </summary>
+    public static readonly PropertyDefinition<MatchEntry> MatchEntry = new("MatchEntry", PropertyCategory.Behavior, Model.MatchEntry.FirstLetter)
+    {
+        Valid = static match => Enum.IsDefined(match),
+    };
+
+    /// <summary>
+    /// The most rows a ComboBox's list shows as it opens, 8 by default: a list with more items scrolls. It takes 1 or more, and refuses
+    /// another value (380 for a program). It has no effect on a Simple Combo, whose list takes the rest of its height.
+    /// </summary>
+    public static readonly PropertyDefinition<int> ListRows = new("ListRows", PropertyCategory.Behavior, 8)
+    {
+        Valid = static rows => rows >= LeastRows,
+        Takes = new("WholeNumber", LeastRows, int.MaxValue),
+    };
+
+    private const int LeastRows = 1;
 
     /// <summary>
     /// A TextBox's scroll bars. A box that is not multi-line has none.
@@ -775,6 +804,13 @@ public static class Properties
     /// Whether an OptionButton is the selected one of its group, a Boolean to a program.
     /// </summary>
     public static readonly PropertyDefinition<bool> OptionButtonValue = new("Value", PropertyCategory.Misc);
+
+    /// <summary>
+    /// The group an OptionButton is in among the option buttons of its container: the ones with the same name are a group, and selecting
+    /// one clears the others. The ones with no name, the default, are a group too. A name in two containers is two groups. Names
+    /// compare with regard to case.
+    /// </summary>
+    public static readonly PropertyDefinition<string> GroupName = new("GroupName", PropertyCategory.Misc, "");
 
     /// <summary>
     /// A CommandButton's Value, a Boolean to a program. Setting it to True clicks the button, which raises its Click with the Value

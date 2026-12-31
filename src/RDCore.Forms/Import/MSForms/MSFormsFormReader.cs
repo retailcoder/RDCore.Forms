@@ -375,6 +375,14 @@ public static class MSFormsFormReader
 
             PortCaption(instance, legacyClass, properties);
 
+            // MSForms draws a SpecialEffect other than flat (0) where BorderStyle is None (0), as a new TextBox's: RDForms draws no edge where its
+            // BorderStyle is None, so the control takes FixedSingle.
+            if (instance.Class.Has(P.BorderStyle) && properties.TryGet<int>("SpecialEffect", out var effect) && effect != 0
+                && properties.TryGet<int>("BorderStyle", out var border) && border == 0)
+            {
+                instance.TryRead(P.BorderStyle, BorderStyle.FixedSingle);
+            }
+
             // MSForms' CommandButton lays its picture out by its PicturePosition, 7 where its file has none: set, the port keeps that layout.
             if (instance.Class.Has(P.CommandButtonValue) && instance.Class.Has(P.PicturePosition) && !instance.IsSet(P.PicturePosition))
             {
@@ -418,11 +426,6 @@ public static class MSFormsFormReader
                     PortPictureSizeMode(instance, legacyClass, value, stored);
                     return;
 
-                case "groupname" when value is string { Length: > 0 }:
-                    diagnostics.Add(MSFormsImportDiagnosticKind.ValueNotPorted, component, name, component, name, Text(value));
-                    Keep(instance, name, value);
-                    return;
-
                 case "picture" or "mouseicon" when value is MSFormsPicture picture:
                     PortPicture(instance, name, picture);
                     return;
@@ -464,15 +467,19 @@ public static class MSFormsFormReader
             }
         }
 
-        // MSForms' edge to RDForms': flat and sunken are Appearance's two; a Frame is drawn etched. Any other has no equivalent. A class with
-        // no Appearance reports only an edge its form stores: a ToggleButton has the format's default sunken edge, though MSForms gives it no
-        // SpecialEffect.
+        // MSForms' edge to RDForms': flat and sunken are Appearance's two; a Frame is drawn etched. Any other has no equivalent. An Image, with
+        // no Appearance, draws its border sunken. Another class with no Appearance reports only an edge its form stores: a ToggleButton has the
+        // format's default sunken edge, though MSForms gives it no SpecialEffect.
         private void PortSpecialEffect(ComponentInstance instance, string legacyClass, object value, bool stored)
         {
             const int Flat = 0, Sunken = 2, Etched = 3;
             if (instance.Class.Has(P.Appearance) && value is Flat or Sunken)
             {
                 SetIfChanged(instance, P.Appearance, value is Flat ? Appearance.Flat : Appearance.ThreeD);
+            }
+            else if (instance.Class.Has(P.BorderStyle) && value is Sunken)
+            {
+                return;
             }
             else if ((stored || instance.Class.Has(P.Appearance)) && (legacyClass == "Frame" ? value is not Etched : value is not Flat))
             {

@@ -46,7 +46,7 @@ Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de 
 |Un MultiPage|Un `RDForms.MultiPage`. Chacune de ses pages est un `RDForms.Page`, avec le `Caption` de son onglet et les contrôles qu'elle contient; une page remplit son MultiPage, donc sa propre taille n'est pas gardée.|
 |Un TabStrip|Un `RDForms.TabStrip`, avec ses `Tabs` dans leur ordre : le nom de chaque onglet, son `Caption` avec son `Accelerator`, son `ControlTipText` comme `ToolTipText`, son `Tag`, son `Enabled` et son `Visible`.|
 |`Caption` et `Accelerator`|`Caption`, chaque `&` littéral étant doublé et un `&` étant placé devant la première lettre qui correspond à `Accelerator`. La légende d'un formulaire est gardée telle quelle.|
-|`SpecialEffect`|`Appearance` : plat (0) devient 0, et enfoncé (2) devient 1 (3D). Les effets Raised, Etched et Bump n'ont pas d'équivalent. Un Frame est dessiné gravé.|
+|`SpecialEffect`|`Appearance` : plat (0) devient 0, et enfoncé (2) devient 1 (3D). Les effets Raised, Etched et Bump n'ont pas d'équivalent. Un TextBox, un Label ou un Image dont l'effet n'est pas plat prend le `BorderStyle` 1, car MSForms dessine l'effet quand `BorderStyle` vaut 0. Un Frame est dessiné gravé.|
 |Le `PictureSizeMode` d'une Image|Gardé : Clip, Stretch et Zoom.|
 |`Picture`, `MouseIcon`|Les octets de l'image. Un CommandButton qui a une image est graphique (`ButtonStyle` 1), puisque MSForms montre toujours son image.|
 |`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` et les membres du même nom|Copiés.|
@@ -65,11 +65,11 @@ Les valeurs du concepteur, qui ne sont pas toujours les valeurs par défaut du f
 
 |Valeur par défaut|Propriétés|
 |---|---|
-|False|`AutoSize`, `AutoTab`, `EnterKeyBehavior`, `TabKeyBehavior`, `ColumnHeads`, `MatchRequired`, `Locked`, `PictureTiling`, `TripleState`; le `WordWrap` d'un CommandButton.|
+|False|`AutoSize`, `AutoTab`, `TabKeyBehavior`, `ColumnHeads`, `MatchRequired`, `Locked`, `PictureTiling`, `TripleState`; le `WordWrap` d'un CommandButton.|
 |True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `TakeFocusOnClick`, `ProportionalThumb`, `SelectionMargin`; `WordWrap` ailleurs.|
-|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`, `VerticalScrollBarSide`; le `MatchEntry` d'un ListBox.|
-|1|`Alignment`, `BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`; le `MatchEntry` d'un ComboBox.|
-|Autres|Le `TextAlign` 2 d'un ToggleButton, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `ListRows` 8, `Delay` 50, `Zoom` 100, `TextColumn` -1, `ColumnWidths` et `GroupName` vides, `BorderColor` `&H80000006&` (`&H80000012&` sur un UserForm ou un Frame), le `ForeColor` `&H80000012&` d'un CommandButton, le `BackColor` `&H8000000F&` d'une Image.|
+|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`, `VerticalScrollBarSide`.|
+|1|`Alignment`, `BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`.|
+|Autres|Le `TextAlign` 2 d'un ToggleButton, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `Delay` 50, `Zoom` 100, `TextColumn` -1, `ColumnWidths` et `GroupName` vides, `BorderColor` `&H80000006&` (`&H80000012&` sur un UserForm ou un Frame), le `ForeColor` `&H80000012&` d'un CommandButton, le `BackColor` `&H8000000F&` d'une Image.|
 
 Une propriété que ce tableau ne nomme pas est signalée quand les données de conception l'enregistrent. Les `ScrollWidth` et `ScrollHeight` d'une Page ne sont signalés que quand les données les enregistrent.
 
@@ -80,7 +80,7 @@ Une propriété que ce tableau ne nomme pas est signalée quand les données de 
 |`MissingCompanion`, `UnreadableDesignerData`|Warning|Le formulaire est lu à partir de son seul bloc de conception, sans contrôles.|
 |`UnmodelledClass`|Information|Le contrôle est gardé comme `UnmodelledComponent`, sans texte : ses données de conception sont binaires. Les contrôles qu'il contient sont laissés de côté.|
 |`InvalidValue`|Warning|Une valeur que la propriété RDForms ne peut pas contenir, comme une couleur hors des couleurs OLE, ou un `Caption`, un `StartUpPosition`, un `Tag` ou un rectangle client illisible du bloc de conception, est gardée sous forme de texte.|
-|`ValueNotPorted`|Warning|Une valeur sans équivalent RDForms, comme un `SpecialEffect` en relief, un `GroupName`, ou l'image d'un CheckBox ou d'un OptionButton, est gardée sous forme de texte.|
+|`ValueNotPorted`|Warning|Une valeur sans équivalent RDForms, comme un `SpecialEffect` en relief, ou l'image d'un CheckBox ou d'un OptionButton, est gardée sous forme de texte.|
 |`NotImplemented`|Warning|Un `Zoom` ou un `IMEMode` autre que sa valeur par défaut est gardé sous forme de texte.|
 |`MetafilePicture`|Warning|L'image est gardée mais pas dessinée.|
 |`AcceleratorNotInCaption`|Warning|La légende n'a pas de touche d'accès.|

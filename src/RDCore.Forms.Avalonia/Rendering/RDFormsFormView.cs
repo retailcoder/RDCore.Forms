@@ -308,8 +308,13 @@ public sealed class RDFormsFormView : Canvas
         if (e.Handled || e.Key != Key.Tab || e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift)
             || this.GetVisualAncestors().TakeWhile(ancestor => ancestor is not IFormFrame).Any(ancestor => ancestor is RDFormsFormView))
             return;
+        e.Handled = MoveTheFocus(e.KeyModifiers == KeyModifiers.None, e.KeyModifiers);
+    }
+
+    // The focus goes to the next control of the tab order that can take it, or to the previous one. Returns whether one could.
+    private bool MoveTheFocus(bool forward, KeyModifiers modifiers)
+    {
         var order = TabOrderOf().Select(c => controls[c]).ToList();
-        var forward = e.KeyModifiers == KeyModifiers.None;
         var from = Focused(order);
         // From the control after the focused one, round to the focused one itself; from the first, where none has the focus.
         var start = from is null ? (forward ? 0 : order.Count - 1) : order.IndexOf(from) + (forward ? 1 : -1);
@@ -318,11 +323,16 @@ public sealed class RDFormsFormView : Canvas
             var candidate = order[((start + (forward ? step : -step)) % order.Count + order.Count) % order.Count];
             if (!CanTakeTheFocus(candidate))
                 continue;
-            e.Handled = true;
-            candidate.Focus(NavigationMethod.Tab, e.KeyModifiers);
-            return;
+            candidate.Focus(NavigationMethod.Tab, modifiers);
+            return true;
         }
+        return false;
     }
+
+    // The focus goes from a control to the next one of its form, as with Tab. A placed UserControl's view leaves it to the form it is on.
+    internal static void MoveTheFocusFrom(Control control) =>
+        control.GetVisualAncestors().TakeWhile(ancestor => ancestor is not IFormFrame).OfType<RDFormsFormView>().LastOrDefault()
+            ?.MoveTheFocus(forward: true, KeyModifiers.None);
 
     // The control of the order that has the focus, or one of whose parts has it, such as a ComboBox's text box.
     private Control? Focused(List<Control> order)
