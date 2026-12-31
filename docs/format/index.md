@@ -63,7 +63,7 @@ A property element is named for its component's element and the property, such a
 
 |Element|Holds|
 |---|---|
-|`<Class>.Font`|One `Font` element: `Name` and `Size`, and where they differ from the default, `Weight` (400 normal, 700 bold), `Italic`, `Underline`, `Strikethrough` and `Charset`.|
+|`<Class>.Font`|One `Font` element: `Name` and `Size`, and where they differ from the default, `Weight` (400 normal, 700 bold), `Italic`, `Underline`, `Strikethrough` and `Charset`. In [2026.1](#20261), each of the seven can be left out.|
 |`<Class>.Items`|One `ListItem` for each item of a ListBox or ComboBox: its `Text`, and its `Name`, `Tag`, `Value` and `Icon` where it has them. A `Value` written exactly as a Long is one, such as `12`, and any other is a String, such as `007`. An item with no `Value` has its `Text` for one, and an item with no `Icon` has none. A `Name` another item has, without regard to case, is kept as text, and the item has none.|
 |`StatusBar.Items`|One `StatusBarItem` for each item of a StatusBar: its `Caption`, and its `Name`, `ToolTipText`, `Tag`, `Icon`, `Enabled`, `Visible`, `Width`, `AutoSize`, `Spring` and `Alignment` where they differ from an item's default. A `Name` another item has, without regard to case, is kept as text, and the item has none.|
 |`TreeView.Items`|One `TreeItem` for each item of a TreeView, and in it one for each item under it, up to 2,500 deep: its `Text`, and its `Name`, `Tag`, `Value` and `Expanded` where they differ from an item's default. Its `Value` is written as a ListItem's is. A `Name` another item of the tree has, without regard to case, is kept as text, and the item has none.|
@@ -124,6 +124,16 @@ A form is written in the format it was read in. New forms and ported ones are st
 In each container, a later control is on top of the earlier ones, whatever their classes: a `Label` written after a `CommandButton` covers it. In a former document, the first control is on top, and a `Label`, an `Image`, a `Shape` or a `Line` is under every other control.
 
 `ControlsOrder="FrontToBack"` on the root changes the order of the form's `Controls`, and no picture. In each container, the last control is then listed first, before the controls it holds. Menu items and pages are listed after the controls, in the document's order, and controls that code adds come last. Without it, `Controls` has the document's order. It suits a form whose code expects the control on top first, as in a VB6 form.
+
+A control that does not set one of these properties has its container's value, in the document and in code. Where the container does not set it either, the next container's counts, up to the form. In a former document, it has its class's default.
+
+|Property|Taken from the container by|
+|---|---|
+|`Font`, each part on its own|Every control that shows text|
+|`BackColor`, `ForeColor`|`Label`, `CheckBox`, `OptionButton`, `Frame`, `PictureBox`, `MultiPage`, `TabStrip`; not from an `MDIForm`|
+|`RightToLeft`|`Label`, `CheckBox`, `OptionButton`, `ListBox`, `ComboBox`, `Data`|
+
+`<Font Weight="700" />` is the container's font in bold, and `Weight="400"` is a normal font on a bold form. A value that is written, or set by code, is the control's own, even where it is the same as the container's. `Label1.Font.Bold = True` sets the weight alone, and `Set Label1.Font = NewFont` sets every part.
 
 A control with no `Width` or no `Height` has its class's usual one. In a former document, it is 0.
 

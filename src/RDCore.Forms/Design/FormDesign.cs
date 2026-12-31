@@ -130,18 +130,6 @@ public static partial class FormDesign
     }
 
     // The Font element, as FormXamlWriter writes it, with the prefix of the document's elements.
-    internal static string FontText(FormFont font, string prefix) =>
-        $"<{prefix}Font{string.Concat(FontAttributes(font).Where(a => a.Value is not null).Select(a => $" {a.Name}=\"{DesignTextEditor.Escaped(a.Value!, '"')}\""))} />";
-
-    // A font's attributes, null for the ones a document leaves out.
-    internal static (string Name, string? Value)[] FontAttributes(FormFont font) =>
-    [
-        ("Name", font.Name),
-        ("Size", FormXamlValues.Format(font.Size)),
-        ("Weight", font.Weight == FormFont.NormalWeight ? null : FormXamlValues.Format(font.Weight)),
-        ("Italic", font.Italic ? "True" : null),
-        ("Underline", font.Underline ? "True" : null),
-        ("Strikethrough", font.Strikethrough ? "True" : null),
-        ("Charset", font.Charset == 0 ? null : FormXamlValues.Format(font.Charset)),
-    ];
+    internal static string FontText(FormFont font, string prefix, bool omitDefaults = true) =>
+        $"<{prefix}Font{string.Concat(FormXamlValues.FontAttributes(font, omitDefaults).Where(a => a.Value is not null).Select(a => $" {a.Name}=\"{DesignTextEditor.Escaped(a.Value!, '"')}\""))} />";
 }

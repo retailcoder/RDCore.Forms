@@ -182,6 +182,10 @@ public abstract class PropertyDefinition
     /// </remarks>
     public bool RunTimeOnly { get; init; }
 
+    // Whether a class can have the property from its container, on a form in the format 2026.1: InheritedProperties says which classes do. A read of any
+    // other property never looks at a container.
+    internal bool IsInheritable { get; init; }
+
     /// <summary>
     /// Whether <paramref name="value"/> can be held by this property: a value of <see cref="ValueType"/> that is among the
     /// property's valid values, or <see langword="null"/> where the type allows it.

@@ -428,24 +428,32 @@ internal sealed class FormXamlReader(
     private void ReadFont(XElement element, ComponentInstance instance)
     {
         var font = element.Elements().SingleOrDefaultIfMany();
-        if (font?.Name == ns + "Font" && ReadFont(Item(font)) is { } value)
-            instance.Set(P.Font, value);
+        if (font?.Name == ns + "Font" && ReadFont(Item(font), inParts: format == FormFormat.V2026_1) is { } value)
+            // A root has no container, and what it leaves out is the default.
+            instance.Set(P.Font, instance.Class.Kind == ComponentKind.Root ? value with { Inherited = FormFontParts.None } : value);
         else
             Invalid(instance, P.Font.Name, element.ToString(SaveOptions.DisableFormatting), element);
     }
 
-    internal static FormFont? ReadFont(XElement font)
+    // A font a document writes, or null where it is not one. In parts, as the format 2026.1 has it, each attribute left out is inherited; else the name and the
+    // size are written, and any other left out is the default.
+    internal static FormFont? ReadFont(XElement font, bool inParts = false)
     {
-        var name = (string?)font.Attribute("Name");
-        double size = 0;
-        if (string.IsNullOrEmpty(name) || font.Attribute("Size") is null || !Optional(font, "Size", ref size) || size <= 0)
+        var name = (string?)font.Attribute("Name") ?? (inParts ? FormFont.Default.Name : null);
+        var size = inParts ? FormFont.Default.Size : 0;
+        if (string.IsNullOrEmpty(name) || !Optional(font, "Size", ref size) || size <= 0)
             return null;
         int weight = FormFont.NormalWeight, charset = 0;
         bool italic = false, underline = false, strikethrough = false;
         var read = Optional(font, "Weight", ref weight) && weight is >= 0 and <= 1000
             && Optional(font, "Charset", ref charset) && charset is >= 0 and <= 255
             && Optional(font, "Italic", ref italic) && Optional(font, "Underline", ref underline) && Optional(font, "Strikethrough", ref strikethrough);
-        return read ? new FormFont(name, size, weight, italic, underline, strikethrough, charset) : null;
+        if (!read)
+            return null;
+        var inherited = inParts
+            ? FormXamlValues.FontAttributes(FormFont.Default).Where(a => font.Attribute(a.Name) is null).Aggregate(FormFontParts.None, (parts, a) => parts | a.Part)
+            : FormFontParts.None;
+        return new FormFont(name, size, weight, italic, underline, strikethrough, charset) { Inherited = inherited };
     }
 
     // An attribute that may be left out, keeping the value given; false where it is written and cannot be read.

@@ -132,11 +132,21 @@ internal sealed class DesignTextEditor(DesignDocument document)
         var kept = places.FirstOrDefault(place => place.Elements().Count() == 1);
         foreach (var place in places.Where(place => place != kept))
             Remove(place);
+        var inParts = document.Form.Format == FormFormat.V2026_1;
+        if (inParts)
+        {
+            // Only what the font changes is written: any other part the document leaves out is still the container's, or the default.
+            var written = kept is null ? null : FormXamlReader.ReadFont(kept.Elements().Single(), inParts: true);
+            font = font with { Inherited = (written?.Inherited ?? FormFontParts.All) & SameParts(font, component.Get(Properties.Font)) };
+            if (kept is null && font.Inherited == FormFontParts.All)
+                return;
+        }
+
         if (kept is null)
         {
             // A root's control libraries come before its font.
             var libraries = owner.Elements().LastOrDefault(e => e.Name.LocalName == $"{owner.Name.LocalName}.ControlLibraries");
-            Insert(owner, libraries, indent => Element($"{name}.Font", "", [_ => FormDesign.FontText(font, prefix)], indent));
+            Insert(owner, libraries, indent => Element($"{name}.Font", "", [_ => FormDesign.FontText(font, prefix, !inParts)], indent));
             return;
         }
 
@@ -144,22 +154,22 @@ internal sealed class DesignTextEditor(DesignDocument document)
         if (held.Name != kept.Name.Namespace + "Font" || !held.HasAttributes)
         {
             var span = SpanOf(held);
-            edits.Add(new(span.Start, span.End - span.Start, FormDesign.FontText(font, prefix)));
+            edits.Add(new(span.Start, span.End - span.Start, FormDesign.FontText(font, prefix, !inParts)));
             return;
         }
 
         // What the element says now, the attributes it leaves out included; null where it isn't a font.
         Dictionary<string, string?>? says = null;
-        if (FormXamlReader.ReadFont(held) is { } now)
+        if (FormXamlReader.ReadFont(held, inParts) is { } now)
         {
             // The model holds a font at the size it is drawn at: an 8 that is drawn at 8.25 stays an 8.
             if ((font with { Size = now.Size }).AtDrawnSize() == font.AtDrawnSize())
                 font = font with { Size = now.Size };
-            says = FormDesign.FontAttributes(now).ToDictionary(a => a.Name, a => a.Value);
+            says = FormXamlValues.FontAttributes(now, !inParts).ToDictionary(a => a.Name, a => a.Value);
         }
 
         var added = new List<(string, string)>();
-        foreach (var (attributeName, value) in FormDesign.FontAttributes(font))
+        foreach (var (_, attributeName, value) in FormXamlValues.FontAttributes(font, !inParts))
         {
             var attribute = held.Attribute(attributeName);
             if (value == (says is null ? attribute?.Value : says[attributeName]))
@@ -173,6 +183,16 @@ internal sealed class DesignTextEditor(DesignDocument document)
         }
 
         AddAttributes(held, added);
+    }
+
+    // The parts that two fonts have the same, the size as the first one's name draws it.
+    private static FormFontParts SameParts(FormFont font, FormFont other)
+    {
+        var size = (other with { Name = font.Name, IsNamed = font.IsNamed }).AtDrawnSize().Size;
+        return FormXamlValues.FontAttributes(font.AtDrawnSize(), omitDefaults: false)
+            .Zip(FormXamlValues.FontAttributes(other with { Size = size }, omitDefaults: false))
+            .Where(pair => pair.First.Value == pair.Second.Value)
+            .Aggregate(FormFontParts.None, (parts, pair) => parts | pair.First.Part);
     }
 
     // Removes an attribute with the space before it, or an element.

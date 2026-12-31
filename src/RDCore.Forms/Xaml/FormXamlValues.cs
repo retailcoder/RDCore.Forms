@@ -39,6 +39,26 @@ internal static class FormXamlValues
     // A value as a document of the format writes it.
     public static string Escaped(string text, FormFormat format) => format == FormFormat.V2026_1 && text.StartsWith('{') ? EscapedBrace + text : text;
 
+    // The attributes of a Font element, in the order a document has them: null for a part that is inherited, and, where the reader takes a part left out for
+    // its default, for one that is the default.
+    public static (FormFontParts Part, string Name, string? Value)[] FontAttributes(FormFont font, bool omitDefaults = true)
+    {
+        var plain = FormFont.Default;
+        return
+        [
+            Of(FormFontParts.Name, font.Name ?? "", false),
+            Of(FormFontParts.Size, Format(font.Size), false),
+            Of(FormFontParts.Weight, Format(font.Weight), font.Weight == plain.Weight),
+            Of(FormFontParts.Italic, Format(font.Italic), font.Italic == plain.Italic),
+            Of(FormFontParts.Underline, Format(font.Underline), font.Underline == plain.Underline),
+            Of(FormFontParts.Strikethrough, Format(font.Strikethrough), font.Strikethrough == plain.Strikethrough),
+            Of(FormFontParts.Charset, Format(font.Charset), font.Charset == plain.Charset),
+        ];
+
+        (FormFontParts, string, string?) Of(FormFontParts part, string? value, bool isDefault) =>
+            (part, part.ToString(), (font.Inherited & part) != 0 || omitDefaults && isDefault ? null : value);
+    }
+
     // A system colour by its name, an RGB colour as #RRGGBB.
     private static string Format(FormColor color) =>
         color.SystemColor is { } system

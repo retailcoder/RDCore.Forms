@@ -167,7 +167,7 @@ public static class Properties
     /// <summary>
     /// Whether the component's text and layout read right to left.
     /// </summary>
-    public static readonly PropertyDefinition<bool> RightToLeft = new("RightToLeft", PropertyCategory.Behavior);
+    public static readonly PropertyDefinition<bool> RightToLeft = new("RightToLeft", PropertyCategory.Behavior) { IsInheritable = true };
 
     /// <summary>
     /// The tooltip shown when the pointer rests on the control. No tooltip is shown when it is empty.
@@ -188,9 +188,13 @@ public static class Properties
     /// The font of the component's text. A component holds a font at the size VB6 draws it at, <see cref="FormFont.AtDrawnSize"/>, as
     /// VB6 holds it: MS Sans Serif set to 8 points holds 8.25, and a font that takes another name then is drawn from 8.25.
     /// </summary>
+    /// <remarks>
+    /// On a form in the format 2026.1, each part of the font that a control does not set is its container's (<see cref="FormFontParts"/>).
+    /// </remarks>
     public static readonly PropertyDefinition<FormFont> Font = new("Font", PropertyCategory.Appearance, FormFont.Default)
     {
-        Coerce = (_, font) => font.AtDrawnSize(),
+        Coerce = (_, font) => font.AsHeld(),
+        IsInheritable = true,
     };
 
     /// <summary>
@@ -232,12 +236,18 @@ public static class Properties
     /// <summary>
     /// The colour of the component's text and drawing.
     /// </summary>
-    public static readonly PropertyDefinition<FormColor> ForeColor = new("ForeColor", PropertyCategory.Appearance, FormColor.FromSystem(SystemColor.ButtonText));
+    public static readonly PropertyDefinition<FormColor> ForeColor = new("ForeColor", PropertyCategory.Appearance, FormColor.FromSystem(SystemColor.ButtonText))
+    {
+        IsInheritable = true,
+    };
 
     /// <summary>
     /// The colour of the component's background.
     /// </summary>
-    public static readonly PropertyDefinition<FormColor> BackColor = new("BackColor", PropertyCategory.Appearance, FormColor.FromSystem(SystemColor.ButtonFace));
+    public static readonly PropertyDefinition<FormColor> BackColor = new("BackColor", PropertyCategory.Appearance, FormColor.FromSystem(SystemColor.ButtonFace))
+    {
+        IsInheritable = true,
+    };
 
     /// <summary>
     /// Whether an ampersand in a Label's caption marks the next character as its access key.

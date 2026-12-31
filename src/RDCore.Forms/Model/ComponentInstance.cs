@@ -11,7 +11,8 @@ namespace RDCore.Forms.Model;
 /// </summary>
 /// <remarks>
 /// A property that is not set has its class's default (<see cref="ComponentClass.DefaultOf(PropertyDefinition)"/>), but for a size on a form in the
-/// format 2026.1 (<see cref="FormFormat.V2026_1"/>), which has the class's usual one. Containment is kept in both directions, by
+/// format 2026.1 (<see cref="FormFormat.V2026_1"/>), which has the class's usual one, and for a control's font, colours and <c>RightToLeft</c> on such a
+/// form, which are its container's. Containment is kept in both directions, by
 /// <see cref="SetContainer"/> only, so <see cref="Container"/> and <see cref="Contents"/> always agree.
 /// </remarks>
 public sealed class ComponentInstance
@@ -46,7 +47,8 @@ public sealed class ComponentInstance
     public static string IndexDescription => PropertyTexts.Description("Component.Index");
 
     /// <summary>
-    /// Raised after a property is set or reset, whether or not its value differs.
+    /// Raised after a property is set or reset, whether or not its value differs, and after a value the component has from its container
+    /// changes.
     /// </summary>
     public event EventHandler<ComponentPropertyChangedEventArgs>? PropertyChanged;
 
@@ -206,6 +208,7 @@ public sealed class ComponentInstance
             }
         }
 
+        var inherited = container is null || Container is null || ReferenceEquals(container, Container) ? null : InheritedProperties.Followed(this);
         Container?.contents.Remove(this);
         Container = container;
         if (container is null)
@@ -214,6 +217,7 @@ public sealed class ComponentInstance
             container.contents.Add(this);
         else
             container.contents.Insert(index, this);
+        RaiseInherited(inherited);
     }
 
     /// <summary>
@@ -263,8 +267,14 @@ public sealed class ComponentInstance
         RequireProperty(property);
         if (property.Read is { } read)
             return read(this);
-        if (values.TryGetValue(property, out var value))
+        if (values.TryGetValue(property, out var value) && (typeof(T) != typeof(FormFont) || IsWhole(value)))
             return (T)value!;
+        if (property.IsInheritable)
+        {
+            if (typeof(T) == typeof(FormFont))
+                return (T)(object)InheritedProperties.FontOf(this, property);
+            return InheritedProperties.HolderOf(this, property) is { } holder ? (T)holder.values[property]! : Class.DefaultOf(property);
+        }
         return UsualSizes.Of(this, property) is { } size ? (T)(object)size : Class.DefaultOf(property);
     }
 
@@ -283,11 +293,61 @@ public sealed class ComponentInstance
         RequireProperty(property);
         if (property.IsDerived)
             return property.Derived(this);
-        return values.TryGetValue(property, out var value) ? value : Unset(property);
+        if (values.TryGetValue(property, out var value) && IsWhole(value))
+            return value;
+        if (property.IsInheritable)
+        {
+            if (property.ValueType == typeof(FormFont))
+                return InheritedProperties.FontOf(this, property);
+            return InheritedProperties.HolderOf(this, property) is { } holder ? holder.values[property] : Class.DefaultOf(property);
+        }
+        return UsualSizes.Of(this, property) is { } size ? size : Class.DefaultOf(property);
     }
 
-    // The value of a property that nothing sets.
-    private object? Unset(PropertyDefinition property) => UsualSizes.Of(this, property) is { } size ? size : Class.DefaultOf(property);
+    // Whether a value the component holds is all of it: a font can leave parts of it to the container.
+    private static bool IsWhole(object? value) => value is not FormFont { Inherited: not FormFontParts.None };
+
+    // The font the component holds, with the parts it sets, or null where it holds none.
+    internal FormFont? HeldFont(PropertyDefinition property) => values.TryGetValue(property, out var held) ? (FormFont)held! : null;
+
+    /// <summary>
+    /// The parts of a font property that the component has from its container.
+    /// </summary>
+    /// <param name="property">The property, such as <see cref="Properties.Font"/>.</param>
+    /// <returns>
+    /// Every part where nothing sets the property, fewer where some of them are set, and <see cref="FormFontParts.None"/> where the component sets them
+    /// all. None as well for a property that is not a font, a root, and any component of a form in a format before 2026.1: nothing is inherited there.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>.</exception>
+    public FormFontParts InheritedParts(PropertyDefinition property)
+    {
+        ArgumentNullException.ThrowIfNull(property);
+        return property.ValueType == typeof(FormFont) && InheritedProperties.IsInherited(Class, property) && Format == FormFormat.V2026_1
+            ? HeldFont(property)?.Inherited ?? FormFontParts.All
+            : FormFontParts.None;
+    }
+
+    /// <summary>
+    /// Sets some parts of a font property and leaves the others as they are, as a program's <c>Label1.Font.Bold = True</c> does.
+    /// </summary>
+    /// <remarks>
+    /// The parts set are the component's own from then on, even where its container's are the same. A part it had from its container still is
+    /// (<see cref="InheritedParts"/>).
+    /// </remarks>
+    /// <param name="property">The property, such as <see cref="Properties.Font"/>.</param>
+    /// <param name="font">The font that has the parts.</param>
+    /// <param name="parts">The parts to set.</param>
+    /// <returns><see langword="false"/>, with nothing changed, where the class does not have the property or it is not a font.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>.</exception>
+    public bool TrySet(PropertyDefinition property, FormFont font, FormFontParts parts)
+    {
+        ArgumentNullException.ThrowIfNull(property);
+        if (property.ValueType != typeof(FormFont) || !Class.Has(property))
+            return false;
+        var held = InheritedParts(property) == FormFontParts.None ? (FormFont)GetBoxed(property)!
+            : HeldFont(property) ?? FormFont.Default with { Inherited = FormFontParts.All };
+        return TrySet(property, held.With(font, parts));
+    }
 
     /// <summary>
     /// The value of <paramref name="property"/>, boxed, where the instance has one.
@@ -383,7 +443,7 @@ public sealed class ComponentInstance
     }
 
     /// <summary>
-    /// Clears <paramref name="property"/>, so it has its class's default again.
+    /// Clears <paramref name="property"/>, so it has its class's default again, or its container's value where it inherits the property.
     /// </summary>
     /// <param name="property">The property.</param>
     /// <returns><see langword="true"/> when the property was set.</returns>
@@ -391,8 +451,12 @@ public sealed class ComponentInstance
     {
         if (!values.TryGetValue(property, out var before))
             return false;
+        var inherited = Followed(property);
+        if (property.IsInheritable)
+            before = GetBoxed(property);
         values.Remove(property);
-        PropertyChanged?.Invoke(this, new ComponentPropertyChangedEventArgs(property, before, Unset(property)));
+        PropertyChanged?.Invoke(this, new ComponentPropertyChangedEventArgs(property, before, GetBoxed(property)));
+        RaiseInherited(inherited);
         return true;
     }
 
@@ -412,13 +476,37 @@ public sealed class ComponentInstance
     private void Store(IReadOnlyList<(PropertyDefinition Property, object? Value)> step, PropertyDefinition assigned)
     {
         var before = new object?[step.Count];
+        List<InheritedValue>? inherited = null;
         for (var i = 0; i < step.Count; i++)
+        {
             before[i] = GetBoxed(step[i].Property);
+            inherited ??= Followed(step[i].Property);
+        }
         foreach (var (property, value) in step)
             values[property] = value;
         for (var i = 0; i < step.Count; i++)
-            PropertyChanged?.Invoke(this, new ComponentPropertyChangedEventArgs(step[i].Property, before[i], step[i].Value, assigned));
+            PropertyChanged?.Invoke(this, new ComponentPropertyChangedEventArgs(step[i].Property, before[i],
+                step[i].Property.IsInheritable ? GetBoxed(step[i].Property) : step[i].Value, assigned));
+        RaiseInherited(inherited);
     }
+
+    // What the components this one holds have of a property it may give them, before the property changes; null where nothing can change.
+    // No assignment sets two properties that are inherited.
+    private List<InheritedValue>? Followed(PropertyDefinition property) =>
+        property.IsInheritable && contents.Count > 0 ? InheritedProperties.Followed(this, property) : null;
+
+    // Tells each component whose value differs now that what it has from its container changed.
+    private static void RaiseInherited(List<InheritedValue>? before)
+    {
+        foreach (var (component, property, value) in before ?? [])
+        {
+            if (component.PropertyChanged is { } changed && component.GetBoxed(property) is var now && !Equals(value, now))
+                changed(component, new ComponentPropertyChangedEventArgs(property, value, now) { IsInherited = true });
+        }
+    }
+
+    // Whether anything listens to the component's changes.
+    internal bool IsFollowed => PropertyChanged is not null;
 
     private void RequireProperty(PropertyDefinition property)
     {
@@ -449,6 +537,9 @@ public sealed class ComponentPropertyChangedEventArgs(PropertyDefinition propert
     /// <c>SelText</c> for the <c>Value</c> it replaces.
     /// </summary>
     public PropertyDefinition AssignedProperty { get; } = assigned ?? property;
+
+    // Whether the value is one the component has from its container, which changed it: nothing set the component's own.
+    internal bool IsInherited { get; init; }
 
     /// <summary>
     /// The property's value before the change.

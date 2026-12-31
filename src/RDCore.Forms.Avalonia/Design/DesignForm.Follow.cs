@@ -147,7 +147,8 @@ public sealed partial class DesignForm
 
     private void OnPropertyChanged(object? sender, ComponentPropertyChangedEventArgs e)
     {
-        if (!following || e.Property.RunTimeOnly || Same(e.Before, e.After))
+        // what a control has from its container follows the container's, on a new form as on this one.
+        if (!following || e.Property.RunTimeOnly || e.IsInherited || Same(e.Before, e.After))
             return;
         var isOwn = ReferenceEquals(sender, current) && (setting is null || setting == e.Property || IsScaledSize(e.Property));
         // a control made again can find its size as it is laid out.

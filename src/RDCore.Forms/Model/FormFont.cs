@@ -6,6 +6,58 @@ using RDCore.SDK.Runtime.Stdole;
 namespace RDCore.Forms.Model;
 
 /// <summary>
+/// The parts of a <see cref="FormFont"/> that a control has of its own or takes from its container, each apart from the others.
+/// </summary>
+[Flags]
+public enum FormFontParts
+{
+    /// <summary>
+    /// No part.
+    /// </summary>
+    None = 0,
+
+    /// <summary>
+    /// The font's <see cref="FormFont.Name"/>.
+    /// </summary>
+    Name = 1,
+
+    /// <summary>
+    /// The font's <see cref="FormFont.Size"/>.
+    /// </summary>
+    Size = 2,
+
+    /// <summary>
+    /// The font's <see cref="FormFont.Weight"/>.
+    /// </summary>
+    Weight = 4,
+
+    /// <summary>
+    /// Whether the font is <see cref="FormFont.Italic"/>.
+    /// </summary>
+    Italic = 8,
+
+    /// <summary>
+    /// Whether the font is <see cref="FormFont.Underline"/>.
+    /// </summary>
+    Underline = 16,
+
+    /// <summary>
+    /// Whether the font is <see cref="FormFont.Strikethrough"/>.
+    /// </summary>
+    Strikethrough = 32,
+
+    /// <summary>
+    /// The font's <see cref="FormFont.Charset"/>.
+    /// </summary>
+    Charset = 64,
+
+    /// <summary>
+    /// Every part.
+    /// </summary>
+    All = Name | Size | Weight | Italic | Underline | Strikethrough | Charset,
+}
+
+/// <summary>
 /// A font as a form holds it: every field a designer file writes for one.
 /// </summary>
 /// <param name="Name">The font's family name, such as <c>MS Sans Serif</c>.</param>
@@ -43,6 +95,30 @@ public readonly record struct FormFont(
     /// Whether the font is bold: its weight is <see cref="BoldWeight"/> or more.
     /// </summary>
     public bool Bold => Weight >= BoldWeight;
+
+    // The parts a component that holds this font does not set, and has from its container (InheritedProperties). None on a font a component answers.
+    internal FormFontParts Inherited { get; init; }
+
+    // This font with some of its parts from another. They are then its own.
+    internal FormFont With(FormFont other, FormFontParts parts)
+    {
+        bool Has(FormFontParts part) => (parts & part) != 0;
+        return new(Has(FormFontParts.Name) ? other.Name : Name, Has(FormFontParts.Size) ? other.Size : Size,
+            Has(FormFontParts.Weight) ? other.Weight : Weight, Has(FormFontParts.Italic) ? other.Italic : Italic,
+            Has(FormFontParts.Underline) ? other.Underline : Underline, Has(FormFontParts.Strikethrough) ? other.Strikethrough : Strikethrough,
+            Has(FormFontParts.Charset) ? other.Charset : Charset, Has(FormFontParts.Name) ? other.IsNamed : IsNamed)
+        {
+            Inherited = Inherited & ~parts,
+        };
+    }
+
+    // The font as a component holds it: at the size it is drawn at where its name is known, and with the default for each part that is inherited, so that
+    // two fonts that set the same parts to the same values are equal.
+    internal FormFont AsHeld()
+    {
+        var held = With(Default, Inherited) with { Inherited = Inherited };
+        return (Inherited & (FormFontParts.Name | FormFontParts.Size)) == 0 ? held.AtDrawnSize() : held;
+    }
 
     /// <summary>
     /// The font at the size VB6 draws it at, which is the size VB6 reads back from a font it holds, as measured.

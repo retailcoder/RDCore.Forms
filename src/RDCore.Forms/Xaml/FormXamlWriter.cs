@@ -127,21 +127,15 @@ internal sealed class FormXamlWriter
         var owner = component.Class.ClassName;
         if (component.IsSet(P.Font))
         {
-            var font = component.Get(P.Font);
             writer.WriteStartElement($"{owner}.Font", ns);
             writer.WriteStartElement("Font", ns);
-            WriteValue("Name", font.Name);
-            WriteValue("Size", FormXamlValues.Format(font.Size));
-            if (font.Weight != FormFont.NormalWeight)
-                WriteValue("Weight", FormXamlValues.Format(font.Weight));
-            if (font.Italic)
-                WriteValue("Italic", "True");
-            if (font.Underline)
-                WriteValue("Underline", "True");
-            if (font.Strikethrough)
-                WriteValue("Strikethrough", "True");
-            if (font.Charset != 0)
-                WriteValue("Charset", FormXamlValues.Format(font.Charset));
+            var font = component.HeldFont(P.Font)!.Value;
+            // A part a control of a 2026.1 form leaves out is its container's.
+            foreach (var (_, name, value) in FormXamlValues.FontAttributes(font, format != FormFormat.V2026_1 || component.Class.Kind == ComponentKind.Root))
+            {
+                if (value is not null)
+                    WriteValue(name, value);
+            }
             writer.WriteEndElement();
             writer.WriteEndElement();
         }
