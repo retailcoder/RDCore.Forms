@@ -254,7 +254,7 @@ public static partial class VB6FormReader
             }
 
             var (index, invalidIndex) = ReadIndex(root);
-            var rootInstance = new ComponentInstance(rootClass, root.Name, index) { CodeUnit = CodeUnit.VB6, Ansi = options.Encoding };
+            var rootInstance = new ComponentInstance(rootClass, root.Name, index) { Format = FormFormat.VB6, Ansi = options.Encoding };
             foreach (var property in root.Properties)
             {
                 if (ClientRectangle.TryGetValue(property.Name, out var axis))

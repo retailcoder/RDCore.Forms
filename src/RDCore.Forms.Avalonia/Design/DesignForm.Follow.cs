@@ -54,6 +54,9 @@ public sealed partial class DesignForm
 
     private bool Follow(FormDefinition before, RDFormsFormView shown, FormDefinition form)
     {
+        // the same text means another form in another format.
+        if (before.Format != form.Format)
+            return false;
         var (was, now, live) = (before.Components.ToList(), form.Components.ToList(), shown.Form.Components.ToList());
         if (was.Count != now.Count || was.Count != live.Count)
             return false;

@@ -49,6 +49,11 @@ public sealed class FormDefinition
     public string Name => Root.Name;
 
     /// <summary>
+    /// The form's format, which says what its document means. A form made in code is <see cref="FormFormat.Former"/>.
+    /// </summary>
+    public FormFormat Format => Root.Format;
+
+    /// <summary>
     /// The control libraries the form's file declares, in its order: the ActiveX controls its components may be instances of.
     /// </summary>
     public List<ControlLibraryReference> ControlLibraries { get; } = [];
@@ -131,7 +136,7 @@ public sealed class FormDefinition
                 copy.SetContainer(copies[container]);
             copies.Add(component, copy);
         }
-        copies[Root].CodeUnit = Root.CodeUnit;
+        copies[Root].Format = Root.Format;
         copies[Root].Ansi = Root.Ansi;
         copies[Root].IsOnUserForm = Root.IsOnUserForm;
         var form = new FormDefinition(copies[Root]);

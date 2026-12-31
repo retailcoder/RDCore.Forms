@@ -2,6 +2,7 @@
 using System.Xml;
 using System.Xml.Linq;
 using RDCore.Forms.Model;
+using RDCore.SDK.Workspace.Forms;
 
 namespace RDCore.Forms.Xaml;
 
@@ -11,8 +12,8 @@ namespace RDCore.Forms.Xaml;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The root element is the form's root component, such as a <c>Form</c>, in the <see cref="Namespace"/> namespace, with a
-/// <c>FormatVersion</c> attribute. Each component is an element named for its class, with its <c>Name</c>, its <c>Index</c> in a
+/// The root element is the form's root component, such as a <c>Form</c>. Its namespace is the document's format: <see cref="Namespace2026_1"/>, or
+/// <see cref="Namespace"/> with a <c>FormatVersion</c> attribute for a former document. Each component is an element named for its class, with its <c>Name</c>, its <c>Index</c> in a
 /// control array, and each property it sets as an attribute; a component placed in another is a child element of it. A font is a
 /// property element, such as <c>Label.Font</c>, and so are a list's items, a root's control libraries, and the properties the model
 /// does not have. Only the elements of the format are read: no other XAML element, markup extension or code-behind.
@@ -20,19 +21,56 @@ namespace RDCore.Forms.Xaml;
 /// <para>
 /// A read never throws on what a document holds. It keeps what the model cannot hold as text, as an <see cref="UnmodelledProperty"/>
 /// or an <see cref="UnmodelledComponent"/>, and reports it in <see cref="FormXamlRead.Diagnostics"/>. A DTD is refused, nothing
-/// outside the document is read, and a document is read up to <see cref="MaxDocumentCharacters"/> characters and
+/// outside the document is read. A document in a later format, or that uses something reserved for a later version of RDForms, holds no form that this
+/// version can show, and a document is read up to <see cref="MaxDocumentCharacters"/> characters and
 /// <see cref="MaxNestingDepth"/> components deep.
 /// </para>
 /// </remarks>
 public static class FormXaml
 {
     /// <summary>
-    /// The XML namespace of the format's elements.
+    /// The XML namespace of a former document's elements: the format before 2026.1.
     /// </summary>
     public const string Namespace = "https://rubberduckvba.ca/schemas/rdforms";
 
     /// <summary>
-    /// The format version this library writes, and the latest it reads: 2. A document of a later version is read anyway.
+    /// The XML namespace of the elements of a document in the format 2026.1, the latest this library reads.
+    /// </summary>
+    public const string Namespace2026_1 = "https://rubberduckvba.ca/schemas/2026.1/rdforms";
+
+    // The latest format, as a person reads it, and the address of a format: its year and number are between the two.
+    private const string LatestFormat = "2026.1";
+    private const string AddressStart = "https://rubberduckvba.ca/schemas/";
+    private const string AddressEnd = "/rdforms";
+
+    // The one switch: the format of a new form, and of a form that is ported. It becomes V2026_1 in the release where the designer, both ports, the
+    // language server and both editors handle that format. A form that has a format is written in its own, whatever this is.
+    internal static readonly FormFormat NewFormat = FormFormat.Former;
+
+    // The format of a document, by the namespace of its root. Null where it is not a form's; later is then the format, where it is a later one.
+    internal static FormFormat? FormatOf(string rootNamespace, out FormDesignerFormatException? later)
+    {
+        later = null;
+        switch (rootNamespace)
+        {
+            case Namespace:
+                return FormFormat.Former;
+            case Namespace2026_1:
+                return FormFormat.V2026_1;
+        }
+
+        if (rootNamespace.Length <= AddressStart.Length + AddressEnd.Length || !rootNamespace.StartsWith(AddressStart, StringComparison.Ordinal)
+            || !rootNamespace.EndsWith(AddressEnd, StringComparison.Ordinal))
+            return null;
+        var format = rootNamespace[AddressStart.Length..^AddressEnd.Length];
+        if (format.All(c => c == '.' || char.IsAsciiDigit(c)) && Version.TryParse(format, out var version) && version > Version.Parse(LatestFormat))
+            later = FormDesignerFormatException.LaterFormat(format, LatestFormat);
+        return null;
+    }
+
+    /// <summary>
+    /// The version of the former format that this library writes, and the latest it reads: 2. A former document of a later version is read anyway. A
+    /// document in the format 2026.1 has none.
     /// </summary>
     /// <remarks>
     /// The versions differ in the unit of a form, a PictureBox or a UserControl that states no <c>ScaleMode</c>, and of the ends of a Line in
@@ -121,7 +159,7 @@ public static class FormXaml
 
         var read = new FormXamlReader(diagnostics, named);
         var form = read.Read(document.Root!);
-        return new FormXamlRead(form, read.Version, diagnostics.Items);
+        return new FormXamlRead(form, read.Version, diagnostics.Items) { Refusal = read.Refusal };
     }
 
     /// <summary>
@@ -163,7 +201,7 @@ public static class FormXaml
         var references = new List<FormXamlNameRange>();
         var isMenu = false;
         var isRoot = false;
-        new FormXamlReader(new FormXamlDiagnosticBag(),
+        var form = new FormXamlReader(new FormXamlDiagnosticBag(),
             named: (attribute, component) =>
             {
                 if (IsNamed(attribute) && FormXamlText.ValueRange(document, lines, attribute) is { } range)
@@ -178,6 +216,8 @@ public static class FormXaml
                 if (IsNamed(attribute) && FormXamlText.ValueRange(document, lines, attribute) is { } range)
                     references.Add(range);
             }).Read(loaded.Root!);
+        if (form is null)
+            return [];
 
         // A ContextMenu names a menu wherever in the document that menu is: what it refers to is known once the whole form is read.
         // The root's Name, which is read first, stays first: the root can write its ContextMenu before its Name.
@@ -199,6 +239,10 @@ public static class FormXaml
     /// <remarks>
     /// <para>
     /// Only the properties a component sets are written; the others keep their class's default when the document is read.
+    /// </para>
+    /// <para>
+    /// A form is written in its own format (<see cref="FormDefinition.Format"/>): a former document is not upgraded by being written. A VB6 form and a
+    /// UserForm that are not ported are written as a port writes them.
     /// </para>
     /// <para>
     /// A string that holds a character XML 1.0 does not allow, such as a NUL, is written with that character as a character
@@ -266,9 +310,12 @@ public sealed class FormXamlRead
     public FormDefinition? Form { get; }
 
     /// <summary>
-    /// The document's <c>FormatVersion</c>, or 0 where it has none that can be read.
+    /// The <c>FormatVersion</c> of a former document, or 0 where it has none that can be read. A document in the format 2026.1 has none.
     /// </summary>
     public int FormatVersion { get; }
+
+    // Why the document of a later version of RDForms holds no form this one can show: what the platform is told. Null for any other document.
+    internal FormDesignerFormatException? Refusal { get; init; }
 
     /// <summary>
     /// What the read reports, in the order of the document.

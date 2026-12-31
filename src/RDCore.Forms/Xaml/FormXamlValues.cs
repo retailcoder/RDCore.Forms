@@ -29,6 +29,16 @@ internal static class FormXamlValues
 
     private const string NullText = "Null";
 
+    // In the format 2026.1, a value that starts with { is reserved, and one that is only text has {} before it.
+    private const string EscapedBrace = "{}";
+
+    public static bool IsReserved(string text) => text.StartsWith('{') && !text.StartsWith(EscapedBrace, StringComparison.Ordinal);
+
+    public static string Unescaped(string text) => text.StartsWith(EscapedBrace, StringComparison.Ordinal) ? text[EscapedBrace.Length..] : text;
+
+    // A value as a document of the format writes it.
+    public static string Escaped(string text, FormFormat format) => format == FormFormat.V2026_1 && text.StartsWith('{') ? EscapedBrace + text : text;
+
     // A system colour by its name, an RGB colour as #RRGGBB.
     private static string Format(FormColor color) =>
         color.SystemColor is { } system

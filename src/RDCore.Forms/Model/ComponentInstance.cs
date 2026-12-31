@@ -10,8 +10,9 @@ namespace RDCore.Forms.Model;
 /// components it contains.
 /// </summary>
 /// <remarks>
-/// A property that is not set has its class's default (<see cref="ComponentClass.DefaultOf(PropertyDefinition)"/>). Containment is
-/// kept in both directions, by <see cref="SetContainer"/> only, so <see cref="Container"/> and <see cref="Contents"/> always agree.
+/// A property that is not set has its class's default (<see cref="ComponentClass.DefaultOf(PropertyDefinition)"/>), but for a size on a form in the
+/// format 2026.1 (<see cref="FormFormat.V2026_1"/>), which has the class's usual one. Containment is kept in both directions, by
+/// <see cref="SetContainer"/> only, so <see cref="Container"/> and <see cref="Contents"/> always agree.
 /// </remarks>
 public sealed class ComponentInstance
 {
@@ -86,14 +87,22 @@ public sealed class ComponentInstance
     // What an MSForms list's five column properties say, or null where neither its file nor its program sets one.
     internal Porting.MSFormsColumns? MSFormsColumns { get; set; }
 
-    private CodeUnit codeUnit;
+    private FormFormat format;
 
-    // The unit the code of the component's form reads lengths in, which its root holds: VB6's for a form VB6FormReader read, which runs as
-    // VB6 runs it until it is ported, and pixels for every other. A document does not hold it, so a ported form reads back in pixels.
+    // The format of the component's form, which its root holds: FormXamlReader sets it from the document's namespace, and VB6FormReader for a form that
+    // runs as VB6 runs it until it is ported.
+    internal FormFormat Format
+    {
+        get => Root.format;
+        set => format = value;
+    }
+
+    // The unit the code of the component's form reads lengths in, which its format says: VB6's for a VB6 form that is not ported, and pixels for
+    // every other.
     internal CodeUnit CodeUnit
     {
-        get => Root.codeUnit;
-        set => codeUnit = value;
+        get => Format == FormFormat.VB6 ? CodeUnit.VB6 : CodeUnit.Pixel;
+        set => Format = value == CodeUnit.VB6 ? FormFormat.VB6 : FormFormat.Former;
     }
 
     private Encoding? ansi;
@@ -254,7 +263,9 @@ public sealed class ComponentInstance
         RequireProperty(property);
         if (property.Read is { } read)
             return read(this);
-        return values.TryGetValue(property, out var value) ? (T)value! : Class.DefaultOf(property);
+        if (values.TryGetValue(property, out var value))
+            return (T)value!;
+        return UsualSizes.Of(this, property) is { } size ? (T)(object)size : Class.DefaultOf(property);
     }
 
     /// <summary>
@@ -272,8 +283,11 @@ public sealed class ComponentInstance
         RequireProperty(property);
         if (property.IsDerived)
             return property.Derived(this);
-        return values.TryGetValue(property, out var value) ? value : Class.DefaultOf(property);
+        return values.TryGetValue(property, out var value) ? value : Unset(property);
     }
+
+    // The value of a property that nothing sets.
+    private object? Unset(PropertyDefinition property) => UsualSizes.Of(this, property) is { } size ? size : Class.DefaultOf(property);
 
     /// <summary>
     /// The value of <paramref name="property"/>, boxed, where the instance has one.
@@ -378,7 +392,7 @@ public sealed class ComponentInstance
         if (!values.TryGetValue(property, out var before))
             return false;
         values.Remove(property);
-        PropertyChanged?.Invoke(this, new ComponentPropertyChangedEventArgs(property, before, Class.DefaultOf(property)));
+        PropertyChanged?.Invoke(this, new ComponentPropertyChangedEventArgs(property, before, Unset(property)));
         return true;
     }
 

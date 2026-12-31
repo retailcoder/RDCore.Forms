@@ -16,15 +16,19 @@ namespace RDCore.Forms.Design;
 public static partial class FormDesign
 {
     /// <summary>
-    /// The text of the document of a new form: an empty one, 320 by 240 pixels, with its name as its caption.
+    /// The text of the document of a new form: an empty one, with its name as its caption.
     /// </summary>
     /// <param name="name">The form's name. Whether code can use it is the caller's to check.</param>
     /// <returns>The text, as <see cref="FormXaml.Write"/> writes a form.</returns>
     /// <exception cref="ArgumentException"><paramref name="name"/> is <see langword="null"/>, empty or white space.</exception>
-    public static string EmptyForm(string name)
+    public static string EmptyForm(string name) => EmptyForm(name, FormXaml.NewFormat);
+
+    // The same, in a format: 320 by 240 pixels in a former document, and the usual size of a form in 2026.1.
+    internal static string EmptyForm(string name, FormFormat format)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        var root = new ComponentInstance(ComponentClasses.Form, name).Set(P.Caption, name).Set(P.Width, 320).Set(P.Height, 240)
+        var (width, height) = format == FormFormat.V2026_1 ? UsualSizes.Of(ComponentClasses.Form)!.Value : (320, 240);
+        var root = new ComponentInstance(ComponentClasses.Form, name) { Format = format }.Set(P.Caption, name).Set(P.Width, width).Set(P.Height, height)
             .Set(P.StartUpPosition, StartUpPosition.WindowsDefault);
         return FormXaml.Write(new FormDefinition(root));
     }

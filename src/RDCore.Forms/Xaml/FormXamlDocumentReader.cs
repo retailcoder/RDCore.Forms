@@ -36,7 +36,7 @@ public sealed class FormXamlDocumentReader : IFormDocumentReader
     /// </summary>
     /// <param name="document">The document's content, as its file holds it: UTF-8, unless a byte order mark says another Unicode encoding.</param>
     /// <returns>The form.</returns>
-    /// <exception cref="FormDesignerFormatException">The document holds no form (<see cref="FormDesignerFormatProblem.InvalidDocument"/>).</exception>
+    /// <exception cref="FormDesignerFormatException">The document holds no form, as <see cref="DescriptorOf"/> says.</exception>
     public FormDescriptor Read(ReadOnlyMemory<byte> document) => DescriptorOf(ProjectModuleKinds.ReadText(document.ToArray()));
 
     /// <summary>
@@ -55,13 +55,18 @@ public sealed class FormXamlDocumentReader : IFormDocumentReader
     /// A component the model cannot hold, kept as text (<see cref="UnmodelledComponent"/>), is not one of its controls.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="document"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FormDesignerFormatException">The document holds no form (<see cref="FormDesignerFormatProblem.InvalidDocument"/>).</exception>
+    /// <exception cref="FormDesignerFormatException">
+    /// The document holds no form (<see cref="FormDesignerFormatProblem.InvalidDocument"/>), is in a later format than this version of RDForms reads
+    /// (<see cref="FormDesignerFormatProblem.LaterFormat"/>), or uses something reserved for a later version
+    /// (<see cref="FormDesignerFormatProblem.ReservedForLaterVersion"/>).
+    /// </exception>
     public static FormDescriptor DescriptorOf(string document)
     {
         ArgumentNullException.ThrowIfNull(document);
         var names = new Dictionary<ComponentInstance, XAttribute>(ReferenceEqualityComparer.Instance);
-        if (FormXaml.ReadNamed(document, named: (attribute, component) => names[component] = attribute).Form is not { } form)
-            throw new FormDesignerFormatException(FormDesignerFormatProblem.InvalidDocument);
+        var read = FormXaml.ReadNamed(document, named: (attribute, component) => names[component] = attribute);
+        if (read.Form is not { } form)
+            throw read.Refusal ?? new FormDesignerFormatException(FormDesignerFormatProblem.InvalidDocument);
 
         var root = form.Root;
         var lines = FormXamlText.LineStarts(document);

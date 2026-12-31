@@ -77,8 +77,9 @@ internal sealed class DesignTextEditor(DesignDocument document)
     public void Write(ComponentInstance component, params (PropertyDefinition Property, string? Value)[] values)
     {
         var added = new List<(string, string)>();
-        foreach (var (property, value) in values)
+        foreach (var (property, given) in values)
         {
+            var value = given is null ? null : FormXamlValues.Escaped(given, document.Form.Format);
             var places = document.Written(component, property);
             var kept = value is null ? null : places.FirstOrDefault(p => p is XAttribute)
                 ?? places.FirstOrDefault(p => p is XElement e && !SpanOf(e).IsSingleTag);
@@ -140,7 +141,7 @@ internal sealed class DesignTextEditor(DesignDocument document)
         }
 
         var held = kept.Elements().Single();
-        if (held.Name != XName.Get("Font", FormXaml.Namespace) || !held.HasAttributes)
+        if (held.Name != kept.Name.Namespace + "Font" || !held.HasAttributes)
         {
             var span = SpanOf(held);
             edits.Add(new(span.Start, span.End - span.Start, FormDesign.FontText(font, prefix)));
