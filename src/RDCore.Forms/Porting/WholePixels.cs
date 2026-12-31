@@ -11,7 +11,7 @@ internal static class WholePixels
     private static readonly PropertyDefinition<double>[] Places = [P.Left, P.Top, P.ScrollLeft, P.ScrollTop];
 
     private static readonly PropertyDefinition<double>[] Sizes =
-        [P.Width, P.Height, P.ScrollWidth, P.ScrollHeight, P.TabFixedWidth, P.TabFixedHeight];
+        [P.Width, P.Height, P.ScrollWidth, P.ScrollHeight, P.TabFixedWidth, P.TabFixedHeight, P.ListWidth];
 
     // + 0 turns the -0 that Ceiling gives for -0.3 into 0, which is written "0".
     private static double PlaceOf(double pixels) => Math.Ceiling(pixels - 0.5) + 0;
