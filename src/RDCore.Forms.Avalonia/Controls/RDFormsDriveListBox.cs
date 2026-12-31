@@ -140,6 +140,8 @@ public sealed class RDFormsDriveListBox : ComboBox, IRaisesKeyEvents, IFileSyste
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == IsDropDownOpenProperty && change.GetNewValue<bool>() && !RDFormsDropDown.CanShowList(this))
+            SetCurrentValue(IsDropDownOpenProperty, false);
         if (change.Property == SelectedIndexProperty && !listing)
             ValueEvents.Changed(this);
     }

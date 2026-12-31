@@ -895,9 +895,15 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
                 Drop();
                 isDropped = true;
                 RDFormsControl.Raise(this, Events.DropDown);
+                // Hidden before, or by the event's handler: the list closes before its popup opens, and leaves TopIndex alone.
+                if (!RDFormsDropDown.CanShowList(this))
+                {
+                    isDropped = false;
+                    SetCurrentValue(IsDropDownOpenProperty, false);
+                }
                 // The list opens, as VB6's, with its selected item in the top row, and item 0 with none; a Dropdown Combo's raises
                 // Scroll where none is selected and its top moves. A list opened by typing is narrowed, and shows its matches instead.
-                if (narrowed is null)
+                else if (narrowed is null)
                 {
                     top.MoveTo(Math.Max(SelectedIndex, 0), raise: style == DropDownStyle.DropdownCombo && SelectedIndex < 0);
                     top.Attach(dropped);
@@ -953,11 +959,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     {
         if (locked || style == DropDownStyle.SimpleCombo || TopLevel.GetTopLevel(this) is not { IsVisible: true })
             return;
-        // Avalonia's popup of a control that is not visible opens itself again as it opens, without end.
-        if (IsEffectivelyVisible)
-            SetCurrentValue(IsDropDownOpenProperty, true);
-        else
-            RDFormsControl.Raise(this, Events.DropDown);
+        SetCurrentValue(IsDropDownOpenProperty, true);
     }
 
     // A dropping list is sized as VB6's: its rows, ListRows at most and one where it has no item, at the combo's width.
