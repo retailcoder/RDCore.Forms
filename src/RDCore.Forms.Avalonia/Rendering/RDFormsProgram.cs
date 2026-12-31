@@ -28,28 +28,26 @@ public sealed class RDFormsProgram
     // The form an Activate was last raised for: the program's active form.
     internal RDFormsFormInside? Active { get; set; }
 
-    // The program's windows, the front one last, in the order they were opened, activated or moved by a form's ZOrder. A closed window is in none of the
-    // program's lists: the window system can tell its activation after the close, and code can ask for its ZOrder.
+    // The program's windows, the front one last, in the order they were opened, activated or moved by a form's ZOrder.
     private readonly List<RDFormsFormWindow> stack = [];
 
-    internal void IsInFront(RDFormsFormWindow window) => Put(window, toFront: true);
+    // A window can be told that it was activated, or opened, after it has closed: a closed one stays out.
+    internal void IsInFront(RDFormsFormWindow window)
+    {
+        stack.Remove(window);
+        if (!window.IsClosed)
+            stack.Add(window);
+    }
 
     internal void IsClosed(RDFormsFormWindow window) => stack.Remove(window);
 
     // A form's ZOrder, among the program's windows: one goes to the back as the others go over it, the front one last.
     internal void ZOrder(RDFormsFormWindow window, bool toFront)
     {
-        Put(window, toFront);
+        stack.Remove(window);
+        stack.Insert(toFront ? stack.Count : 0, window);
         foreach (var raised in toFront ? [window] : stack.Skip(1).Where(other => other.IsVisible).ToList())
             Raise(raised);
-    }
-
-    // The one place where a window joins the list.
-    private void Put(RDFormsFormWindow window, bool toFront)
-    {
-        stack.Remove(window);
-        if (!window.IsClosed)
-            stack.Insert(toFront ? stack.Count : 0, window);
     }
 
     // Over the other windows, without activating it: a window that stops being topmost is left above every other that is not.

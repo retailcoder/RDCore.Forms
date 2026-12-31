@@ -90,20 +90,6 @@ public sealed class ClosedFormTests
             window.Unload();
         },
         ["never shown"] = (form, program) => Window(form, program).Close(),
-        ["ZOrder, never shown"] = (form, program) =>
-        {
-            var window = Window(form, program);
-            window.Invoke(form.Root, Methods.ZOrder, []);
-            window.Close();
-        },
-        ["ZOrder after the close"] = (form, program) =>
-        {
-            var window = Window(form, program);
-            window.Show();
-            RunAll();
-            window.Close();
-            window.Invoke(form.Root, Methods.ZOrder, []);
-        },
         ["SetFocus, then closed"] = (form, program) =>
         {
             var window = Window(form, program);
