@@ -21,7 +21,10 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 |UserControl, PropertyPage|`Refresh`|
 |A control that can take the focus|`Move`, `Refresh`, `SetFocus`, `ZOrder`|
 |PictureBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
-|Label, Frame, Image, ProgressBar, Shape|`Move`, `Refresh`, `ZOrder`|
+|Label, Image, ProgressBar, Shape|`Move`, `Refresh`, `ZOrder`|
+|Frame|`Move`, `Refresh`, `ZOrder`, `Controls`, `ActiveControl`: see [The controls of a container](containers.md#the-controls-of-a-container)|
+|MultiPage|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Pages`, `SelectedItem`: see [MultiPage](containers.md#multipage)|
+|Page|`Index`, `Controls`, `ActiveControl`: see [MultiPage](containers.md#multipage)|
 |Line|`Refresh`, `ZOrder`|
 |Data|`Move`, `Refresh`, `ZOrder`, `UpdateRecord`, `UpdateControls`: see [Data control](data.md#members-a-running-program-uses)|
 |ListBox, ComboBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, and the list members: see [Lists](lists.md#a-programs-calls)|
@@ -30,7 +33,7 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 |TabStrip|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Tabs`, `SelectedItem`: see [TabStrip](containers.md#tabstrip)|
 |ImageList|`ListImages`: see [ImageList](image-list.md#listimages)|
 |CommonDialog|`ShowOpen`, `ShowSave`, `ShowPrinter`, `FileTitle`: see [CommonDialog](common-dialog.md)|
-|Timer, Menu, Page|None|
+|Timer, Menu|None|
 
 Every control, a page and a menu item also have [`Parent`](#parent). A placed UserControl does not.
 
@@ -45,6 +48,8 @@ The items of a list, a StatusBar, a TreeView, an ImageList and a TabStrip are da
 |Reads or assigns a property of an item|`Read(component, item)` and `Assign(component, item, value)` of the `ItemMember`. A read-only property is error 383. Assigning a tab's `Index` moves the tab.|
 |Calls a method of an item, `EnsureVisible`|`InvokeItem(component, item, member)` of the form's window.|
 |Compares two items, or two collections, with `Is`|The `Identity` of each, by reference. An item keeps its own when it is changed or moved.|
+
+A MultiPage's pages and a container's controls are components, not items: `Invoke` gives `Pages` as a [`Pages`](../api/RDCore.Forms.Model.Pages.yml), `Controls` as a [`ContainerControls`](../api/RDCore.Forms.Model.ContainerControls.yml), and each page and control as a [`ComponentInstance`](../api/RDCore.Forms.Model.ComponentInstance.yml).
 
 An item that was removed keeps its values, and its `Index` is -1. Assigning a property of it that is not read-only is error 381.
 
@@ -116,6 +121,8 @@ A form's `ActiveControl` is the control that has the focus on it, or that had it
 |That control was removed, and no other took the focus|`Nothing`|
 
 What it is before a form is shown, and once the control is removed, was not measured with VB6.
+
+A Frame and a page have an `ActiveControl` too: see [The controls of a container](containers.md#the-controls-of-a-container).
 
 ## Parent
 

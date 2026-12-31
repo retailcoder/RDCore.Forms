@@ -272,6 +272,8 @@ public sealed class RDFormsFormView : Canvas
             host.Children.Add(control);
         }
         ZOrder(control, toFront: true);
+        // A page that moves among the pages of its MultiPage stays in the same host, and its tab moves.
+        (controls.GetValueOrDefault(e.Container) as RDFormsMultiPage)?.Refresh();
         if (hadTheFocus)
             focused!.Focus();
     }

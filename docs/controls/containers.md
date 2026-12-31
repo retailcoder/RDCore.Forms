@@ -11,6 +11,24 @@ Frame and PictureBox hold controls; PictureBox and Image draw pictures. The thre
 - A disabled Frame, by its own `Enabled` or a container's, draws its caption in the grey text colour, whatever its `ForeColor`. For a disabled container, this is RDForms' own, not measured with VB6.
 - It takes no focus. It raises MouseUp before Click, and Click only where the release is over the Frame again. A press on a control it holds is that control's.
 - It scrolls the controls it holds: see [Scrolling a form or a Frame](#scrolling-a-form-or-a-frame).
+- Its `Controls` are the controls in it, and its `ActiveControl` the one that has the focus: see [The controls of a container](#the-controls-of-a-container).
+
+## The controls of a container
+
+The `Controls` of a Frame and of a page is a [`ContainerControls`](../api/RDCore.Forms.Model.ContainerControls.yml): the controls the container holds, those of the containers in it included. Each is one of the form's `Controls` too, and they are in the same order.
+
+|Member|Behaviour|
+|---|---|
+|`Count`, `Item`|The controls, by index from 0 or by name without regard to case. A name is error 730 where no control in the container has it, even where another control of the form does. An index outside them is error 5.|
+|`Add`|Adds a control to the container, hidden, under the controls already there. Its name must be free on the whole form (727). With no name, it takes its class's and the first free number, such as `Text1`.|
+|`Remove`|Removes a control a program added, with the controls it holds. A control of the form's file is error 729.|
+|`Clear`|Removes them all. Where one is of the form's file, it is error 729 and none is removed.|
+
+`ActiveControl` is the form's [`ActiveControl`](methods.md#activecontrol) where that control is in the container, at any depth, and `Nothing` otherwise. Both are read-only (383).
+
+That a Frame's `Controls` finds a control in the Frame, and no other control of the form, is measured with MSForms. The rest is RDForms' own. A VB6 form's Frame has neither member.
+
+A control removed at run time, by itself or with its container, leaves the form at once: the form keeps nothing of it, and a program that still holds it does not keep the form.
 
 ## Scrolling a form or a Frame
 
@@ -76,16 +94,18 @@ Its key events are RDForms' own, not measured with VB6. With the focus, it raise
 - A program changing `SelectedIndex` raises Changed, then SelectionChanged, once each, and neither where the value is the same.
 - `TabStyle` draws the tabs as tabs, as buttons, or not at all. `TabOrientation` puts them on the top, bottom, left or right edge. `MultiRow` wraps them on several rows where they do not fit on one. `TabFixedWidth` and `TabFixedHeight` give every tab that size in pixels, and 0 sizes each one to its caption.
 
-[`Pages`](../api/RDCore.Forms.Model.Pages.yml) is a MultiPage's collection of pages, as a program's `Pages` is:
+[`Pages`](../api/RDCore.Forms.Model.Pages.yml) is a MultiPage's collection of pages, which its `Pages` gives a program:
 
 |Member|Behaviour|
 |---|---|
 |`Count`, `Item`|The pages, by index from 0 or by name without regard to case. An index outside them is 5, and a name no page has is 730.|
 |`Add`|Adds a page, by default at the end, named `Page` and the first free number, and captioned with its name. An index outside 0 to `Count` is 5.|
 |`Remove`, `Clear`|Remove pages, with the controls on them.|
-|`SelectedItem`|The selected page, or none.|
+|`SelectedItem`|The selected page, or none. The MultiPage's own `SelectedItem` is the same page, or `Nothing`.|
 
-`SelectedIndex` follows the selected page as pages are added and removed. The first page added is selected. Where the selected page is removed, the page after it is selected, or the last page where it was the last.
+A MultiPage's `Pages` and `SelectedItem` are read-only (383). A page's `Index` is its place among the pages, from 0. Assigning it moves the page there, and the other pages keep their order. An index no page has is error 380. A page's `Controls` and `ActiveControl` are as [a Frame's](#the-controls-of-a-container).
+
+`SelectedIndex` follows the selected page as pages are added, removed and moved. The first page added is selected. Where the selected page is removed, the page after it is selected, or the last page where it was the last.
 
 A MultiPage added by a program gets two pages, named `Page` and the first free numbers.
 
@@ -101,7 +121,7 @@ A MultiPage added by a program gets two pages, named `Page` and the first free n
 [`Tabs`](../api/RDCore.Forms.Model.Tabs.yml) is a TabStrip's collection of tabs, as a program's `Tabs` is: `Count`, `Item` by index or name, `Add` (named `Tab` and the first free number by default), `Remove`, `Clear` and `SelectedItem`, as a MultiPage's `Pages` has. An index outside the tabs and a name no tab has are error 381, and a name another tab has is error 5. `SelectedItem` is the tab at `SelectedIndex`, or `Nothing` where that is -1. `Tabs` and `SelectedItem` are read-only (383). Assigning a tab's `Index` moves it there, and the other tabs keep their order.
 
 > [!NOTE]
-> **Not implemented.** A page's index cannot be changed. A page's `Picture` is not drawn, and a page has no scroll bars. A MultiPage declares Layout, AddControl and RemoveControl and does not raise them, and it has no Scroll event. The order of the events was not measured with MSForms.
+> **Not implemented.** A page's `Picture` is not drawn, and a page has no scroll bars. A MultiPage declares Layout, AddControl and RemoveControl and does not raise them, and it has no Scroll event. The order of the events was not measured with MSForms.
 
 ## A size from the picture
 

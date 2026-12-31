@@ -8,8 +8,8 @@ namespace RDCore.Forms.Model;
 /// </summary>
 /// <remarks>
 /// The MultiPage's <see cref="Properties.SelectedIndex"/> follows its selected page as pages are added and removed:
-/// a page added before it, or one removed before it, moves it along; removing the selected page selects the one that takes its
-/// place, or the last; a MultiPage with no pages has none selected (-1).
+/// a page added before it, one removed before it, or one moved from one side of it to the other, moves it along; removing the
+/// selected page selects the one that takes its place, or the last; a MultiPage with no pages has none selected (-1).
 /// </remarks>
 public sealed class Pages : IReadOnlyList<ComponentInstance>
 {
@@ -106,10 +106,12 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
         if (at < 0 || at > Count)
             throw new FormErrorException(FormError.InvalidProcedureCall);
         name ??= form.FreeName(ComponentClasses.Page.DefaultName);
-        var page = form.AddControl(ComponentClasses.Page, name, MultiPage, at);
-        page.Set(Properties.Caption, caption ?? name);
-        SelectedIndexes.Inserted(MultiPage, at, Count);
-        return page;
+        // The selection before the form's event: a view that shows the pages in between would hide the selected one, which loses the focus.
+        return form.AddControl(ComponentClasses.Page, name, MultiPage, at, page =>
+        {
+            page.Set(Properties.Caption, caption ?? name);
+            SelectedIndexes.Inserted(MultiPage, at, Count);
+        });
     }
 
     /// <summary>
@@ -121,8 +123,12 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
     public void Remove(int index)
     {
         var page = this[index];
-        form.RemovePage(page);
-        SelectedIndexes.Removed(MultiPage, index, Count);
+        void Follow() => SelectedIndexes.Removed(MultiPage, index, Count);
+        // As for a page added. The selected page itself goes first, so that the form gives the focus it had to another control.
+        var selectedStays = index < MultiPage.Get(Properties.SelectedIndex);
+        form.RemovePage(page, selectedStays ? Follow : null);
+        if (!selectedStays)
+            Follow();
     }
 
     /// <summary>
@@ -139,6 +145,33 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
     {
         while (Count > 0)
             Remove(Count - 1);
+    }
+
+    /// <summary>
+    /// Moves a page to the index of one of the pages, as an assignment of its <c>Index</c> does. The other pages keep their order, and the
+    /// selected page stays selected.
+    /// </summary>
+    /// <param name="page">The page.</param>
+    /// <param name="index">The index it takes, from 0.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="page"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="page"/> is not one of these pages.</exception>
+    /// <exception cref="FormErrorException">No page has the index: 380, Invalid property value.</exception>
+    public void Move(ComponentInstance page, int index)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        var from = IndexOf(page);
+        if (from < 0)
+            throw new ArgumentException($"{page.Name} is not a page of {MultiPage.Name}.", nameof(page));
+        if (index < 0 || index >= Count)
+            throw new FormErrorException(FormError.InvalidPropertyValue);
+        if (index == from)
+            return;
+        var selected = SelectedItem;
+        page.SetContainer(MultiPage, index);
+        // As for a page added.
+        if (selected is not null)
+            MultiPage.Set(Properties.SelectedIndex, IndexOf(selected));
+        form.PageMoved(page, MultiPage);
     }
 
     /// <inheritdoc/>

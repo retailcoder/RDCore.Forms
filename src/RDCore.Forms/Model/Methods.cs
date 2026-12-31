@@ -31,14 +31,21 @@ public static class Methods
     public static readonly MethodDefinition Parent = new("Parent") { Value = new MethodParameter("Parent", "Object"), IsReadOnly = true };
 
     /// <summary>
-    /// <c>ActiveControl</c>, a read-only property: the control of a form that has the focus, or had it last, or <c>Nothing</c>. The window
-    /// gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="ComponentInstance"/>.
+    /// <c>ActiveControl</c>, a read-only property: the control of a form that has the focus, or had it last, or <c>Nothing</c>. A Frame's and a
+    /// page's is that control where it is in them, at any depth, or else <c>Nothing</c>. The window gives it as an object
+    /// (<see cref="FormValue.FromObject"/>): a <see cref="ComponentInstance"/>.
     /// </summary>
     public static readonly MethodDefinition ActiveControl = new("ActiveControl")
     {
         Value = new MethodParameter("ActiveControl", "Control"),
         IsReadOnly = true,
     };
+
+    /// <summary>
+    /// <c>Controls</c>, a read-only property: the controls a Frame or a page holds, at any depth. The window gives it as an object
+    /// (<see cref="FormValue.FromObject"/>): a <see cref="ContainerControls"/>.
+    /// </summary>
+    public static readonly MethodDefinition Controls = new("Controls") { Value = new MethodParameter("Controls", "Controls"), IsReadOnly = true };
 
     /// <summary>
     /// <c>Count</c>, a read-only property: the number of controls and menu items of a form, as its <c>Controls</c> collection counts them.
@@ -181,6 +188,24 @@ public static class Methods
     /// gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="Tab"/>.
     /// </summary>
     public static readonly MethodDefinition SelectedTab = new("SelectedItem") { Value = new MethodParameter("SelectedItem", "Tab"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>Pages</c>, a read-only property: the pages of a MultiPage. The window gives it as an object (<see cref="FormValue.FromObject"/>): a
+    /// <see cref="Model.Pages"/>.
+    /// </summary>
+    public static readonly MethodDefinition Pages = new("Pages") { Value = new MethodParameter("Pages", "Pages"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>SelectedItem</c>, a read-only property: the page of a MultiPage at its <c>SelectedIndex</c>, or <c>Nothing</c> where that is -1. The window
+    /// gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="ComponentInstance"/>.
+    /// </summary>
+    public static readonly MethodDefinition SelectedPage = new("SelectedItem") { Value = new MethodParameter("SelectedItem", "Page"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>Index</c>, a property: the place of a page among its MultiPage's pages, from 0. An assignment moves the page there
+    /// (<see cref="Model.Pages.Move"/>).
+    /// </summary>
+    public static readonly MethodDefinition PageIndex = new("Index") { Value = new MethodParameter("Index", "Long") };
 
     /// <summary>
     /// <c>SelectedItem</c>, a read-only property, an RD-VBA addition: the item of a ListBox or ComboBox at its <c>SelectedIndex</c>, or

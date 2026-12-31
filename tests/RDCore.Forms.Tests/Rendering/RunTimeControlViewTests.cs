@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
+using RDCore.Forms.Drawing;
 using RDCore.Forms.Model;
 using RDCore.Forms.Tests.Controls;
 using P = RDCore.Forms.Model.Properties;
@@ -168,6 +169,69 @@ public sealed class RunTimeControlViewTests
 
         Assert.AreEqual(30d, added);
         Assert.AreEqual(30d, shown);
+    }
+
+    // A program can hold a control it removed for as long as it runs: what still follows the control stays alive with it. The rules of a
+    // PictureBox's scale follow it for as long as it lives, and hold it alone.
+    [TestMethod]
+    public void NothingFollowsAControlRemoved_NorWhatItHeld_WhateverItsClass()
+    {
+        var followed = UI.Run(() =>
+        {
+            var (window, form, _) = Open();
+            var left = new List<string>();
+            foreach (var type in ComponentClasses.All.Where(c => c.Kind == ComponentKind.Control && !ReferenceEquals(c, ComponentClasses.Page)))
+            {
+                var frame = form.AddControl(ComponentClasses.Frame, "fraNew").Set(P.Visible, true);
+                var control = form.AddControl(type, "ctlNew", frame);
+                if (type.Has(P.Visible))
+                    control.Set(P.Visible, true);
+                Dispatcher.UIThread.RunJobs();
+                var removed = frame.Descendants().Prepend(frame).ToList();
+                if (!removed.All(c => Followers(c).Any()))
+                    left.Add($"{type.ClassName} was never followed");
+                form.RemoveControl(frame);
+                Dispatcher.UIThread.RunJobs();
+                left.AddRange(removed.SelectMany(c => Followers(c).Select(follower => $"{type.ClassName}: {c.Name} by {follower.GetType().Name}")));
+            }
+            window.Close();
+            return left;
+        });
+
+        Assert.AreEqual("", string.Join(", ", followed));
+    }
+
+    private static IEnumerable<object> Followers(ComponentInstance component) =>
+        component.Followers.Where(follower => follower.GetType().DeclaringType != typeof(ScaleRules));
+
+    // The only control that took the focus is removed; the one added after it takes the focus next.
+    [TestMethod]
+    public void AControlRemovedWithTheFocus_RaisesNoLostFocus_AsAnotherTakesTheFocusLater()
+    {
+        var raised = UI.Run(() =>
+        {
+            var form = new FormDefinition(new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d));
+            var window = new RDFormsFormWindow(form) { Program = new RDFormsProgram() };
+            var sink = new RecordingSink();
+            RDFormsControl.SetEventSink(window, sink);
+            window.Show();
+            var first = form.AddControl("RDForms.CommandButton", "cmdFirst").Set(P.Visible, true);
+            Dispatcher.UIThread.RunJobs();
+            window.View.ControlOf(first)!.Focus();
+            Dispatcher.UIThread.RunJobs();
+            form.RemoveControl(first);
+            Dispatcher.UIThread.RunJobs();
+            sink.Raised.Clear();
+            var second = form.AddControl("RDForms.CommandButton", "cmdSecond").Set(P.Visible, true);
+            Dispatcher.UIThread.RunJobs();
+            window.View.ControlOf(second)!.Focus();
+            Dispatcher.UIThread.RunJobs();
+            var result = sink.Raised.Where(e => e.Contains("Focus")).ToArray();
+            window.Close();
+            return result;
+        });
+
+        Expect.Lines(["cmdSecond.GotFocus"], raised);
     }
 
     [TestMethod]
