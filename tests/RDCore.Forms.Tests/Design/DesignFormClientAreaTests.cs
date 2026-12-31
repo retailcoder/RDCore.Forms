@@ -32,11 +32,16 @@ public sealed class DesignFormClientAreaTests
 
     // the rows of the picture that the caption changes are the caption's: they are found in the picture, as they depend on the machine's fonts.
     [TestMethod]
-    [DataRow(8)]
-    [DataRow(30)]
-    public void AFramesCaption_IsAboveItsClientArea_WhateverItsFont(int size)
+    public void AFramesCaption_IsAboveItsClientArea_WhateverItsFont()
     {
-        string Frame(string caption) => $"<Frame Name=\"c\" Caption=\"{caption}\" Left=\"10\" Top=\"20\" Width=\"200\" Height=\"150\"><Frame.Font><Font Size=\"{size}\" /></Frame.Font></Frame>";
+        var (small, large) = (TopUnderACaptionOf(8), TopUnderACaptionOf(30));
+
+        Assert.IsTrue(large > small + 20, $"the client area starts at {small} under 8 points, and at {large} under 30");
+    }
+
+    private static double TopUnderACaptionOf(int size)
+    {
+        string Frame(string caption) => $"<Frame Name=\"c\" Caption=\"{caption}\" Left=\"10\" Top=\"20\" Width=\"200\" Height=\"150\"><Frame.Font><Font Name=\"Tahoma\" Size=\"{size}\" /></Frame.Font></Frame>";
         var (client, with) = Shown(Frame("Égjy"), design => (design.Places[1].Client!.Value, design.Draw()!));
         var without = Shown(Frame(""), design => design.Draw()!);
 
@@ -44,6 +49,7 @@ public sealed class DesignFormClientAreaTests
         var last = Enumerable.Range(0, with.Height).Last(y => !with.Pixels.AsSpan(y * row, row).SequenceEqual(without.Pixels.AsSpan(y * row, row)));
         Assert.IsTrue(last < client.Top && client.Top < last + size, $"the caption ends at {last}, and the client area starts at {client.Top}");
         Assert.AreEqual((12d, 208d, 168d), (client.Left, client.Right, client.Bottom));
+        return client.Top;
     }
 
     [TestMethod]
