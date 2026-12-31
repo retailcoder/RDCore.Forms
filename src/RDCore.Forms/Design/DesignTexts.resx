@@ -190,7 +190,7 @@
     <value>Items {0} and {1} have the same name, {2}. Capital letters make no difference: give one of them another name.</value>
   </data>
   <data name="ItemsSorted" xml:space="preserve">
-    <value>The list is sorted: the form shows its items in order, whatever their order here.</value>
+    <value>Sorted is True: the running form sorts the items by their Text.</value>
   </data>
   <data name="ItemCountNone" xml:space="preserve">
     <value>No items</value>

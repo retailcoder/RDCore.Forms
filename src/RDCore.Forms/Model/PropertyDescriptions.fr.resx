@@ -364,7 +364,7 @@
     <value>La variation de la valeur à un clic sur une flèche.</value>
   </data>
   <data name="Sorted" xml:space="preserve">
-    <value>Garde les éléments en ordre alphabétique.</value>
+    <value>Garde les éléments triés selon leur texte.</value>
   </data>
   <data name="System" xml:space="preserve">
     <value>Liste aussi les fichiers système.</value>
