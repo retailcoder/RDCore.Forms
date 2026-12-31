@@ -60,7 +60,7 @@ public enum PortDiagnosticKind
     UnitWrapped,
 
     /// <summary>
-    /// A handler the code port gave two first lines converting <c>X</c> and <c>Y</c> back to the legacy unit.
+    /// A handler whose <c>X</c> and <c>Y</c> the code port converted back to the legacy unit.
     /// </summary>
     CoordinatesConverted,
 
@@ -230,7 +230,7 @@ public sealed record PortDiagnostic
     /// <summary>
     /// A handler whose X and Y are converted back to the legacy unit: <see cref="PortDiagnosticKind.CoordinatesConverted"/>.
     /// </summary>
-    /// <param name="function">The <c>RDForms.Units</c> function the lines call, such as <c>PixelsToPoints</c>.</param>
+    /// <param name="function">The <c>RDForms.Units</c> function that converts them, such as <c>PixelsToPoints</c>.</param>
     /// <returns>The diagnostic.</returns>
     public static PortDiagnostic CoordinatesConverted(string function) => new(PortDiagnosticKind.CoordinatesConverted, function);
 
