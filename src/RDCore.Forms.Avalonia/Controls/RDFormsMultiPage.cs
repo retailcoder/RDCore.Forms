@@ -59,6 +59,8 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
         input = new TabbedInput(this, headers, Owns);
         ChildHost.Children.CollectionChanged += (_, _) => Refresh();
         ChildHost.SizeChanged += (_, _) => SizePages();
+        // Its pages are followed again as the binding applies its properties, where it is placed in a form again.
+        DetachedFromLogicalTree += (_, _) => Unwatch(watched.ToList());
         ComponentBinding.Bind(this, instance, ComponentClasses.MultiPage, Apply);
     }
 
@@ -138,11 +140,7 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
         var pages = instance.Contents;
         foreach (var page in pages.Where(watched.Add))
             page.PropertyChanged += PageChanged;
-        foreach (var gone in watched.Where(p => !pages.Contains(p)).ToList())
-        {
-            gone.PropertyChanged -= PageChanged;
-            watched.Remove(gone);
-        }
+        Unwatch(watched.Where(p => !pages.Contains(p)).ToList());
 
         var selected = instance.Get(P.SelectedIndex);
         var orientation = instance.Get(P.TabOrientation);
@@ -171,6 +169,15 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
         }
 
         SizePages();
+    }
+
+    private void Unwatch(List<ComponentInstance> gone)
+    {
+        foreach (var page in gone)
+        {
+            page.PropertyChanged -= PageChanged;
+            watched.Remove(page);
+        }
     }
 
     private void PageChanged(object? sender, ComponentPropertyChangedEventArgs e)

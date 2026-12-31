@@ -50,11 +50,16 @@ internal sealed class RDFormsFormInside : DockPanel
     // The Frames the focus is in, the outermost first: the focus entering one raises its GotFocus, and leaving it its Validate.
     private IReadOnlyList<ComponentInstance> enteredFrames = [];
     private bool rootFocused;
+    // Whether the form's controls are followed: from the frame's opening until it closes.
+    private bool follows;
 
     public RDFormsFormInside(IFormFrame frame, FormDefinition form, IFileSystem fileSystem)
     {
         this.frame = frame;
         View = new RDFormsFormView(form, fileSystem);
+        // After the view's own, so that a control removed is out of the view, and the focus where it goes.
+        form.ControlAdded += (_, e) => Added(e.Control);
+        form.ControlRemoved += (_, e) => Removed(e.Control);
         MenuBar = new RDFormsMenuBar(form.Root);
         DockPanel.SetDock(MenuBar, Dock.Top);
         // The client area scrolls by the form's ScrollLeft and ScrollTop, and keeps the form's size.
@@ -182,16 +187,45 @@ internal sealed class RDFormsFormInside : DockPanel
 
     public void FollowControls()
     {
+        follows = true;
         foreach (var component in Controls)
-        {
-            component.PropertyChanged -= OnControlChanged;
-            component.PropertyChanged += OnControlChanged;
-        }
+            Follow(component);
     }
+
+    private void Follow(ComponentInstance component)
+    {
+        component.PropertyChanged -= OnControlChanged;
+        component.PropertyChanged += OnControlChanged;
+    }
+
+    private void Added(ComponentInstance control)
+    {
+        if (!follows)
+            return;
+        foreach (var component in control.Descendants().Prepend(control))
+            Follow(component);
+    }
+
+    // A control taken out of the form, with what it holds: the form keeps nothing of them, and they nothing of the form, whatever the
+    // program still holds.
+    private void Removed(ComponentInstance control)
+    {
+        foreach (var component in control.Descendants().Prepend(control))
+            component.PropertyChanged -= OnControlChanged;
+        edits.RemoveWhere(edited => !IsInTheView(edited));
+        if (focused is not null && !IsInTheView(focused))
+            focused = null;
+        if (activeControl is not null && !IsInTheView(activeControl))
+            activeControl = null;
+        enteredFrames = [.. enteredFrames.Where(frame => View.ControlOf(frame) is not null)];
+    }
+
+    private bool IsInTheView(Control control) => ReferenceEquals(control, View) || View.IsVisualAncestorOf(control);
 
     // The frame closed, for good.
     public void Closed()
     {
+        follows = false;
         foreach (var component in Controls)
             component.PropertyChanged -= OnControlChanged;
         if (ReferenceEquals(Program.Active, this))
@@ -233,6 +267,10 @@ internal sealed class RDFormsFormInside : DockPanel
 
     public ComponentInstance? ActiveControl => ActiveOnTheForm() is { } control ? RDFormsControl.GetInstance(control) : null;
 
+    // The form's ActiveControl, for the form itself, and for a Frame or a page where it is in it.
+    private ComponentInstance? ActiveIn(ComponentInstance container) =>
+        ActiveControl is { } active && (ReferenceEquals(container, Root) || container.Descendants().Contains(active)) ? active : null;
+
     // The form's own control that Holder is, or is in. A control taken out of the form is in none.
     private Control? ActiveOnTheForm()
     {
@@ -258,9 +296,13 @@ internal sealed class RDFormsFormInside : DockPanel
             MethodArguments.Of(method, arguments);
             return ReferenceEquals(method, Methods.Count) ? Integer(View.Form.Controls.Count)
                 : ReferenceEquals(method, Methods.FileTitle) ? FormValue.FromString(Path.GetFileName(component.Get(P.FileName)))
+                : ReferenceEquals(method, Methods.PageIndex) ? FormValue.FromLong(Pages.Of(View.Form, component.Container!).IndexOf(component))
                 : FormValue.FromObject(ItemsOf(component, method) is { } items ? items
                     : ReferenceEquals(method, Methods.SelectedTab) ? Tabs.Of(component).SelectedItem
-                    : ReferenceEquals(method, Methods.ActiveControl) ? ActiveControl
+                    : ReferenceEquals(method, Methods.Pages) ? Pages.Of(View.Form, component)
+                    : ReferenceEquals(method, Methods.SelectedPage) ? Pages.Of(View.Form, component).SelectedItem
+                    : ReferenceEquals(method, Methods.Controls) ? ContainerControls.Of(View.Form, component)
+                    : ReferenceEquals(method, Methods.ActiveControl) ? ActiveIn(component)
                     : unit == CodeUnit.VB6 ? Root : component.Container);
         }
         var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
@@ -325,10 +367,12 @@ internal sealed class RDFormsFormInside : DockPanel
         ItemClass.ItemsOf(component) is { } items && property.Value?.TypeName == items.Class.CollectionName ? items : null;
 
     // Whether the form itself answers a property of a component of it, one with no control among them: a Timer's Parent, an ImageList's
-    // ListImages. All are read-only.
+    // ListImages. All are read-only but a page's Index.
     private bool IsAnsweredByTheForm(ComponentInstance component, MethodDefinition method) =>
         (ReferenceEquals(method, Methods.Parent) || ReferenceEquals(method, Methods.ActiveControl) || ReferenceEquals(method, Methods.Count)
-            || ReferenceEquals(method, Methods.SelectedTab) || ReferenceEquals(method, Methods.FileTitle) || ItemsOf(component, method) is not null)
+            || ReferenceEquals(method, Methods.SelectedTab) || ReferenceEquals(method, Methods.FileTitle) || ReferenceEquals(method, Methods.Pages)
+            || ReferenceEquals(method, Methods.SelectedPage) || ReferenceEquals(method, Methods.PageIndex) || ReferenceEquals(method, Methods.Controls)
+            || ItemsOf(component, method) is not null)
         && ReferenceEquals(component.Class.Method(method.Name), method) && IsOfTheForm(component);
 
     private bool IsOfTheForm(ComponentInstance component)
@@ -375,6 +419,11 @@ internal sealed class RDFormsFormInside : DockPanel
         if (IsAnsweredByTheForm(component, property))
         {
             MethodArguments.Of(property, arguments);
+            if (ReferenceEquals(property, Methods.PageIndex))
+            {
+                Pages.Of(View.Form, component.Container!).Move(component, MethodArguments.Long(value));
+                return;
+            }
             if (ReferenceEquals(property, Methods.Count))
                 MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
             throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));

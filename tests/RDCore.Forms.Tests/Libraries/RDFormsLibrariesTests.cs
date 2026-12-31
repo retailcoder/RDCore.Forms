@@ -62,7 +62,7 @@ public sealed class RDFormsLibrariesTests
         "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
         "ListBox.SelectionMode", "FileListBox.SelectionMode", "TextBox.Value", "ComboBox.Value", "ListBox.Value",
         "HScrollBar.Orientation", "VScrollBar.Orientation", "CheckBox.CheckAlign", "OptionButton.CheckAlign", "ListBox.CheckBoxes",
-        "Image.PictureSizeMode"];
+        "Image.PictureSizeMode", "Frame.Controls", "Frame.ActiveControl"];
 
     private static LibraryDescription VB()
     {
@@ -444,6 +444,17 @@ public sealed class RDFormsLibrariesTests
                 }
             }
         }
+    }
+
+    // They are MSForms', which a VB6 form's Frame does not have.
+    [TestMethod]
+    public void AFramesControlsAndActiveControl_AreRDForms_AndNotVBs()
+    {
+        string Of(ClassDescription frame) => string.Join(" ", frame.Members.Select(member => member.Name).Distinct()
+            .Where(name => name is "Controls" or "ActiveControl").Order(StringComparer.Ordinal));
+
+        Assert.AreEqual("ActiveControl Controls", Of(Own("Frame")));
+        Assert.AreEqual("", Of(VB().Classes.Single(declared => declared.Name == "Frame")));
     }
 
     [TestMethod]

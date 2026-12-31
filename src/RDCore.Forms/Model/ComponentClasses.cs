@@ -178,7 +178,7 @@ public static class ComponentClasses
         [P.Caption, P.Enabled, P.BackColor, P.ForeColor, P.Font, P.MousePointer, P.MouseIcon, P.TabIndex, P.ToolTipText, P.CausesValidation,
          .. ScrollingProperties],
         [Click, DblClick, GotFocus, Validate, MouseDown, MouseMove, MouseUp, ViewScroll, ContainerBeforeDragOver, ContainerBeforeDropOrPaste,
-         Error], isContainer: true, defaultEvent: Click);
+         Error], isContainer: true, methods: [M.Controls, M.ActiveControl], defaultEvent: Click);
 
     /// <summary>
     /// <c>RDForms.ListBox</c>. Its colors default to the window's. A program reaches its items through its list members, which its window
@@ -394,7 +394,7 @@ public static class ComponentClasses
          P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
         [Changed, SelectionChanged, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp,
          PageLayout, PageAddControl, PageRemoveControl, Validate, Validated, PageBeforeDragOver, PageBeforeDropOrPaste, PageError],
-        isContainer: true, defaultEvent: Changed);
+        isContainer: true, methods: [M.Pages, M.SelectedPage], defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.Page</c>: a page of a <see cref="MultiPage"/>, and nothing else holds one. It fills its MultiPage's client area, so it has
@@ -402,7 +402,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass Page = new("RDForms.Page", "Page", ComponentKind.Control,
         [P.Caption, P.ToolTipText, P.Picture, P.PicturePosition, P.Enabled, P.Visible, P.Opacity, P.Tag], [], isContainer: true, hasExtent: false,
-        methods: [M.Parent]);
+        methods: [M.Parent, M.PageIndex, M.Controls, M.ActiveControl]);
 
     /// <summary>
     /// <c>RDForms.TabStrip</c>: a row of tabs, one selected, which holds no controls: a program shows what the selected tab stands for.

@@ -194,8 +194,9 @@ public sealed class FormDefinition
         AddControl(type, name, container, -1);
 
     // AddControl, at index among the container's contents (last where it is negative). A page is shown, and a MultiPage starts with two
-    // of them, Page1 and Page2 or the next names the form has free, as MSForms gives one; they are among the controls added.
-    internal ComponentInstance AddControl(ComponentClass type, string name, ComponentInstance? container, int index)
+    // of them, Page1 and Page2 or the next names the form has free, as MSForms gives one; they are among the controls added. placed runs once the
+    // control is in its container, before ControlAdded.
+    internal ComponentInstance AddControl(ComponentClass type, string name, ComponentInstance? container, int index, Action<ComponentInstance>? placed = null)
     {
         ArgumentNullException.ThrowIfNull(type);
         ArgumentNullException.ThrowIfNull(name);
@@ -223,6 +224,7 @@ public sealed class FormDefinition
             }
         }
 
+        placed?.Invoke(control);
         ControlAdded?.Invoke(this, new FormControlEventArgs(control, container));
         return control;
     }
@@ -244,7 +246,8 @@ public sealed class FormDefinition
         var control = new ComponentInstance(type, name);
         if (type.Has(Properties.Visible) && !ReferenceEquals(type, ComponentClasses.Page))
             control.Set(Properties.Visible, false);
-        if (type.HasExtent)
+        // A Line has its two ends, and no size.
+        if (type.HasExtent && type.Has(Properties.Width))
             control.Set(Properties.Width, 80d).Set(Properties.Height, 32d);
         if (type.Has(Properties.TabIndex))
             control.Set(Properties.TabIndex, (short)Root.Descendants().Count(c => c.Class.Has(Properties.TabIndex)));
@@ -346,7 +349,7 @@ public sealed class FormDefinition
     // An element of a control array that a program loaded, which Unload takes out as Controls.Remove takes out a control it added.
     internal void UnloadElement(ComponentInstance element) => RemoveAdded(element);
 
-    private void RemoveAdded(ComponentInstance control)
+    private void RemoveAdded(ComponentInstance control, Action? taken = null)
     {
         var removed = control.Descendants().Prepend(control).ToList();
         if (removed.FirstOrDefault(c => !added.Contains(c)) is { } placed)
@@ -363,18 +366,19 @@ public sealed class FormDefinition
             if (below > 0)
                 other.Set(Properties.TabIndex, (short)(tabIndex - below));
         }
+        taken?.Invoke();
         ControlRemoved?.Invoke(this, new FormControlEventArgs(control, container));
     }
 
     // Takes a page out of its MultiPage, with the controls on it, as Pages.Remove does: unlike Controls.Remove, a page placed at design
-    // time goes too, and the controls on it with it.
-    internal void RemovePage(ComponentInstance page)
+    // time goes too, and the controls on it with it. taken runs once the page is out of its MultiPage, before ControlRemoved.
+    internal void RemovePage(ComponentInstance page, Action? taken = null)
     {
         if (!ReferenceEquals(page.Class, ComponentClasses.Page) || !Root.Descendants().Contains(page))
             throw new FormErrorException(FormError.ControlNotFound(page.Name));
         foreach (var component in page.Descendants().Prepend(page).Where(c => !added.Contains(c)))
             added.Add(component);
-        RemoveControl(page);
+        RemoveAdded(page, taken);
     }
 
     /// <summary>
