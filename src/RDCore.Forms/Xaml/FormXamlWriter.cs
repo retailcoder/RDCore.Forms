@@ -266,7 +266,7 @@ internal static class FormXamlWriter
         writer.WriteEndElement();
     }
 
-    // One Column for each column, with its Caption, and its other members where they are not a column's defaults.
+    // One Column for each column, with its members where they are not a column's defaults.
     private static void WriteColumns(XmlWriter writer, ComponentInstance component, string owner)
     {
         writer.WriteStartElement($"{owner}.Columns", Ns);
@@ -274,7 +274,7 @@ internal static class FormXamlWriter
         {
             writer.WriteStartElement("Column", Ns);
             WriteMember(writer, "Name", column.Name, "");
-            writer.WriteAttributeString("Caption", column.Caption);
+            WriteMember(writer, "Caption", column.Caption, "");
             WriteMember(writer, "Alignment", column.Alignment, TextAlignment.LeftJustify);
             WriteMember(writer, "Width", column.Width, 0d);
             WriteMember(writer, "Tag", column.Tag, "");

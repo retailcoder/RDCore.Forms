@@ -382,7 +382,13 @@
     <value>L'affiche quand le programme s'exécute. Le concepteur l'affiche dans les deux cas.</value>
   </data>
   <data name="Columns" xml:space="preserve">
-    <value>Les colonnes, avec leurs titres et leurs largeurs. Sans aucune, toutes celles des données sont affichées.</value>
+    <value>Les colonnes, leurs titres et leurs largeurs. Sans colonnes, une grille affiche tout, et une liste, ses textes.</value>
+  </data>
+  <data name="ValueMember" xml:space="preserve">
+    <value>Le nom de la colonne dont la cellule est la valeur d'un élément.</value>
+  </data>
+  <data name="DisplayMember" xml:space="preserve">
+    <value>Le nom de la colonne dont la cellule est le texte d'un élément. Sans nom, c'est la première colonne affichée.</value>
   </data>
   <data name="Items" xml:space="preserve">
     <value>Ce que le contrôle présente, dans l'ordre.</value>

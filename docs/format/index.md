@@ -69,7 +69,7 @@ A property element is named for its component's element and the property, such a
 |`TreeView.Items`|One `TreeItem` for each item of a TreeView, and in it one for each item under it, up to 2,500 deep: its `Text`, and its `Name`, `Tag`, `Value` and `Expanded` where they differ from an item's default. Its `Value` is written as a ListItem's is. A `Name` another item of the tree has, without regard to case, is kept as text, and the item has none.|
 |`<Class>.Tabs`|One `Tab` for each tab of a TabStrip: its `Name` and `Caption`, and its `ToolTipText`, `Enabled`, `Visible` and `Tag` where they differ from a tab's default. A TabStrip with no `Tabs` element has the two default tabs, and an empty one has none.|
 |`ImageList.ListImages`|One `ListImage` for each picture of an ImageList: its `Picture`, and its `Name` and `Tag` where it has them. A `ListImage` with no picture is kept as text. A `Name` another one has, without regard to case, is kept as text, and the picture has none.|
-|`<Class>.Columns`|One `Column` for each column of a DataGrid: its `Caption`, and its `Name`, `Alignment`, `Width` and `Tag` where it has them. A column with no `Caption`, or with another column's `Name`, is kept as text.|
+|`<Class>.Columns`|One `Column` for each column of a DataGrid, a ListBox or a ComboBox, with its `Name`, `Caption`, `Alignment`, `Width` and `Tag` where it has them. A column with another column's `Name` is kept as text.|
 |`<Root>.ControlLibraries`|One `ControlLibrary` for each control library the form lists: its `Id`, `Version` and `FileName`.|
 |`<Class>.UnmodelledProperties`|One `UnmodelledProperty` for each property the model does not have: its `Name` and `Text`.|
 |`<Class>.<Property>`|Any other property's value as text, such as a caption of several lines.|

@@ -33,6 +33,11 @@ internal interface IRDFormsList
 
     void SetList(int index, string text);
 
+    // Another item in the place of the one at the index, and other items in the place of all, none selected.
+    void SetItem(int index, ListItem item);
+
+    void SetItems(IReadOnlyList<ListItem> items);
+
     int GetItemData(int index);
 
     void SetItemData(int index, int value);
@@ -100,6 +105,21 @@ internal static class ListMembers
     {
         var items = ListItems.Of(instance);
         items.Replace(index, change(items[index]));
+    }
+
+    // The items as they are with others in the place of one, each as its list shows it.
+    public static IReadOnlyList<ListItem> With(ComponentInstance instance, int index, ListItem item)
+    {
+        var items = instance.Get(Properties.Items);
+        return [.. items.Take(index), item.In(instance), .. items.Skip(index + 1)];
+    }
+
+    // The items as their list's Columns, ValueMember and DisplayMember make them now, or null where none is another.
+    public static IReadOnlyList<ListItem>? Refitted(ComponentInstance instance)
+    {
+        var items = instance.Get(Properties.Items);
+        ListItem[] fitted = [.. items.Select(item => item.In(instance))];
+        return fitted.Where((item, at) => !ReferenceEquals(item, items[at])).Any() ? fitted : null;
     }
 
     // Whether items have the texts a list shows, in the order it shows them.

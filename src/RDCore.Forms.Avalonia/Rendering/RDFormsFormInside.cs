@@ -265,6 +265,8 @@ internal sealed class RDFormsFormInside : DockPanel
         }
         var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
             ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
+        if (control is IRDFormsList hosted && Porting.MSFormsListMembers.Has(component.Class, method))
+            return MSFormsListAnswers.Invoke(component, hosted, method, MethodArguments.Given(method, arguments));
         if (!ReferenceEquals(component.Class.Method(method.Name), method))
             throw new ArgumentException($"{component.Class.TypeName} has no method {method.Name}.", nameof(method));
         var given = MethodArguments.Of(method, arguments);
@@ -381,6 +383,11 @@ internal sealed class RDFormsFormInside : DockPanel
         }
         var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
             ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
+        if (property.IsProperty && control is IRDFormsList hosted && Porting.MSFormsListMembers.Has(component.Class, property))
+        {
+            MSFormsListAnswers.Assign(component, hosted, property, MethodArguments.Given(property, arguments), value);
+            return;
+        }
         if (!property.IsProperty || !ReferenceEquals(component.Class.Method(property.Name), property))
             throw new ArgumentException($"{component.Class.TypeName} has no property {property.Name} that its window answers.", nameof(property));
         var given = MethodArguments.Of(property, arguments);

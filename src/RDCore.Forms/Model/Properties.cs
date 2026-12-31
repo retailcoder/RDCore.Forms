@@ -1158,14 +1158,27 @@ public static class Properties
     };
 
     /// <summary>
-    /// A DataGrid's columns, in their order: none by default, which shows every column of its rows. No two have the same name, compared
-    /// without regard to case. A form's file sets them, and a program can neither read nor set them.
+    /// The columns of a DataGrid, a ListBox or a ComboBox, in their order: none by default, where a DataGrid shows every column of its rows
+    /// and a list the texts of its items. No two have the same name, compared without regard to case. A form's file sets them, and a
+    /// program can neither read nor set them.
     /// </summary>
     public static readonly PropertyDefinition<IReadOnlyList<Column>> Columns = new("Columns", PropertyCategory.List, [])
     {
         NotAvailableAtRunTime = true,
         Valid = columns => HaveUniqueNames(columns, c => c.Name),
     };
+
+    /// <summary>
+    /// The name of the column of a ListBox or ComboBox whose cell is an item's <see cref="TextItem.Value"/>, compared without regard to case.
+    /// Empty by default; a name no column has is the same as none.
+    /// </summary>
+    public static readonly PropertyDefinition<string> ValueMember = new("ValueMember", PropertyCategory.List, "");
+
+    /// <summary>
+    /// The name of the column of a ListBox or ComboBox whose cell is an item's <see cref="TextItem.Text"/>, compared without regard to case.
+    /// Empty by default; with none, or a name no column has, it is the first column that has a <see cref="Column.Width"/>.
+    /// </summary>
+    public static readonly PropertyDefinition<string> DisplayMember = new("DisplayMember", PropertyCategory.List, "");
 
     /// <summary>
     /// Whether a DataGrid draws a line at the right edge of each of its columns.

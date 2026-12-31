@@ -38,7 +38,7 @@ public sealed class DataGridXamlTests
         StringAssert.Contains(written, "<Column Name=\"colName\" Caption=\"Name\" Width=\"120.5\" Tag=\"first\" />");
         StringAssert.Contains(written, "<Column Caption=\"Size\" Alignment=\"RightJustify\" Width=\"60\" />");
         StringAssert.Contains(written, "<Column Caption=\"Kind\" Alignment=\"Center\" />");
-        StringAssert.Contains(written, "<Column Caption=\"\" />");
+        StringAssert.Contains(written, "<Column />");
     }
 
     [TestMethod]
@@ -56,7 +56,6 @@ public sealed class DataGridXamlTests
     }
 
     [TestMethod]
-    [DataRow("<Column Name=\"k\" />", DisplayName = "No Caption")]
     [DataRow("<Tab Text=\"t\" />", DisplayName = "Another element")]
     [DataRow("<Column Name=\"KEPT\" Caption=\"again\" />", DisplayName = "Another column's name")]
     public void AColumnThatIsNotOne_IsKeptAsText_AndTheOthersAreRead(string item)

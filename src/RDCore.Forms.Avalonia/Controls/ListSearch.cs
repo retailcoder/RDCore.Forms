@@ -1,4 +1,6 @@
-﻿using Avalonia;
+﻿using System.Globalization;
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -65,6 +67,8 @@ internal sealed class ItemIcons
 {
     private Bitmap?[] pictures = [];
     private Dictionary<byte[], Bitmap?> decoded = new(ReferenceEqualityComparer.Instance);
+    private IReadOnlyList<Column> columns = [];
+    private IReadOnlyList<ListItem> rows = [];
 
     // Whether any item's icon is drawn. Then every item's text starts after an icon's square, so that the text lines up.
     public bool Any { get; private set; }
@@ -94,9 +98,32 @@ internal sealed class ItemIcons
         Any = pictures.Any(picture => picture is not null);
     }
 
-    // An item's container shows its text alone, or its icon then its text where any item has an icon.
+    // The columns a list shows, and its items, whose cells they are; no columns for a list that shows its items' texts.
+    public void TakeRows(IReadOnlyList<Column> columns, IReadOnlyList<ListItem> items) => (this.columns, rows) = (columns, items);
+
+    // An item's container shows its text alone, or its icon then its text where any item has an icon; in a list with columns, its cells.
     public void Show(Control container, object? item, int index)
     {
+        if (container is ContentControl row && columns.Count > 0 && index < rows.Count)
+        {
+            var texts = columns.Select((_, at) => rows[index].CellAt(at)?.ToText(CultureInfo.CurrentCulture) ?? "").ToArray();
+            var first = Any ? columns.TakeWhile(column => column.Width <= 0).Count() : -1;
+            var cells = new DataGridColumns();
+            cells.Show(columns, columns.Select((column, at) =>
+            {
+                if (at == first)
+                    return (Control)new ItemView(texts[at], At(index));
+                var text = DataGridColumns.Text(texts[at], column.Alignment);
+                // The row is a line of text high, and its container's padding is before the first cell.
+                text.Margin = new Thickness(0, 0, Math.Min(4, column.Width), 0);
+                return text;
+            }));
+            row.Content = cells;
+            // A hidden cell is not read out.
+            AutomationProperties.SetName(row, string.Join(", ", texts.Where((_, at) => columns[at].Width > 0)));
+            return;
+        }
+        container.ClearValue(AutomationProperties.NameProperty);
         if (container is ContentControl content)
             content.Content = Any ? new ItemView(item as string ?? "", At(index)) : item;
     }

@@ -258,20 +258,50 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     {
         ArgumentNullException.ThrowIfNull(text);
         RequireItem(index);
-        var selected = multi?.IsSelected(index) ?? index == SelectedIndex;
+        var item = instance.Get(P.Items)[index];
+        ((IRDFormsList)this).SetItem(index, item.Cells.Count > 0 ? item.WithCell(0, FormValue.FromString(text)) : item with { Text = text });
+    }
+
+    void IRDFormsList.SetItem(int index, ListItem item) => Show(ListMembers.With(instance, index, item));
+
+    void IRDFormsList.SetItems(IReadOnlyList<ListItem> items)
+    {
+        Clear();
+        instance.Set(P.Items, [.. items.Select(item => item.In(instance))]);
+    }
+
+    // As many items as there are, in their places: each keeps its selection, and the list raises nothing.
+    private void Show(IReadOnlyList<ListItem> items)
+    {
         var focus = multi?.Focus;
         Quietly(() =>
         {
-            Items[index] = text;
-            if (multi is null && selected)
-                SelectedIndex = index;
-            else if (selected)
-                Selection.Select(index);
+            for (var index = 0; index < items.Count; index++)
+            {
+                if (Items[index] as string == items[index].Text)
+                    continue;
+                var selected = multi?.IsSelected(index) ?? index == SelectedIndex;
+                Items[index] = items[index].Text;
+                if (multi is null && selected)
+                    SelectedIndex = index;
+                else if (selected)
+                    Selection.Select(index);
+            }
         });
         if (multi is not null)
             multi.Focus = focus!.Value;
-        var items = instance.Get(P.Items);
-        Write([.. items.Take(index), items[index] with { Text = text }, .. items.Skip(index + 1)]);
+        Write(items);
+    }
+
+    // The columns it shows, and each item's text and value by them.
+    private void ShowColumns()
+    {
+        var columns = instance.Get(P.Columns);
+        ScrollViewer.SetHorizontalScrollBarVisibility(this, columns.Count > 0 ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
+        if (Items.Count == instance.Get(P.Items).Count && ListMembers.Refitted(instance) is { } items)
+            Show(items);
+        icons.TakeRows(columns, instance.Get(P.Items));
+        icons.ShowAll(this);
     }
 
     /// <summary>
@@ -354,9 +384,10 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     {
         ArgumentNullException.ThrowIfNull(item);
         var at = ListMembers.PlaceOf(instance, item, index);
-        Items.Insert(at, item);
+        var added = new ListItem(item).In(instance);
+        Items.Insert(at, added.Text);
         var items = instance.Get(P.Items);
-        Write([.. items.Take(at), new ListItem(item), .. items.Skip(at)]);
+        Write([.. items.Take(at), added, .. items.Skip(at)]);
         newIndex = at;
     }
 
@@ -494,6 +525,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         {
             var items = (IReadOnlyList<ListItem>)e.After!;
             icons.Take([.. items.Select(item => item.Icon)]);
+            icons.TakeRows(instance.Get(P.Columns), items);
             icons.ShowAll(this);
             // With the texts it shows, as an item takes another tag or icon, or as the list joins a tree or takes a new theme, it keeps its
             // selection.
@@ -524,6 +556,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
                 container.Height = Row;
             Snap(instance.Get(P.Height));
         }
+        else if (ReferenceEquals(e.Property, P.Columns) || ReferenceEquals(e.Property, P.ValueMember) || ReferenceEquals(e.Property, P.DisplayMember))
+            ShowColumns();
         else if (ReferenceEquals(e.Property, P.MatchEntry))
         {
             // Read as a character is typed.

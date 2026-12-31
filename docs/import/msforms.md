@@ -50,6 +50,8 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 |An Image's `PictureSizeMode`|Kept: Clip, Stretch and Zoom.|
 |`Picture`, `MouseIcon`|The picture's bytes. A CommandButton with a picture is graphical (`ButtonStyle` 1), as MSForms always shows its picture.|
 |`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` and the members of the same name|Copied.|
+|`ColumnCount` and `ColumnWidths` of a list with more than one column, or with a width|`Columns`, named `Column1`, `Column2` and so on. A width of 0 hides a column, and columns with no width share what the others leave. A `ColumnCount` of -1 is reported, and kept as text.|
+|`BoundColumn`, `TextColumn` of such a list|`ValueMember` and `DisplayMember`: `Column2` for 2. A `TextColumn` of -1 gives none. 0, the row's index, is reported, and kept as text.|
 |`ControlSource`, `RowSource`|Kept as text, on the same members. Nothing resolves them, and each one is reported.|
 
 A value is set only where it differs from the RDForms class's default.
@@ -69,7 +71,7 @@ The designer's values, which are not always the file format's defaults (a new Co
 |True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `TakeFocusOnClick`, `ProportionalThumb`, `SelectionMargin`; `WordWrap` elsewhere.|
 |0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`, `VerticalScrollBarSide`.|
 |1|`Alignment`, `BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`.|
-|Other|A ToggleButton's `TextAlign` 2, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `Delay` 50, `Zoom` 100, `TextColumn` -1, `ColumnWidths` and `GroupName` empty, `BorderColor` `&H80000006&` (`&H80000012&` on a UserForm or a Frame), a CommandButton's `ForeColor` `&H80000012&`, an Image's `BackColor` `&H8000000F&`.|
+|Other|A ToggleButton's `TextAlign` 2, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `Delay` 50, `Zoom` 100, `TextColumn` -1, `GroupName` empty, `BorderColor` `&H80000006&` (`&H80000012&` on a UserForm or a Frame), a CommandButton's `ForeColor` `&H80000012&`, an Image's `BackColor` `&H8000000F&`.|
 
 A property this table does not name is reported when the designer data stores it. A Page's `ScrollWidth` and `ScrollHeight` are reported only when the data stores them.
 

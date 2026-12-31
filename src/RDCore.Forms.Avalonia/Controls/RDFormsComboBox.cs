@@ -175,6 +175,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     // has no item, and a border of a pixel on each side, as the popup's. It is as wide as the combo, whatever its items.
     private int DropDownRows => instance.Get(P.ListRows);
     private const double DropDownBorder = 2;
+    private const double ScrollBarRoom = 24;
 
     /// <summary>
     /// The item in the top row of the combo's list, from 0.
@@ -584,9 +585,10 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         ArgumentNullException.ThrowIfNull(item);
         var at = ListMembers.PlaceOf(instance, item, index);
         var selected = SelectedIndex;
-        Items.Insert(at, item);
+        var added = new ListItem(item).In(instance);
+        Items.Insert(at, added.Text);
         var items = instance.Get(P.Items);
-        Write([.. items.Take(at), new ListItem(item), .. items.Skip(at)]);
+        Write([.. items.Take(at), added, .. items.Skip(at)]);
         newIndex = at;
         // The selection moves down with its item, and is set again.
         if (selected >= 0 && at <= selected)
@@ -651,6 +653,31 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     {
         ArgumentNullException.ThrowIfNull(text);
         ListMembers.Require(ItemCount, index);
+        var item = instance.Get(P.Items)[index];
+        ((IRDFormsList)this).SetItem(index, item.Cells.Count > 0 ? item.WithCell(0, FormValue.FromString(text)) : item with { Text = text });
+    }
+
+    void IRDFormsList.SetItem(int index, ListItem item) => Show(ListMembers.With(instance, index, item));
+
+    void IRDFormsList.SetItems(IReadOnlyList<ListItem> items)
+    {
+        Clear();
+        instance.Set(P.Items, [.. items.Select(item => item.In(instance))]);
+    }
+
+    // The columns its list shows, and each item's text and value by them.
+    private void ShowColumns()
+    {
+        if (Items.Count == instance.Get(P.Items).Count && ListMembers.Refitted(instance) is { } items)
+            Show(items);
+        icons.TakeRows(instance.Get(P.Columns), instance.Get(P.Items));
+        icons.ShowAll(this);
+        if (isDropped)
+            Drop();
+    }
+
+    // As many items as there are, in their places: the selected one stays selected, and the combo raises Changed where that changes its text.
+    private void Show(IReadOnlyList<ListItem> items) =>
         Report(() =>
         {
             var selected = SelectedIndex;
@@ -658,7 +685,9 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
             textFromComponent = true;
             try
             {
-                Items[index] = text;
+                for (var index = 0; index < items.Count; index++)
+                    if (Items[index] as string != items[index].Text)
+                        Items[index] = items[index].Text;
                 if (SelectedIndex != selected)
                     SelectedIndex = selected;
             }
@@ -666,11 +695,9 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
             {
                 textFromComponent = false;
             }
-            var items = instance.Get(P.Items);
-            Write([.. items.Take(index), items[index] with { Text = text }, .. items.Skip(index + 1)]);
+            Write(items);
             top.MoveTo(Math.Max(SelectedIndex, 0), raise: false);
         });
-    }
 
     /// <summary>
     /// Gets an item's <see cref="TextItem.Value"/> as a Long, as VB6's <c>ItemData(Index)</c> does.
@@ -853,7 +880,9 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         if (popup is null)
             return;
         popup.MinHeight = Row + DropDownBorder;
-        popup.MaxWidth = Bounds.Width;
+        // A list with columns is as wide as they are, with room for its scroll bar, and never narrower than the combo.
+        var columns = instance.Get(P.Columns).Sum(column => column.Width);
+        popup.MaxWidth = columns > 0 ? Math.Max(Bounds.Width, columns + ScrollBarRoom) : Bounds.Width;
     }
 
     /// <inheritdoc/>
@@ -1166,6 +1195,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         {
             var items = (IReadOnlyList<ListItem>)e.After!;
             icons.Take([.. items.Select(item => item.Icon)]);
+            icons.TakeRows(instance.Get(P.Columns), items);
             icons.ShowAll(this);
             ShowSelectedIcon();
             // With the texts it shows, as an item takes another tag or icon, or as the combo joins a tree or takes a new theme, it keeps its
@@ -1189,6 +1219,8 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
             if (locked && IsDropDownOpen)
                 SetCurrentValue(IsDropDownOpenProperty, false);
         }
+        else if (ReferenceEquals(e.Property, P.Columns) || ReferenceEquals(e.Property, P.ValueMember) || ReferenceEquals(e.Property, P.DisplayMember))
+            ShowColumns();
         else if (ReferenceEquals(e.Property, P.MatchEntry))
         {
             // Read as a character is typed.

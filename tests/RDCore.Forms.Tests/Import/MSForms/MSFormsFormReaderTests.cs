@@ -841,12 +841,43 @@ public sealed class MSFormsFormReaderTests
     }
 
     [TestMethod]
-    public void ColumnWidths_AreReportedAsTheDesignerWritesThem_AndNotWhereNoneIsSet()
+    [DataRow("Choices", DisplayName = "ComboBox")]
+    [DataRow("Items", DisplayName = "ListBox")]
+    public void AListsColumns_AreItsColumnsAndTheirMembers(string control)
     {
-        var set = With("Choices", "ColumnWidths", new double[] { 36, -1, 71.998 });
+        var import = AllControls(c => c.Name != control ? c : c with
+        {
+            Properties = WithValue(WithValue(WithValue(WithValue(c.Properties, "ColumnCount", 3), "ColumnWidths", new double[] { 0, 72, -1 }),
+                "BoundColumn", 1), "TextColumn", 2),
+        });
+        var list = import.Form!.Find(control)!;
+        var columns = list.Get(P.Columns);
 
-        Assert.Contains("The ColumnWidths of Choices, 36 pt;;72 pt, is not", set.Diagnostics.Single().Message);
-        Assert.IsEmpty(Unmodelled(With("Choices", "ColumnWidths", new double[] { -1, -1 })));
+        Assert.IsEmpty(Unmodelled(import));
+        CollectionAssert.AreEqual(new[] { "Column1", "Column2", "Column3" }, columns.Select(column => column.Name).ToArray());
+        Assert.AreEqual((0d, 96d), (columns[0].Width, columns[1].Width));
+        Assert.AreEqual(Math.Max(96, list.Get(P.Width) - 4 - 96), columns[2].Width, 0.001, "what the others leave, 72 points at least");
+        Assert.AreEqual(("Column1", "Column2"), (list.Get(P.ValueMember), list.Get(P.DisplayMember)));
+    }
+
+    [TestMethod]
+    public void AListWithOneColumn_HasNoColumns()
+    {
+        var list = AllControls(c => c).Form!.Find("Choices")!;
+
+        Assert.IsFalse(list.IsSet(P.Columns));
+        Assert.IsFalse(list.IsSet(P.ValueMember));
+    }
+
+    [TestMethod]
+    [DataRow("BoundColumn", 0)]
+    [DataRow("TextColumn", 0)]
+    [DataRow("ColumnCount", -1)]
+    public void AColumnNumberRDFormsHasNoEquivalentOf_IsKeptAsText_AndReported(string property, int number)
+    {
+        var import = With("Choices", property, number);
+
+        CollectionAssert.AreEqual(new[] { "Choices." + property }, Unmodelled(import));
     }
 
     [TestMethod]

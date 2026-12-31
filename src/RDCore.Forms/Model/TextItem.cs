@@ -16,13 +16,20 @@ public abstract record TextItem : ComponentItem
 
     /// <summary>
     /// What the item stands for, such as the number of a record: the value it was given, of the type it was given, or its
-    /// <see cref="Text"/> where it was given none. The <c>SelectedValue</c> of its control is its selected item's.
+    /// <see cref="Text"/> where it was given none. In a list with a <see cref="Properties.ValueMember"/>, it is the item's cell of that column.
+    /// The <c>SelectedValue</c> of its control is its selected item's.
     /// </summary>
     public FormValue Value
     {
-        get => own ?? FormValue.FromString(Text);
+        get => Bound ?? own ?? FormValue.FromString(Text);
         init => own = value;
     }
+
+    // The value it was given, or null for none.
+    internal FormValue? Own => own;
+
+    // The cell its list's ValueMember names, which is its value, or null in a list with none.
+    internal FormValue? Bound { get; init; }
 
     // Whether the item was given a value, so that it does not follow its text.
     internal bool HasOwnValue => own is not null;
@@ -30,7 +37,7 @@ public abstract record TextItem : ComponentItem
     // An object, Nothing included, or an array is no item's value: error 13.
     internal void RequireValue()
     {
-        if (Value.Kind is FormValueKind.Object or FormValueKind.Array)
+        if ((own ?? Value).Kind is FormValueKind.Object or FormValueKind.Array)
             throw new FormErrorException(FormError.TypeMismatch);
     }
 

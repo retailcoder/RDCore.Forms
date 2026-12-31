@@ -50,6 +50,8 @@ Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de 
 |Le `PictureSizeMode` d'une Image|Gardé : Clip, Stretch et Zoom.|
 |`Picture`, `MouseIcon`|Les octets de l'image. Un CommandButton qui a une image est graphique (`ButtonStyle` 1), puisque MSForms montre toujours son image.|
 |`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` et les membres du même nom|Copiés.|
+|`ColumnCount` et `ColumnWidths` d'une liste qui a plus d'une colonne, ou une largeur|`Columns`, nommées `Column1`, `Column2` et ainsi de suite. Une largeur de 0 cache une colonne, et les colonnes sans largeur se partagent ce que les autres laissent. Un `ColumnCount` de -1 est signalé, et gardé sous forme de texte.|
+|`BoundColumn`, `TextColumn` d'une telle liste|`ValueMember` et `DisplayMember` : `Column2` pour 2. Un `TextColumn` de -1 n'en donne aucun. 0, l'index de la rangée, est signalé, et gardé sous forme de texte.|
 |`ControlSource`, `RowSource`|Gardés sous forme de texte, dans les mêmes membres. Rien ne les résout, et chacun est signalé.|
 
 Une valeur n'est affectée que si elle diffère de la valeur par défaut de la classe RDForms.
@@ -69,7 +71,7 @@ Les valeurs du concepteur, qui ne sont pas toujours les valeurs par défaut du f
 |True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `TakeFocusOnClick`, `ProportionalThumb`, `SelectionMargin`; `WordWrap` ailleurs.|
 |0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`, `VerticalScrollBarSide`.|
 |1|`Alignment`, `BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`.|
-|Autres|Le `TextAlign` 2 d'un ToggleButton, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `Delay` 50, `Zoom` 100, `TextColumn` -1, `ColumnWidths` et `GroupName` vides, `BorderColor` `&H80000006&` (`&H80000012&` sur un UserForm ou un Frame), le `ForeColor` `&H80000012&` d'un CommandButton, le `BackColor` `&H8000000F&` d'une Image.|
+|Autres|Le `TextAlign` 2 d'un ToggleButton, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `Delay` 50, `Zoom` 100, `TextColumn` -1, `GroupName` vide, `BorderColor` `&H80000006&` (`&H80000012&` sur un UserForm ou un Frame), le `ForeColor` `&H80000012&` d'un CommandButton, le `BackColor` `&H8000000F&` d'une Image.|
 
 Une propriété que ce tableau ne nomme pas est signalée quand les données de conception l'enregistrent. Les `ScrollWidth` et `ScrollHeight` d'une Page ne sont signalés que quand les données les enregistrent.
 
