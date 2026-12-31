@@ -160,7 +160,7 @@ public sealed class RDFormsLabel : Control
         if (lines is not null)
             parsed = parsed is { } key ? new RDFormsCaption.Parsed(lines.Text, lines.At(key.AccessKey)) : null;
         var text = parsed is { FitsAccessText: true } ? new AccessText { Text = parsed.Value.ForAccessText }
-            : new TextBlock { Text = lines?.Text ?? shown };
+            : RDFormsCaption.Plain(lines?.Text ?? shown, parsed?.AccessKey);
         // A label of a fixed size wraps its caption at its width; WordWrap decides only whether one that sizes itself grows down or across.
         text.TextWrapping = Wraps(instance) && lines is null ? TextWrapping.Wrap : TextWrapping.NoWrap;
         text.TextAlignment = RDFormsTextBox.ToAvalonia(instance.Get(P.Alignment));

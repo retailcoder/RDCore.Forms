@@ -2,10 +2,12 @@
 // Copyright (c) 2024 Bartosz Korczyński. Copyright (c) 2026 The HexIDE Authors. MIT License; see NOTICE.md.
 
 using System.Text;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
+using Avalonia.Media;
 
 namespace RDCore.Forms.Avalonia.Controls;
 
@@ -117,7 +119,7 @@ public static class RDFormsCaption
 
     /// <summary>
     /// The control that draws a caption: an <see cref="AccessText"/> where the caption <see cref="Parsed.FitsAccessText"/>, a
-    /// <see cref="TextBlock"/> where it does not.
+    /// <see cref="TextBlock"/> where it does not. In a designer's picture, that <see cref="TextBlock"/> underlines its key too.
     /// </summary>
     /// <param name="caption">The caption.</param>
     /// <param name="choice">Which marked character is the key, where it marks more than one.</param>
@@ -125,8 +127,12 @@ public static class RDFormsCaption
     public static TextBlock Present(string caption, KeyChoice choice = KeyChoice.Last)
     {
         var parsed = Parse(caption, choice);
-        return parsed.FitsAccessText ? new AccessText { Text = parsed.ForAccessText } : new TextBlock { Text = parsed.Shown };
+        return parsed.FitsAccessText ? new AccessText { Text = parsed.ForAccessText } : Plain(parsed.Shown, parsed.AccessKey);
     }
+
+    // A caption drawn as plain text, with where its key is when it has one that an AccessText cannot carry.
+    internal static TextBlock Plain(string text, int? accessKey) =>
+        accessKey is { } key ? new DesignKeyText(key) { Text = text } : new TextBlock { Text = text };
 
     // A content control's template for a string caption. Not recycled: the child's type depends on the caption.
     internal static readonly FuncDataTemplate Template =
@@ -155,5 +161,24 @@ public static class RDFormsCaption
         control.HeaderTemplate = Template;
         control.Header = caption;
         NameFor(control, caption);
+    }
+}
+
+// A caption whose key an AccessText cannot carry. In a designer's picture, it draws the line AccessText draws under a key; in a running
+// form, which gives it no key, it draws none.
+internal sealed class DesignKeyText(int key) : TextBlock
+{
+    // Where the underlined character is in the text, or null where no line is drawn.
+    public int? Underlined => GetValue(ComponentBinding.IsDesignedProperty) ? key : null;
+
+    protected override Type StyleKeyOverride => typeof(TextBlock);
+
+    protected override void RenderTextLayout(DrawingContext context, Point origin)
+    {
+        base.RenderTextLayout(context, origin);
+        if (Underlined is not { } at)
+            return;
+        var character = TextLayout.HitTestTextPosition(at).Translate(origin);
+        context.DrawLine(new Pen(Foreground, 1), character.BottomLeft - new Point(0, 0.5), character.BottomRight - new Point(0, 0.5));
     }
 }
