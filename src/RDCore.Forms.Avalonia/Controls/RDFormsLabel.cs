@@ -21,7 +21,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <remarks>
 /// <para>
 /// Its caption's <c>&amp;</c> marks an access key where <c>UseMnemonic</c> is set; otherwise every <c>&amp;</c> is drawn. A
-/// <c>BackStyle</c> of Transparent paints no background. A single border is a sunken edge when 3-D, and one pixel when flat.
+/// <c>BackStyle</c> of Transparent paints no background. A single border is the edge its <c>Appearance</c> names: one pixel when flat.
 /// </para>
 /// <para>
 /// Where <c>AutoSize</c> is set, it sets its component's size to its caption's, as VB6 does: as a program sets another caption, sets
@@ -118,6 +118,9 @@ public sealed class RDFormsLabel : Control
                 edge.Edge = RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.Appearance));
                 if (changed && e.Property.Name == nameof(P.BorderStyle) && Fit(widthSet: false))
                     ShowCaption();
+                break;
+            case nameof(P.BorderColor):
+                edge.LineColor = (FormColor)e.After!;
                 break;
             case nameof(P.Font):
                 ComponentBinding.ApplyCommon(this, e.Property, e.After);

@@ -24,7 +24,14 @@ These are RDForms' own, not measured with VB6:
 
 A Standard CommandButton does not paint its `BackColor`: its face is the system's `ButtonFace` colour, pressed or not, in the palette of the form's theme variant (see [Theme](index.md#theme)). See [ButtonStyle Graphical](#buttonstyle-graphical) for its `Picture`.
 
-A CommandButton has no `ForeColor`, as in VB6, where a program's read or assignment of it is 438. Its caption is drawn in the system's `ButtonText` colour. A VB6 form file or a form document that gives it a `ForeColor` keeps that value as an `UnmodelledProperty` (see [Format](../format/index.md)).
+VB6's CommandButton has none of these members, which come from MSForms. By default, the button looks and behaves as VB6's does. See also [The caption's room](#the-captions-room).
+
+|Member|Behaviour|
+|---|---|
+|`ForeColor`|The caption's colour, the system's `ButtonText` by default.|
+|`BackStyle` Transparent|The button paints no face, so what is behind it shows. Opaque is the default.|
+|`TakeFocusOnClick` False|A click raises the button's Click and leaves the focus where it is, so the control that has the focus raises no Validate or LostFocus. The Tab key and `SetFocus` still move the focus to the button. True is the default.|
+|`Locked`|No effect: a CommandButton has no value for the user to change.|
 
 ## CheckBox
 
@@ -38,6 +45,9 @@ A CommandButton has no `ForeColor`, as in VB6, where a program's read or assignm
 |An arrow key|Moves the focus to the previous or next control in its container, and changes no `Value`.|
 |The pointer|The whole rectangle takes it, whatever part of it the theme draws.|
 |`CheckAlign`|Places the box: see [CheckAlign](#checkalign).|
+|`Locked` True|A click leaves `Value` as it is, and raises no Changed. The mouse and key events are raised.|
+|`BackStyle` Transparent|Paints no `BackColor`, which a Standard CheckBox paints in its box only, and a Graphical one on its whole face. Opaque is the default.|
+|`Alignment`, `AutoSize`, `WordWrap`|See [The caption's room](#the-captions-room).|
 
 ## OptionButton
 
@@ -55,6 +65,9 @@ The option buttons in one container with the same `GroupName` are a group: selec
 |A double click|The second press raises MouseDown, then DblClick.|
 |The pointer|The whole rectangle takes it, whatever part of it the theme draws.|
 |`CheckAlign`|Places the circle: see [CheckAlign](#checkalign).|
+|`Locked` True|Neither a click nor the focus selects the button. The mouse and key events are raised. Selecting another button of the group still clears it.|
+|`BackStyle` Transparent|Paints no background. Opaque is the default.|
+|`Alignment`, `AutoSize`, `WordWrap`|See [The caption's room](#the-captions-room).|
 
 ## ToggleButton
 
@@ -71,7 +84,7 @@ A push button that stays down once clicked. Its `Value` is True while it is down
 |A double click|The second press raises MouseDown, then DblClick.|
 |An arrow key|Moves the focus to the previous or next control in its container.|
 |Space|Raises KeyDown, KeyPress and KeyUp, then clicks the button.|
-|`WordWrap` True, the default|A line of the caption wider than the button wraps. False keeps each line whole.|
+|`Alignment`, `AutoSize`, `WordWrap`|See [The caption's room](#the-captions-room).|
 |`BackStyle` Transparent|Paints no background, whatever `BackColor` says. While the button is down, the theme's colour shows.|
 
 Its behaviour is RDForms' own, not measured with MSForms.
@@ -87,8 +100,17 @@ A ToggleButton with a `Picture` draws it with its caption as an MSForms ToggleBu
 - While the button is down, the picture and the caption are drawn one pixel right and down. RDForms' own, not measured: the same while a press holds it.
 - A ToggleButton with no `Picture` shows its caption alone, centred.
 
-> [!NOTE]
-> **Not implemented.** The button ignores `AutoSize`. The form's file keeps its value.
+## The caption's room
+
+These members come from MSForms. Their effect is RDForms' own, not measured with MSForms.
+
+|Member|Default|Behaviour|
+|---|---|---|
+|`WordWrap`|True on a ToggleButton, False on the others|True: a line of the caption wider than its room wraps. False: each line stays whole.|
+|`Alignment` of a CheckBox, an OptionButton or a ToggleButton|Center on a ToggleButton, LeftJustify on the others|The side of its room the caption is on. In a button that shows a picture, the picture and the caption stay a centred block, and `Alignment` only aligns the caption's lines with each other.|
+|`AutoSize`|False|True: the control takes the size of its caption, with its box, its circle or its picture. Where `WordWrap` is True, it keeps its `Width` and only its `Height` changes.|
+
+An AutoSize control is fitted as a program sets its `AutoSize`, `Caption`, `Font`, `WordWrap`, `Picture` or `PicturePosition`. Its `Left` and `Top` stay. It keeps the size its form's file gives it until then, and a size a program gives it afterwards.
 
 ## CheckAlign
 
@@ -152,7 +174,9 @@ The names an MSForms button takes in RDForms (see [Converting from MSForms](inde
 |---|---|
 |`Accelerator` of a CommandButton, a CheckBox, an OptionButton or a ToggleButton|A `&` before the access key's letter in `Caption`. An assignment of `Accelerator` from code is RDC40001.|
 |`Alignment` of a CheckBox or an OptionButton|`CheckAlign`, with VB's values: `fmAlignmentLeft` (0) is 1, and `fmAlignmentRight` (1) is 0. MSForms names the caption's side, `CheckAlign` the box's.|
-|`Alignment` of a ToggleButton|`Alignment`, converted the same way.|
+|`Alignment` of a ToggleButton|None: a ToggleButton has no box.|
+|`TextAlign` of a CheckBox, an OptionButton or a ToggleButton|`Alignment`, with VB's values: left 0, right 1, centre 2.|
+|`WordWrap` of a CheckBox or an OptionButton|`WordWrap`, which is True where the form's file stores none.|
 |`Value`, `TripleState`, `Locked`, `Picture`, `PicturePosition` and the other members of the same name|The same.|
 |A CommandButton's `PicturePosition`|Always set: the file's value, or 7 (`AboveCenter`) where the file stores none, so the button keeps MSForms' layout (see [PicturePosition](#pictureposition)).|
 

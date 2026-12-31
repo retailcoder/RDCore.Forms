@@ -6,8 +6,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Rendering;
 using RDCore.Forms.Model;
+using ModelTextAlignment = RDCore.Forms.Model.TextAlignment;
 using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -41,6 +43,12 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// Its <c>CheckAlign</c> puts a Standard button's circle on the left of the caption or on the right. A Graphical button ignores it.
 /// </para>
 /// <para>
+/// Its <c>Alignment</c> puts the caption at the left, the centre or the right of the room beside the circle, and a caption wider than that room
+/// wraps where <c>WordWrap</c> is True. Where <c>AutoSize</c> is True, the control takes the size of its circle and its caption as a program sets
+/// its caption or its font, or grows down at its width where <c>WordWrap</c> is True. A <c>BackStyle</c> of Transparent paints no background, and
+/// a <c>Locked</c> one keeps its <c>Value</c> through a click, and the focus does not select it.
+/// </para>
+/// <para>
 /// The circle of a Standard OptionButton has the theme's size. In a control lower or narrower than that circle, the circle and its mark shrink to fit in the
 /// control.
 /// </para>
@@ -64,7 +72,7 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
         GotFocusEvent.AddClassHandler<RDFormsOptionButton>((option, e) =>
         {
             if (!ReferenceEquals(e.Source, option) || e is not FocusChangedEventArgs { NavigationMethod: not NavigationMethod.Pointer }
-                || option.IsChecked == true)
+                || option.IsChecked == true || option.instance.Get(P.Locked))
                 return;
             option.clickAfterFocus = true;
             option.IsChecked = true;
@@ -113,6 +121,13 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
 
     /// <inheritdoc/>
     protected override Type StyleKeyOverride => face is null ? typeof(RadioButton) : typeof(ToggleButton);
+
+    /// <inheritdoc/>
+    protected override void OnClick()
+    {
+        if (!instance.Get(P.Locked))
+            base.OnClick();
+    }
 
     /// <inheritdoc/>
     public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
@@ -171,6 +186,12 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
 
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
+        Show(e);
+        ButtonFit.Follow(instance, e, face is null ? ButtonFit.WithABox(Padding) : ButtonFit.PushButton, face?.PictureSize);
+    }
+
+    private void Show(ComponentPropertyChangedEventArgs e)
+    {
         if (ReferenceEquals(e.Property, P.OptionButtonValue))
         {
             var selected = (bool)e.After!;
@@ -194,6 +215,18 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
             if (!selected || !clickAfterFocus)
                 ValueEvents.Changed(this, e, click: selected);
         }
+        else if (ReferenceEquals(e.Property, P.WordWrap))
+            TextBlock.SetTextWrapping(this, (bool)e.After! ? TextWrapping.Wrap : TextWrapping.NoWrap);
+        else if (ReferenceEquals(e.Property, P.Alignment))
+        {
+            // A graphical one centres its caption under its picture.
+            if (face is not null)
+                return;
+            TextBlock.SetTextAlignment(this, RDFormsTextBox.ToAvalonia((ModelTextAlignment)e.After!));
+            HorizontalContentAlignment = ButtonFit.SideOf((ModelTextAlignment)e.After!);
+        }
+        else if (ReferenceEquals(e.Property, P.BackColor) || ReferenceEquals(e.Property, P.BackStyle))
+            Background = instance.Get(P.BackStyle) == BackStyle.Opaque ? ComponentBinding.Brush(this, instance.Get(P.BackColor)) : Brushes.Transparent;
         else if (ReferenceEquals(e.Property, P.CheckAlign))
             CheckSide.Place(this, (CheckAlign)e.After!);
         else if (ReferenceEquals(e.Property, P.Caption))

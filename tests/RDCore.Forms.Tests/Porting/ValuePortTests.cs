@@ -1,3 +1,4 @@
+using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
 
 namespace RDCore.Forms.Tests.Porting;
@@ -57,15 +58,10 @@ public sealed class ValuePortTests
         Assert.AreEqual("0", CaptionSide.Constants["fmAlignmentRight"]);
     }
 
-    // Flat is Flat and sunken is 3D; raised (1), etched (3) and bump (6) have no Appearance. A check box names its two values fmButtonEffect's.
+    // Flat is Flat and sunken is 3D; a class with no border takes no raised (1), etched (3) or bump (6). A check box names its two values
+    // fmButtonEffect's.
     [TestMethod]
-    [DataRow("UserForm", "fmSpecialEffect")]
     [DataRow("Frame", "fmSpecialEffect")]
-    [DataRow("Label", "fmSpecialEffect")]
-    [DataRow("TextBox", "fmSpecialEffect")]
-    [DataRow("ListBox", "fmSpecialEffect")]
-    [DataRow("ComboBox", "fmSpecialEffect")]
-    [DataRow("Image", "fmSpecialEffect")]
     [DataRow("CheckBox", "fmButtonEffect")]
     [DataRow("OptionButton", "fmButtonEffect")]
     public void AnMSFormsSpecialEffect_IsAppearance_FlatOrThreeD(string legacyClass, string constant)
@@ -81,6 +77,28 @@ public sealed class ValuePortTests
         AssertNotConvertible(port, 6);
         Assert.AreEqual("0", port.Constants[constant + "Flat"]);
         Assert.AreEqual("1", port.Constants[constant + "Sunken"]);
+    }
+
+    [TestMethod]
+    [DataRow("UserForm")]
+    [DataRow("Label")]
+    [DataRow("TextBox")]
+    [DataRow("ListBox")]
+    [DataRow("ComboBox")]
+    [DataRow("Image")]
+    public void AnMSFormsSpecialEffect_OfAClassWithABorder_IsAnAppearance(string legacyClass)
+    {
+        var port = FormsPortMap.MSForms.MemberOf(legacyClass, "SpecialEffect")!.Value!;
+
+        foreach (var (effect, name, appearance) in new[]
+        {
+            (0, "Flat", Appearance.Flat), (1, "Raised", Appearance.Raised), (2, "Sunken", Appearance.ThreeD), (3, "Etched", Appearance.Etched), (6, "Bump", Appearance.Bump),
+        })
+        {
+            AssertConverts(port, effect, (int)appearance);
+            Assert.AreEqual(((int)appearance).ToString(System.Globalization.CultureInfo.InvariantCulture), port.Constants["fmSpecialEffect" + name]);
+        }
+        AssertNotConvertible(port, 4);
     }
 
     [TestMethod]

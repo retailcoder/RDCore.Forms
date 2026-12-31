@@ -32,6 +32,11 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// user's sets them.
 /// </para>
 /// <para>
+/// Where <c>AutoSize</c> is True, a single-line box takes the size of its text as it changes, and a multi-line one keeps its width and takes the
+/// height of its lines, or is a letter wide where it has no text. Where <c>AutoTab</c> is True, typing the last character <c>MaxLength</c>
+/// allows moves the focus as Tab does. Where <c>TabKeyBehavior</c> is True, Tab types a tab in a multi-line box.
+/// </para>
+/// <para>
 /// It raises KeyDown, KeyPress and KeyUp. A character typed is a KeyPress first, with its <c>KeyAscii</c>: a handler that sets it to
 /// 0 cancels the character, and one that sets another code types that character instead. Backspace is KeyAscii 8, and Ctrl+A is 1.
 /// <c>KeyAscii</c> is the character's UTF-16 code, negative past U+7FFF as <c>AscW</c> gives it. A character of two code units, such as
@@ -240,18 +245,22 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
     {
         if (e.Handled || string.IsNullOrEmpty(e.Text))
             return;
+        var before = Text;
         if (!ControlKeys.RaisesKeyPress(this, e.Text))
-        {
             base.OnTextInput(e);
-            return;
-        }
-        e.Handled = true;
-        foreach (var character in e.Text)
+        else
         {
-            var ascii = KeyPress(ControlKeys.CodeOf(this, character));
-            if (ascii != 0)
-                base.OnTextInput(new TextInputEventArgs { Text = ((char)ascii).ToString() });
+            e.Handled = true;
+            foreach (var character in e.Text)
+            {
+                var ascii = KeyPress(ControlKeys.CodeOf(this, character));
+                if (ascii != 0)
+                    base.OnTextInput(new TextInputEventArgs { Text = ((char)ascii).ToString() });
+            }
         }
+        // Not where the box was full already, and the character was not typed.
+        if (instance.Get(P.AutoTab) && MaxLength > 0 && (Text ?? "").Length >= MaxLength && Text != before && IsKeyboardFocusWithin)
+            RDFormsFormView.MoveTheFocusFrom(this);
     }
 
     /// <inheritdoc/>
@@ -271,6 +280,14 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
                 base.OnTextInput(new TextInputEventArgs { Text = ((char)ascii).ToString() });
                 return;
             }
+        }
+        else if (!e.Handled && e is { Key: Key.Tab, KeyModifiers: KeyModifiers.None } && instance.Get(P.MultiLine) && instance.Get(P.TabKeyBehavior))
+        {
+            e.Handled = true;
+            var ascii = KeyPress(9);
+            if (ascii != 0)
+                base.OnTextInput(new TextInputEventArgs { Text = ((char)ascii).ToString() });
+            return;
         }
         // Enter and Esc, where no button took them, type nothing in a single-line box. In a multi-line one, Enter and Ctrl+Enter type
         // a new line, CR LF, unless the KeyPress cancels it or types another character. Where the box's EnterKeyBehavior is False, Enter
@@ -304,6 +321,37 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
 
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
+        Show(e);
+        if (instance.Get(P.AutoSize) && !ComponentBinding.IsReapplying(instance) && (ReferenceEquals(e.Property, P.AutoSize) || !Equals(e.Before, e.After)
+            && (ReferenceEquals(e.Property, P.TextValue) || ReferenceEquals(e.Property, P.Font) || ReferenceEquals(e.Property, P.WordWrap)
+                || ReferenceEquals(e.Property, P.MultiLine) || ReferenceEquals(e.Property, P.ScrollBars) || ReferenceEquals(e.Property, P.PasswordChar))))
+            Fit();
+    }
+
+    // The room beside the text for the caret after it.
+    private const double Caret = 2;
+
+    private void Fit()
+    {
+        var text = instance.Get(P.TextValue);
+        if (PasswordChar != '\0')
+            text = new string(PasswordChar, text.Length);
+        var font = instance.Get(P.Font);
+        var (across, down) = (2 * (1 + Padding.Left) + Caret, 2 * (1 + Padding.Top));
+        if (ScrollViewer.GetVerticalScrollBarVisibility(this) == ScrollBarVisibility.Visible)
+            across += ScrollBarWidth;
+        if (ScrollViewer.GetHorizontalScrollBarVisibility(this) == ScrollBarVisibility.Visible)
+            down += ScrollBarWidth;
+        var keepsItsWidth = instance.Get(P.MultiLine) && text.Length > 0;
+        var room = keepsItsWidth && TextWrapping != TextWrapping.NoWrap ? instance.Get(P.Width) - across : double.PositiveInfinity;
+        var size = ButtonFit.TextSize(font, text.Length > 0 ? text : "W", room);
+        if (!keepsItsWidth)
+            instance.Set(P.Width, size.Width + across);
+        instance.Set(P.Height, size.Height + down);
+    }
+
+    private void Show(ComponentPropertyChangedEventArgs e)
+    {
         if (ReferenceEquals(e.Property, P.TextValue))
         {
             var text = (string)e.After!;
@@ -324,8 +372,6 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
             IsReadOnly = (bool)e.After!;
         else if (ReferenceEquals(e.Property, P.Alignment))
             TextAlignment = ToAvalonia((ModelTextAlignment)e.After!);
-        else if (ReferenceEquals(e.Property, P.BorderStyle))
-            BorderThickness = (BorderStyle)e.After! == BorderStyle.None ? new Thickness(0) : new Thickness(1);
         else if (ReferenceEquals(e.Property, P.MultiLine) || ReferenceEquals(e.Property, P.ScrollBars) || ReferenceEquals(e.Property, P.WordWrap))
             ApplyLines();
         else if (ReferenceEquals(e.Property, P.EnterKeyBehavior))
@@ -336,7 +382,7 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
             PasswordChar = e.After is string { Length: 1 } character ? character[0] : '\0';
         else if (ReferenceEquals(e.Property, P.MaxLength))
             MaxLength = (int)e.After!;
-        else
+        else if (!BoxLook.Apply(this, instance, e.Property))
             ComponentBinding.ApplyCommon(this, e.Property, e.After);
     }
 

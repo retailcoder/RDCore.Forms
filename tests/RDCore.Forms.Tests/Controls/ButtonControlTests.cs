@@ -39,12 +39,12 @@ public sealed class ButtonControlTests
         }, raised);
     }
 
-    // A CommandButton has no ForeColor: its caption is in the system's ButtonText colour, in the button's variant, never the theme's
-    // own button text, and a ForeColor is not taken.
+    // A CommandButton's caption is in the system's ButtonText colour, in the button's variant, never the theme's own button text, until it is given
+    // a ForeColor.
     [TestMethod]
-    public void ACommandButtonsCaption_IsInTheButtonTextColourOfItsVariant_AndItTakesNoForeColor()
+    public void ACommandButtonsCaption_IsInTheButtonTextColourOfItsVariant_UntilItIsGivenAForeColor()
     {
-        var (colour, taken) = UI.Run(() =>
+        var (colour, given) = UI.Run(() =>
         {
             var instance = new ComponentInstance(ComponentClasses.CommandButton, "Command1");
             var button = new RDFormsCommandButton(instance);
@@ -52,13 +52,14 @@ public sealed class ButtonControlTests
             window.RequestedThemeVariant = ThemeVariant.Dark;
             Dispatcher.UIThread.RunJobs();
             var colour = ((ISolidColorBrush)button.Foreground!).Color;
-            var taken = instance.TrySet(P.ForeColor, FormColor.FromRgb(0xFF, 0, 0));
+            instance.Set(P.ForeColor, FormColor.FromRgb(0xFF, 0, 0));
+            var given = ((ISolidColorBrush)button.Foreground!).Color;
             window.Close();
-            return (colour, taken);
+            return (colour, given);
         });
 
         Assert.AreEqual(FormPalette.ToColor(FormColor.FromSystem(SystemColor.ButtonText), ThemeVariant.Dark), colour);
-        Assert.IsFalse(taken);
+        Assert.AreEqual(Color.FromRgb(0xFF, 0, 0), given);
     }
 
     // A Standard button's face and caption are both the form's system colours, ButtonFace and ButtonText of the button's variant, at

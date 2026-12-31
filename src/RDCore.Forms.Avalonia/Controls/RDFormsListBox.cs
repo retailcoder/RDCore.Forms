@@ -59,6 +59,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// Its rows are a line of its font high, inside a border of 2 pixels on each side. Where <c>IntegralHeight</c> is True, its height is
 /// snapped to whole rows, at least one, as measured with VB6.
 /// </para>
+/// <para>
+/// A <c>Locked</c> list takes the focus, scrolls and raises its mouse and key events, and neither the pointer nor a key changes its selection. Code does.
+/// </para>
 /// </remarks>
 public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList, IRDFormsList
 {
@@ -176,6 +179,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     private bool IsMultiSelect => multi is not null;
 
     MultiSelection? IMultiSelectList.Multi => multi;
+
+    bool IMultiSelectList.IsLocked => instance.Get(P.Locked);
 
     /// <summary>
     /// The number of items.
@@ -500,7 +505,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     protected override void OnTextInput(TextInputEventArgs e)
     {
         base.OnTextInput(e);
-        if (e.Handled || IsMultiSelect || string.IsNullOrEmpty(e.Text) || ItemCount == 0)
+        if (e.Handled || IsMultiSelect || string.IsNullOrEmpty(e.Text) || ItemCount == 0 || instance.Get(P.Locked))
             return;
         e.Handled = true;
         foreach (var character in e.Text)
@@ -592,6 +597,11 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
             if (SelCount != selected)
                 Selected();
         }
+        else if (ReferenceEquals(e.Property, P.Alignment))
+            BoxLook.Align(this, (Model.TextAlignment)e.After!);
+        else if (BoxLook.Apply(this, instance, e.Property))
+            // Its rows stay where they are, with a border or without.
+            Padding = new Thickness(2 - BorderThickness.Left);
         else
             ComponentBinding.ApplyCommon(this, e.Property, e.After);
     }

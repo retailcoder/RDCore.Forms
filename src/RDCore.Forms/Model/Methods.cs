@@ -276,6 +276,31 @@ public static class Methods
     public static readonly MethodDefinition DropDown = new("DropDown");
 
     /// <summary>
+    /// <c>MatchFound</c>, a read-only property: whether the text of a ComboBox is that of one of its items, without regard to case.
+    /// </summary>
+    public static readonly MethodDefinition MatchFound = new("MatchFound") { Value = new MethodParameter("MatchFound", "Boolean"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>ClientLeft</c>, a read-only property: the left of the area a TabStrip's tabs leave, from the TabStrip's left, in pixels.
+    /// </summary>
+    public static readonly MethodDefinition ClientLeft = new("ClientLeft") { Value = new MethodParameter("ClientLeft", "Double"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>ClientTop</c>, a read-only property: the top of the area a TabStrip's tabs leave, from the TabStrip's top, in pixels.
+    /// </summary>
+    public static readonly MethodDefinition ClientTop = new("ClientTop") { Value = new MethodParameter("ClientTop", "Double"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>ClientWidth</c>, a read-only property: the width of the area a TabStrip's tabs leave, in pixels.
+    /// </summary>
+    public static readonly MethodDefinition ClientWidth = new("ClientWidth") { Value = new MethodParameter("ClientWidth", "Double"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>ClientHeight</c>, a read-only property: the height of the area a TabStrip's tabs leave, in pixels.
+    /// </summary>
+    public static readonly MethodDefinition ClientHeight = new("ClientHeight") { Value = new MethodParameter("ClientHeight", "Double"), IsReadOnly = true };
+
+    /// <summary>
     /// <c>TextLength</c>, a read-only property: the number of characters of a TextBox's or a ComboBox's text. A new line is two, CR and LF.
     /// </summary>
     public static readonly MethodDefinition TextLength = new("TextLength") { Value = new MethodParameter("TextLength", "Long"), IsReadOnly = true };

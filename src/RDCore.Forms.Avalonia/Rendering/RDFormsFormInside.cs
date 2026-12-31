@@ -371,6 +371,10 @@ internal sealed class RDFormsFormInside : DockPanel
             return Integer((int)frame.State);
         else if (ReferenceEquals(method, Methods.TextLength))
             return FormValue.FromLong(TextOf(control).Length);
+        else if (ReferenceEquals(method, Methods.MatchFound) && control is RDFormsComboBox matching)
+            return FormValue.FromBoolean(matching.MatchFound);
+        else if (control is RDFormsTabStrip strip && ClientMember(strip, method) is { } place)
+            return place;
         else if (ReferenceEquals(method, Methods.DropDown) && control is RDFormsComboBox dropping)
             dropping.ShowDropDown();
         else if (ReferenceEquals(method, Methods.LineCount) && Root.IsOnUserForm && control is RDFormsTextBox
@@ -391,6 +395,17 @@ internal sealed class RDFormsFormInside : DockPanel
         else
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         return FormValue.Empty;
+    }
+
+    // The area a TabStrip's tabs leave, as the TabStrip is laid out now.
+    private static FormValue? ClientMember(RDFormsTabStrip strip, MethodDefinition method)
+    {
+        strip.UpdateLayout();
+        return ReferenceEquals(method, Methods.ClientLeft) ? FormValue.FromDouble(strip.ClientLeft)
+            : ReferenceEquals(method, Methods.ClientTop) ? FormValue.FromDouble(strip.ClientTop)
+            : ReferenceEquals(method, Methods.ClientWidth) ? FormValue.FromDouble(strip.ClientWidth)
+            : ReferenceEquals(method, Methods.ClientHeight) ? FormValue.FromDouble(strip.ClientHeight)
+            : null;
     }
 
     private static string TextOf(Control control) => control switch
@@ -489,7 +504,7 @@ internal sealed class RDFormsFormInside : DockPanel
             AssignGrid(grid, property, value);
             return;
         }
-        if (control is not (IRDFormsList or IFileSystemList or RDFormsTreeView or RDFormsTextBox))
+        if (control is not (IRDFormsList or IFileSystemList or RDFormsTreeView or RDFormsTextBox or RDFormsTabStrip))
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         if (property.IsReadOnly)
         {
@@ -499,6 +514,10 @@ internal sealed class RDFormsFormInside : DockPanel
                 MethodArguments.Long(value);
             else if (property.Value.TypeName == "Integer")
                 MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+            else if (property.Value.TypeName == "Boolean")
+                MethodArguments.Boolean(value);
+            else if (property.Value.TypeName == "Double")
+                MethodArguments.Single(value);
             throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
         }
         if (control is IFileSystemList files)
@@ -1050,6 +1069,9 @@ internal sealed class RDFormsFormInside : DockPanel
         {
             if (moving.From is not { } from)
                 return MoveAnswer.Allowed;
+            // A combo that needs a match keeps the focus as a Validate handler that cancels does.
+            if (from is RDFormsComboBox { NeedsAMatch: true } && Validates(moving, from))
+                return MoveAnswer.Refused;
             while (NextToValidate(moving, from) is { } exiting)
             {
                 moving.Validated.Add(exiting);
@@ -1069,13 +1091,17 @@ internal sealed class RDFormsFormInside : DockPanel
         }
     }
 
+    // Whether a move asks the control it leaves: not where the other control's CausesValidation is False. A move to the control it leaves is
+    // ValidateControls', which asks every one.
+    private static bool Validates(FocusMove moving, Control from) => ReferenceEquals(moving.To, from)
+        || RDFormsControl.GetInstance(moving.To) is { } next && next.Class.Has(P.CausesValidation) && next.Get(P.CausesValidation);
+
     // The next control to raise Validate as the focus leaves one for where its move goes now: the control, then, where it is inside
     // Frames the focus leaves, those Frames, the innermost first. A move to the control it leaves is ValidateControls', which asks every one.
     private Control? NextToValidate(FocusMove moving, Control from)
     {
         var leavesNone = ReferenceEquals(moving.To, from);
-        if (RDFormsControl.GetInstance(from) is not { } instance || RDFormsControl.GetInstance(moving.To) is not { } next
-            || !leavesNone && (!next.Class.Has(P.CausesValidation) || !next.Get(P.CausesValidation)))
+        if (RDFormsControl.GetInstance(from) is not { } instance || RDFormsControl.GetInstance(moving.To) is not { } next || !Validates(moving, from))
             return null;
         List<ComponentInstance> entering = leavesNone ? [] : FramesOf(next);
         var left = FramesOf(instance).Where(frame => !entering.Contains(frame)).Reverse().ToList();

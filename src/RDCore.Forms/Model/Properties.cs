@@ -194,18 +194,34 @@ public static class Properties
     };
 
     /// <summary>
-    /// How the control aligns its text, or its caption.
+    /// How the control aligns its text, or its caption. A CheckBox and an OptionButton align their caption in the room their box leaves, and a
+    /// ToggleButton's is centred by default.
     /// </summary>
     public static readonly PropertyDefinition<TextAlignment> Alignment = new("Alignment", PropertyCategory.Appearance);
 
     /// <summary>
-    /// Whether the control is drawn flat or with a three-dimensional edge.
+    /// Whether the control is drawn flat or with a three-dimensional edge, and which one.
     /// </summary>
-    public static readonly PropertyDefinition<Appearance> Appearance = new("Appearance", PropertyCategory.Appearance, Model.Appearance.ThreeD);
+    /// <remarks>
+    /// Raised, Etched and Bump are for a class that has a <see cref="BorderStyle"/> or an <see cref="InsideBorderStyle"/>: a program that gives
+    /// one to another class gets error 380. A TextBox, a ListBox and a ComboBox draw their border the same for each, and a form draws none.
+    /// </remarks>
+    public static readonly PropertyDefinition<Appearance> Appearance = new("Appearance", PropertyCategory.Appearance, Model.Appearance.ThreeD)
+    {
+        Valid = Enum.IsDefined,
+        ValidOn = static (component, appearance) => appearance is Model.Appearance.Flat or Model.Appearance.ThreeD
+            || HasABorder(component.Class),
+    };
+
+    private static bool HasABorder(ComponentClass componentClass) => componentClass.Has(BorderStyle) || componentClass.Has(InsideBorderStyle);
 
     /// <summary>
-    /// Whether the control resizes itself to fit its contents.
+    /// Whether the control resizes itself to fit its contents: its caption, its text or its picture. False by default, and True on an Image,
+    /// which takes its picture's size where its <see cref="PictureSizeMode"/> is Clip.
     /// </summary>
+    /// <remarks>
+    /// The control takes the size as a program or a designer sets what it fits to, and keeps the size its form's file gives it until then.
+    /// </remarks>
     public static readonly PropertyDefinition<bool> AutoSize = new("AutoSize", PropertyCategory.Position);
 
     /// <summary>
@@ -230,8 +246,9 @@ public static class Properties
 
     /// <summary>
     /// Whether a Label whose <see cref="AutoSize"/> is set grows down, wrapping its caption at its width, or across, keeping its caption
-    /// on one line: it has no effect on a Label when <see cref="AutoSize"/> is not set. Whether a ToggleButton wraps its caption, and a
-    /// TextBox that is <see cref="MultiLine"/> its lines, both by default. A multi-line TextBox with a horizontal scroll bar wraps none.
+    /// on one line: it has no effect on a Label when <see cref="AutoSize"/> is not set. Whether a CommandButton, a CheckBox, an OptionButton or
+    /// a ToggleButton wraps its caption, which only a ToggleButton does by default, and grows down where <see cref="AutoSize"/> is set. Whether a
+    /// TextBox that is <see cref="MultiLine"/> wraps its lines, as it does by default. A multi-line TextBox with a horizontal scroll bar wraps none.
     /// </summary>
     public static readonly PropertyDefinition<bool> WordWrap = new("WordWrap", PropertyCategory.Appearance);
 
@@ -585,7 +602,8 @@ public static class Properties
 
     /// <summary>
     /// The most characters a TextBox holds, from 0 to 65535, or 0 for no limit. Typing stops there, and a text set is cut to it; a
-    /// text already longer stays until it is set again.
+    /// text already longer stays until it is set again. In a ComboBox's edit box, typing stops there, and a text that code sets or an item chosen is
+    /// whole.
     /// </summary>
     public static readonly PropertyDefinition<int> MaxLength =
         new("MaxLength", PropertyCategory.Behavior)
@@ -712,12 +730,20 @@ public static class Properties
         new("PasswordChar", PropertyCategory.Behavior, "") { Valid = character => character.Length <= 1, Takes = new("OneCharacter") };
 
     /// <summary>
-    /// Whether a Label's or Shape's background is drawn.
+    /// The border inside a form's client area, MSForms' <c>BorderStyle</c> of a UserForm: the form reads it back, and draws none. A form's
+    /// <c>BorderStyle</c> in VB6 is its window's frame.
+    /// </summary>
+    public static readonly PropertyDefinition<BorderStyle> InsideBorderStyle = new("InsideBorderStyle", PropertyCategory.Appearance);
+
+    /// <summary>
+    /// Whether the control's background is drawn, in its <see cref="BackColor"/>. A Shape and an Image draw none by default, and a control with
+    /// a caption or a text draws its own.
     /// </summary>
     public static readonly PropertyDefinition<BackStyle> BackStyle = new("BackStyle", PropertyCategory.Appearance, Model.BackStyle.Transparent);
 
     /// <summary>
-    /// The colour of a Shape's border or of a Line.
+    /// The colour of a Line, or of a Shape's border, or of a control's border that is a single line: one whose <see cref="Appearance"/> is Flat. A
+    /// three-dimensional border keeps the system's colours. A form reads it back, and draws nothing with it.
     /// </summary>
     public static readonly PropertyDefinition<FormColor> BorderColor = new("BorderColor", PropertyCategory.Appearance, FormColor.Black);
 
@@ -819,9 +845,38 @@ public static class Properties
     public static readonly PropertyDefinition<bool> CommandButtonValue = new("Value", PropertyCategory.Misc);
 
     /// <summary>
-    /// Whether the user is prevented from changing a TextBox's or a ComboBox's text.
+    /// Whether the user is prevented from changing the control's value, which code still changes. The control keeps its look, takes the focus and
+    /// raises its mouse and key events. A CommandButton has no value to change: its <c>Locked</c> reads back what it was given, and has no effect.
     /// </summary>
     public static readonly PropertyDefinition<bool> Locked = new("Locked", PropertyCategory.Behavior);
+
+    /// <summary>
+    /// Whether the focus moves to the next control, as with the Tab key, as the user types the last character that <see cref="MaxLength"/> allows.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> AutoTab = new("AutoTab", PropertyCategory.Behavior);
+
+    /// <summary>
+    /// Whether the Tab key types a tab in a TextBox that is <see cref="MultiLine"/>. False, the default, moves the focus to the next control, as
+    /// it does in a single-line box either way. Shift and Tab move the focus back.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> TabKeyBehavior = new("TabKeyBehavior", PropertyCategory.Behavior);
+
+    /// <summary>
+    /// Whether the focus stays in a ComboBox whose text is no item's: its <c>MatchFound</c> is False, and its text is not "". The focus still goes to
+    /// a control whose <see cref="CausesValidation"/> is False, such as a Cancel button.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> MatchRequired = new("MatchRequired", PropertyCategory.Behavior);
+
+    /// <summary>
+    /// The width of a ComboBox's open list, in pixels, or 0, the default, for the combo's own. A Simple Combo's list is as wide as the combo.
+    /// </summary>
+    public static readonly PropertyDefinition<double> ListWidth = new("ListWidth", PropertyCategory.Behavior) { Valid = width => double.IsFinite(width) && width >= 0 };
+
+    /// <summary>
+    /// Whether a click on a CommandButton moves the focus to it, as it does by default. Where it is False, the control that has the focus keeps it,
+    /// and raises no Validate for the click; the Tab key and <c>SetFocus</c> still give the button the focus.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> TakeFocusOnClick = new("TakeFocusOnClick", PropertyCategory.Behavior, true);
 
     /// <summary>
     /// Whether a ListBox selects more than one item, and how.
@@ -1253,7 +1308,7 @@ public static class Properties
     public static readonly PropertyDefinition<bool> CancelError = new("CancelError", PropertyCategory.Behavior);
 
     private static string CutToMaxLength(ComponentInstance component, string text) =>
-        component.Class.Has(MaxLength) && component.Get(MaxLength) is > 0 and var length && text.Length > length ? text[..length] : text;
+        component.Class.Has(MaxLength) && !component.Class.Has(Items) && component.Get(MaxLength) is > 0 and var length && text.Length > length ? text[..length] : text;
 
     private static IReadOnlyList<IReadOnlyList<(PropertyDefinition, object?)>> TextAssigned(ComponentInstance component, string text) =>
         component.Class.Has(SelStart) && text != component.Get(TextValue)

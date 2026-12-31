@@ -19,28 +19,36 @@ public sealed class RDFormsLibrariesTests
     private static readonly string[] Additions =
     [
         "PictureBox.Opacity", "PictureBox.ContextMenu",
-        "Label.Picture", "Label.PicturePosition", "Label.Opacity", "Label.ContextMenu", "TextBox.Modified",
-        "TextBox.TextLength", "TextBox.LineCount", "TextBox.ControlSource", "TextBox.WordWrap", "TextBox.EnterKeyBehavior", "TextBox.Opacity", "TextBox.ContextMenu",
+        "Label.Picture", "Label.PicturePosition", "Label.BorderColor", "Label.Opacity", "Label.ContextMenu",
+        "TextBox.Modified", "TextBox.TextLength", "TextBox.LineCount", "TextBox.ControlSource", "TextBox.WordWrap", "TextBox.EnterKeyBehavior",
+        "TextBox.AutoSize", "TextBox.AutoTab", "TextBox.BackStyle", "TextBox.BorderColor", "TextBox.TabKeyBehavior", "TextBox.Opacity",
+        "TextBox.ContextMenu",
         "Frame.CausesValidation", "Frame.ScrollBars", "Frame.KeepScrollBarsVisible", "Frame.ScrollHeight", "Frame.ScrollWidth", "Frame.ScrollLeft",
         "Frame.ScrollTop", "Frame.Opacity", "Frame.ContextMenu",
-        "CommandButton.PicturePosition", "CommandButton.Opacity", "CommandButton.ContextMenu", "CheckBox.Modified",
-        "CheckBox.TripleState", "CheckBox.ControlSource", "CheckBox.Opacity", "CheckBox.ContextMenu", "OptionButton.Modified",
-        "OptionButton.ControlSource", "OptionButton.GroupName", "OptionButton.Opacity", "OptionButton.ContextMenu", "ComboBox.Modified",
-        "ComboBox.ItemIcon", "ComboBox.TextLength", "ComboBox.LineCount", "ComboBox.DropDown", "ComboBox.ControlSource", "ComboBox.RowSource",
-        "ComboBox.MatchEntry", "ComboBox.ListRows", "ComboBox.Opacity", "ListBox.Modified",
-        "ListBox.ItemIcon", "ListBox.ControlSource", "ListBox.RowSource", "ListBox.MatchEntry", "ListBox.Opacity", "ListBox.ContextMenu",
-        "HScrollBar.Modified", "HScrollBar.ControlSource", "HScrollBar.Opacity", "VScrollBar.Modified",
-        "VScrollBar.ControlSource", "VScrollBar.Opacity",
-        "Form.ContextMenu", "Form.ScrollBars", "Form.KeepScrollBarsVisible", "Form.ScrollHeight", "Form.ScrollWidth", "Form.ScrollLeft",
-        "Form.ScrollTop", "DriveListBox.Modified",
-        "DriveListBox.Opacity", "DirListBox.Modified",
-        "DirListBox.Opacity", "DirListBox.ContextMenu",
+        "CommandButton.PicturePosition", "CommandButton.ForeColor", "CommandButton.AutoSize", "CommandButton.BackStyle", "CommandButton.WordWrap",
+        "CommandButton.TakeFocusOnClick", "CommandButton.Locked", "CommandButton.Opacity", "CommandButton.ContextMenu",
+        "CheckBox.Modified", "CheckBox.TripleState", "CheckBox.ControlSource", "CheckBox.AutoSize", "CheckBox.BackStyle", "CheckBox.Locked",
+        "CheckBox.WordWrap", "CheckBox.Opacity", "CheckBox.ContextMenu",
+        "OptionButton.Modified", "OptionButton.ControlSource", "OptionButton.GroupName", "OptionButton.AutoSize", "OptionButton.BackStyle",
+        "OptionButton.Locked", "OptionButton.WordWrap", "OptionButton.Opacity", "OptionButton.ContextMenu",
+        "ComboBox.Modified", "ComboBox.ItemIcon", "ComboBox.TextLength", "ComboBox.LineCount", "ComboBox.DropDown", "ComboBox.MatchFound",
+        "ComboBox.ControlSource", "ComboBox.RowSource", "ComboBox.MatchEntry", "ComboBox.ListRows", "ComboBox.AutoSize", "ComboBox.AutoTab",
+        "ComboBox.BackStyle", "ComboBox.BorderColor", "ComboBox.BorderStyle", "ComboBox.ListWidth", "ComboBox.MatchRequired", "ComboBox.MaxLength",
+        "ComboBox.Alignment", "ComboBox.Opacity",
+        "ListBox.Modified", "ListBox.ItemIcon", "ListBox.ControlSource", "ListBox.RowSource", "ListBox.MatchEntry", "ListBox.BorderStyle",
+        "ListBox.BorderColor", "ListBox.Locked", "ListBox.Alignment", "ListBox.Opacity", "ListBox.ContextMenu",
+        "HScrollBar.Modified", "HScrollBar.ControlSource", "HScrollBar.Opacity",
+        "VScrollBar.Modified", "VScrollBar.ControlSource", "VScrollBar.Opacity",
+        "Form.ContextMenu", "Form.InsideBorderStyle", "Form.BorderColor", "Form.ScrollBars", "Form.KeepScrollBarsVisible", "Form.ScrollHeight",
+        "Form.ScrollWidth", "Form.ScrollLeft", "Form.ScrollTop",
+        "DriveListBox.Modified", "DriveListBox.Opacity",
+        "DirListBox.Modified", "DirListBox.Opacity", "DirListBox.ContextMenu",
         "FileListBox.Opacity", "FileListBox.ContextMenu",
         "Menu.CheckOnClick", "Menu.Picture",
         "App.PlatformVersion", "App.ComponentVersion", "App.KeepSystemTheme",
         "Shape.Opacity",
         "Line.Opacity",
-        "Image.Opacity", "Image.ContextMenu",
+        "Image.AutoSize", "Image.BackColor", "Image.BackStyle", "Image.BorderColor", "Image.Opacity", "Image.ContextMenu",
         "Data.Opacity", "Data.ContextMenu",
         "VBControlExtender.Opacity",
     ];
@@ -339,7 +347,8 @@ public sealed class RDFormsLibrariesTests
     }
 
     // A box's side, a line's style and width and a list's selection mode, as AStylesNewName has a Style.
-    // CheckAlign is VB's Integer: MSForms' fmAlignment, whose numbers are the opposite, is not its type.
+    // CheckAlign is VB's Integer: MSForms' fmAlignment, whose numbers are the opposite, is not its type. RDForms has an Alignment of
+    // these two as well: the side of their caption.
     [TestMethod]
     [DataRow("CheckBox", "Alignment", "CheckAlign")]
     [DataRow("OptionButton", "Alignment", "CheckAlign")]
@@ -358,7 +367,7 @@ public sealed class RDFormsLibrariesTests
         var vb = VB().Classes.Single(declared => declared.Name == className);
 
         Assert.AreEqual("Integer", own.Members.Single(candidate => candidate.Name == name && candidate.Kind == MemberKind.PropertyGet).Type);
-        Assert.IsFalse(Has(own, former));
+        Assert.AreEqual(className is "CheckBox" or "OptionButton", Has(own, former));
         Assert.IsTrue(Has(vb, former));
         Assert.IsFalse(Has(vb, name));
     }

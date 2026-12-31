@@ -92,8 +92,8 @@ public sealed class MSFormsFormReaderTests
         Assert.AreEqual(new FormFont("Tahoma", 7.8, FormFont.NormalWeight, false, false, false, 0), root.Get(P.Font));
         Assert.StartsWith("Attribute VB_Name = \"Resources\"", import.ModuleText);
         Assert.AreEqual(11, import.ModuleLine);
-        CollectionAssert.AreEquivalent(new[] { "ValidationErrorIcon.BorderColor", "ValidationErrorIcon.BackStyle" }, Unmodelled(import));
-        Assert.HasCount(2, import.Diagnostics);
+        Assert.AreEqual(BackStyle.Transparent, Find(import, "ValidationErrorIcon").Get(P.BackStyle));
+        Assert.IsEmpty(import.Diagnostics);
     }
 
     // the size is in DIP, and so is the form's default scale.
@@ -348,8 +348,8 @@ public sealed class MSFormsFormReaderTests
         var companion = Patched(Bytes("Resources.frx"), [0x42, 0x4D, 0x36, 0x03, 0x00, 0x00], [0xD7, 0xCD, 0xC6, 0x9A]);
         var import = MSFormsFormReader.Read(Text("Resources.frm"), companion);
 
-        Assert.HasCount(3, import.Diagnostics);
-        var reported = import.Diagnostics.Single(d => d.Kind == MSFormsImportDiagnosticKind.MetafilePicture);
+        var reported = import.Diagnostics.Single();
+        Assert.AreEqual(MSFormsImportDiagnosticKind.MetafilePicture, reported.Kind);
         Assert.AreEqual("ValidationErrorIcon", reported.Component);
         Assert.AreEqual("Picture", reported.Property);
         Assert.IsNotNull(Find(import, "ValidationErrorIcon").Get(P.Picture));
@@ -720,17 +720,18 @@ public sealed class MSFormsFormReaderTests
     }
 
     [TestMethod]
-    public void ExampleView_ReportsTheFourPropertiesItSets()
+    public void ExampleView_ReportsThePropertiesRDFormsDoesNotHave()
     {
         var import = MSFormsFormReader.Read(Text("ExampleView.frm"), Bytes("ExampleView.frx"));
 
         CollectionAssert.AreEquivalent(
-            new[] { "OptionsFrame.BorderStyle", "OptionButton1.BackStyle", "OptionButton2.BackStyle", "ComboBox1.BorderStyle" },
+            new[] { "OptionsFrame.BorderStyle" },
             Unmodelled(import));
-        var reported = import.Diagnostics.Single(d => d.Component == "OptionButton1");
+        var reported = import.Diagnostics.Single(d => d.Component == "OptionsFrame");
         Assert.AreEqual(MSFormsImportSeverity.Warning, reported.Severity);
-        Assert.AreEqual("The BackStyle of OptionButton1, 0, is not in RDForms, so it is kept as text and has no effect.", reported.Message);
-        Assert.IsTrue(Find(import, "OptionButton1").UnmodelledProperties.Any(p => p.Name == "BackStyle"));
+        Assert.AreEqual("The BorderStyle of OptionsFrame, 1, is not in RDForms, so it is kept as text and has no effect.", reported.Message);
+        Assert.IsTrue(Find(import, "OptionsFrame").UnmodelledProperties.Any(p => p.Name == "BorderStyle"));
+        Assert.AreEqual(BackStyle.Transparent, Find(import, "OptionButton1").Get(P.BackStyle));
     }
 
     [TestMethod]
@@ -741,9 +742,9 @@ public sealed class MSFormsFormReaderTests
         {
             CultureInfo.CurrentUICulture = new CultureInfo("fr-CA");
 
-            var reported = With("Go", "WordWrap", true).Diagnostics.Single();
+            var reported = With("Switch", "Alignment", 0).Diagnostics.Single();
 
-            Assert.AreEqual("La propriété WordWrap de Go, True, n'existe pas dans RDForms, donc elle est conservée sous forme de texte et n'a aucun effet.",
+            Assert.AreEqual("La propriété Alignment de Switch, 0, n'existe pas dans RDForms, donc elle est conservée sous forme de texte et n'a aucun effet.",
                 reported.Message);
         }
         finally
@@ -766,12 +767,6 @@ public sealed class MSFormsFormReaderTests
 
     // Go is a CommandButton, Picture1 an Image, Entry a TextBox, Page1 a Page, Switch a ToggleButton, Scroller a ScrollBar.
     [TestMethod]
-    [DataRow("Go", "ForeColor", 0x80000012u, true, false, DisplayName = "a CommandButton's ForeColor by default")]
-    [DataRow("Go", "ForeColor", 0x000000FFu, true, true, DisplayName = "a CommandButton's red ForeColor")]
-    [DataRow("Go", "WordWrap", false, true, false, DisplayName = "a CommandButton does not wrap by default")]
-    [DataRow("Go", "WordWrap", true, true, true, DisplayName = "a CommandButton set to wrap")]
-    [DataRow("Picture1", "BackColor", 0x8000000Fu, true, false, DisplayName = "an Image's BackColor by default")]
-    [DataRow("Picture1", "BackColor", 0x000000FFu, true, true, DisplayName = "an Image's red BackColor")]
     [DataRow("Page1", "PictureSizeMode", 0, true, false, DisplayName = "a Page's PictureSizeMode by default")]
     [DataRow("Page1", "PictureSizeMode", 1, true, true, DisplayName = "a Page's stretched picture")]
     [DataRow("Page1", "ScrollWidth", 113.4, false, false, DisplayName = "the logical size a Page does not store")]
@@ -790,6 +785,37 @@ public sealed class MSFormsFormReaderTests
 
         CollectionAssert.AreEqual(reported ? new[] { name + "." + property } : [], Unmodelled(import));
         Assert.AreEqual(reported || isStored, Find(import, name).UnmodelledProperties.Any(p => p.Name == property));
+    }
+
+    // MSForms' defaults where RDForms' class has another: a CheckBox wraps its caption, and an Image is opaque, keeps its size and has a flat border.
+    [TestMethod]
+    public void TheMembersOfAButtonAndAnImage_AreRead_WithMSFormsDefaults_AndRoundTrip()
+    {
+        var plain = AllControls(control => control);
+        var check = plain.Form!.Controls.First(control => ReferenceEquals(control.Class, ComponentClasses.CheckBox)).Name;
+        var set = AllControls(control => control.Name switch
+        {
+            "Go" => control with { Properties = WithValue(WithValue(WithValue(WithValue(control.Properties, "ForeColor", 0x000000FFu), "TakeFocusOnClick", false),
+                "WordWrap", true), "BackStyle", 0) },
+            "Picture1" => control with { Properties = WithValue(WithValue(WithValue(control.Properties, "SpecialEffect", 6), "BorderStyle", 0), "AutoSize", true) },
+            _ when control.Name == check => control with { Properties = WithValue(WithValue(control.Properties, "TextAlign", 3), "Locked", true) },
+            _ => control,
+        });
+
+        Assert.IsTrue(Find(plain, check).Get(P.WordWrap));
+        Assert.IsFalse(Find(plain, "Picture1").Get(P.AutoSize));
+        Assert.AreEqual(BackStyle.Opaque, Find(plain, "Picture1").Get(P.BackStyle));
+        Assert.AreEqual(Appearance.Flat, Find(plain, "Picture1").Get(P.Appearance));
+        foreach (var form in new[] { set.Form!, FormXaml.Read(FormXaml.Write(set.Form!)).Form! })
+        {
+            var (go, picture, box) = (form.Find("Go")!, form.Find("Picture1")!, form.Find(check)!);
+            Assert.AreEqual(FormColor.FromRgb(255, 0, 0), go.Get(P.ForeColor));
+            Assert.IsFalse(go.Get(P.TakeFocusOnClick));
+            Assert.IsTrue(go.Get(P.WordWrap));
+            Assert.AreEqual(BackStyle.Transparent, go.Get(P.BackStyle));
+            Assert.AreEqual((Appearance.Bump, BorderStyle.FixedSingle, true), (picture.Get(P.Appearance), picture.Get(P.BorderStyle), picture.Get(P.AutoSize)));
+            Assert.AreEqual((TextAlignment.RightJustify, CheckAlign.Left, true), (box.Get(P.Alignment), box.Get(P.CheckAlign), box.Get(P.Locked)));
+        }
     }
 
     [TestMethod]

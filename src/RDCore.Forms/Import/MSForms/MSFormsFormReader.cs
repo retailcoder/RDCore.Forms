@@ -378,10 +378,11 @@ public static class MSFormsFormReader
 
             // MSForms draws a SpecialEffect other than flat (0) where BorderStyle is None (0), as a new TextBox's: RDForms draws no edge where its
             // BorderStyle is None, so the control takes FixedSingle.
-            if (instance.Class.Has(P.BorderStyle) && properties.TryGet<int>("SpecialEffect", out var effect) && effect != 0
+            var borderStyle = instance.Class.Has(P.InsideBorderStyle) ? P.InsideBorderStyle : P.BorderStyle;
+            if (instance.Class.Has(borderStyle) && properties.TryGet<int>("SpecialEffect", out var effect) && effect != 0
                 && properties.TryGet<int>("BorderStyle", out var border) && border == 0)
             {
-                instance.TryRead(P.BorderStyle, BorderStyle.FixedSingle);
+                instance.TryRead(borderStyle, BorderStyle.FixedSingle);
             }
 
             // MSForms' CommandButton lays its picture out by its PicturePosition, 7 where its file has none: set, the port keeps that layout.
@@ -469,19 +470,15 @@ public static class MSFormsFormReader
             }
         }
 
-        // MSForms' edge to RDForms': flat and sunken are Appearance's two; a Frame is drawn etched. Any other has no equivalent. An Image, with
-        // no Appearance, draws its border sunken. Another class with no Appearance reports only an edge its form stores: a ToggleButton has the
-        // format's default sunken edge, though MSForms gives it no SpecialEffect.
+        // MSForms' edge to RDForms' Appearance, where the class draws it; a Frame is drawn etched. A class with no Appearance reports only an edge its
+        // form stores: a ToggleButton has the format's default sunken edge, though MSForms gives it no SpecialEffect.
         private void PortSpecialEffect(ComponentInstance instance, string legacyClass, object value, bool stored)
         {
-            const int Flat = 0, Sunken = 2, Etched = 3;
-            if (instance.Class.Has(P.Appearance) && value is Flat or Sunken)
+            const int Flat = 0, Etched = 3;
+            if (instance.Class.Has(P.Appearance) && value is int effect && MSFormsPortData.AppearanceOf(effect) is { } appearance
+                && P.Appearance.AcceptsOn(instance, appearance))
             {
-                SetIfChanged(instance, P.Appearance, value is Flat ? Appearance.Flat : Appearance.ThreeD);
-            }
-            else if (instance.Class.Has(P.BorderStyle) && value is Sunken)
-            {
-                return;
+                SetIfChanged(instance, P.Appearance, appearance);
             }
             else if ((stored || instance.Class.Has(P.Appearance)) && (legacyClass == "Frame" ? value is not Etched : value is not Flat))
             {
