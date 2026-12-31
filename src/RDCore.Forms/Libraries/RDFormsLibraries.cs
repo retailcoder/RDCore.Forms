@@ -612,7 +612,8 @@ public sealed class RDFormsLibraries : ILibrarySource
         var members = declared.Members.ToList();
         bool Declared(string name) => members.Any(member => string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase));
         // A method the window answers for comes first: a running program reaches it where a model property has its name. What a list's Items,
-        // SelectedItem and SelectedValue give is RDForms' own, which VB does not declare, and a Frame's Controls and ActiveControl are MSForms'.
+        // SelectedItem and SelectedValue give is RDForms' own, which VB does not declare, and so are its ValueMember and DisplayMember; a Frame's
+        // Controls and ActiveControl are MSForms'.
         foreach (var modelledClass in modelled)
         {
             foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name) && !IsRDFormsNewName(declared.Name, method.Name)
@@ -621,6 +622,7 @@ public sealed class RDFormsLibraries : ILibrarySource
                 members.AddRange(Added(MethodMembers(method, exported)));
             var settings = DesignerSettings.GetValueOrDefault(declared.Name) ?? [];
             foreach (var property in modelledClass.Properties.Where(property => !modelledClass.IsNotAvailableAtRunTime(property) && !Declared(property.Name)
+                && !ReferenceEquals(property, P.ValueMember) && !ReferenceEquals(property, P.DisplayMember)
                 && !IsRDFormsNewName(declared.Name, property.Name) && !settings.Contains(property.Name, StringComparer.OrdinalIgnoreCase)))
                 members.AddRange(Added(PropertyAccessors(property, modelledClass.IsReadOnlyAtRunTimeOnAVisualBasic6Form(property), exported)));
         }

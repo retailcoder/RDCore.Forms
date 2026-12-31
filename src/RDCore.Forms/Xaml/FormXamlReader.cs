@@ -566,15 +566,14 @@ internal sealed class FormXamlReader(
         instance.Set(P.ListImages, [.. images]);
     }
 
-    // One Column for each column, with its Caption, and its Name, Alignment, Width and Tag where it has them. A column with no
-    // Caption, or with another column's name, is kept as text, and a value that is not one is reported and left at its default.
+    // One Column for each column, with its Name, Caption, Alignment, Width and Tag where it has them. A column with another column's name is kept as text, and a value that is not one is reported and left at its default.
     private void ReadColumns(XElement element, ComponentInstance instance)
     {
         var columns = new List<Column>();
         foreach (var item in element.Elements())
         {
             var name = (string?)item.Attribute("Name") ?? "";
-            if (item.Name != Ns + "Column" || (string?)item.Attribute("Caption") is not { } text
+            if (item.Name != Ns + "Column"
                 || name.Length > 0 && columns.Any(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
                 Unmodelled(item, instance);
@@ -596,7 +595,7 @@ internal sealed class FormXamlReader(
                 width = 0;
             }
 
-            columns.Add(new Column(text)
+            columns.Add(new Column((string?)item.Attribute("Caption") ?? "")
             {
                 Name = name,
                 Alignment = alignment,

@@ -50,6 +50,10 @@ public sealed class ListItems : ItemCollection<ListItem>
     private protected override ListItem Checked(ListItem item, ListItem current)
     {
         item.RequireValue();
-        return item with { Icon = FormPictures.IconOf(item.Icon, current.Icon) };
+        // In a list with a ValueMember, the item's value is its cell of that column.
+        var bound = Column.IndexOf(Component.Get(Properties.Columns), Component.Get(Properties.ValueMember));
+        if (bound >= 0 && item.Own is { } value && !Nullable.Equals(item.Own, current.Own))
+            item = item.WithCell(bound, value);
+        return (item with { Icon = FormPictures.IconOf(item.Icon, current.Icon) }).In(Component);
     }
 }

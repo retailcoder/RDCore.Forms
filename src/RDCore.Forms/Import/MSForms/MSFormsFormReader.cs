@@ -374,6 +374,7 @@ public static class MSFormsFormReader
             }
 
             PortCaption(instance, legacyClass, properties);
+            PortColumns(instance, legacyClass, properties);
 
             // MSForms draws a SpecialEffect other than flat (0) where BorderStyle is None (0), as a new TextBox's: RDForms draws no edge where its
             // BorderStyle is None, so the control takes FixedSingle.
@@ -397,6 +398,7 @@ public static class MSFormsFormReader
             {
                 // the caption takes its accelerator; a UserForm's caption is its designer block's.
                 case "caption" or "accelerator":
+                case "columncount" or "columnwidths" or "boundcolumn" or "textcolumn" when instance.Class.Has(P.ValueMember):
                 case "insidewidth" or "insideheight" when legacyClass == "UserForm":
                     return;
 
@@ -504,6 +506,34 @@ public static class MSFormsFormReader
             {
                 KeepUnported(instance, legacyClass, "PictureSizeMode", value, stored);
             }
+        }
+
+        // A list's columns, from the four properties that say them. A number that RDForms has no equivalent of is kept as text and reported: a
+        // BoundColumn or a TextColumn of 0, the row's index, and a ColumnCount of -1, as many columns as the rows have. The list keeps the
+        // four as the file has them too, for a form that is not ported.
+        private void PortColumns(ComponentInstance instance, string legacyClass, MSFormsProperties properties)
+        {
+            if (!instance.Class.Has(P.ValueMember))
+                return;
+
+            int NumberOf(string name, int otherwise) =>
+                properties.TryGet(name, out var value) && value is IConvertible and not string ? Convert.ToInt32(value, CultureInfo.InvariantCulture) : otherwise;
+            var widths = properties.TryGet("ColumnWidths", out var stored) && stored is IReadOnlyList<double> points ? points : [];
+            var columns = new MSFormsColumns
+            {
+                Count = Math.Max(-1, NumberOf("ColumnCount", 1)),
+                Widths = [.. widths.Select(width => width < 0 ? (double?)null : width)],
+                Bound = Math.Max(0, NumberOf("BoundColumn", 1)),
+                Text = Math.Max(-1, NumberOf("TextColumn", -1)),
+                HasHeads = properties.TryGet("ColumnHeads", out var heads) && heads is true,
+            };
+            columns.ApplyTo(instance);
+            if (columns.Count == -1)
+                KeepUnported(instance, legacyClass, "ColumnCount", -1, stored: true);
+            if (columns.Bound == 0)
+                KeepUnported(instance, legacyClass, "BoundColumn", 0, stored: true);
+            if (columns.Text == 0)
+                KeepUnported(instance, legacyClass, "TextColumn", 0, stored: true);
         }
 
         // A property of a control or of the form's data that its RDForms class does not have. It is reported where MSForms declares it,
@@ -711,9 +741,6 @@ public static class MSFormsFormReader
             uint ole => string.Create(CultureInfo.InvariantCulture, $"&H{ole:X8}&"),
             MSFormsFont font => string.Create(CultureInfo.InvariantCulture, $"{font.Name} {font.Size}"),
             MSFormsPicture picture => string.Create(CultureInfo.InvariantCulture, $"{picture.Format} ({picture.Data.Length} bytes)"),
-            // ColumnWidths as the designer writes it: a column whose width is not set is empty.
-            IReadOnlyList<double> widths => string.Join(";", widths.Select(width =>
-                width < 0 ? "" : string.Create(CultureInfo.InvariantCulture, $"{width:0.##} pt"))),
             System.Collections.ICollection items => string.Create(CultureInfo.InvariantCulture, $"({items.Count})"),
             IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
             _ => value.ToString() ?? "",

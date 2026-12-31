@@ -12,8 +12,7 @@ internal static class MSFormsDesignerDefaults
     {
         null => null,
         bool expected => value is bool flag ? flag == expected : IsNumber(value) && (Number(value) != 0) == expected,
-        // an empty text, or no column whose width is set.
-        string => value is string { Length: 0 } || value is IReadOnlyList<double> widths && widths.All(width => width < 0),
+        string => value is string { Length: 0 },
         var expected => IsNumber(value) && Number(value) == Number(expected),
     };
 
@@ -38,7 +37,7 @@ internal static class MSFormsDesignerDefaults
         "Delay" => 50,
         "Zoom" => 100,
         "TextColumn" => -1,
-        "ColumnWidths" or "GroupName" => "",
+        "GroupName" => "",
         "BorderColor" => legacyClass is "UserForm" or "Frame" ? 0x80000012u : 0x80000006u,
         "ForeColor" when legacyClass == "CommandButton" => 0x80000012u,
         "BackColor" when legacyClass == "Image" => 0x8000000Fu,

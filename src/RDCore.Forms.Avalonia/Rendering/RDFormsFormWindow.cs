@@ -364,7 +364,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// <param name="component">The root, or a component the form shows.</param>
     /// <param name="method">
     /// The method, or the property (<see cref="MethodDefinition.IsProperty"/>): one of <paramref name="component"/>'s class's
-    /// <see cref="ComponentClass.Methods"/>.
+    /// <see cref="ComponentClass.Methods"/>, or one <see cref="RDCore.Forms.Porting.FormsPortMap.HostedMemberOf"/> gives for a form that is
+    /// not ported.
     /// </param>
     /// <param name="arguments">
     /// The call's arguments, in the order of the method's parameters: <see langword="null"/> for an argument left out, and none past the
@@ -585,7 +586,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// <param name="component">The root, or a component the form shows.</param>
     /// <param name="property">
     /// The property: one of <paramref name="component"/>'s class's <see cref="ComponentClass.Methods"/> that
-    /// <see cref="MethodDefinition.IsProperty"/>.
+    /// <see cref="MethodDefinition.IsProperty"/>, or one <see cref="RDCore.Forms.Porting.FormsPortMap.HostedMemberOf"/> gives for a form that
+    /// is not ported.
     /// </param>
     /// <param name="arguments">The property's arguments, as <see cref="Invoke"/> takes a method's, such as the index of <c>List(Index)</c>.</param>
     /// <param name="value">

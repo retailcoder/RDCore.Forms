@@ -148,6 +148,69 @@ Two values are the same where their texts are, without regard to case: `Selected
 
 VB6's `ItemData(Index)` is the item's `Value` as a Long. `ItemData(0) = 12` sets it, and an item that was given no value has an `ItemData` of 0. A VB6 form that is not ported has `ItemData`, and neither `Value` nor `SelectedValue`.
 
+## Columns
+
+**RD-VBA addition.** A ListBox and a ComboBox show several columns where the form's file gives them `Columns`:
+
+```xml
+<ComboBox Name="cboWood" ValueMember="Id" DisplayMember="Wood" Width="160" Height="24">
+  <ComboBox.Columns>
+    <Column Name="Id" />
+    <Column Name="Wood" Width="120" />
+    <Column Name="Price" Width="60" Alignment="RightJustify" />
+  </ComboBox.Columns>
+</ComboBox>
+```
+
+|Property|Behaviour|
+|---|---|
+|`Columns`|The columns, set in the form's file only. A column with no `Width` is hidden. With no `Columns`, the list shows its items' texts.|
+|`ValueMember` As String|The name of the column whose cell is an item's `Value`, so that `SelectedValue` gives it. Assigning the item's `Value` assigns the cell. With "", the default, an item has the value it was given, or its text.|
+|`DisplayMember` As String|The name of the column whose cell is an item's `Text`: what a closed ComboBox shows, and what typing finds. With "", the default, it is the first column that has a width.|
+
+Both names are compared without regard to case, and a name no column has is the same as "".
+
+|Part|What shows|
+|---|---|
+|A row|Its cells, each in its column. A row can have fewer cells than there are columns.|
+|A ListBox narrower than its columns|It scrolls sideways.|
+|A ComboBox's open list|It is as wide as its columns, and never narrower than the ComboBox.|
+|An item's icon|It is drawn before the first cell that shows.|
+|A screen reader|Reads the cells that show, in order. A hidden cell is not read out.|
+
+`AddItem`, and `List(Index)` when it is assigned, give a row's first cell, whether its column shows or not.
+
+A .NET host gives a row its cells with the item's `Cells`:
+
+```csharp
+var items = ListItems.Of(form.Find("cboWood")!);
+items.Replace(0, items[0] with { Cells = [FormValue.FromLong(12), FormValue.FromString("Oak"), FormValue.FromDouble(4.5)] });
+```
+
+> [!NOTE]
+> **Not implemented.** A program of an RDForms form reaches no cell but a row's first. A list draws no headers: the `Caption` of its columns is kept and not shown.
+
+### A UserForm that is not ported
+
+A host that runs a UserForm without porting it gives its code MSForms' members. [`FormsPortMap.HostedMemberOf`](../api/RDCore.Forms.Porting.FormsPortMap.yml) gives the definitions that the form's window takes:
+
+|Member|Behaviour|
+|---|---|
+|`ColumnCount`|The number of columns shown. -1 shows as many as the widest row has.|
+|`ColumnWidths`|Widths separated by semicolons, in points or with `pt`, `in` or `cm`. 0 hides a column. Columns with no width share what the others leave, and take 72 points at least.|
+|`BoundColumn`|The column of `Value`, from 1. With 0, `Value` is the row's index.|
+|`TextColumn`|The column of `Text`, from 1. With -1, it is the first column that shows. 0 is error 380.|
+|`ColumnHeads`|Kept. No header is drawn.|
+|`List(row, column)`, `Column(column, row)`|A cell, of the type it was given. One never given reads `Null`. A row or a column outside the list is error 381: a list has 10 columns, or more where its rows do.|
+|`Column(column)`|The selected row's cell, or error 381 with no row selected.|
+|`List` and `Column`, with no argument|The whole list, as a two-dimensional array from 0. Assigning an array replaces the rows and selects none. `List` also takes an array of one dimension, as one column.|
+|`AddItem`|Adds a row. With no argument, its first cell is "".|
+|`Value` of a ListBox, or of a ComboBox bound to a column it does not show|The selected row's cell of the bound column, or `Null`. Assigning it selects the first row whose cell is that text; a value no row has is error 380. `Null`, `Empty` and "" select none.|
+|`Value` of a ComboBox bound to the column it shows|Its text. A value no row has becomes the text.|
+|`Value` of a multi-select ListBox|`Null`. Assigning it changes nothing.|
+
+`Value` finds a cell that is a String only: after `List = Array(5, 10)`, no row has the value 10.
+
 ## Sorted
 
 A ListBox or ComboBox whose file sets `Sorted` to True keeps its items in order, as VB6's does. A program reads `Sorted`, and an assignment is error 382, "'Sorted' property cannot be set at run time".

@@ -83,6 +83,9 @@ public sealed class ComponentInstance
     // does not hear it (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's controls set it for each event they raise.
     internal bool ClickByRemoval { get; set; }
 
+    // What an MSForms list's five column properties say, or null where neither its file nor its program sets one.
+    internal Porting.MSFormsColumns? MSFormsColumns { get; set; }
+
     private CodeUnit codeUnit;
 
     // The unit the code of the component's form reads lengths in, which its root holds: VB6's for a form VB6FormReader read, which runs as

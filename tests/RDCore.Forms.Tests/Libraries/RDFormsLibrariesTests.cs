@@ -58,6 +58,7 @@ public sealed class RDFormsLibrariesTests
         "DriveListBox.SelectedIndex", "DriveListBox.ItemCount", "DirListBox.SelectedIndex", "DirListBox.ItemCount",
         "FileListBox.SelectedIndex", "FileListBox.ItemCount",
         "ListBox.Items", "ListBox.SelectedItem", "ComboBox.Items", "ComboBox.SelectedItem", "ListBox.SelectedValue", "ComboBox.SelectedValue",
+        "ListBox.ValueMember", "ListBox.DisplayMember", "ComboBox.ValueMember", "ComboBox.DisplayMember",
         "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle",
         "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
         "ListBox.SelectionMode", "FileListBox.SelectionMode", "TextBox.Value", "ComboBox.Value", "ListBox.Value",

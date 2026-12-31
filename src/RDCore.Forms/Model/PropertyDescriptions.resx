@@ -382,7 +382,13 @@
     <value>Shows it when the program runs. The designer shows it either way.</value>
   </data>
   <data name="Columns" xml:space="preserve">
-    <value>The columns, with their titles and widths. With none, every column of the data is shown.</value>
+    <value>The columns, with their titles and widths. With none, a grid shows all of its data, and a list its texts.</value>
+  </data>
+  <data name="ValueMember" xml:space="preserve">
+    <value>The name of the column whose cell is the value of an item.</value>
+  </data>
+  <data name="DisplayMember" xml:space="preserve">
+    <value>The name of the column whose cell is the text of an item. With none, it is the first column shown.</value>
   </data>
   <data name="Items" xml:space="preserve">
     <value>What the control lists, in order.</value>

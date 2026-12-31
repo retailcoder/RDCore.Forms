@@ -455,7 +455,8 @@ public static partial class VB6FormReader
         {
             var port = FormsPortMap.VB6.MemberOf(typeName, propertyName);
             var definition = componentClass.Property(propertyName) ?? (port is null ? null : componentClass.Property(port.RDFormsName));
-            if (definition is null)
+            // VB6's Columns of a ListBox is a number, how many columns its items flow into: not RDForms' Columns.
+            if (definition is null || ReferenceEquals(definition, Properties.Columns))
                 return null;
 
             var values = port?.Value is { } ported && definition.Name.Equals(port.RDFormsName, StringComparison.OrdinalIgnoreCase) ? ported : null;

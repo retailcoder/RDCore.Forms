@@ -6,7 +6,7 @@ using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
 
-// One cell for each column of a DataGrid, side by side: the grid's headers, or the cells of one row. A column is as wide as its Width. A
+// One cell for each column of a DataGrid, a ListBox or a ComboBox, side by side: a grid's headers, or the cells of one row. A column is as wide as its Width. A
 // grid with no Columns shares the width it has equally between the columns of its source.
 internal sealed class DataGridColumns : Panel
 {
