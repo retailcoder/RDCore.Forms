@@ -22,15 +22,13 @@ internal static class MSFormsDesignerDefaults
 
     private static object? DefaultOf(string legacyClass, string name) => name switch
     {
-        "AutoSize" or "AutoTab" or "TabKeyBehavior" or "ColumnHeads" or "MatchRequired" or "Locked"
-            or "PictureTiling" or "TripleState" => false,
+        "ColumnHeads" or "Locked" or "PictureTiling" or "TripleState" => false,
         "AutoWordSelect" or "HideSelection" or "IntegralHeight" or "ProportionalThumb" or "SelectionMargin" => true,
         "WordWrap" => true,
-        "BorderStyle" or "Cycle" or "PictureSizeMode" or "ListStyle" or "ListWidth" or "MaxLength"
+        "BorderStyle" or "Cycle" or "PictureSizeMode" or "ListStyle"
             or "EnterFieldBehavior" or "DragBehavior" or "TransitionEffect" or "TransitionPeriod" or "ScrollBars" or "ScrollLeft"
             or "ScrollTop" or "ScrollWidth" or "ScrollHeight" or "IMEMode" or "VerticalScrollBarSide" => 0,
-        "Alignment" or "BackStyle" or "BoundColumn" or "ColumnCount" or "DropButtonStyle" => 1,
-        "TextAlign" => 1,
+        "Alignment" or "BoundColumn" or "ColumnCount" or "DropButtonStyle" => 1,
         "PictureAlignment" or "ShowDropButtonWhen" => 2,
         "KeepScrollBarsVisible" => 3,
         "PicturePosition" => 7,
@@ -38,7 +36,7 @@ internal static class MSFormsDesignerDefaults
         "Zoom" => 100,
         "TextColumn" => -1,
         "GroupName" => "",
-        "BorderColor" => legacyClass is "UserForm" or "Frame" ? 0x80000012u : 0x80000006u,
+        "BorderColor" => legacyClass is "Frame" ? 0x80000012u : 0x80000006u,
         _ => null,
     };
 }

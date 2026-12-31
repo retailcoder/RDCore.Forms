@@ -326,6 +326,7 @@ public sealed class RDFormsLibraries : ILibrarySource
     internal static readonly HashSet<string> PixelLengths = new(StringComparer.OrdinalIgnoreCase)
     {
         "Left", "Top", "Width", "Height", "Move", "ScrollLeft", "ScrollTop", "ScrollWidth", "ScrollHeight", "TabFixedWidth", "TabFixedHeight",
+        "ListWidth", "ClientLeft", "ClientTop", "ClientWidth", "ClientHeight",
     };
 
     private static MemberDescription WithDoubleLengths(MemberDescription member)

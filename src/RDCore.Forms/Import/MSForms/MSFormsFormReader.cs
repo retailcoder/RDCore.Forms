@@ -378,10 +378,11 @@ public static class MSFormsFormReader
 
             // MSForms draws a SpecialEffect other than flat (0) where BorderStyle is None (0), as a new TextBox's: RDForms draws no edge where its
             // BorderStyle is None, so the control takes FixedSingle.
-            if (instance.Class.Has(P.BorderStyle) && properties.TryGet<int>("SpecialEffect", out var effect) && effect != 0
+            var borderStyle = instance.Class.Has(P.InsideBorderStyle) ? P.InsideBorderStyle : P.BorderStyle;
+            if (instance.Class.Has(borderStyle) && properties.TryGet<int>("SpecialEffect", out var effect) && effect != 0
                 && properties.TryGet<int>("BorderStyle", out var border) && border == 0)
             {
-                instance.TryRead(P.BorderStyle, BorderStyle.FixedSingle);
+                instance.TryRead(borderStyle, BorderStyle.FixedSingle);
             }
 
             // MSForms' CommandButton lays its picture out by its PicturePosition, 7 where its file has none: set, the port keeps that layout.

@@ -119,6 +119,9 @@ public sealed class RDFormsLabel : Control
                 if (changed && e.Property.Name == nameof(P.BorderStyle) && Fit(widthSet: false))
                     ShowCaption();
                 break;
+            case nameof(P.BorderColor):
+                edge.LineColor = (FormColor)e.After!;
+                break;
             case nameof(P.Font):
                 ComponentBinding.ApplyCommon(this, e.Property, e.After);
                 if (changed && Fit(widthSet: false))

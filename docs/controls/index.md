@@ -156,6 +156,8 @@ Me.Width = RDForms.Units.InchesToPixels(4)
 |`Left`, `Top`, `Width`, `Height` and `Move`, in points|The same, in pixels. A form's are the whole window's in both.|
 |`ControlTipText`|`ToolTipText`.|
 |A form's `InsideWidth` and `InsideHeight`, in points|`ScaleWidth` and `ScaleHeight`, the inside, in pixels, the form's scale.|
+|`BorderStyle` of a UserForm|`InsideBorderStyle`. The form reads it back, with `BorderColor` and `Appearance` (`SpecialEffect`), and draws no border inside itself.|
+|`Repaint` of a UserForm or a Frame|`Refresh`.|
 |An `fm` enum, such as `fmBorderStyle`|The RDForms enum without the `fm`: `RDForms.BorderStyle`. A constant, such as `fmBorderStyleSingle`, is its value, `1`.|
 |`ReturnInteger`, `ReturnBoolean`, `ReturnString`, `ReturnSingle`|A ByRef `Integer`, `Boolean`, `String` or `Single`. The wrapper's `.Value` is the argument itself.|
 |`DataObject`, `ReturnEffect`, `Font`, `NewFont`|`RDForms.DataObject`, `RDForms.ReturnEffect`, `RDForms.Font`.|

@@ -468,4 +468,19 @@
   <data name="TakeFocusOnClick" xml:space="preserve">
     <value>True: a click gives the button the focus. False: the control that has the focus keeps it.</value>
   </data>
+  <data name="AutoTab" xml:space="preserve">
+    <value>True: the focus moves to the next control as the text reaches its MaxLength.</value>
+  </data>
+  <data name="TabKeyBehavior" xml:space="preserve">
+    <value>True: the Tab key types a tab, where MultiLine is True. False: it moves the focus.</value>
+  </data>
+  <data name="MatchRequired" xml:space="preserve">
+    <value>True: the focus stays in the box while its text is not an item of the list.</value>
+  </data>
+  <data name="ListWidth" xml:space="preserve">
+    <value>The width of the open list, in pixels. 0 gives it the width of the box.</value>
+  </data>
+  <data name="InsideBorderStyle" xml:space="preserve">
+    <value>The border inside the form, from a UserForm. The form keeps it and does not draw it.</value>
+  </data>
 </root>

@@ -58,14 +58,10 @@ public sealed class ValuePortTests
         Assert.AreEqual("0", CaptionSide.Constants["fmAlignmentRight"]);
     }
 
-    // Flat is Flat and sunken is 3D; a class that draws no other edge takes no raised (1), etched (3) or bump (6). A check box names its two values
+    // Flat is Flat and sunken is 3D; a class with no border takes no raised (1), etched (3) or bump (6). A check box names its two values
     // fmButtonEffect's.
     [TestMethod]
-    [DataRow("UserForm", "fmSpecialEffect")]
     [DataRow("Frame", "fmSpecialEffect")]
-    [DataRow("TextBox", "fmSpecialEffect")]
-    [DataRow("ListBox", "fmSpecialEffect")]
-    [DataRow("ComboBox", "fmSpecialEffect")]
     [DataRow("CheckBox", "fmButtonEffect")]
     [DataRow("OptionButton", "fmButtonEffect")]
     public void AnMSFormsSpecialEffect_IsAppearance_FlatOrThreeD(string legacyClass, string constant)
@@ -84,9 +80,13 @@ public sealed class ValuePortTests
     }
 
     [TestMethod]
+    [DataRow("UserForm")]
     [DataRow("Label")]
+    [DataRow("TextBox")]
+    [DataRow("ListBox")]
+    [DataRow("ComboBox")]
     [DataRow("Image")]
-    public void AnMSFormsSpecialEffect_OfAControlThatDrawsItsEdge_IsAnAppearance(string legacyClass)
+    public void AnMSFormsSpecialEffect_OfAClassWithABorder_IsAnAppearance(string legacyClass)
     {
         var port = FormsPortMap.MSForms.MemberOf(legacyClass, "SpecialEffect")!.Value!;
 

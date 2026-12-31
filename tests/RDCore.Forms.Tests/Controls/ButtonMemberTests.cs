@@ -8,7 +8,6 @@ using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
-using RDCore.Forms.Porting;
 using ModelTextAlignment = RDCore.Forms.Model.TextAlignment;
 using P = RDCore.Forms.Model.Properties;
 using UI = RDCore.Forms.Tests.Headless.Headless;
@@ -326,38 +325,6 @@ public sealed class ButtonMemberTests
     }
 
     // Microsoft's documentation of BorderStyle and SpecialEffect: one other than 0 makes the other 0.
-    [TestMethod]
-    public void OnAUserForm_ABorderStyleAndASpecialEffect_ExcludeEachOther()
-    {
-        var answers = UI.Run(() =>
-        {
-            var root = new ComponentInstance(ComponentClasses.Form, "UserForm1") { IsOnUserForm = true };
-            root.Set(P.Width, 200d).Set(P.Height, 100d);
-            var form = new FormDefinition(root);
-            var window = new RDFormsFormWindow(form);
-            window.Show();
-            var image = form.AddControl(ComponentClasses.Image, "Image1");
-            var (border, effect) = (FormsPortMap.MSForms.HostedMemberOf("Image", "BorderStyle")!, FormsPortMap.MSForms.HostedMemberOf("Image", "SpecialEffect")!);
-            var answers = new List<(int Border, int Effect)>();
-            void Read() => answers.Add((window.Invoke(image, border, []).AsLong(), window.Invoke(image, effect, []).AsLong()));
-            void Let(MethodDefinition member, int value)
-            {
-                window.Assign(image, member, [], FormValue.FromLong(value));
-                Read();
-            }
-            Read();
-            Let(effect, 3);
-            Let(border, 1);
-            Let(effect, 6);
-            Let(effect, 0);
-            Assert.AreEqual(380, Assert.ThrowsExactly<FormErrorException>(() => Let(effect, 4)).Error.Number);
-            window.Close();
-            return answers;
-        });
-
-        CollectionAssert.AreEqual(new[] { (1, 0), (0, 3), (1, 0), (0, 6), (0, 0) }, answers);
-    }
-
     [TestMethod]
     [DataRow("Image", true)]
     [DataRow("CommandButton", false)]

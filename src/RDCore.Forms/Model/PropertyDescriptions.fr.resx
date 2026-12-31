@@ -468,4 +468,19 @@
   <data name="TakeFocusOnClick" xml:space="preserve">
     <value>True : un clic donne le focus au bouton. False : le contrôle qui a le focus le garde.</value>
   </data>
+  <data name="AutoTab" xml:space="preserve">
+    <value>True : le focus passe au contrôle suivant quand le texte atteint sa MaxLength.</value>
+  </data>
+  <data name="TabKeyBehavior" xml:space="preserve">
+    <value>True : la touche Tab tape une tabulation, si MultiLine vaut True. False : elle déplace le focus.</value>
+  </data>
+  <data name="MatchRequired" xml:space="preserve">
+    <value>True : le focus reste dans la zone tant que son texte n'est pas un élément de la liste.</value>
+  </data>
+  <data name="ListWidth" xml:space="preserve">
+    <value>La largeur de la liste ouverte, en pixels. 0 lui donne celle de la zone.</value>
+  </data>
+  <data name="InsideBorderStyle" xml:space="preserve">
+    <value>La bordure intérieure du formulaire, venue d'un UserForm. Il la garde sans la dessiner.</value>
+  </data>
 </root>

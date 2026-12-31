@@ -33,13 +33,14 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 |---|---|
 |`Left`, `Top`, `Width`, `Height`, in points|The same, in pixels (1/96 inch, 0.75 point). The form's size is its client area's, from the `.frm` file's `ClientWidth` and `ClientHeight` in twips (15 a pixel); its code reads the whole window's.|
 |`ControlTipText`|`ToolTipText`.|
+|A UserForm's `BorderStyle`|`InsideBorderStyle`, which the form reads back and does not draw.|
 |`TextAlign`|`Alignment`, with VB's values: left 0, right 1, centre 2.|
 |A TextBox's, a ComboBox's and a ListBox's `Text`|`Value`. A TextBox's `Value` keeps its name.|
 |A ListBox's `Value`|`SelectedValue`, the [value of the selected item](../controls/lists.md#the-bound-value). A `Value` in the designer file is kept as text: a form's file selects no item.|
 |A ComboBox's `Value`|`Value`, its text, from the designer file too.|
 |A ComboBox's `Style`|`DropDownStyle`.|
 |A CheckBox's and an OptionButton's `Alignment`|`CheckAlign`: `fmAlignmentLeft` (0) is 1, and `fmAlignmentRight` (1) is 0.|
-|A new CheckBox, OptionButton or Image|MSForms' defaults, where the file stores none: a caption that wraps, and an Image that is opaque, has a flat border and does not take its picture's size.|
+|A CheckBox, an OptionButton or an Image|MSForms' defaults, where the file stores none: a caption that wraps, and an Image that is opaque, has a flat border and does not take its picture's size.|
 |A MultiPage's and a TabStrip's `Style` and `Value`|`TabStyle` and `SelectedIndex`.|
 |A ListBox's `MultiSelect`|`SelectionMode`, with the same values.|
 |A ToggleButton|An `RDForms.ToggleButton`. Its `Value` is True where the form stores 1, and False where it stores 0 or nothing.|
@@ -47,7 +48,7 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 |A MultiPage|An `RDForms.MultiPage`. Each of its pages is an `RDForms.Page`, with its tab's `Caption` and the controls it holds; a page fills its MultiPage, so its own size is not kept.|
 |A TabStrip|An `RDForms.TabStrip`, with its `Tabs` in their order: each tab's name, its `Caption` with its `Accelerator`, its `ControlTipText` as `ToolTipText`, its `Tag`, `Enabled` and `Visible`.|
 |`Caption` and `Accelerator`|`Caption`, with each literal `&` doubled and a `&` before the first letter that matches the `Accelerator`. A form's caption is kept as it is.|
-|`SpecialEffect`|`Appearance`: flat (0) is 0, and sunken (2) is 1 (3D). Raised (1), etched (3) and bump (6) are 2, 3 and 4 on a Label or an Image, and have no equivalent elsewhere. A TextBox, a Label or an Image with any effect but flat takes `BorderStyle` 1, as MSForms draws the effect where `BorderStyle` is 0. A Frame is drawn etched.|
+|`SpecialEffect`|`Appearance`: flat (0) is 0, and sunken (2) is 1 (3D). Raised (1), etched (3) and bump (6) are 2, 3 and 4. A Label and an Image draw them; a TextBox, a ListBox, a ComboBox and a form read them back and draw their border the same. A TextBox, a Label or an Image with any effect but flat takes `BorderStyle` 1, as MSForms draws the effect where `BorderStyle` is 0. A Frame is drawn etched.|
 |An Image's `PictureSizeMode`|Kept: Clip, Stretch and Zoom.|
 |`Picture`, `MouseIcon`|The picture's bytes. A CommandButton with a picture is graphical (`ButtonStyle` 1), as MSForms always shows its picture.|
 |`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` and the members of the same name|Copied.|
@@ -68,11 +69,11 @@ The designer's values, which are not always the file format's defaults (a new Co
 
 |Default|Properties|
 |---|---|
-|False|`AutoSize`, `AutoTab`, `TabKeyBehavior`, `ColumnHeads`, `MatchRequired`, `Locked`, `PictureTiling`, `TripleState`.|
+|False|`ColumnHeads`, `Locked`, `PictureTiling`, `TripleState`.|
 |True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `ProportionalThumb`, `SelectionMargin`, `WordWrap`.|
-|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`, `VerticalScrollBarSide`.|
-|1|`Alignment`, `BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`.|
-|Other|`PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `Delay` 50, `Zoom` 100, `TextColumn` -1, `GroupName` empty, `BorderColor` `&H80000006&` (`&H80000012&` on a UserForm or a Frame).|
+|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`, `VerticalScrollBarSide`.|
+|1|`Alignment`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`.|
+|Other|`PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `Delay` 50, `Zoom` 100, `TextColumn` -1, `GroupName` empty, a Frame's `BorderColor` `&H80000012&`.|
 
 A property this table does not name is reported when the designer data stores it. A Page's `ScrollWidth` and `ScrollHeight` are reported only when the data stores them.
 
@@ -83,7 +84,7 @@ A property this table does not name is reported when the designer data stores it
 |`MissingCompanion`, `UnreadableDesignerData`|Warning|The form is read from its designer block alone, with no controls.|
 |`UnmodelledClass`|Information|The control is kept as an `UnmodelledComponent`, with no text: its designer data is binary. The controls it holds are left out.|
 |`InvalidValue`|Warning|A value the RDForms property cannot hold, such as a colour outside the OLE colours, or a designer block's `Caption`, `StartUpPosition`, `Tag` or client rectangle that cannot be read, is kept as text.|
-|`ValueNotPorted`|Warning|A value with no RDForms equivalent, such as a TextBox's raised `SpecialEffect`, or a CheckBox's or an OptionButton's picture, is kept as text.|
+|`ValueNotPorted`|Warning|A value with no RDForms equivalent, such as a Frame's raised `SpecialEffect`, or a CheckBox's or an OptionButton's picture, is kept as text.|
 |`NotImplemented`|Warning|A `Zoom` or an `IMEMode` other than its default is kept as text.|
 |`MetafilePicture`|Warning|The picture is kept and not drawn.|
 |`AcceleratorNotInCaption`|Warning|The caption has no access key.|

@@ -725,7 +725,7 @@ public sealed class MSFormsFormReaderTests
         var import = MSFormsFormReader.Read(Text("ExampleView.frm"), Bytes("ExampleView.frx"));
 
         CollectionAssert.AreEquivalent(
-            new[] { "OptionsFrame.BorderStyle", "ComboBox1.BorderStyle" },
+            new[] { "OptionsFrame.BorderStyle" },
             Unmodelled(import));
         var reported = import.Diagnostics.Single(d => d.Component == "OptionsFrame");
         Assert.AreEqual(MSFormsImportSeverity.Warning, reported.Severity);

@@ -90,6 +90,10 @@ internal static class MSFormsPortData
             new Dictionary<object, object> { [1] = 0, [2] = 2, [3] = 1 },
             new Dictionary<string, string> { ["fmTextAlignLeft"] = "0", ["fmTextAlignCenter"] = "2", ["fmTextAlignRight"] = "1" }))),
 
+        // A form's BorderStyle is its window's frame in VB, and the border inside it in MSForms.
+        Member("UserForm", "BorderStyle", "InsideBorderStyle"),
+        .. new[] { "UserForm", "Frame" }.Select(c => Member(c, "Repaint", "Refresh")),
+
         // MSForms names the caption's side, VB the box's: fmAlignmentRight, the default, has the box on the left, as VB's 0.
         // RDForms names it CheckAlign. A ToggleButton has no box, and its class no CheckAlign: its Alignment has no effect in MSForms.
         .. new[] { "CheckBox", "OptionButton", "ToggleButton" }.Select(c => Member(c,
@@ -97,10 +101,10 @@ internal static class MSFormsPortData
                 new Dictionary<object, object> { [0] = 1, [1] = 0 },
                 new Dictionary<string, string> { ["fmAlignmentLeft"] = "1", ["fmAlignmentRight"] = "0" }))),
 
-        // SpecialEffect's five edges are Appearance's, where the class draws them. A CheckBox and an OptionButton have the flat and the sunken one
+        // SpecialEffect's five edges are Appearance's, where the class has them. A CheckBox and an OptionButton have the flat and the sunken one
         // alone, which they name fmButtonEffect. A ToggleButton has no Appearance.
-        .. SpecialEffects(["Label", "Image"], "fmSpecialEffect", Enum.GetValues<Appearance>()),
-        .. SpecialEffects(["UserForm", "Frame", "TextBox", "ListBox", "ComboBox"], "fmSpecialEffect", [Appearance.Flat, Appearance.ThreeD]),
+        .. SpecialEffects(["UserForm", "Label", "TextBox", "ListBox", "ComboBox", "Image"], "fmSpecialEffect", Enum.GetValues<Appearance>()),
+        .. SpecialEffects(["Frame"], "fmSpecialEffect", [Appearance.Flat, Appearance.ThreeD]),
         .. SpecialEffects(["CheckBox", "OptionButton"], "fmButtonEffect", [Appearance.Flat, Appearance.ThreeD]),
 
         // A ListBox shows check boxes where ListStyle is fmListStyleOption: RDForms' CheckBoxes, a Boolean.
@@ -150,8 +154,6 @@ internal static class MSFormsPortData
     internal static Appearance? AppearanceOf(int specialEffect) =>
         Enum.GetValues<Appearance>().Where(appearance => SpecialEffectOf(appearance).Value == specialEffect).Select(appearance => (Appearance?)appearance)
             .FirstOrDefault();
-
-    internal static int ValueOf(Appearance appearance) => SpecialEffectOf(appearance).Value;
 
     private static IEnumerable<MemberPort> SpecialEffects(string[] classes, string constant, Appearance[] taken) => classes.Select(c =>
         Member(c, "SpecialEffect", "Appearance", value: new ValuePort(

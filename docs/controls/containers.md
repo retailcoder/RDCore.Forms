@@ -151,7 +151,7 @@ An Image whose `PictureSizeMode` is Clip and whose `AutoSize` is True, as they a
 |`PictureSizeMode` set to Stretch, or `AutoSize` cleared|Keeps its size.|Keeps its size.|
 |`Width` or `Height` set by code|Kept, also when the same picture is set again.|Kept, also when the same picture is set again.|
 
-An Image of a VBA UserForm has an `AutoSize` of False, as MSForms gives it, so it keeps its size.
+An Image imported from a VBA UserForm has an `AutoSize` of False, as MSForms gives it, so it keeps its size.
 
 ## An Image's border and background
 
@@ -163,7 +163,7 @@ By default an Image draws no background, and its border is sunken, as VB6's. The
 |`Appearance`|The look of its border, where `BorderStyle` is FixedSingle: a line (Flat), or an edge two pixels wide: sunken (ThreeD, the default), Raised, Etched or Bump. A Label and a PictureBox take the same five.|
 |`BorderColor`|The colour of a Flat border.|
 
-MSForms' `SpecialEffect` ports to `Appearance`. In MSForms, `BorderStyle` and `SpecialEffect` exclude each other: the code of a UserForm that is not ported reads 0 from one where the other is set, and assigning one other than 0 clears the other.
+MSForms' `SpecialEffect` ports to `Appearance`. In MSForms, setting one of `BorderStyle` and `SpecialEffect` clears the other; in RDForms, `BorderStyle` says whether there is a border and `Appearance` how it looks.
 
 ## A PictureBox's Resize
 
