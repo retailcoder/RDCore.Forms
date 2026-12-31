@@ -168,7 +168,7 @@ public sealed class CheckBoxSizeTests
             var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, Width).Set(P.Height, 50d).Set(P.BackColor, white);
             var control = Instance(type).Set(P.Left, 10d).Set(P.Top, 10d).Set(P.Width, 60d).Set(P.Height, (double)height).Set(P.BackColor, white);
             control.SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();

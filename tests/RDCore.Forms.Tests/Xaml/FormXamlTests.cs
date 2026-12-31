@@ -629,7 +629,7 @@ public sealed class FormXamlTests
 
         Expect.Lines(
             ["Long 12", "Long -7", "String 007", "String +5", "String  5", "Long 2147483647", "String 2147483648", "String 1.5", "String ", "String 9"],
-            read.Form!.Find("List1")!.Get(P.Items).Select(item => $"{item.Value.Kind} {item.Value.ToText(CultureInfo.InvariantCulture)}"));
+            read.Form!.Find("List1")!.Get(P.Items).Select(item => $"{item.Value.Kind} {FormXamlValues.FormatItemValue(item.Value)}"));
         Assert.IsEmpty(read.Diagnostics);
     }
 
@@ -643,7 +643,7 @@ public sealed class FormXamlTests
         var read = Read($"""<ListBox Name="List1"><ListBox.Items>{items}</ListBox.Items></ListBox>""");
         var list = read.Form!.Find("List1")!;
 
-        Assert.AreEqual(expected, string.Join(", ", list.Get(P.Items).Select(item => $"{item.Value.Kind} {item.Value.ToText(CultureInfo.InvariantCulture)}")));
+        Assert.AreEqual(expected, string.Join(", ", list.Get(P.Items).Select(item => $"{item.Value.Kind} {FormXamlValues.FormatItemValue(item.Value)}")));
         Assert.IsEmpty(read.Diagnostics);
         Assert.IsEmpty(list.UnmodelledProperties);
         Assert.DoesNotContain("ItemData", FormXaml.Write(read.Form!));
@@ -778,7 +778,7 @@ internal static class FormXamlTestValues
     public static string? Text(object? value) => value switch
     {
         byte[] bytes => Convert.ToHexString(bytes),
-        ListItem item => $"{item.Text}/{item.Name}/{item.Tag}/{item.HasOwnValue}/{item.Value.Kind}/{item.Value.ToText(CultureInfo.InvariantCulture)}/{Text(item.Icon)}",
+        ListItem item => $"{item.Text}/{item.Name}/{item.Tag}/{item.HasOwnValue}/{item.Value.Kind}/{FormXamlValues.FormatItemValue(item.Value)}/{Text(item.Icon)}",
         System.Collections.IEnumerable items and not string => string.Join("|", items.Cast<object?>().Select(Text)),
         _ => value?.ToString(),
     };

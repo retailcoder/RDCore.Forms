@@ -27,12 +27,13 @@ public sealed class ItemClass
                 Text<StatusBarItem>("ToolTipText", item => item.ToolTipText, (item, text) => item with { ToolTipText = text }),
                 Flag<StatusBarItem>("Enabled", item => item.Enabled, (item, flag) => item with { Enabled = flag }),
                 Flag<StatusBarItem>("Visible", item => item.Visible, (item, flag) => item with { Visible = flag }),
-                Property<StatusBarItem>("Width", "Double", item => FormValue.FromDouble(item.Width),
-                    (item, value) => item with { Width = MethodArguments.Double(value) }),
+                Property<StatusBarItem, double>("Width", "Double", item => FormValue.FromDouble(item.Width),
+                    MethodArguments.Double, (item, width) => item with { Width = width }),
                 Flag<StatusBarItem>("AutoSize", item => item.AutoSize, (item, flag) => item with { AutoSize = flag }),
                 Flag<StatusBarItem>("Spring", item => item.Spring, (item, flag) => item with { Spring = flag }),
-                Property<StatusBarItem>("Alignment", "Integer", item => FormValue.FromInteger((short)item.Alignment),
-                    (item, value) => item with { Alignment = (TextAlignment)MethodArguments.Integer(value, FormError.InvalidUseOfNull) }),
+                Property<StatusBarItem, short>("Alignment", "Integer", item => FormValue.FromInteger((short)item.Alignment),
+                    (component, value) => MethodArguments.Integer(component, value, FormError.InvalidUseOfNull),
+                    (item, alignment) => item with { Alignment = (TextAlignment)alignment }),
                 Property<StatusBarItem>("Icon", "Picture", item => FormValue.FromObject(item.Icon),
                     (item, value) => item with { Icon = MethodArguments.Picture(value) }))),
         new(nameof(TreeItem), "An item of a TreeView.", nameof(TreeItems), "The items of a TreeView, or those under one of its items.",
@@ -56,7 +57,7 @@ public sealed class ItemClass
                 Text<Tab>("ToolTipText", item => item.ToolTipText, (item, text) => item with { ToolTipText = text }),
                 Flag<Tab>("Enabled", item => item.Enabled, (item, flag) => item with { Enabled = flag }),
                 Flag<Tab>("Visible", item => item.Visible, (item, flag) => item with { Visible = flag }),
-                Index((tabs, item, value) => ((Tabs)tabs).Move((Tab)item, MethodArguments.Long(value))))),
+                Index((tabs, item, value) => ((Tabs)tabs).Move((Tab)item, MethodArguments.Long(tabs.Component, value))))),
     ];
 
     private readonly PropertyDefinition property;
@@ -138,10 +139,16 @@ public sealed class ItemClass
         new("Index", "Long", (items, item) => FormValue.FromLong(items.IndexOf(item)), move);
 
     private static ItemMember Text<T>(string name, Func<T, string> read, Func<T, string, T> change) where T : ComponentItem =>
-        Property<T>(name, "String", item => FormValue.FromString(read(item)), (item, value) => change(item, MethodArguments.String(value)));
+        Property<T, string>(name, "String", item => FormValue.FromString(read(item)), MethodArguments.String, change);
 
     private static ItemMember Flag<T>(string name, Func<T, bool> read, Func<T, bool, T> change) where T : ComponentItem =>
-        Property<T>(name, "Boolean", item => FormValue.FromBoolean(read(item)), (item, value) => change(item, MethodArguments.Boolean(value)));
+        Property<T, bool>(name, "Boolean", item => FormValue.FromBoolean(read(item)), MethodArguments.Boolean, change);
+
+    // A property that is assigned the value of its type a program's value is let-coerced to.
+    private static ItemMember Property<T, TValue>(string name, string typeName, Func<T, FormValue> read,
+        Func<ComponentInstance, FormValue, TValue> coerce, Func<T, TValue, T> change) where T : ComponentItem =>
+        new(name, typeName, (_, item) => read((T)item),
+            (items, item, value) => items.Replace(items.IndexOf(item), change((T)item, coerce(items.Component, value))));
 
     // A property whose value is the item's own. It is read-only where nothing makes the item with another value.
     private static ItemMember Property<T>(string name, string typeName, Func<T, FormValue> read, Func<T, FormValue, T>? change = null) where T : ComponentItem =>

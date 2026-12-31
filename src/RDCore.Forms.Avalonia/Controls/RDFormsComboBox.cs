@@ -421,7 +421,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     public new FormValue SelectedValue
     {
         get => ListMembers.ValueAt(instance, ListIndex);
-        set => ListIndex = ListMembers.IndexOfValue(instance.Get(P.Items), ListIndex, value);
+        set => ListIndex = ListMembers.IndexOfValue(instance, instance.Get(P.Items), ListIndex, value);
     }
 
     /// <summary>
@@ -730,7 +730,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     {
         if (Items.Count == instance.Get(P.Items).Count && ListMembers.Refitted(instance) is { } items)
             Show(items);
-        icons.TakeRows(instance.Get(P.Columns), instance.Get(P.Items));
+        icons.TakeRows(instance, instance.Get(P.Items));
         icons.ShowAll(this);
         if (isDropped)
             Drop();
@@ -1321,7 +1321,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         {
             var items = (IReadOnlyList<ListItem>)e.After!;
             icons.Take([.. items.Select(item => item.Icon)]);
-            icons.TakeRows(instance.Get(P.Columns), items);
+            icons.TakeRows(instance, items);
             icons.ShowAll(this);
             ShowSelectedIcon();
             // With the texts it shows, as an item takes another tag or icon, or as the combo joins a tree or takes a new theme, it keeps its

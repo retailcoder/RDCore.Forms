@@ -36,7 +36,7 @@ public sealed class MSFormsListColumnTests
                 .Set(P.Left, 8d).Set(P.Top, 8d).Set(P.Width, 304d).Set(P.Height, type == ListBox ? 120d : 24d);
             set?.Invoke(List);
             List.SetContainer(root);
-            window = new RDFormsFormWindow(new FormDefinition(root));
+            window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, Sink);
             window.Show();
             Settle();
@@ -569,9 +569,8 @@ public sealed class MSFormsListColumnTests
             return (shown, name);
         });
 
-        var third = FormValue.FromDouble(4.5).ToText(System.Globalization.CultureInfo.CurrentCulture);
-        CollectionAssert.AreEqual(new[] { ("Elm", 0d), (third, 80d) }, shown);
-        Assert.AreEqual("Elm, " + third, name);
+        CollectionAssert.AreEqual(new[] { ("Elm", 0d), ("4.5", 80d) }, shown);
+        Assert.AreEqual("Elm, 4.5", name);
     }
 
     [TestMethod]

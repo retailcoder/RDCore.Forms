@@ -5,7 +5,8 @@ DriveListBox lists the drives, DirListBox the folders and FileListBox the files 
 ```csharp
 using System.IO.Abstractions;
 
-var window = new RDFormsFormWindow(form, new FileSystem());
+// letCoercion is the ILetCoercion of the program.
+var window = new RDFormsFormWindow(form, letCoercion, new FileSystem());
 ```
 
 The behaviour below was measured with VB6, except where a row says it is RDForms' own.

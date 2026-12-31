@@ -208,7 +208,7 @@ internal static class FormXamlWriter
         WriteMember(writer, "Name", item.Name, "");
         WriteMember(writer, "Tag", item.Tag, "");
         if (item.HasOwnValue)
-            writer.WriteAttributeString("Value", item.Value.ToText(CultureInfo.InvariantCulture));
+            writer.WriteAttributeString("Value", FormXamlValues.FormatItemValue(item.Value));
     }
 
     // One StatusBarItem for each item, with its Caption, and its other members where they are not an item's defaults.

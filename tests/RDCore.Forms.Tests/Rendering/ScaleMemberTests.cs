@@ -27,7 +27,7 @@ public sealed class ScaleMemberTests
             Component = onAPictureBox ? box : root;
             Component.Set(P.Font, Inter);
             scale?.Invoke(Component);
-            Window = new RDFormsFormWindow(new FormDefinition(root));
+            Window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         }
 
         public RDFormsFormWindow Window { get; }

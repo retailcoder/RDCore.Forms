@@ -68,7 +68,7 @@ public sealed class Tabs : ItemCollection<Tab>
     public override ComponentItem Add(IReadOnlyList<FormValue?> arguments)
     {
         var given = Given(arguments);
-        return Add(MethodArguments.StringOrNone(given[0]), MethodArguments.StringOrNone(given[1]), MethodArguments.LongOrNone(given[2]));
+        return Add(MethodArguments.StringOrNone(Component, given[0]), MethodArguments.StringOrNone(Component, given[1]), MethodArguments.LongOrNone(Component, given[2]));
     }
 
     /// <inheritdoc/>

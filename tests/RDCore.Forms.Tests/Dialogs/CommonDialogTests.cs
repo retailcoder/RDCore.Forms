@@ -26,7 +26,7 @@ public sealed class CommonDialogTests
         var dialog = new ComponentInstance(ComponentClasses.CommonDialog, "CommonDialog1");
         dialog.SetContainer(frame);
         var asked = new List<FileRequest>();
-        var window = new RDFormsFormWindow(new FormDefinition(root))
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance)
         {
             PickFile = request =>
             {

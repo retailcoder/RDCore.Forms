@@ -47,7 +47,7 @@ public sealed class ComboHiddenListTests
             new ComponentInstance(ComponentClasses.Page, "Page2").SetContainer(multiPage);
             var component = Add(hidden == "frame" ? frame : hidden.EndsWith("page", StringComparison.Ordinal) ? page : root,
                 ComponentClasses.ComboBox, "Combo1").SetItems(["alpha", "beta"]);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             var sink = new RecordingSink();
             RDFormsControl.SetEventSink(window, sink);
             window.Show();

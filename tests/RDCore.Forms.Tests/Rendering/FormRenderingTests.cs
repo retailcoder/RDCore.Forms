@@ -30,7 +30,7 @@ public sealed class FormRenderingTests
 
     private static (RDFormsFormWindow Window, RecordingSink Sink) Show(ComponentInstance root)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         var sink = new RecordingSink();
         RDFormsControl.SetEventSink(window, sink);
         window.Closing += (_, _) => RDFormsControl.SetEventSink(window, null);
@@ -289,7 +289,7 @@ public sealed class FormRenderingTests
     {
         var (parameter, control) = UI.Run(() =>
         {
-            var error = Assert.ThrowsExactly<ArgumentException>(() => new RDFormsFormWindow(new FormDefinition(new ComponentInstance(ComponentClasses.UserControl, "UserControl1"))));
+            var error = Assert.ThrowsExactly<ArgumentException>(() => new RDFormsFormWindow(new FormDefinition(new ComponentInstance(ComponentClasses.UserControl, "UserControl1")), TestLetCoercion.Instance));
             var root = Root();
             var menu = new ComponentInstance(ComponentClasses.Menu, "mnuFile");
             menu.SetContainer(root);

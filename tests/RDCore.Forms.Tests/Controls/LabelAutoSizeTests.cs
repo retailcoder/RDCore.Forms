@@ -53,7 +53,7 @@ public sealed class LabelAutoSizeTests
             var root = new ComponentInstance(ComponentClasses.Form, "Form1");
             var label = Label("Hello");
             label.SetContainer(root);
-            _ = new RDFormsFormWindow(new FormDefinition(root));
+            _ = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             var sizes = new List<string> { $"loaded: {Size(label)}" };
             void Step(string what, Action<ComponentInstance> change)
             {
@@ -140,7 +140,7 @@ public sealed class LabelAutoSizeTests
             var root = new ComponentInstance(ComponentClasses.Form, "Form1");
             var label = Label("Hi", 10.4, 5.6).Set(P.Alignment, alignment);
             label.SetContainer(root);
-            _ = new RDFormsFormWindow(new FormDefinition(root));
+            _ = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             label.Set(P.Caption, "Hello");
             return ($"{label.Get(P.Left)} {label.Get(P.Top)} {label.Get(P.Width)}", $"{left} 6 {width}");
         });

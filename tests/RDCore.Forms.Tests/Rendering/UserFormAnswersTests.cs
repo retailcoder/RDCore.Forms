@@ -41,7 +41,7 @@ public sealed class UserFormAnswersTests
     private static T Shown<T>(Func<RDFormsFormWindow, FormDefinition, RecordingSink, T> act) => UI.Run(() =>
     {
         var form = Form();
-        var window = new RDFormsFormWindow(form) { Program = new RDFormsProgram() };
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance) { Program = new RDFormsProgram() };
         var sink = new RecordingSink();
         RDFormsControl.SetEventSink(window, sink);
         window.Show();

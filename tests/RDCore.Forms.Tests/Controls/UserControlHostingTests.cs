@@ -38,7 +38,7 @@ public sealed class UserControlHostingTests
 
     private static RDFormsFormWindow Show(ComponentInstance root)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();

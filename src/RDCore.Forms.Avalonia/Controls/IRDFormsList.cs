@@ -82,13 +82,12 @@ internal static class ListMembers
 
     // The index of the item a value selects, or -1 for a value with no text: the selected item where it has the value, and else the first
     // that has it. Two values are the same where their texts are, without regard to case. No such item is 380, and an object or an array 13.
-    public static int IndexOfValue(IReadOnlyList<TextItem> items, int selected, FormValue value)
+    public static int IndexOfValue(ComponentInstance instance, IReadOnlyList<TextItem> items, int selected, FormValue value)
     {
         if (value.Kind is FormValueKind.Object or FormValueKind.Array)
             throw new FormErrorException(FormError.TypeMismatch);
-        var culture = CultureInfo.CurrentCulture;
-        var text = value.ToText(culture);
-        bool Has(TextItem item) => string.Equals(item.Value.ToText(culture), text, StringComparison.OrdinalIgnoreCase);
+        var text = MethodArguments.TextOf(instance, value);
+        bool Has(TextItem item) => string.Equals(MethodArguments.TextOf(instance, item.Value), text, StringComparison.OrdinalIgnoreCase);
         if (selected >= 0 && selected < items.Count && Has(items[selected]))
             return selected;
         for (var index = 0; index < items.Count; index++)
@@ -100,7 +99,7 @@ internal static class ListMembers
     // VB6's ItemData of the item at the index, its value as a Long: 0 where it was given none, 13 for one that is no number, and 381
     // outside the items.
     public static int DataOf(ComponentInstance instance, int index) =>
-        ListItems.Of(instance)[index] is { HasOwnValue: true } item ? MethodArguments.Long(item.Value) : 0;
+        ListItems.Of(instance)[index] is { HasOwnValue: true } item ? MethodArguments.Long(instance, item.Value) : 0;
 
     // Changes the item at the index, whose text the list shows already: 381 outside the items, and 481 for an icon that is refused.
     public static void Change(ComponentInstance instance, int index, Func<ListItem, ListItem> change)

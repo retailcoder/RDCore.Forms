@@ -12,7 +12,7 @@ window.Invoke(text, Methods.Move, [FormValue.FromSingle(600), FormValue.FromSing
 window.Invoke(text, Methods.SetFocus, []);
 ```
 
-An argument left out is `null`, and the list ends at the last one given. A `Variant` parameter takes any value, and the method coerces it.
+An argument left out is `null`, and the list ends at the last one given. A `Variant` parameter takes any value, and the window has the program's [`ILetCoercion`](index.md#showing-a-form) convert it to the type the method needs.
 
 |Class|Methods|
 |---|---|

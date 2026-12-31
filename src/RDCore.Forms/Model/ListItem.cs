@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace RDCore.Forms.Model;
 
 /// <summary>
@@ -52,7 +50,7 @@ public sealed record ListItem(string Text) : TextItem(Text)
         FormValue[] cells = Cells.Count > 0 ? [.. Cells] : [FormValue.FromString(Text)];
         var bound = Column.IndexOf(columns, list.Get(Properties.ValueMember));
         var shown = Column.TextIndexOf(list);
-        var text = shown < cells.Length ? cells[shown].ToText(CultureInfo.CurrentCulture) : "";
+        var text = shown < cells.Length ? MethodArguments.TextOf(list, cells[shown]) : "";
         FormValue? value = bound < 0 ? null : bound < cells.Length ? cells[bound] : FormValue.Null;
         // An item that is as its list shows it stays the same object.
         return text == Text && Cells.Count > 0 && Nullable.Equals(value, Bound) ? this : this with { Text = text, Cells = cells, Bound = value };

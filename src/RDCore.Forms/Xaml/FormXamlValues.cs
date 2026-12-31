@@ -29,6 +29,23 @@ internal static class FormXamlValues
 
     private const string NullText = "Null";
 
+    // The text of an item's value, the same in every culture: a document has a Long or a text for it (ParseItemValue), and any other kind is written as text.
+    public static string FormatItemValue(FormValue value) => value.Kind switch
+    {
+        FormValueKind.String => value.AsString(),
+        FormValueKind.Boolean => value.AsBoolean() ? "True" : "False",
+        FormValueKind.Byte or FormValueKind.Integer or FormValueKind.Long or FormValueKind.LongLong =>
+            Convert.ToString(value.ClrValue, CultureInfo.InvariantCulture)!,
+        FormValueKind.Single => value.AsSingle().ToString("G7", CultureInfo.InvariantCulture),
+        FormValueKind.Double => value.AsDouble().ToString("G15", CultureInfo.InvariantCulture),
+        FormValueKind.Currency or FormValueKind.Decimal =>
+            ((decimal)value.ClrValue!).ToString("0.############################", CultureInfo.InvariantCulture),
+        FormValueKind.Date => value.AsDate().ToString(value.AsDate().Date == DateTime.FromOADate(0) ? "T"
+            : value.AsDate().TimeOfDay == TimeSpan.Zero ? "d" : "G", CultureInfo.InvariantCulture),
+        FormValueKind.Error => string.Create(CultureInfo.InvariantCulture, $"Error {value.AsError()}"),
+        _ => "",
+    };
+
     // A system colour by its name, an RGB colour as #RRGGBB.
     private static string Format(FormColor color) =>
         color.SystemColor is { } system

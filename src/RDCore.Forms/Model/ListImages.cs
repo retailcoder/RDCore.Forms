@@ -46,8 +46,8 @@ public sealed class ListImages : ItemCollection<ListImage>
     public override ComponentItem Add(IReadOnlyList<FormValue?> arguments)
     {
         var given = Given(arguments);
-        return Add(MethodArguments.StringOrNone(given[0]), given[1] is { } picture ? MethodArguments.Picture(picture) : null,
-            MethodArguments.LongOrNone(given[2]));
+        return Add(MethodArguments.StringOrNone(Component, given[0]), given[1] is { } picture ? MethodArguments.Picture(picture) : null,
+            MethodArguments.LongOrNone(Component, given[2]));
     }
 
     private protected override ListImage Checked(ListImage item, ListImage current) =>

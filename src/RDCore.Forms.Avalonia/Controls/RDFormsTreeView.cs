@@ -111,7 +111,7 @@ public sealed class RDFormsTreeView : Control, IRaisesKeyEvents
         set
         {
             var items = TreeItem.Everything(Index.Top).Select(each => each.Item).ToList();
-            var index = ListMembers.IndexOfValue(items, items.FindIndex(item => ReferenceEquals(item.Identity, selected)), value);
+            var index = ListMembers.IndexOfValue(instance, items, items.FindIndex(item => ReferenceEquals(item.Identity, selected)), value);
             SelectedItem = index < 0 ? null : items[index];
         }
     }

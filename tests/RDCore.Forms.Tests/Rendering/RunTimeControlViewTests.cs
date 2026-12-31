@@ -27,7 +27,7 @@ public sealed class RunTimeControlViewTests
         new ComponentInstance(ComponentClasses.CommandButton, "Command1").Set(P.TabIndex, (short)0).Set(P.Left, 8d).Set(P.Top, 8d)
             .Set(P.Width, 100d).Set(P.Height, 32d).SetContainer(root);
         var form = new FormDefinition(root);
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         var sink = new RecordingSink();
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
@@ -80,7 +80,7 @@ public sealed class RunTimeControlViewTests
                 .Set(P.Width, 100d).Set(P.Height, 32d);
             first.SetContainer(frame);
             var form = new FormDefinition(root);
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var loaded = form.ArrayOf("cmd")!.Load(1);
@@ -137,7 +137,7 @@ public sealed class RunTimeControlViewTests
             var hiddenForm = new FormDefinition(new ComponentInstance(ComponentClasses.Form, "Form2").Set(P.Width, 320d).Set(P.Height, 240d));
             var list = hiddenForm.AddControl("RDForms.ListBox", "lstNew");
             var beforeShown = list.Get(P.Height);
-            var hiddenWindow = new RDFormsFormWindow(hiddenForm);
+            var hiddenWindow = new RDFormsFormWindow(hiddenForm, TestLetCoercion.Instance);
             hiddenWindow.Show();
             Dispatcher.UIThread.RunJobs();
             var afterShown = list.Get(P.Height);
@@ -157,7 +157,7 @@ public sealed class RunTimeControlViewTests
         var (added, shown) = UI.Run(() =>
         {
             var form = new FormDefinition(new ComponentInstance(ComponentClasses.Form, "Form2").Set(P.Width, 320d).Set(P.Height, 240d));
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             var list = form.AddControl("RDForms.ListBox", "lstNew");
             var added = list.Get(P.Height);
             window.Show();

@@ -2,6 +2,7 @@
 // Copyright (c) 2024 Bartosz Korczyński. Copyright (c) 2026 The HexIDE Authors. MIT License; see NOTICE.md.
 
 using System.Text;
+using RDCore.SDK.Runtime;
 
 namespace RDCore.Forms.Model;
 
@@ -106,6 +107,16 @@ public sealed class ComponentInstance
         set => ansi = value;
     }
 
+    private ILetCoercion? letCoercion;
+
+    // How the program that runs the component's form converts a value to the type a member needs, which its root holds: RDFormsFormWindow gives it. A form in
+    // a designer has none, as no program gives it a value.
+    internal ILetCoercion LetCoercion
+    {
+        get => Root.letCoercion ?? throw new InvalidOperationException($"No program runs the form of {Name}: a value is converted on the form of an RDFormsFormWindow.");
+        set => letCoercion = value;
+    }
+
     private bool isUserForm;
 
     // Whether the component is on a UserForm that is not ported, which its root holds as it holds its unit: MSFormsFormReader sets it, and a document does not
@@ -197,6 +208,9 @@ public sealed class ComponentInstance
             }
         }
 
+        // A component taken out of its form still converts as its program does.
+        if (Container is not null)
+            letCoercion = Root.letCoercion;
         Container?.contents.Remove(this);
         Container = container;
         if (container is null)

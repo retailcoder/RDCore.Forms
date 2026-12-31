@@ -41,7 +41,7 @@ public sealed class DefaultCancelTests
     // The window, with the control focused, where there is one, and what was raised so far forgotten.
     private static RDFormsFormWindow Open(ComponentInstance root, ComponentInstance? focused, RecordingSink sink)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
         Dispatcher.UIThread.RunJobs();

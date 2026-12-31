@@ -49,7 +49,7 @@ public sealed class PictureBoxResizeTests
                 },
             };
             log.Add("> Load Form1");
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, sink);
             void Step(string statement, Action change)
             {
@@ -165,7 +165,7 @@ public sealed class PictureBoxResizeTests
                 },
             };
             log.Add("> Load Form1");
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, sink);
             void Step(string statement, Action change)
             {
@@ -252,7 +252,7 @@ public sealed class PictureBoxResizeTests
                         log.Add($"{source.Name}.Resize {Twips(source.Get(P.Width))}x{Twips(source.Get(P.Height))}");
                 },
             };
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, sink);
             window.Show();
             Dispatcher.UIThread.RunJobs();

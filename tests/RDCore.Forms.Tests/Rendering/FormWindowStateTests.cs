@@ -27,7 +27,7 @@ public sealed class FormWindowStateTests
 
     private static RDFormsFormWindow Loaded(ComponentInstance root, RecordingSink sink)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         return window;
     }

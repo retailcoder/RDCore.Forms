@@ -19,7 +19,7 @@ internal static class MSFormsListAnswers
             // The first row of an empty list makes it one filled by AddItem.
             if (list.ListCount == 0 && columns.OfArray is not null)
                 component.MSFormsColumns = columns with { OfArray = null };
-            list.AddItem(given[0] is { } item ? MethodArguments.String(item) : "", given[1] is { } at ? MethodArguments.Long(at) : null);
+            list.AddItem(given[0] is { } item ? MethodArguments.String(component, item) : "", given[1] is { } at ? MethodArguments.Long(component, at) : null);
             if (given[0] is null)
                 list.SetItem(list.NewIndex, component.Get(P.Items)[list.NewIndex].WithCell(0, FormValue.Null), chosen: false);
             return FormValue.Empty;
@@ -29,7 +29,7 @@ internal static class MSFormsListAnswers
             if (list.ListCount == 0)
                 return FormValue.Null;
             var transposed = ReferenceEquals(method, M.Column);
-            return CellOf(columns, list, transposed, given, FormError.HostedInvalidArgument) is var (row, column)
+            return CellOf(component, columns, list, transposed, given, FormError.HostedInvalidArgument) is var (row, column)
                 ? component.Get(P.Items)[row].CellAt(column) ?? FormValue.Null
                 : Rows(component, transposed);
         }
@@ -47,11 +47,11 @@ internal static class MSFormsListAnswers
         if (ReferenceEquals(property, M.List) || ReferenceEquals(property, M.Column))
         {
             var transposed = ReferenceEquals(property, M.Column);
-            if (CellOf(columns, list, transposed, given, FormError.InvalidPropertyValue) is var (row, column))
+            if (CellOf(component, columns, list, transposed, given, FormError.InvalidPropertyValue) is var (row, column))
                 SetCell(component, list, columns, row, column, value);
             else
             {
-                var (rows, width) = ItemsOf(value, transposed);
+                var (rows, width) = ItemsOf(component, value, transposed);
                 component.MSFormsColumns = columns with { OfArray = width };
                 list.SetItems(rows);
             }
@@ -67,30 +67,30 @@ internal static class MSFormsListAnswers
         }
         if (ReferenceEquals(property, M.Text))
         {
-            SetText(component, list, columns, MethodArguments.String(value));
+            SetText(component, list, columns, MethodArguments.String(component, value));
             return;
         }
         if (ReferenceEquals(property, M.ColumnHeads))
-            columns = columns with { HasHeads = MethodArguments.Boolean(value) };
+            columns = columns with { HasHeads = MethodArguments.Boolean(component, value) };
         else if (ReferenceEquals(property, M.ColumnWidths))
             columns = columns with
             {
-                Widths = MSFormsColumns.TryParseWidths(MethodArguments.String(value), out var widths) ? widths
+                Widths = MSFormsColumns.TryParseWidths(MethodArguments.String(component, value), out var widths) ? widths
                     : throw new FormErrorException(FormError.HostedTypeMismatch),
             };
         else if (ReferenceEquals(property, M.ColumnCount))
-            columns = columns with { Count = AtLeast(-1, value) };
+            columns = columns with { Count = AtLeast(component, -1, value) };
         else if (ReferenceEquals(property, M.BoundColumn))
-            columns = columns with { Bound = AtLeast(0, value) };
+            columns = columns with { Bound = AtLeast(component, 0, value) };
         else
-            columns = columns with { Text = AtLeast(-1, value) is var text && (list.ListCount == 0 || text <= columns.Held) ? text : throw Invalid() };
+            columns = columns with { Text = AtLeast(component, -1, value) is var text && (list.ListCount == 0 || text <= columns.Held) ? text : throw Invalid() };
         columns.ApplyTo(component, WidestRow(component));
     }
 
     private static FormErrorException Invalid() => new(FormError.InvalidPropertyValue);
 
-    private static int AtLeast(int least, FormValue value) =>
-        MethodArguments.Long(value) is var number && number >= least && number <= short.MaxValue ? number : throw Invalid();
+    private static int AtLeast(ComponentInstance component, int least, FormValue value) =>
+        MethodArguments.Long(component, value) is var number && number >= least && number <= short.MaxValue ? number : throw Invalid();
 
     private static void Require(FormValue cell)
     {
@@ -103,7 +103,7 @@ internal static class MSFormsListAnswers
     {
         if (value.Kind is FormValueKind.Null or FormValueKind.Object or FormValueKind.Array)
             throw new FormErrorException(FormError.HostedTypeMismatch);
-        var cell = FormValue.FromString(value.ToText(CultureInfo.CurrentCulture));
+        var cell = FormValue.FromString(MethodArguments.TextOf(component, value));
         var item = component.Get(P.Items)[row];
         var chosen = row == list.ListIndex && column == columns.Bound - 1 && !IsMultiSelect(component) && item.CellAt(column) != cell;
         list.SetItem(row, item.WithCell(column, cell), chosen);
@@ -115,15 +115,15 @@ internal static class MSFormsListAnswers
     // The cell List(row, column) or Column(column, row) names, or null where neither has an argument: the whole list. A row left out of Column is the
     // selected one, and a column left out of List the first.
     private static (int Row, int Column)? CellOf(
-        MSFormsColumns columns, IRDFormsList list, bool transposed, FormValue?[] given, FormError noSuchColumn)
+        ComponentInstance component, MSFormsColumns columns, IRDFormsList list, bool transposed, FormValue?[] given, FormError noSuchColumn)
     {
         var (givenRow, givenColumn) = transposed ? (given[1], given[0]) : (given[0], given[1]);
         if (givenRow is null && givenColumn is null)
             return null;
         if (transposed ? givenColumn is null : givenRow is null)
             throw new FormErrorException(FormError.InvalidProcedureCall);
-        var row = givenRow is { } at ? MethodArguments.Long(at) : list.ListIndex;
-        var column = givenColumn is { } across ? MethodArguments.Long(across) : 0;
+        var row = givenRow is { } at ? MethodArguments.Long(component, at) : list.ListIndex;
+        var column = givenColumn is { } across ? MethodArguments.Long(component, across) : 0;
         ListMembers.Require(list.ListCount, row);
         return column >= 0 && column < columns.Held ? (row, column) : throw new FormErrorException(noSuchColumn);
     }
@@ -148,14 +148,14 @@ internal static class MSFormsListAnswers
 
     // The rows of an array a program assigns, and their columns: one of two dimensions, whatever its bounds, or one of one dimension, which is one
     // column to List and one row to Column.
-    private static (ListItem[] Rows, int Columns) ItemsOf(FormValue value, bool transposed)
+    private static (ListItem[] Rows, int Columns) ItemsOf(ComponentInstance component, FormValue value, bool transposed)
     {
-        static ListItem Item(IEnumerable<FormValue> cells)
+        ListItem Item(IEnumerable<FormValue> cells)
         {
             FormValue[] own = [.. cells];
             foreach (var cell in own)
                 Require(cell);
-            return new ListItem(own[0].ToText(CultureInfo.CurrentCulture)) { Cells = own };
+            return new ListItem(MethodArguments.TextOf(component, own[0])) { Cells = own };
         }
         if (value.Kind == FormValueKind.Array)
         {
@@ -228,7 +228,7 @@ internal static class MSFormsListAnswers
         if (IsMultiSelect(component))
             return;
         var takesText = IsText(component, list, columns) && component.Get(P.DropDownStyle) != DropDownStyle.DropdownList;
-        var text = value.ToText(CultureInfo.CurrentCulture);
+        var text = MethodArguments.TextOf(component, value);
         if (text.Length == 0)
         {
             if (takesText)
@@ -239,7 +239,7 @@ internal static class MSFormsListAnswers
         }
         if (columns.Bound == 0)
         {
-            list.ListIndex = MethodArguments.Long(value);
+            list.ListIndex = MethodArguments.Long(component, value);
             return;
         }
 
