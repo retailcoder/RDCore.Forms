@@ -173,7 +173,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
 
     // A Dropdown Combo's and a Dropdown List's list, as measured with VB6: its items' rows, ListRows at most (8 by default) and one where it
     // has no item, and a border of a pixel on each side, as the popup's. It is as wide as the combo, whatever its items.
-    private int DropDownRows => instance.Get(P.ListRows);
+    private int DropDownRows => instance.Get(P.ListRows) is > 0 and var rows ? rows : P.ListRows.Default;
     private const double DropDownBorder = 2;
     private const double ScrollBarRoom = 24;
 
@@ -865,12 +865,18 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     /// Opens the combo's list, as code's <c>DropDown</c> does. DropDown is raised as it opens.
     /// </summary>
     /// <remarks>
-    /// It does nothing where the list is open, on a Simple Combo, and on a combo that is locked, disabled or not shown.
+    /// It does nothing where the list is open, on a Simple Combo, on a combo that is locked, and while its form is not shown. As in MS-VBA, a combo that is
+    /// disabled opens its list, and one that is hidden raises DropDown, with no list to show.
     /// </remarks>
     public void ShowDropDown()
     {
-        if (IsEffectivelyVisible && IsEffectivelyEnabled && !locked && style != DropDownStyle.SimpleCombo)
+        if (locked || style == DropDownStyle.SimpleCombo || TopLevel.GetTopLevel(this) is not { IsVisible: true })
+            return;
+        // Avalonia's popup of a control that is not visible opens itself again as it opens, without end.
+        if (IsEffectivelyVisible)
             SetCurrentValue(IsDropDownOpenProperty, true);
+        else
+            RDFormsControl.Raise(this, Events.DropDown);
     }
 
     // A dropping list is sized as VB6's: its rows, ListRows at most and one where it has no item, at the combo's width.

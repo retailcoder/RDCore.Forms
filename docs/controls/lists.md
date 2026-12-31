@@ -70,7 +70,7 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |`ItemIcon`|An object (`FormValue.FromObject`): the bytes of the item's picture file, or `Nothing` for none. Assigning anything else is error 13, and a picture that is refused error 481 (see [Item icons](#item-icons)).|
 |`Column`|Error 438: VB6's ListBox has no `Column`, which is an MSForms ListBox's.|
 |`TopIndex`|Error 380 outside 0 to `ItemCount` - 1: see [TopIndex](#topindex).|
-|`DropDown`|Opens the list and raises DropDown. It does nothing where the list is open, on a Simple Combo, and on a combo that is locked, disabled or not shown.|
+|`DropDown`|Opens the list and raises DropDown. It does nothing where the list is open, on a Simple Combo, on a combo that is locked, and while its form is not shown. As in MS-VBA, a combo that is disabled opens its list, and one that is hidden raises DropDown, with no list to show.|
 |`TextLength`, `LineCount`|The number of characters of the combo's text, and 1.|
 
 The index and argument rules follow RDForms' own rules, as a method's do. A ListBox or ComboBox that `Controls.Add` adds takes the same members as one of the form's file.
@@ -322,7 +322,7 @@ On an RDForms form, a program can set `DropDownStyle` (see [Properties set only 
 
 ### Dropped list
 
-A Dropdown Combo's and a Dropdown List's list drops under the combo, as wide as the combo whatever its items. It shows a row of a line of the combo's font for each item, `ListRows` at most, with a scroll bar where it has more, and one row where it has none, in a border of a pixel on each side: 8 rows are 106 pixels high at MS Sans Serif 8, and 162 at MS Sans Serif 12. Where it opens and how it scrolls: see [TopIndex](#topindex).
+A Dropdown Combo's and a Dropdown List's list drops under the combo, as wide as the combo whatever its items. It shows a row of a line of the combo's font for each item, `ListRows` at most (0 is 8 rows, as the default), with a scroll bar where it has more, and one row where it has none, in a border of a pixel on each side: 8 rows are 106 pixels high at MS Sans Serif 8, and 162 at MS Sans Serif 12. Where it opens and how it scrolls: see [TopIndex](#topindex).
 
 ### Simple Combo
 

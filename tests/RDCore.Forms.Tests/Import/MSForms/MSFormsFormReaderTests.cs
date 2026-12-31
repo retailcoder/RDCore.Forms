@@ -594,13 +594,16 @@ public sealed class MSFormsFormReaderTests
 
     // Read from the file's own bytes: a ListRows of 8, which the format stores in no form that has it, is the default.
     [TestMethod]
-    public void AComboBoxsListRows_IsRead_AndAValueBelowOneIsReported()
+    public void AComboBoxsListRows_IsRead_AndAValueBelowZeroIsReported()
     {
         var five = With("Choices", "ListRows", 5);
-        var none = With("Choices", "ListRows", 0);
+        var zero = With("Choices", "ListRows", 0);
+        var none = With("Choices", "ListRows", -1);
 
         Assert.AreEqual(5, Find(five, "Choices").Get(P.ListRows));
         Assert.IsEmpty(five.Diagnostics);
+        Assert.AreEqual(0, Find(zero, "Choices").Get(P.ListRows));
+        Assert.IsEmpty(zero.Diagnostics);
         Assert.AreEqual(8, Find(none, "Choices").Get(P.ListRows));
         Assert.AreEqual(MSFormsImportDiagnosticKind.InvalidValue, none.Diagnostics.Single().Kind);
     }
