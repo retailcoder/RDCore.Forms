@@ -168,7 +168,7 @@ public sealed class DrawingSurfaceTests
         var (user, colour, back) = UI.Run(() =>
         {
             var root = Root();
-            root.CodeUnit = unit;
+            root.Format = unit == CodeUnit.VB6 ? FormFormat.VB6 : FormFormat.Former;
             var surface = Surface(root);
             // 300 by 200 pixels as 0 to 30 across and 0 to 20 down: a unit is 10 pixels.
             surface.Scale(0, 0, 30, 20);
@@ -194,7 +194,7 @@ public sealed class DrawingSurfaceTests
         var (read, pixels) = UI.Run(() =>
         {
             var root = Root();
-            root.CodeUnit = unit;
+            root.Format = unit == CodeUnit.VB6 ? FormFormat.VB6 : FormFormat.Former;
             var surface = Surface(root);
             surface.CurrentX = 10.5;
             surface.CurrentY = 7.7;
@@ -218,7 +218,7 @@ public sealed class DrawingSurfaceTests
             var rows = new List<string>();
             void Row(string label, double x, double y, Action<ComponentInstance, IDrawingSurface> change, bool inPixels = false)
             {
-                var box = new ComponentInstance(ComponentClasses.PictureBox, "Picture1") { CodeUnit = CodeUnit.VB6 }.Set(P.BorderStyle, BorderStyle.None)
+                var box = new ComponentInstance(ComponentClasses.PictureBox, "Picture1") { Format = FormFormat.VB6 }.Set(P.BorderStyle, BorderStyle.None)
                     .Set(P.Width, 6000 / 15d).Set(P.Height, 1500 / 15d).Set(P.ScaleMode, inPixels ? ScaleMode.Pixel : ScaleMode.Twip);
                 var surface = new RDFormsDrawingLayer(box);
                 surface.Scale();

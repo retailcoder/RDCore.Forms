@@ -101,11 +101,7 @@ public sealed class ComponentInstance
 
     // The unit the code of the component's form reads lengths in, which its format says: VB6's for a VB6 form that is not ported, and pixels for
     // every other.
-    internal CodeUnit CodeUnit
-    {
-        get => Format == FormFormat.VB6 ? CodeUnit.VB6 : CodeUnit.Pixel;
-        set => Format = value == CodeUnit.VB6 ? FormFormat.VB6 : FormFormat.Former;
-    }
+    internal CodeUnit CodeUnit => Format == FormFormat.VB6 ? CodeUnit.VB6 : CodeUnit.Pixel;
 
     private Encoding? ansi;
 
