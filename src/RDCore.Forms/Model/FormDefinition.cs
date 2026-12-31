@@ -382,8 +382,7 @@ public sealed class FormDefinition
     }
 
     /// <summary>
-    /// Raised after <see cref="SetContainer"/> places a control, with what it holds, in a container, and after <see cref="Pages.Move"/> moves a
-    /// page in the MultiPage it is in.
+    /// Raised after <see cref="SetContainer"/> places a control, with what it holds, in a container.
     /// </summary>
     public event EventHandler<FormContainerChangedEventArgs>? ContainerChanged;
 
@@ -427,10 +426,6 @@ public sealed class FormDefinition
             control.Set(Properties.X1, ends.X1).Set(Properties.Y1, ends.Y1).Set(Properties.X2, ends.X2).Set(Properties.Y2, ends.Y2);
         ContainerChanged?.Invoke(this, new FormContainerChangedEventArgs(control, previous, container));
     }
-
-    // A page took another place among its MultiPage's pages.
-    internal void PageMoved(ComponentInstance page, ComponentInstance multiPage) =>
-        ContainerChanged?.Invoke(this, new FormContainerChangedEventArgs(page, multiPage, multiPage));
 
     // Gives the ends of each Line whose container has no ScaleMode, such as a Frame, in pixels, from twips.
     internal void LinesFromTwips()

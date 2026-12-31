@@ -168,10 +168,8 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
             return;
         var selected = SelectedItem;
         page.SetContainer(MultiPage, index);
-        // As for a page added.
-        if (selected is not null)
-            MultiPage.Set(Properties.SelectedIndex, IndexOf(selected));
-        form.PageMoved(page, MultiPage);
+        // Set where it stays the same too: the view shows the tabs in their new order as it hears it.
+        MultiPage.Set(Properties.SelectedIndex, selected is null ? MultiPage.Get(Properties.SelectedIndex) : IndexOf(selected));
     }
 
     /// <inheritdoc/>

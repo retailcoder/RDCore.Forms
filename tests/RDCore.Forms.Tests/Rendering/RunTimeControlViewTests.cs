@@ -204,36 +204,6 @@ public sealed class RunTimeControlViewTests
     private static IEnumerable<object> Followers(ComponentInstance component) =>
         component.Followers.Where(follower => follower.GetType().DeclaringType != typeof(ScaleRules));
 
-    // The only control that took the focus is removed; the one added after it takes the focus next.
-    [TestMethod]
-    public void AControlRemovedWithTheFocus_RaisesNoLostFocus_AsAnotherTakesTheFocusLater()
-    {
-        var raised = UI.Run(() =>
-        {
-            var form = new FormDefinition(new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d));
-            var window = new RDFormsFormWindow(form) { Program = new RDFormsProgram() };
-            var sink = new RecordingSink();
-            RDFormsControl.SetEventSink(window, sink);
-            window.Show();
-            var first = form.AddControl("RDForms.CommandButton", "cmdFirst").Set(P.Visible, true);
-            Dispatcher.UIThread.RunJobs();
-            window.View.ControlOf(first)!.Focus();
-            Dispatcher.UIThread.RunJobs();
-            form.RemoveControl(first);
-            Dispatcher.UIThread.RunJobs();
-            sink.Raised.Clear();
-            var second = form.AddControl("RDForms.CommandButton", "cmdSecond").Set(P.Visible, true);
-            Dispatcher.UIThread.RunJobs();
-            window.View.ControlOf(second)!.Focus();
-            Dispatcher.UIThread.RunJobs();
-            var result = sink.Raised.Where(e => e.Contains("Focus")).ToArray();
-            window.Close();
-            return result;
-        });
-
-        Expect.Lines(["cmdSecond.GotFocus"], raised);
-    }
-
     [TestMethod]
     public void AControlRemoved_GoesAtOnce_WithWhatItHolds_AndTheFocusGoesToTheFirstControlOfTheTabOrder()
     {

@@ -118,6 +118,7 @@ public sealed class ContainerMemberTests
             return result;
         });
 
+        // PageC moved, which is not the selected page: SelectedIndex stayed 0.
         Assert.AreEqual("PageA PageC PageB", others);
         Assert.AreEqual("PageC PageB PageA", moved);
         Assert.AreEqual("PageA", shown);

@@ -135,7 +135,7 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
     }
 
     // The tabs, from the pages in their order, and the selected page shown.
-    internal void Refresh()
+    private void Refresh()
     {
         var pages = instance.Contents;
         foreach (var page in pages.Where(watched.Add))
