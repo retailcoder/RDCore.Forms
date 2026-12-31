@@ -215,7 +215,7 @@ public sealed class FormDefinition
     /// <para>
     /// The control is placed last in its container: on top of the controls already there on a form in the format 2026.1, and under them on any
     /// other. It is hidden, at 0, 0, and 80 by 32 pixels (1200 by 480 twips) where its class has an extent. Its <c>TabIndex</c>, where its class has one, is the next
-    /// after the form's others. Its other properties have their class's defaults, so that a caption or a text is "".
+    /// after the form's others. Its other properties are not set, so that a caption or a text is "".
     /// </para>
     /// <para>
     /// A page is shown, as a MultiPage shows its selected page. A MultiPage starts with two pages, captioned as they are named:
