@@ -17,7 +17,7 @@ public sealed record DesignChoice(string Value, string Label);
 public enum DesignEditor
 {
     /// <summary>
-    /// The property is not edited in the list, such as a picture or a ListBox's items.
+    /// The property is not edited in the list, such as a picture or a TreeView's items.
     /// </summary>
     None,
     /// <summary>
@@ -45,6 +45,10 @@ public enum DesignEditor
     /// <c>Underline</c>, <c>Strikethrough</c> and <c>Charset</c> can be left out.
     /// </summary>
     Font,
+    /// <summary>
+    /// The items of a ListBox or a ComboBox, as the rows of a table (<see cref="DesignProperty.Items"/>). <see cref="FormDesign.SetItems"/> sets them.
+    /// </summary>
+    Items,
 }
 
 /// <summary>
@@ -55,17 +59,19 @@ public enum DesignEditor
 /// <param name="Description">What it is for, in a sentence.</param>
 /// <param name="Value">
 /// Its value, as a document writes it: the class's default where the document has none. <see langword="null"/> where the controls' values
-/// differ; empty where <paramref name="Editor"/> is <see cref="DesignEditor.None"/>.
+/// differ; empty where <paramref name="Editor"/> is <see cref="DesignEditor.None"/> or <see cref="DesignEditor.Items"/>.
 /// </param>
 /// <param name="IsDefault">Whether no selected control sets it.</param>
 /// <param name="Editor">How it is edited.</param>
 /// <param name="Choices">The values to choose from; empty where there is no list of them.</param>
 /// <param name="IsReadOnly">
-/// Whether a list shows it without a field to change it: the control's name and index, a picture and a list.
+/// Whether a list shows it without a field to change it: the control's name and index, a picture, a TreeView's items, and the items of several lists
+/// that do not have the same.
 /// </param>
 /// <param name="Display">
 /// The text to read for the value, in the culture of the request, where <paramref name="Value"/> does not read well: a font's is
-/// <c>MS Sans Serif, 8.25 pt, bold</c>. <see langword="null"/> where <paramref name="Value"/> does, or is <see langword="null"/>.
+/// <c>MS Sans Serif, 8.25 pt, bold</c>, and a list's items are <c>3 items</c>. <see langword="null"/> where <paramref name="Value"/> does, or is
+/// <see langword="null"/>.
 /// </param>
 public sealed record DesignProperty(
     string Name, string Category, string Description, string? Value, bool IsDefault, DesignEditor Editor, IReadOnlyList<DesignChoice> Choices,
@@ -79,7 +85,36 @@ public sealed record DesignProperty(
     /// Its size is in points, and is the one it is drawn at (<see cref="FormFont.AtDrawnSize"/>).
     /// </remarks>
     public FormFont? Font { get; init; }
+
+    /// <summary>
+    /// The items, where <see cref="Editor"/> is <see cref="DesignEditor.Items"/>; <see langword="null"/> where the controls' items differ, and for any
+    /// other property.
+    /// </summary>
+    public DesignItems? Items { get; init; }
 }
+
+/// <summary>
+/// The items of a list, as a table.
+/// </summary>
+/// <param name="Columns">
+/// The columns, in the order to show them: <c>Text</c>, <c>Value</c>, <c>Name</c> and <c>Tag</c>. The <see cref="DesignProperty.Value"/> of each is the
+/// one an item has where it is given none.
+/// </param>
+/// <param name="Rows">The items, in the document's order.</param>
+/// <param name="Note">
+/// What to say above the items, in a sentence: that a list which is <c>Sorted</c> shows them in another order. <see langword="null"/> for nothing.
+/// </param>
+public sealed record DesignItems(IReadOnlyList<DesignProperty> Columns, IReadOnlyList<DesignItem> Rows, string? Note);
+
+/// <summary>
+/// An item of a list, as a row of a table.
+/// </summary>
+/// <param name="From">The number of its row in <see cref="DesignItems.Rows"/>, from 0; <see langword="null"/> for an item to add.</param>
+/// <param name="Values">
+/// Its values by the name of their column, without the <c>{}</c> that a document writes before a brace; <see langword="null"/> for one that the item is
+/// not given. The items of a document have every column. In an item to set, a value that is left out stays as the document has it.
+/// </param>
+public sealed record DesignItem(int? From, IReadOnlyDictionary<string, string?> Values);
 
 /// <summary>
 /// An event of a control or of the form, as a designer lists it.

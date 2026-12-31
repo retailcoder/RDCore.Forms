@@ -165,6 +165,54 @@
   <data name="FontStrikethrough" xml:space="preserve">
     <value>struck through</value>
   </data>
+  <data name="ItemsNotAsText" xml:space="preserve">
+    <value>The items of a list are set one by one, not as a text.</value>
+  </data>
+  <data name="NotItems" xml:space="preserve">
+    <value>{0} has no items to set in a table.</value>
+  </data>
+  <data name="ItemsDiffer" xml:space="preserve">
+    <value>The selected controls have different items. Select one of them to change its items.</value>
+  </data>
+  <data name="ItemMissing" xml:space="preserve">
+    <value>The list has no item {0}. It may have changed since its items were shown.</value>
+  </data>
+  <data name="ItemTwice" xml:space="preserve">
+    <value>Item {0} of the list is there twice.</value>
+  </data>
+  <data name="ItemColumn" xml:space="preserve">
+    <value>An item of a list has no {0}.</value>
+  </data>
+  <data name="ItemCharacter" xml:space="preserve">
+    <value>The {0} of item {1} has a character that a form cannot hold.</value>
+  </data>
+  <data name="ItemNames" xml:space="preserve">
+    <value>Items {0} and {1} have the same name, {2}. Capital letters make no difference: give one of them another name.</value>
+  </data>
+  <data name="ItemsSorted" xml:space="preserve">
+    <value>The list is sorted: the form shows its items in order, whatever their order here.</value>
+  </data>
+  <data name="ItemCountNone" xml:space="preserve">
+    <value>No items</value>
+  </data>
+  <data name="ItemCountOne" xml:space="preserve">
+    <value>1 item</value>
+  </data>
+  <data name="ItemCount" xml:space="preserve">
+    <value>{0} items</value>
+  </data>
+  <data name="ItemText" xml:space="preserve">
+    <value>The text that the list shows for the item.</value>
+  </data>
+  <data name="ItemValue" xml:space="preserve">
+    <value>The item's value in code, a whole number or a text. An item with none has its text for one.</value>
+  </data>
+  <data name="ItemName" xml:space="preserve">
+    <value>The name that code can find the item by. No other item of the list can have it.</value>
+  </data>
+  <data name="ItemTag" xml:space="preserve">
+    <value>A text that the program can use as it likes. The list does not show it.</value>
+  </data>
   <data name="True" xml:space="preserve">
     <value>True</value>
   </data>
