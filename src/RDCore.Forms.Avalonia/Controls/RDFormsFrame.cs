@@ -39,6 +39,7 @@ public sealed class RDFormsFrame : Control, IRDFormsContainer
         HorizontalAlignment = HorizontalAlignment.Left,
         VerticalAlignment = VerticalAlignment.Top,
     };
+    private readonly RDFormsEdge edge = new() { Edge = RDFormsEdgeStyle.Etched, Margin = new Thickness(0, 7, 0, 0) };
     private IBrush background = Brushes.Transparent;
 
     static RDFormsFrame()
@@ -59,7 +60,7 @@ public sealed class RDFormsFrame : Control, IRDFormsContainer
         ComponentBinding.Bind(this, instance, ComponentClasses.Frame, Apply);
         // The controls it holds scroll by its ScrollLeft and ScrollTop; the caption and the edge stay.
         Scroller = new RDFormsScroller(instance, this, ChildHost, followsSize: false);
-        var panel = new Panel { Children = { new RDFormsEdge { Edge = RDFormsEdgeStyle.Etched, Margin = new Thickness(0, 7, 0, 0) }, caption, Scroller } };
+        var panel = new Panel { Children = { edge, caption, Scroller } };
         VisualChildren.Add(panel);
         LogicalChildren.Add(panel);
     }
@@ -79,6 +80,17 @@ public sealed class RDFormsFrame : Control, IRDFormsContainer
     /// The caption as shown, its access key marker taken out.
     /// </summary>
     public string Caption => caption.Content as string is { } text ? RDFormsCaption.AsShown(text) : "";
+
+    // Its inside as it is laid out, in its own coordinates: within its edge, and below its caption where it has one.
+    internal Rect Client
+    {
+        get
+        {
+            var inside = edge.Bounds.Deflate(edge.Padding);
+            var top = caption.IsVisible ? Math.Max(inside.Top, caption.Bounds.Bottom) : inside.Top;
+            return new Rect(inside.Left, top, inside.Width, Math.Max(0, inside.Bottom - top));
+        }
+    }
 
     /// <inheritdoc/>
     public override void Render(DrawingContext context) => context.FillRectangle(background, new Rect(Bounds.Size));

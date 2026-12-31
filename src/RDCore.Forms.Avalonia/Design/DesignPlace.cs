@@ -21,4 +21,12 @@ namespace RDCore.Forms.Avalonia.Design;
 /// <param name="Pages">The captions of a MultiPage's pages; empty for every other control.</param>
 /// <param name="SelectedPage">The MultiPage's page shown, from 0, or <see langword="null"/>.</param>
 public sealed record DesignPlace(string? Name, int? Index, string ClassName, Rect Bounds, bool IsShown, string? Failure,
-    DesignControl? Parent, int? Page, Point Inside, IReadOnlyList<string> Pages, int? SelectedPage);
+    DesignControl? Parent, int? Page, Point Inside, IReadOnlyList<string> Pages, int? SelectedPage)
+{
+    /// <summary>
+    /// For a control that holds others, the part of the picture they can show in: inside its border, below its caption, on its page beside its tabs,
+    /// and no more of it than the containers around it show. It is empty where they show none of it. <see langword="null"/> for a control that holds
+    /// none, and for the form, whose <see cref="Bounds"/> are that part.
+    /// </summary>
+    public Rect? Client { get; init; }
+}
