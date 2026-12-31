@@ -236,4 +236,43 @@ public sealed class ButtonControlTests
 
         Expect.Lines(new[] { "Option1.GotFocus", "Option1.Changed", "Option1.Click" }, raised);
     }
+
+    // A button little higher than a line of its font, as a VB button 24 pixels high is: its caption is drawn whole and centred, the foot
+    // of its letters included. The height is taken from the font's line here, whatever font the machine draws.
+    [TestMethod]
+    [DataRow(false, false, DisplayName = "a CommandButton")]
+    [DataRow(true, false, DisplayName = "a ToggleButton")]
+    [DataRow(true, true, DisplayName = "a ToggleButton whose picture was taken away")]
+    public void ACaptionInAButtonLittleHigherThanItsLine_IsDrawnWholeAndCentred(bool toggle, bool pictureTakenAway)
+    {
+        var (line, height, top, drawn) = UI.Run(() =>
+        {
+            var free = new TextBlock { Text = "Buy" };
+            FormFonts.Apply(free, FormFont.Default);
+            free.Measure(Size.Infinity);
+            var line = free.DesiredSize.Height;
+            // A border of 1 pixel and 1 pixel of room, above and below.
+            var height = Math.Ceiling(line) + 4;
+
+            var instance = new ComponentInstance(toggle ? ComponentClasses.ToggleButton : ComponentClasses.CommandButton, "Button1")
+                .Set(P.Caption, "Buy");
+            if (pictureTakenAway)
+                instance.Set(P.Picture, PictureControlTests.Png(2, 2, [.. Enumerable.Repeat(0xFFFF0000u, 4)]));
+            Control control = toggle ? new RDFormsToggleButton(instance) : new RDFormsCommandButton(instance);
+            var (window, _) = ControlHost.Show((control, new Rect(10, 5, 90, height)));
+            if (pictureTakenAway)
+            {
+                instance.Reset(P.Picture);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+            }
+            var caption = control.GetVisualDescendants().OfType<TextBlock>().Single();
+            var drawn = (line, height, caption.TranslatePoint(default, control)!.Value.Y, caption.Bounds.Height);
+            window.Close();
+            return drawn;
+        });
+
+        Assert.IsGreaterThanOrEqualTo(line, drawn, "the caption is cut");
+        Assert.AreEqual(height / 2, top + drawn / 2, 1.0, "the caption is not centred");
+    }
 }

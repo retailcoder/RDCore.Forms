@@ -63,6 +63,8 @@ public sealed class RDFormsCommandButton : Button, IRaisesKeyEvents
     {
         ArgumentNullException.ThrowIfNull(instance);
         this.instance = instance;
+        // A graphical button's face takes this inset away again.
+        Padding = GraphicalFace.CaptionInset;
         if (instance.Get(P.ButtonStyle) == ButtonStyle.Graphical)
             GraphicalFace.ShowIn(this, face = new GraphicalFace());
         // Its system colours follow its theme variant.

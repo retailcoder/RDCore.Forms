@@ -60,6 +60,7 @@ public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesK
     {
         ArgumentNullException.ThrowIfNull(instance);
         this.instance = instance;
+        Padding = GraphicalFace.CaptionInset;
         // Inherited by the caption's text block, the theme's or the face's.
         TextBlock.SetTextAlignment(this, DrawnAlignment.Center);
         ComponentBinding.Bind(this, instance, ComponentClasses.ToggleButton, Apply);
@@ -146,7 +147,7 @@ public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesK
         {
             Content = null;
             ClearValue(OpacityProperty);
-            ClearValue(PaddingProperty);
+            Padding = GraphicalFace.CaptionInset;
             ClearValue(HorizontalContentAlignmentProperty);
             ClearValue(VerticalContentAlignmentProperty);
         }
