@@ -449,12 +449,12 @@ public static partial class VB6FormReader
                 && RDFormsLibraries.DeclaresProperty(typeName[..dot], typeName[(dot + 1)..], name);
         }
 
-        // The model's property a VB6 property is, for a root and for a child: one of its own name, or the one the port map renames it to, with the
-        // values the port converts; null where the model has none.
+        // The model's property a VB6 property is, for a root and for a child: the one the port map renames it to, or else one of its own name, with
+        // the values the port converts; null where the model has none. A CheckBox's Alignment is its CheckAlign, though the model has an Alignment.
         private static (PropertyDefinition Definition, ValuePort? Values)? Modelled(ComponentClass componentClass, string typeName, string propertyName)
         {
             var port = FormsPortMap.VB6.MemberOf(typeName, propertyName);
-            var definition = componentClass.Property(propertyName) ?? (port is null ? null : componentClass.Property(port.RDFormsName));
+            var definition = (port is null ? null : componentClass.Property(port.RDFormsName)) ?? componentClass.Property(propertyName);
             // VB6's Columns of a ListBox is a number, how many columns its items flow into: not RDForms' Columns.
             if (definition is null || ReferenceEquals(definition, Properties.Columns))
                 return null;

@@ -616,7 +616,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        // A host's own handler of Opened can have hidden it.
+        // A host's own handler of Opened can have closed it, or hidden it.
+        if (IsClosed)
+            return;
         shown = IsVisible;
         MenuHosts.Register(this);
         Root.PropertyChanged -= OnRootChanged;
@@ -681,15 +683,18 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         base.OnClosing(e);
     }
 
+    // Whether it has closed, for good: nothing that comes later puts it in a list or an event again.
+    internal bool IsClosed => inside.IsClosed;
+
     /// <inheritdoc/>
     protected override void OnClosed(EventArgs e)
     {
+        inside.Closed();
         Root.PropertyChanged -= OnRootChanged;
         Aligned.FollowsTheForm = true;
         MenuHosts.Unregister(this);
         ProgressDrawing.Forget(this);
         Program.IsClosed(this);
-        inside.Closed();
         base.OnClosed(e);
     }
 

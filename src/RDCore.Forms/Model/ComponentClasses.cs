@@ -26,6 +26,7 @@ public static class ComponentClasses
 
     private static readonly FormColor WindowBackground = FormColor.FromSystem(SystemColor.Window);
     private static readonly FormColor WindowForeground = FormColor.FromSystem(SystemColor.WindowText);
+    private static readonly FormColor FrameColor = FormColor.FromSystem(SystemColor.WindowFrame);
 
     // The member each class's default member stands for, as measured with VB6: what `x = Text1` reads and `Text1 = x` assigns. A
     // form's takes an argument, as in `Form1("Command1")`. A UserControl's and a PropertyPage's were not measured.
@@ -65,10 +66,11 @@ public static class ComponentClasses
     public static readonly ComponentClass Form = Root("RDForms.Form", "Form",
         [P.Caption, P.BackColor, P.Enabled, P.ForeColor, P.Icon, P.Picture, P.MousePointer, P.MouseIcon, P.ShowInTaskbar, P.Font, P.FontTransparent,
          P.StartUpPosition, P.WindowState, P.KeyPreview, P.MaxButton, P.MinButton, P.Visible, P.AutoRedraw, P.DrawMode, P.DrawStyle, P.LineWidth,
-         P.FillColor, P.FillStyle, P.ContextMenu, .. ScrollingProperties],
+         P.FillColor, P.FillStyle, P.ContextMenu, P.InsideBorderStyle, P.BorderColor, P.Appearance, .. ScrollingProperties],
         [.. KeyAndMouse, Initialize, Load, Resize, Activate, Deactivate, GotFocus, LostFocus, Paint, QueryUnload, Unload, Terminate, ViewScroll,
          ContainerBeforeDragOver, ContainerBeforeDropOrPaste, Error],
-        [M.Move, M.Refresh, M.ZOrder, M.ActiveControl, M.Count, M.ValidateControls, M.SetFocus, M.WindowState, .. ScaleMethods], defaultEvent: Load);
+        [M.Move, M.Refresh, M.ZOrder, M.ActiveControl, M.Count, M.ValidateControls, M.SetFocus, M.WindowState, .. ScaleMethods],
+        Defaults((P.BorderColor, FormColor.FromSystem(SystemColor.ButtonText))), Load);
 
     /// <summary>
     /// <c>RDForms.MDIForm</c>: an MDI form's designer root. Its background defaults to the application workspace's colour. It has no font,
@@ -112,16 +114,16 @@ public static class ComponentClasses
         [M.Refresh]);
 
     /// <summary>
-    /// <c>RDForms.CommandButton</c>. It has no <c>ForeColor</c>, as VB6's has none: its caption is drawn in the system's <c>ButtonText</c>
-    /// colour. Its <c>PicturePosition</c> is an RD-VBA addition: a Graphical button where it is set lays its picture out as MSForms'
-    /// CommandButton does, and one where it is not keeps VB6's layout.
+    /// <c>RDForms.CommandButton</c>. Its <c>ForeColor</c>, <c>AutoSize</c>, <c>BackStyle</c>, <c>WordWrap</c> and <c>TakeFocusOnClick</c> are
+    /// MSForms', which VB6's has none of: by default, the button looks and behaves as VB6's. Its <c>PicturePosition</c> is MSForms' too: a Graphical
+    /// button where it is set lays its picture out as MSForms' CommandButton does, and one where it is not keeps VB6's layout.
     /// </summary>
     public static readonly ComponentClass CommandButton = Control("RDForms.CommandButton", "Command",
         [P.Caption, P.BackColor, P.Appearance, P.Font, P.MousePointer, P.MouseIcon, P.Picture, P.Enabled, P.TabStop, P.TabIndex, P.ToolTipText,
          P.Default, P.Cancel, P.ButtonStyle, P.DownPicture, P.DisabledPicture, P.CommandButtonValue, P.MaskColor, P.UseMaskColor,
-         P.CausesValidation, P.PicturePosition],
+         P.CausesValidation, P.PicturePosition, P.ForeColor, P.AutoSize, P.BackStyle, P.WordWrap, P.TakeFocusOnClick, P.Locked],
         [Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, BeforeDragOver, BeforeDropOrPaste,
-         Error], defaultEvent: Click);
+         Error], Defaults((P.BackStyle, BackStyle.Opaque)), defaultEvent: Click);
 
     /// <summary>
     /// <c>RDForms.TextBox</c>. Its colours default to the window's (<c>Window</c>, <c>WindowText</c>), where most controls default to the
@@ -131,10 +133,11 @@ public static class ComponentClasses
         [P.TextValue, P.Enabled, P.BackColor, P.ForeColor, P.Font, P.TabStop, P.MousePointer, P.MouseIcon, P.TabIndex, P.ToolTipText, P.Locked,
          P.Alignment,
          P.Appearance, P.BorderStyle, P.MultiLine, P.ScrollBars, P.PasswordChar, P.MaxLength, P.SelStart, P.SelLength, P.SelText,
-         P.CausesValidation, P.ControlSource, P.WordWrap, P.EnterKeyBehavior],
+         P.CausesValidation, P.ControlSource, P.WordWrap, P.EnterKeyBehavior, P.AutoSize, P.AutoTab, P.BackStyle, P.BorderColor, P.TabKeyBehavior],
         [KeyDown, KeyPress, KeyUp, Changed, Click, DblClick, GotFocus, LostFocus, MouseDown, MouseMove, MouseUp, Validate, Validated,
          BeforeDragOver, BeforeDropOrPaste, Error],
-        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.BorderStyle, BorderStyle.FixedSingle), (P.WordWrap, true)),
+        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.BorderStyle, BorderStyle.FixedSingle), (P.WordWrap, true),
+            (P.BackStyle, BackStyle.Opaque), (P.BorderColor, FrameColor)),
         methods: [M.TextLength, M.LineCount],
         writableOnAnRDFormsForm: [P.MultiLine, P.ScrollBars], defaultEvent: Changed);
 
@@ -145,30 +148,30 @@ public static class ComponentClasses
     public static readonly ComponentClass Label = Control("RDForms.Label", "Label",
         [P.Caption, P.Enabled, P.Font, P.BackColor, P.BackStyle, P.Alignment, P.Appearance, P.AutoSize, P.BorderStyle, P.ForeColor,
          P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.UseMnemonic, P.WhatsThisHelpID, P.WordWrap, P.TabIndex, P.Picture,
-         P.PicturePosition],
+         P.PicturePosition, P.BorderColor],
         [Changed, Click, DblClick, MouseDown, MouseMove, MouseUp, BeforeDragOver, BeforeDropOrPaste, Error],
-        Defaults((P.BackStyle, BackStyle.Opaque)), isWindowless: true, defaultEvent: Click);
+        Defaults((P.BackStyle, BackStyle.Opaque), (P.BorderColor, FrameColor)), isWindowless: true, defaultEvent: Click);
 
     /// <summary>
-    /// <c>RDForms.CheckBox</c>.
+    /// <c>RDForms.CheckBox</c>. Its <c>CheckAlign</c> is the side of its box, and its <c>Alignment</c> aligns its caption.
     /// </summary>
     public static readonly ComponentClass CheckBox = Control("RDForms.CheckBox", "Check",
         [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.TriStateValue,
          P.TripleState, P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.CheckAlign, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor,
          P.UseMaskColor,
-         P.CausesValidation, P.ControlSource],
+         P.CausesValidation, P.ControlSource, P.AutoSize, P.BackStyle, P.Locked, P.WordWrap, P.Alignment],
         [Changed, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated,
-         BeforeDragOver, BeforeDropOrPaste, Error], defaultEvent: Changed);
+         BeforeDragOver, BeforeDropOrPaste, Error], Defaults((P.BackStyle, BackStyle.Opaque)), defaultEvent: Changed);
 
     /// <summary>
-    /// <c>RDForms.OptionButton</c>.
+    /// <c>RDForms.OptionButton</c>. Its <c>CheckAlign</c> is the side of its circle, and its <c>Alignment</c> aligns its caption.
     /// </summary>
     public static readonly ComponentClass OptionButton = Control("RDForms.OptionButton", "Option",
         [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.OptionButtonValue,
          P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.CheckAlign, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor,
-         P.UseMaskColor, P.CausesValidation, P.ControlSource, P.GroupName],
+         P.UseMaskColor, P.CausesValidation, P.ControlSource, P.GroupName, P.AutoSize, P.BackStyle, P.Locked, P.WordWrap, P.Alignment],
         [Changed, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated,
-         BeforeDragOver, BeforeDropOrPaste, Error], defaultEvent: Changed);
+         BeforeDragOver, BeforeDropOrPaste, Error], Defaults((P.BackStyle, BackStyle.Opaque)), defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.Frame</c>, a container. It takes no focus, and raises GotFocus as the focus enters it and Validate as the focus leaves it,
@@ -189,10 +192,10 @@ public static class ComponentClasses
     public static readonly ComponentClass ListBox = Control("RDForms.ListBox", "List",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Items, P.SelectionMode, P.CheckBoxes, P.IntegralHeight, P.Sorted,
          P.DragIcon, P.MousePointer, P.MouseIcon, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation,
-         P.ControlSource, P.RowSource, P.MatchEntry, P.Columns, P.ValueMember, P.DisplayMember],
+         P.ControlSource, P.RowSource, P.MatchEntry, P.Columns, P.ValueMember, P.DisplayMember, P.BorderStyle, P.BorderColor, P.Locked, P.Alignment],
         [Changed, SelectionChanged, Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Scroll,
          Validate, Validated, BeforeDragOver, BeforeDropOrPaste, Error],
-        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
+        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.BorderStyle, BorderStyle.FixedSingle), (P.BorderColor, FrameColor)),
         methods: [M.AddItem, M.RemoveItem, M.Clear, M.List, M.ItemData, M.ItemIcon, M.Items, M.SelectedItem, M.SelectedValue, M.Selected,
             M.SelectedIndex, M.ItemCount, M.NewIndex, M.SelCount, M.ListValue, M.TopIndex],
         writableOnAnRDFormsForm: [P.SelectionMode, P.CheckBoxes, P.IntegralHeight], defaultEvent: Click);
@@ -204,12 +207,14 @@ public static class ComponentClasses
     public static readonly ComponentClass ComboBox = Control("RDForms.ComboBox", "Combo",
         [P.TextValue, P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Items, P.Locked, P.DropDownStyle, P.IntegralHeight,
          P.Sorted, P.MousePointer, P.MouseIcon, P.RightToLeft, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.SelStart, P.SelLength, P.SelText,
-         P.CausesValidation, P.ControlSource, P.RowSource, P.MatchEntry, P.ListRows, P.Columns, P.ValueMember, P.DisplayMember],
+         P.CausesValidation, P.ControlSource, P.RowSource, P.MatchEntry, P.ListRows, P.Columns, P.ValueMember, P.DisplayMember,
+         P.AutoSize, P.AutoTab, P.BackStyle, P.BorderColor, P.BorderStyle, P.ListWidth, P.MatchRequired, P.MaxLength, P.Alignment],
         [Changed, SelectionChanged, DblClick, DropDown, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Scroll, Validate, Validated,
          BeforeDragOver, BeforeDropOrPaste, Error],
-        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.MatchEntry, MatchEntry.Complete)),
+        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground), (P.MatchEntry, MatchEntry.Complete),
+            (P.BackStyle, BackStyle.Opaque), (P.BorderStyle, BorderStyle.FixedSingle), (P.BorderColor, FrameColor)),
         methods: [M.AddItem, M.RemoveItem, M.Clear, M.List, M.ItemData, M.ItemIcon, M.Items, M.SelectedItem, M.SelectedValue, M.SelectedIndex,
-            M.ItemCount, M.NewIndex, M.ListValue, M.TopIndex, M.TextLength, M.LineCount, M.DropDown],
+            M.ItemCount, M.NewIndex, M.ListValue, M.TopIndex, M.TextLength, M.LineCount, M.DropDown, M.MatchFound],
         writableOnAnRDFormsForm: [P.DropDownStyle], defaultEvent: Changed);
 
     /// <summary>
@@ -259,11 +264,14 @@ public static class ComponentClasses
         Defaults((P.BorderStyle, BorderStyle.FixedSingle)), isContainer: true, methods: ScaleMethods, defaultEvent: Click);
 
     /// <summary>
-    /// <c>RDForms.Image</c>, windowless: it shows a picture, and holds no controls.
+    /// <c>RDForms.Image</c>, windowless: it shows a picture, and holds no controls. It takes its picture's size by default (<c>AutoSize</c>) and
+    /// draws no background, as VB6's.
     /// </summary>
     public static readonly ComponentClass Image = Control("RDForms.Image", "Image",
-        [P.Picture, P.PictureSizeMode, P.BorderStyle, P.MousePointer, P.MouseIcon, P.DragIcon, P.Enabled, P.ToolTipText],
-        [Click, DblClick, MouseDown, MouseMove, MouseUp, BeforeDragOver, BeforeDropOrPaste, Error], isWindowless: true, defaultEvent: Click);
+        [P.Picture, P.PictureSizeMode, P.BorderStyle, P.MousePointer, P.MouseIcon, P.DragIcon, P.Enabled, P.ToolTipText, P.AutoSize, P.BackColor,
+         P.BackStyle, P.BorderColor, P.Appearance],
+        [Click, DblClick, MouseDown, MouseMove, MouseUp, BeforeDragOver, BeforeDropOrPaste, Error],
+        Defaults((P.AutoSize, true), (P.BorderColor, FrameColor)), isWindowless: true, defaultEvent: Click);
 
     /// <summary>
     /// <c>RDForms.Timer</c>. It has a place in the designer and no size, and a running program does not show it and can neither read
@@ -364,15 +372,15 @@ public static class ComponentClasses
 
     /// <summary>
     /// <c>RDForms.ToggleButton</c>: a push button that stays down once clicked, and comes up at the next click. Its <c>Value</c> is
-    /// True while it is down, False while it is up, and Null where it is neither. Its caption wraps by default.
+    /// True while it is down, False while it is up, and Null where it is neither. Its caption wraps, and is centred, by default.
     /// </summary>
     public static readonly ComponentClass ToggleButton = Control("RDForms.ToggleButton", "ToggleButton",
         [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.Picture, P.PicturePosition, P.TriStateValue,
          P.TripleState, P.Locked, P.AutoSize, P.BackStyle, P.WordWrap, P.ToolTipText, P.TabStop, P.TabIndex, P.CausesValidation,
-         P.ControlSource],
+         P.ControlSource, P.Alignment],
         [DblClick, Changed, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated,
          BeforeDragOver, BeforeDropOrPaste, Error],
-        Defaults((P.BackStyle, BackStyle.Opaque), (P.WordWrap, true)), defaultEvent: Changed);
+        Defaults((P.BackStyle, BackStyle.Opaque), (P.WordWrap, true), (P.Alignment, TextAlignment.Center)), defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.SpinButton</c>: two arrows that move a value up and down, one above the other or side by side by its
@@ -413,7 +421,8 @@ public static class ComponentClasses
         [P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MouseIcon, P.MousePointer, P.MultiRow, P.TabStyle, P.TabOrientation, P.Tabs, P.SelectedIndex,
          P.TabFixedWidth, P.TabFixedHeight, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
         [Changed, SelectionChanged, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp,
-         Validate, Validated, TabBeforeDragOver, TabBeforeDropOrPaste, Error], methods: [M.Tabs, M.SelectedTab], defaultEvent: Changed);
+         Validate, Validated, TabBeforeDragOver, TabBeforeDropOrPaste, Error], methods: [M.Tabs, M.SelectedTab, M.ClientLeft, M.ClientTop, M.ClientWidth, M.ClientHeight],
+        defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.StatusBar</c>: a bar of items, docked to the bottom of its form by default. A program reaches its items through its

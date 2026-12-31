@@ -166,6 +166,24 @@ public sealed class Format2026Tests
         Assert.AreEqual(kind, FormXaml.Read(Form(body)).Diagnostics.Single().Kind);
     }
 
+    // The side of a box had this name first, and the caption's side has it now. An older version wrote the first as a number.
+    [TestMethod]
+    [DataRow("CheckBox")]
+    [DataRow("OptionButton")]
+    public void ANumberForTheAlignmentOfABox_IsTheSideOfTheBox_InAFormerDocumentOnly(string box)
+    {
+        var body = $"<{box} Name=\"C\" Alignment=\"1\" />";
+
+        Assert.AreEqual((CheckAlign.Right, TextAlignment.LeftJustify), Sides(FormerForm(body)));
+        Assert.AreEqual((CheckAlign.Left, TextAlignment.RightJustify), Sides(Form(body)));
+
+        static (CheckAlign, TextAlignment) Sides(string document)
+        {
+            var control = FormXaml.Read(document).Form!.Find("C")!;
+            return (control.Get(P.CheckAlign), control.Get(P.Alignment));
+        }
+    }
+
     [TestMethod]
     public void AFormerMemberOfAnItem_IsReadInAFormerDocumentOnly()
     {

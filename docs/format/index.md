@@ -172,7 +172,7 @@ A document that RDCore.Forms 0.3 or earlier wrote can use the former names below
 |---|---|---|
 |`ComboBox`|`Style`|`DropDownStyle`|
 |`CommandButton`, `CheckBox`, `OptionButton`|`Style`|`ButtonStyle`|
-|`CheckBox`, `OptionButton`|`Alignment`|`CheckAlign`|
+|`CheckBox`, `OptionButton`|`Alignment`, a number. A name, such as `RightJustify`, is their `Alignment`, the side of the caption.|`CheckAlign`|
 |`MultiPage`, `TabStrip`|`Style`, `Value`|`TabStyle`, `SelectedIndex`|
 |`Shape`, `Line`|`BorderStyle`, `BorderWidth`|`LineStyle`, `LineWidth`|
 |`Form`, `PictureBox`, `UserControl`|`DrawWidth`|`LineWidth`|

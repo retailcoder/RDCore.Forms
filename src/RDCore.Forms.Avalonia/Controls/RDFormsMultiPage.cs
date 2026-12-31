@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
@@ -138,8 +139,12 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
     private void Refresh()
     {
         var pages = instance.Contents;
-        foreach (var page in pages.Where(watched.Add))
-            page.PropertyChanged += PageChanged;
+        // Only in a form: a new theme refreshes the tabs of a MultiPage that left one too, and its pages would hold it.
+        if (((ILogical)this).IsAttachedToLogicalTree)
+        {
+            foreach (var page in pages.Where(watched.Add))
+                page.PropertyChanged += PageChanged;
+        }
         Unwatch(watched.Where(p => !pages.Contains(p)).ToList());
 
         var selected = instance.Get(P.SelectedIndex);

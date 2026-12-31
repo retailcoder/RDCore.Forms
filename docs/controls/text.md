@@ -11,7 +11,7 @@ Label and TextBox. The behaviour below was measured with VB6.
 |`Caption`, `UseMnemonic`|Where `UseMnemonic` is set, a single `&` marks an access key; otherwise every `&` is drawn.|
 |`Alignment`, `WordWrap`|Align the caption. It wraps at the label's width, except where `AutoSize` is set and `WordWrap` is not: that caption stays on one line.|
 |`BackStyle`, `BackColor`|Transparent paints no background. While the label is transparent, a running program's `BackColor` assignment is dropped, with no error: the property reads back the colour it had, and making the label opaque shows that colour. A form's file sets it all the same.|
-|`BorderStyle`, `Appearance`|A single border is a sunken edge when 3-D, and one pixel when flat.|
+|`BorderStyle`, `Appearance`|A single border is one pixel when Flat, and two pixels otherwise: sunken when ThreeD, or Raised, Etched or Bump, MSForms' other edges.|
 |`Picture`, `PicturePosition`|RD-VBA addition: a picture laid out against the caption, as MSForms' Label lays it out. See [Picture](#picture).|
 
 It raises MouseUp before Click, and Click only where the release is over the label again. It raises Changed as its `Caption` changes, and none where the caption is set to the one it has.
@@ -78,6 +78,11 @@ A Label's `Picture` and `PicturePosition` are an RD-VBA addition: VB6's Label ha
 |`ScrollBars`|A multi-line box wraps its lines unless it has a horizontal scroll bar or its `WordWrap` is False. A single-line box has no scroll bar, whatever its `ScrollBars`. On a UserForm that is not ported, `WordWrap` alone decides, as in MS-VBA: a box that wraps shows no horizontal scroll bar.|
 |`MultiLine` and `ScrollBars` from code|On a Visual Basic 6.0 form, only a designer and a form's file set them: VB refuses a program's late-bound assignment with 382, and early-bound code that assigns them does not compile. On an RDForms form, a program sets them, as Microsoft Forms 2.0 lets it, and the box shows them as a box made with them does.|
 |`PasswordChar`|One character, or "" for none; a longer value is 380. The box shows that character in place of each character of its text, in a multi-line box too, and `Value` is the text typed.|
+|`AutoTab`|False by default. True: typing the last character `MaxLength` allows moves the focus to the next control in the tab order, after the Changed. A text from code moves nothing.|
+|`TabKeyBehavior`|False by default: Tab moves the focus. True: in a multi-line box, Tab raises KeyPress 9 and types a tab, and Shift+Tab still moves the focus.|
+|`AutoSize`|False by default. True: a single-line box takes the size of its text, as the text, `Font`, `PasswordChar` or `AutoSize` changes. A multi-line box keeps its `Width` and takes the height of its lines, or is one letter wide where it has no text. A form's file keeps the size it gives.|
+|`BackStyle`|Opaque by default. Transparent paints no `BackColor`.|
+|`BorderColor`|The colour of the border where `Appearance` is Flat.|
 |`MaxLength`|0 to 65535, with 0 for no limit; another value is 380. A character typed into a full box is a KeyPress, and changes nothing. A `Value` set from code is cut to the limit, with one Changed.|
 |A text longer than `MaxLength`|A lower `MaxLength` keeps it, and so does a form's file that holds it, until the `Value` is set again.|
 |A default button|In a multi-line box, the form's default button takes Enter, as in a single-line one, and Ctrl+Enter types a new line (RDForms' own). The box's KeyDown comes first, and keeps the key from the button with a `KeyCode` of 0: see [Enter and Esc](form-events.md#enter-and-esc).|
@@ -102,6 +107,7 @@ The names an MSForms Label and TextBox take in RDForms (see [Converting from MSF
 |MSForms|RDForms|
 |---|---|
 |`Accelerator` of a Label|A `&` before the access key's letter in `Caption`. An assignment of `Accelerator` from code is RDC40001.|
+|`SpecialEffect`|`Appearance`. A TextBox reads back Raised, Etched and Bump, and draws the same border for each.|
 |`TextAlign` of a Label or a TextBox|`Alignment`, with VB's values: `fmTextAlignLeft` (1) is 0, `fmTextAlignCenter` (2) is 2, and `fmTextAlignRight` (3) is 1.|
 |`Text` or `Value` of a TextBox|`Value`.|
 |`BorderStyle`, `fmBorderStyleNone` and `fmBorderStyleSingle`|`BorderStyle`, 0 and 1.|

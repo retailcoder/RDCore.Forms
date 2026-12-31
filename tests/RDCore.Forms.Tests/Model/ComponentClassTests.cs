@@ -185,11 +185,10 @@ public sealed class ComponentClassTests
     }
 
     [TestMethod]
-    public void TheCatalog_GivesAComboBoxLocked_AndAListBoxNone()
+    public void TheCatalog_GivesAComboBoxAndAListBoxLocked()
     {
-        // VB6.OLB's ListBox has no Locked property: its file's Locked line is kept as an unmodelled property.
         Assert.IsTrue(ComponentClasses.ComboBox.Has(Properties.Locked));
-        Assert.IsNull(ComponentClasses.ListBox.Property("Locked"));
+        Assert.IsTrue(ComponentClasses.ListBox.Has(Properties.Locked));
     }
 
     [TestMethod]

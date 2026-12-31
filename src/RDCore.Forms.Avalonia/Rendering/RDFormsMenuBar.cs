@@ -46,8 +46,8 @@ public sealed class RDFormsMenuBar : Menu
         Menu = FormMenu.Of(root);
         foreach (var item in Menu.Items)
             Items.Add(Create(item));
-        Menu.ItemLoaded += (_, e) => ShowLoaded(e);
-        Menu.ItemUnloaded += (_, e) => DropUnloaded(e);
+        Menu.ItemLoaded += ShowLoaded;
+        Menu.ItemUnloaded += DropUnloaded;
         // The bar is drawn in the system's menu colours, in its theme variant, as the form's controls are in theirs.
         ComponentBinding.FollowVariant(this, ShowColours);
         Follow();
@@ -107,6 +107,13 @@ public sealed class RDFormsMenuBar : Menu
         return control;
     }
 
+    // Its form closed: the form's menus, which outlive the bar, hold it no more.
+    internal void LetGo()
+    {
+        Menu.ItemLoaded -= ShowLoaded;
+        Menu.ItemUnloaded -= DropUnloaded;
+    }
+
     // The bar's face is the Menu colour, and the captions on it the MenuText colour.
     private void ShowColours()
     {
@@ -121,7 +128,7 @@ public sealed class RDFormsMenuBar : Menu
     private ItemsControl? Showing(ComponentInstance container) =>
         ReferenceEquals(container, Menu.Root) ? this : shown.GetValueOrDefault(container) as ItemsControl;
 
-    private void ShowLoaded(FormMenuItemEventArgs e)
+    private void ShowLoaded(object? sender, FormMenuItemEventArgs e)
     {
         if (Showing(e.Container) is not { } menu)
             return;
@@ -131,7 +138,7 @@ public sealed class RDFormsMenuBar : Menu
         Follow();
     }
 
-    private void DropUnloaded(FormMenuItemEventArgs e)
+    private void DropUnloaded(object? sender, FormMenuItemEventArgs e)
     {
         if (shown.Remove(e.Item.Component, out var control))
             Showing(e.Container)?.Items.Remove(control);

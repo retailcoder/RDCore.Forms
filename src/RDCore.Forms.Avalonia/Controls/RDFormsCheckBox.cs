@@ -4,8 +4,10 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Avalonia.Rendering;
 using RDCore.Forms.Model;
+using ModelTextAlignment = RDCore.Forms.Model.TextAlignment;
 using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -33,6 +35,12 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// Its <c>CheckAlign</c> puts a Standard box's box on the left of the caption or on the right. A Graphical box ignores it.
+/// </para>
+/// <para>
+/// Its <c>Alignment</c> puts the caption at the left, the centre or the right of the room beside the box, and a caption wider than that room
+/// wraps where <c>WordWrap</c> is True. Where <c>AutoSize</c> is True, the control takes the size of its box and its caption as a program sets
+/// its caption or its font, or grows down at its width where <c>WordWrap</c> is True. A <c>BackStyle</c> of Transparent paints no background, and
+/// a <c>Locked</c> one keeps its <c>Value</c> through a click.
 /// </para>
 /// <para>
 /// The box of a Standard CheckBox has the theme's size. In a control lower or narrower than that box, the box and its mark shrink to fit in the control.
@@ -94,6 +102,8 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
     /// <inheritdoc/>
     protected override void OnClick()
     {
+        if (instance.Get(P.Locked))
+            return;
         // The press toggles the box; the component takes the new state, and raises Changed from it.
         base.OnClick();
         if (showing)
@@ -102,6 +112,12 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
     }
 
     private void Apply(ComponentPropertyChangedEventArgs e)
+    {
+        Show(e);
+        ButtonFit.Follow(instance, e, face is null ? ButtonFit.WithABox(Padding) : ButtonFit.PushButton, face?.PictureSize);
+    }
+
+    private void Show(ComponentPropertyChangedEventArgs e)
     {
         if (ReferenceEquals(e.Property, P.TripleState))
             IsThreeState = (bool)e.After! || instance.Get(P.TriStateValue) is null;
@@ -121,6 +137,18 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
             }
             ValueEvents.Changed(this, e, click: true);
         }
+        else if (ReferenceEquals(e.Property, P.WordWrap))
+            TextBlock.SetTextWrapping(this, (bool)e.After! ? TextWrapping.Wrap : TextWrapping.NoWrap);
+        else if (ReferenceEquals(e.Property, P.Alignment))
+        {
+            // A graphical one centres its caption under its picture.
+            if (face is not null)
+                return;
+            TextBlock.SetTextAlignment(this, RDFormsTextBox.ToAvalonia((ModelTextAlignment)e.After!));
+            HorizontalContentAlignment = ButtonFit.SideOf((ModelTextAlignment)e.After!);
+        }
+        else if (ReferenceEquals(e.Property, P.BackColor) || ReferenceEquals(e.Property, P.BackStyle))
+            Background = instance.Get(P.BackStyle) == BackStyle.Opaque ? ComponentBinding.Brush(this, instance.Get(P.BackColor)) : Brushes.Transparent;
         else if (ReferenceEquals(e.Property, P.CheckAlign))
             CheckSide.Place(this, (CheckAlign)e.After!);
         else if (ReferenceEquals(e.Property, P.Caption))

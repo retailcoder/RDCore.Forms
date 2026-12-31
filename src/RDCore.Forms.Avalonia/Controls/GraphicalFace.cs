@@ -66,6 +66,9 @@ internal sealed class GraphicalFace : Control
     // Whether the face has a Picture.
     public bool HasPicture => picture.Picture is not null;
 
+    // The size of its Picture, or null where it has none.
+    public PixelSize? PictureSize => picture.Picture?.PixelSize;
+
     // The caption's control, or null where there is none.
     public TextBlock? Caption => caption;
 

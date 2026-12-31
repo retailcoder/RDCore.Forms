@@ -36,7 +36,11 @@ internal sealed class FormXamlReader(
 
     // Names RDForms gave properties before, which a file saved by an older version holds: the class and the name written, the property
     // now, and the new name of each value that was renamed. RDForms' own old names, so not the port map's.
-    private sealed record FormerName(ComponentClass Class, string Name, PropertyDefinition Property, IReadOnlyDictionary<string, string>? Values = null);
+    private sealed record FormerName(ComponentClass Class, string Name, PropertyDefinition Property, IReadOnlyDictionary<string, string>? Values = null)
+    {
+        // Whether the class has another property of the former name now. The older versions wrote a number there, where this one writes a name.
+        public bool IsTaken => Class.Property(Name) is not null;
+    }
 
     // MultiSelect's members by the names a file holds, read as an enumeration's are: without regard to case. A number stays as it is.
     // Declared before FormerNames, which holds it.
@@ -250,7 +254,8 @@ internal sealed class FormXamlReader(
         var value = text;
         // What is kept as text keeps the name the file wrote for a former one.
         var kept = property?.Name ?? name;
-        if (property is null && format == FormFormat.Former && Array.Find(FormerNames, f => f.Class == instance.Class && f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } former)
+        if (format == FormFormat.Former && Array.Find(FormerNames, f => f.Class == instance.Class && f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } former
+            && (!former.IsTaken || int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)))
         {
             written?.Invoke(instance, former.Property, at);
             // Where the file has the new name too, it wins: read later, it overwrites this one; read earlier, it is set already.

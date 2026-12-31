@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using System.Xml;
 using RDCore.Forms.Model;
+using RDCore.Forms.Porting;
 using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Xaml;
@@ -19,15 +20,19 @@ internal sealed class FormXamlWriter
         ns = format == FormFormat.V2026_1 ? FormXaml.Namespace2026_1 : FormXaml.Namespace;
     }
 
-    public static void Write(XmlWriter writer, FormDefinition form)
+    public static void Write(XmlWriter writer, FormDefinition form, bool wholePixels = false)
     {
         // A form that is not ported has no document's format, and is written as a new one. Any other keeps its own.
         var format = form.Format == FormFormat.VB6 || form.Root.IsOnUserForm ? FormXaml.NewFormat : form.Format;
-        // A document holds a form of RDForms: a VB6 form's Lines in a Frame are in twips, and the document's in pixels.
-        if (form.Root.CodeUnit == CodeUnit.VB6)
+        // A document holds a form of RDForms: a VB6 form's Lines in a Frame are in twips, and the document's in pixels. The form given stays.
+        var isVB6 = form.Root.CodeUnit == CodeUnit.VB6;
+        if (isVB6 || wholePixels)
         {
             form = form.Copy();
-            form.LinesFromTwips();
+            if (isVB6)
+                form.LinesFromTwips();
+            if (wholePixels)
+                WholePixels.Round(form);
         }
 
         new FormXamlWriter(writer, format).Write(form);

@@ -5,6 +5,7 @@ using System.Xml;
 using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -31,7 +32,7 @@ namespace RDCore.Forms.Avalonia.Design;
 /// </para>
 /// <para>
 /// It differs from a running form on purpose: a hidden control shows, a control with no look of its own is a named box, any page can be shown,
-/// and no event, timer or file list reaches the program or the machine.
+/// captions underline their access keys, and no event, timer or file list reaches the program or the machine.
 /// </para>
 /// </remarks>
 public sealed partial class DesignForm : IDisposable
@@ -68,8 +69,10 @@ public sealed partial class DesignForm : IDisposable
         Dispatcher.UIThread.VerifyAccess();
         this.make = make;
         window = new Window { Content = surface, Width = 1, Height = 1, RequestedThemeVariant = ThemeVariant.Light };
-        // Both are inherited by all the window holds, and set before it holds anything.
+        // All are inherited by all the window holds, and set before it holds anything.
         window.SetValue(ComponentBinding.IsDesignedProperty, true);
+        // a running form shows its access keys as Alt is pressed; a designer shows them all the time.
+        window.SetValue(AccessText.ShowAccessKeyProperty, true);
         RDFormsControl.SetTimeProvider(window, new StoppedClock());
         window.Show();
     }
@@ -176,6 +179,9 @@ public sealed partial class DesignForm : IDisposable
         drawn = null;
         Places = [];
     }
+
+    // What the picture is drawn from, or null before a first form.
+    internal Control? Picture => root;
 
     private void Check()
     {

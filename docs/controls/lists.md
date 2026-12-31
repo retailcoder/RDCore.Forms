@@ -323,7 +323,7 @@ On an RDForms form, a program can set `DropDownStyle` (see [Properties set only 
 
 ### Dropped list
 
-A Dropdown Combo's and a Dropdown List's list drops under the combo, as wide as the combo whatever its items. It shows a row of a line of the combo's font for each item, `ListRows` at most (0 is 8 rows, as the default), with a scroll bar where it has more, and one row where it has none, in a border of a pixel on each side: 8 rows are 106 pixels high at MS Sans Serif 8, and 162 at MS Sans Serif 12. Where it opens and how it scrolls: see [TopIndex](#topindex).
+A Dropdown Combo's and a Dropdown List's list drops under the combo, as wide as the combo whatever its items, or as its `ListWidth` where that is not 0. It shows a row of a line of the combo's font for each item, `ListRows` at most (0 is 8 rows, as the default), with a scroll bar where it has more, and one row where it has none, in a border of a pixel on each side: 8 rows are 106 pixels high at MS Sans Serif 8, and 162 at MS Sans Serif 12. Where it opens and how it scrolls: see [TopIndex](#topindex).
 
 ### Simple Combo
 
@@ -351,6 +351,24 @@ MS Sans Serif's rows are VB6's at each size it is drawn at, its line height in [
 |Typing|Changed. No item is selected.|
 |Up and Down|Changed, as in the other styles.|
 |F4 and Alt+Down|Nothing: the list never drops, and there is no DropDown.|
+
+### A combo's members from MSForms
+
+These members come from MSForms. Their effect follows its documentation, and was not measured.
+
+|Member|Behaviour|
+|---|---|
+|`ListWidth`|The width of the list that drops, in pixels. 0, the default, is the combo's width.|
+|`MaxLength`|The most characters typed in the edit box, 0 for no limit. A `Value` from code and an item chosen are whole.|
+|`AutoTab`|True: typing the last character `MaxLength` allows moves the focus to the next control in the tab order.|
+|`MatchFound`|Read-only: whether the text is an item's, without regard to case.|
+|`MatchRequired`|True: the focus stays in the combo while its text is no item's, as where its Validate is cancelled, and a `SetFocus` elsewhere raises an error. It can leave with an empty text, and to a control whose `CausesValidation` is False.|
+|`Alignment`|The side the text of the edit box and of the items is on.|
+|`AutoSize`|True: a Dropdown Combo and a Dropdown List take the width of their text and the height of a line as the text or the `Font` changes. A Simple Combo takes the width only.|
+|`BackStyle`|Opaque by default. Transparent paints no `BackColor`.|
+|`BorderStyle`, `BorderColor`|None draws no border. The colour is that of the border where `Appearance` is Flat. `Appearance` reads back Raised, Etched and Bump, which draw nothing of their own.|
+
+A ListBox has `Alignment`, `BorderStyle` and `BorderColor` too, and a `Locked` one keeps its selection: the pointer, the keys and typing change nothing and raise no Click, and code still does.
 
 ### Locked
 
@@ -425,6 +443,7 @@ The names an MSForms ListBox and ComboBox take in RDForms (see [Converting from 
 |---|---|
 |`TextAlign`|`Alignment`, with VB's values: `fmTextAlignLeft` (1) is 0, `fmTextAlignCenter` (2) is 2, and `fmTextAlignRight` (3) is 1.|
 |`ListWidth`, in points|`ListWidth`, in pixels.|
+|`SpecialEffect`|`Appearance`.|
 |`BorderStyle`, `fmBorderStyleNone` and `fmBorderStyleSingle`|`BorderStyle`, 0 and 1.|
 |A ListBox's `ListStyle`, `fmListStylePlain` (0) and `fmListStyleOption` (1)|`CheckBoxes`, False and True.|
 |`Text`|`Value`.|
