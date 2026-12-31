@@ -777,6 +777,13 @@ public static class Properties
     public static readonly PropertyDefinition<bool> OptionButtonValue = new("Value", PropertyCategory.Misc);
 
     /// <summary>
+    /// The group an OptionButton is in among the option buttons of its container: the ones with the same name are a group, and selecting
+    /// one clears the others. The ones with no name, the default, are a group too. A name in two containers is two groups. Names
+    /// compare with regard to case.
+    /// </summary>
+    public static readonly PropertyDefinition<string> GroupName = new("GroupName", PropertyCategory.Misc, "");
+
+    /// <summary>
     /// A CommandButton's Value, a Boolean to a program. Setting it to True clicks the button, which raises its Click with the Value
     /// True, and the Value is False again once Click returns. False does nothing. A form's file holds no Value.
     /// </summary>

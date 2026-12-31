@@ -80,7 +80,7 @@ Une propriété que ce tableau ne nomme pas est signalée quand les données de 
 |`MissingCompanion`, `UnreadableDesignerData`|Warning|Le formulaire est lu à partir de son seul bloc de conception, sans contrôles.|
 |`UnmodelledClass`|Information|Le contrôle est gardé comme `UnmodelledComponent`, sans texte : ses données de conception sont binaires. Les contrôles qu'il contient sont laissés de côté.|
 |`InvalidValue`|Warning|Une valeur que la propriété RDForms ne peut pas contenir, comme une couleur hors des couleurs OLE, ou un `Caption`, un `StartUpPosition`, un `Tag` ou un rectangle client illisible du bloc de conception, est gardée sous forme de texte.|
-|`ValueNotPorted`|Warning|Une valeur sans équivalent RDForms, comme un `SpecialEffect` en relief, un `GroupName`, ou l'image d'un CheckBox ou d'un OptionButton, est gardée sous forme de texte.|
+|`ValueNotPorted`|Warning|Une valeur sans équivalent RDForms, comme un `SpecialEffect` en relief, ou l'image d'un CheckBox ou d'un OptionButton, est gardée sous forme de texte.|
 |`NotImplemented`|Warning|Un `Zoom` ou un `IMEMode` autre que sa valeur par défaut est gardé sous forme de texte.|
 |`MetafilePicture`|Warning|L'image est gardée mais pas dessinée.|
 |`AcceleratorNotInCaption`|Warning|La légende n'a pas de touche d'accès.|

@@ -592,6 +592,18 @@ public sealed class MSFormsFormReaderTests
         CollectionAssert.DoesNotContain(Unmodelled(import), name + ".TripleState");
     }
 
+    [TestMethod]
+    public void AGroupName_IsReadIntoAnOptionButton_WithNoReport()
+    {
+        var before = TripleStateForm();
+
+        var import = TripleStateForm("OptionButton2", "GroupName", "Size");
+
+        Assert.AreEqual("Size", Find(import, "OptionButton2").Get(P.GroupName));
+        Assert.AreEqual("", Find(import, "OptionButton1").Get(P.GroupName));
+        Assert.HasCount(before.Diagnostics.Count, import.Diagnostics);
+    }
+
     // An RDForms OptionButton has no TripleState.
     [TestMethod]
     public void TripleStateTrue_OfAnOptionButton_IsReported_AndKept()

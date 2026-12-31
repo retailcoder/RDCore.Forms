@@ -165,7 +165,7 @@ public static class ComponentClasses
     public static readonly ComponentClass OptionButton = Control("RDForms.OptionButton", "Option",
         [P.BackColor, P.Caption, P.Enabled, P.Font, P.ForeColor, P.MousePointer, P.MouseIcon, P.RightToLeft, P.ToolTipText, P.OptionButtonValue,
          P.Appearance, P.TabStop, P.TabIndex, P.ButtonStyle, P.CheckAlign, P.Picture, P.DownPicture, P.DisabledPicture, P.MaskColor,
-         P.UseMaskColor, P.CausesValidation, P.ControlSource],
+         P.UseMaskColor, P.CausesValidation, P.ControlSource, P.GroupName],
         [Changed, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated,
          BeforeDragOver, BeforeDropOrPaste, Error], defaultEvent: Changed);
 

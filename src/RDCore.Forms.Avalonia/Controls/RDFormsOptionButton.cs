@@ -1,6 +1,7 @@
 ﻿// Derived from HexIDE (https://github.com/hexide-io/HexIDE), commit ae17f1db.
 // Copyright (c) 2024 Bartosz Korczyński. Copyright (c) 2026 The HexIDE Authors. MIT License; see NOTICE.md.
 
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -16,7 +17,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The option buttons in one container are a group, and selecting one clears the others. The component's <c>Value</c> is the
+/// The option buttons in one container with the same <c>GroupName</c> are a group, the ones with none included, and selecting one clears the
+/// others. The component's <c>Value</c> is the
 /// button's. Setting it to False from code on the selected button leaves the group with none selected. <c>Changed</c>, then <c>Click</c>
 /// are raised as a button becomes selected, whichever way: by a click, by the focus, or by code. A button that is
 /// cleared, by its group or by code, raises Changed and no Click. Selecting the selected one again raises nothing. The Click is the one a
@@ -115,8 +117,20 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
     /// <inheritdoc/>
     public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
 
-    // The other option buttons of its container.
-    private IEnumerable<RDFormsOptionButton> Group => (Parent as Panel)?.Children.OfType<RDFormsOptionButton>() ?? [this];
+    // The option buttons of its group, itself included: the ones of its container with its GroupName.
+    private IEnumerable<RDFormsOptionButton> Group => GroupOf(instance.Get(P.GroupName));
+
+    private IEnumerable<RDFormsOptionButton> GroupOf(string name) =>
+        (Parent as Panel)?.Children.OfType<RDFormsOptionButton>().Where(o => o.instance.Get(P.GroupName) == name) ?? [this];
+
+    // What tells a container's groups from another's.
+    private static readonly ConditionalWeakTable<Panel, string> ContainerIds = [];
+
+    // Avalonia's group of a name is the whole window's, where this one is its container's. Its group of no name is its container's.
+    private void ShowGroupName() =>
+        GroupName = instance.Get(P.GroupName) is { Length: > 0 } name && Parent is Panel container
+            ? ContainerIds.GetValue(container, _ => Guid.NewGuid().ToString("N")) + name
+            : null;
 
     /// <inheritdoc/>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -188,6 +202,14 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
         else if (ReferenceEquals(e.Property, P.ButtonStyle))
         {
             // Kept as the button was made.
+        }
+        else if (ReferenceEquals(e.Property, P.GroupName))
+        {
+            ShowGroupName();
+            UpdateGroupTabStops();
+            // The group it left may have lost its selected button.
+            if (e.Before is string left && left != (string)e.After!)
+                GroupOf(left).FirstOrDefault()?.UpdateGroupTabStops();
         }
         else if (ReferenceEquals(e.Property, P.TabStop))
         {

@@ -80,7 +80,7 @@ A property this table does not name is reported when the designer data stores it
 |`MissingCompanion`, `UnreadableDesignerData`|Warning|The form is read from its designer block alone, with no controls.|
 |`UnmodelledClass`|Information|The control is kept as an `UnmodelledComponent`, with no text: its designer data is binary. The controls it holds are left out.|
 |`InvalidValue`|Warning|A value the RDForms property cannot hold, such as a colour outside the OLE colours, or a designer block's `Caption`, `StartUpPosition`, `Tag` or client rectangle that cannot be read, is kept as text.|
-|`ValueNotPorted`|Warning|A value with no RDForms equivalent, such as a raised `SpecialEffect`, a `GroupName`, or a CheckBox's or an OptionButton's picture, is kept as text.|
+|`ValueNotPorted`|Warning|A value with no RDForms equivalent, such as a raised `SpecialEffect`, or a CheckBox's or an OptionButton's picture, is kept as text.|
 |`NotImplemented`|Warning|A `Zoom` or an `IMEMode` other than its default is kept as text.|
 |`MetafilePicture`|Warning|The picture is kept and not drawn.|
 |`AcceleratorNotInCaption`|Warning|The caption has no access key.|

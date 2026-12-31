@@ -418,11 +418,6 @@ public static class MSFormsFormReader
                     PortPictureSizeMode(instance, legacyClass, value, stored);
                     return;
 
-                case "groupname" when value is string { Length: > 0 }:
-                    diagnostics.Add(MSFormsImportDiagnosticKind.ValueNotPorted, component, name, component, name, Text(value));
-                    Keep(instance, name, value);
-                    return;
-
                 case "picture" or "mouseicon" when value is MSFormsPicture picture:
                     PortPicture(instance, name, picture);
                     return;
