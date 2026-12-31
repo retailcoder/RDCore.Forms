@@ -222,6 +222,8 @@ A ListBox or ComboBox whose file sets `Sorted` to True keeps its items in order,
 |`AddItem item, index`|At `index`, in order or not. A later `AddItem` searches the list as it is.|
 |`List(index) = text`|The item's text changes in place, and the list is not sorted again.|
 
+The items of the form's file are put in that order as the form opens, whatever their order in the file, and those that are equal keep the file's.
+
 An item keeps its value, its name, its tag and its icon as items go in before it, and the selected item stays selected, with no Click.
 
 ## TopIndex

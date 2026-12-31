@@ -95,6 +95,13 @@ public sealed partial class DesignForm : IDisposable
         if (read.Form is not { } form)
             return read;
 
+        // A view puts the items of its sorted lists in order: the form to compare with has them so, and the one that was read stays as it is.
+        if (ListOrder.OutOfOrder(form).Any())
+        {
+            form = form.Copy();
+            ListOrder.Sort(form);
+        }
+
         if (!TryFollow(form))
         {
             // the controls write to their component, so they are given a copy.

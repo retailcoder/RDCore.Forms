@@ -107,6 +107,7 @@ public sealed class RDFormsFormView : Canvas
         Form = form;
         // The aligned boxes are laid out before their controls follow them, so a box's own Resize comes after the ones it causes.
         AlignLayout.Of(form);
+        ListOrder.Sort(form);
         // What the form's drawing statements draw is under every control, the windowless ones included, and its picture is under that.
         Children.Add(pictureLayer);
         Drawing = new RDFormsDrawingLayer(form.Root) { ZIndex = int.MinValue };
