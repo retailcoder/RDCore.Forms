@@ -23,7 +23,7 @@ public sealed class RDFormsLibraryUnionTests
 
     // The pairs a class of the library declares both names of, for the rows that rename: the detection the guard and the fixture test run. A legacy
     // name that another row gives the class as an RDForms name is no pair's: a ListBox's Value is its text, which MSForms names Text, while MSForms'
-    // Value of a ListBox is SelectedValue. A Form's BorderStyle is no pair of its InsideBorderStyle: VB's is the frame of its window, and MSForms' the
+    // Value of a ListBox is SelectedValue. A Form's BorderStyle and InsideBorderStyle are not a pair: VB's is the frame of its window, and MSForms' the
     // border inside it.
     private static List<(string Class, string First, string Second)> Declared(LibraryDescription rdforms,
         IEnumerable<(MemberPort Row, IEnumerable<string> Classes)> rows)

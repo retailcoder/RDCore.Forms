@@ -862,7 +862,7 @@ public static class Properties
     public static readonly PropertyDefinition<bool> TabKeyBehavior = new("TabKeyBehavior", PropertyCategory.Behavior);
 
     /// <summary>
-    /// Whether the focus stays in a ComboBox whose text is no item's: its <c>MatchFound</c> is False, and its text is not "". The focus still goes to
+    /// Whether the focus stays in a ComboBox while none of its items has its text, which is not "": its <c>MatchFound</c> is False. The focus still goes to
     /// a control whose <see cref="CausesValidation"/> is False, such as a Cancel button.
     /// </summary>
     public static readonly PropertyDefinition<bool> MatchRequired = new("MatchRequired", PropertyCategory.Behavior);

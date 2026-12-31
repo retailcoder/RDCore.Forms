@@ -65,8 +65,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// A Dropdown Combo's and a Dropdown List's list, as measured with VB6, drops under the combo, as wide as the combo whatever its
-/// items, or as wide as its <c>ListWidth</c> where that is not 0. It shows a row of a line of its font for each item, <c>ListRows</c> at most, 8 by default, with a scroll bar where it has more, and one row where it
-/// has none. Its border takes a pixel on each side: 8 rows are 106 pixels high at the default font.
+/// items, or as wide as its <c>ListWidth</c> where that is not 0. It shows a row of a line of its font for each item, <c>ListRows</c> at
+/// most, 8 by default, with a scroll bar where it has more, and one row where it has none. Its border takes a pixel on each side: 8 rows are 106 pixels high at the default font.
 /// </para>
 /// <para>
 /// A Simple Combo shows its edit box with its list always shown under it and no button; the list takes the rest of its height, and

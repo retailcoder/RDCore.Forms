@@ -70,7 +70,7 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |`ItemIcon`|An object (`FormValue.FromObject`): the bytes of the item's picture file, or `Nothing` for none. Assigning anything else is error 13, and a picture that is refused error 481 (see [Item icons](#item-icons)).|
 |`Column`|Error 438: VB6's ListBox has no `Column`, which is an MSForms ListBox's.|
 |`TopIndex`|Error 380 outside 0 to `ItemCount` - 1: see [TopIndex](#topindex).|
-|`DropDown`|Opens the list and raises DropDown. It does nothing where the list is open, on a Simple Combo, on a combo that is locked, and while its form is not shown. As in MS-VBA, a combo that is disabled opens its list, and one that is hidden raises DropDown, with no list to show.|
+|`DropDown`|Opens the list and raises DropDown. It does nothing where the list is open, on a Simple Combo, on a combo that is locked, and while its form is not shown. As in MS-VBA, a combo that is disabled opens its list, and one that is hidden, by the DropDown handler too, raises DropDown once and shows no list.|
 |`TextLength`, `LineCount`|The number of characters of the combo's text, and 1.|
 
 The index and argument rules follow RDForms' own rules, as a method's do. A ListBox or ComboBox that `Controls.Add` adds takes the same members as one of the form's file.
@@ -362,7 +362,7 @@ These members come from MSForms. Their effect follows its documentation, and was
 |`MaxLength`|The most characters typed in the edit box, 0 for no limit. A `Value` from code and an item chosen are whole.|
 |`AutoTab`|True: typing the last character `MaxLength` allows moves the focus to the next control in the tab order.|
 |`MatchFound`|Read-only: whether the text is an item's, without regard to case.|
-|`MatchRequired`|True: the focus stays in the combo while its text is no item's, as where its Validate is cancelled, and a `SetFocus` elsewhere raises an error. It can leave with an empty text, and to a control whose `CausesValidation` is False.|
+|`MatchRequired`|True: the focus stays in the combo while none of its items has its text, as where its Validate is cancelled, and a `SetFocus` elsewhere raises an error. It can leave with an empty text, and to a control whose `CausesValidation` is False.|
 |`Alignment`|The side the text of the edit box and of the items is on.|
 |`AutoSize`|True: a Dropdown Combo and a Dropdown List take the width of their text and the height of a line as the text or the `Font` changes. A Simple Combo takes the width only.|
 |`BackStyle`|Opaque by default. Transparent paints no `BackColor`.|
