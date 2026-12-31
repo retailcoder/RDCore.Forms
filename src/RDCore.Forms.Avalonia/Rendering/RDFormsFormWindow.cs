@@ -621,6 +621,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
             return;
         shown = IsVisible;
         MenuHosts.Register(this);
+        FocusFrame.Follow(this, inside);
         Root.PropertyChanged -= OnRootChanged;
         Root.PropertyChanged += OnRootChanged;
         inside.FollowControls();
