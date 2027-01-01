@@ -129,6 +129,8 @@ The host gives each window it makes its value of `App.KeepSystemTheme`, as [`RDF
 |A colour set as RGB|As set|As set|
 |The theme's own parts, such as a TextBox's caret or a scroll bar|The theme's light variant|The theme's dark variant|
 
+A control that sets one of `BackColor` and `ForeColor` as RGB and leaves the other a system colour can be unreadable in one variant, such as white text on a white `BackColor` in the dark one. Set both, or neither.
+
 What a drawing statement drew keeps its pixels when the variant changes. A system `MaskColor` is the light palette's under both variants: it names a colour of the picture.
 
 ## Placement
