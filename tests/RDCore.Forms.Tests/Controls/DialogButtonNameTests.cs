@@ -65,6 +65,14 @@ public sealed class DialogButtonNameTests
     });
 
     [TestMethod]
+    public void AButtonInAPanelWithoutAName_IsNamedToo() => UI.Run(() =>
+    {
+        var form = FormXaml.Read(Document(" DefaultButtonName=\"cmdSave(1)\" CancelButtonName=\"cmdCancel\"", $"<StackPanel>{Buttons}</StackPanel>")).Form!;
+
+        CollectionAssert.AreEqual(new[] { "cmdSave(1)", "cmdCancel" }, Clicked(form));
+    });
+
+    [TestMethod]
     public void AProgramsName_IsTheButtonFromThenOn_AndAnEmptyNameIsNone() => UI.Run(() =>
     {
         var form = FormXaml.Read(Document(" DefaultButtonName=\"cmdSave(1)\" CancelButtonName=\"cmdCancel\"", Buttons)).Form!;

@@ -59,6 +59,22 @@ public sealed class UnwrittenSizeTests
         Assert.AreEqual(480d, control.Get(P.Width));
     });
 
+    // A panel reads the Anchor across its line only. It is 300 wide.
+    [TestMethod]
+    [DataRow("Vertical", false)]
+    [DataRow("Horizontal", true)]
+    public void InAStackPanel_AWidthAlongTheLine_IsFitted(string orientation, bool isFitted) => UI.Run(() =>
+    {
+        var width = Show($"""
+            <StackPanel Width="300" Height="100" Orientation="{orientation}">
+              <CommandButton Name="C1" Caption="a" AutoSize="True" WordWrap="False" Anchor="Left, Right" />
+            </StackPanel>
+            """).Find("C1")!.Get(P.Width);
+
+        Assert.AreEqual(isFitted, width is > 0 and < 96, $"{width}");
+        Assert.AreEqual(!isFitted, width == 300, $"{width}");
+    });
+
     [TestMethod]
     public void AFormerForm_IsShownAtTheSizeItHas() => UI.Run(() =>
     {

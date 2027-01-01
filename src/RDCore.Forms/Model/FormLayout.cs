@@ -205,9 +205,12 @@ internal sealed class FormLayout
         return IsPlaceable(component) && component.Class.Has(P.Dock) ? component.Stored(P.Dock) : DockSide.None;
     }
 
-    // Whether the layout gives a control its width (across) or its height: it is docked along that side, or held to both of its edges.
+    // Whether the layout gives a control its width (across) or its height: it is docked along that side, or held to both of its edges. A StackPanel and a
+    // WrapPanel give neither along their lines.
     public static bool Stretches(ComponentInstance component, bool across)
     {
+        if (IsInLine(component) && across != (component.Holder!.Get(P.PanelOrientation) == PanelOrientation.Vertical))
+            return false;
         var edge = EdgeOf(component);
         if (edge != DockSide.None)
             return across ? edge is DockSide.Top or DockSide.Bottom : edge is DockSide.Left or DockSide.Right;
