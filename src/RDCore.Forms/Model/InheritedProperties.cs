@@ -24,7 +24,7 @@ internal static class InheritedProperties
 
     private static readonly HashSet<ComponentClass> InTheDirectionAround = [C.Label, C.CheckBox, C.OptionButton, C.ListBox, C.ComboBox, C.Data];
 
-    private static readonly PropertyDefinition[] All = [P.Font, P.BackColor, P.ForeColor, P.RightToLeft];
+    public static readonly PropertyDefinition[] All = [P.Font, P.BackColor, P.ForeColor, P.RightToLeft];
 
     // Whether a control of a class has a property from its container where it does not set it.
     public static bool IsInherited(ComponentClass componentClass, PropertyDefinition property) =>

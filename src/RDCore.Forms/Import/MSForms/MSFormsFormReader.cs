@@ -42,8 +42,11 @@ public static class MSFormsFormReader
     {
         ArgumentNullException.ThrowIfNull(designerFile);
         ArgumentNullException.ThrowIfNull(design);
-        return Import(designerFile, (_, _) => design);
+        return Read(designerFile, design, FormXaml.NewFormat);
     }
+
+    // The same, into a form of a given format.
+    internal static MSFormsFormImport Read(string designerFile, MSFormsDesign design, FormFormat format) => Import(designerFile, (_, _) => design, format);
 
     /// <summary>
     /// Reads a UserForm's <c>.frm</c> file, and the companion file its <c>OleObjectBlob</c> cites from the same folder, its name
@@ -89,7 +92,7 @@ public static class MSFormsFormReader
     }
 
     private static MSFormsFormImport Import(string text, byte[]? companion, string? companionName) =>
-        Import(text, (formName, diagnostics) => ReadDesign(text, companion, companionName, formName, diagnostics));
+        Import(text, (formName, diagnostics) => ReadDesign(text, companion, companionName, formName, diagnostics), FormXaml.NewFormat);
 
     private static MSFormsDesign? ReadDesign(string text, byte[]? companion, string? companionName, string formName,
         MSFormsDiagnosticBag diagnostics)
@@ -123,7 +126,7 @@ public static class MSFormsFormReader
     }
 
     // The designer data is read once the designer block is known to be a UserForm's, so its diagnostics name the form.
-    private static MSFormsFormImport Import(string text, Func<string, MSFormsDiagnosticBag, MSFormsDesign?> design)
+    private static MSFormsFormImport Import(string text, Func<string, MSFormsDiagnosticBag, MSFormsDesign?> design, FormFormat format)
     {
         var diagnostics = new MSFormsDiagnosticBag();
         var lines = new DiagnosticBag();
@@ -141,7 +144,14 @@ public static class MSFormsFormReader
                 null, null, line.Line, line.Message);
         }
 
-        var form = new Importer(diagnostics).Import(root, name => design(name, diagnostics));
+        // A control that sets nothing has its class's default, as in the former format, until the whole form is read.
+        var importer = new Importer(diagnostics);
+        var form = importer.Import(root, name => design(name, diagnostics));
+        if (form is not null && format == FormFormat.V2026_1)
+        {
+            FormUpgrade.Apply(form, LegacyStack.LastOnTopInThreeLayers);
+            importer.ListAsMade(form);
+        }
         return new MSFormsFormImport(form, file.ModuleText, file.ModuleLine, diagnostics.Items);
     }
 
@@ -153,6 +163,23 @@ public static class MSFormsFormReader
 
         // The designer block's lines the reader reads into the form.
         private static readonly string[] BlockProperties = ["Caption", "StartUpPosition", "Tag", .. ClientRectangle];
+
+        // Each control but the pages, which a UserForm's Controls has not, with its id; null where it is kept as text. The ids grow over the whole form, in the
+        // order the controls were made in.
+        private readonly List<(int Id, ComponentInstance? Control)> made = [];
+
+        // A UserForm's Controls goes by the ids, whatever the stack and the containers say. Where the form's own order is another one, each control says its place.
+        public void ListAsMade(FormDefinition form)
+        {
+            var listed = made.OrderBy(entry => entry.Id).Select(entry => entry.Control).ToList();
+            if (listed.OfType<ComponentInstance>().SequenceEqual(form.Controls.Where(FormDefinition.IsStacked)))
+                return;
+            for (var i = 0; i < listed.Count; i++)
+            {
+                if (listed[i] is { } control)
+                    control.ControlsIndex = i;
+            }
+        }
 
         public FormDefinition? Import(DesignerBlock rootBlock, Func<string, MSFormsDesign?> readDesign)
         {
@@ -169,7 +196,7 @@ public static class MSFormsFormReader
             }
 
             var rootClass = ComponentClasses.ByTypeName(Map.TypeOf("UserForm")!.RDFormsName)!;
-            var root = new ComponentInstance(rootClass, rootBlock.Name) { Format = FormXaml.NewFormat };
+            var root = new ComponentInstance(rootClass, rootBlock.Name);
             // A ported form looks as before: it is light, whatever the desktop's theme.
             root.Set(P.Theme, FormTheme.Light);
             ReadDesignerBlock(root, rootBlock);
@@ -248,11 +275,14 @@ public static class MSFormsFormReader
                 diagnostics.AddMessage(MSFormsImportDiagnosticKind.UnmodelledClass, held == 0 ? "UnmodelledClassEmpty" : "UnmodelledClass",
                     control.Name, null, null, control.Name, typeName, held);
                 container.UnmodelledContents.Add(new UnmodelledComponent(typeName, control.Name, container.Contents.Count, ""));
+                made.Add((control.Id, null));
                 return;
             }
 
             var instance = new ComponentInstance(componentClass, control.Name);
             instance.SetContainer(container);
+            if (FormDefinition.IsStacked(instance))
+                made.Add((control.Id, instance));
             if (control.Site is { } site)
             {
                 PortSite(instance, legacyClass, site, control.Properties);
