@@ -11,7 +11,7 @@ public abstract record ComponentItem
 
     /// <summary>
     /// The text a program finds the item by. No two items of a component have the same name, compared without regard to case, but any
-    /// number of them can have none, "". A <see cref="Tab"/> always has one, and "" is a name like another.
+    /// number of them can have none, "".
     /// </summary>
     public string Name { get; init; }
 

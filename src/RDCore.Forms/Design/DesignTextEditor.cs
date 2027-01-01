@@ -78,9 +78,9 @@ internal sealed partial class DesignTextEditor(DesignDocument document)
     {
         foreach (var (strip, tabs, pages) in strips)
         {
-            Rename(strip, FormerTabStrips.ClassName);
+            RenameTags(strip, FormerTabStrips.ClassName);
             foreach (var property in strip.Elements().Where(e => e.Name.LocalName.StartsWith("MultiPage.", StringComparison.Ordinal)))
-                Rename(property, FormerTabStrips.ClassName, "MultiPage");
+                RenameTags(property, FormerTabStrips.ClassName, "MultiPage");
             if (tabs is null)
             {
                 var (quote, name) = (QuoteOf(strip), TagName(strip));
@@ -94,7 +94,7 @@ internal sealed partial class DesignTextEditor(DesignDocument document)
             var held = Changed(span.TagEnd, span.ContentEnd, () =>
             {
                 foreach (var page in pages)
-                    Rename(page, FormerTabStrips.TabName);
+                    RenameTags(page, FormerTabStrips.TabName);
             });
             if (string.IsNullOrWhiteSpace(held))
                 Remove(tabs);
@@ -107,7 +107,7 @@ internal sealed partial class DesignTextEditor(DesignDocument document)
     }
 
     // Writes an element's name in its tags, where the text has a former one: the whole name, or the class before a property's.
-    private void Rename(XElement element, string former, string? name = null)
+    private void RenameTags(XElement element, string former, string? name = null)
     {
         var span = SpanOf(element);
         var prefix = TagName(element).IndexOf(':') + 1;
