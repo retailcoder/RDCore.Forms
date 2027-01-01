@@ -5,7 +5,7 @@ An RDForms document holds one form as a constrained XAML dialect: XML whose elem
 In a project, a form is two files of one base name in one folder: its code, `Form1.rdform`, which keeps its `Attribute VB_*` lines, and its document, `Form1.xaml`. [`FormXamlDocumentReader`](../api/RDCore.Forms.Xaml.FormXamlDocumentReader.yml) reads the document for the platform, which declares the form's controls to its code.
 
 ```xml
-<Form FormatVersion="2" Name="Form1" Caption="Orders" Width="320" Height="240" xmlns="https://rubberduckvba.ca/schemas/rdforms">
+<Form xmlns="https://rubberduckvba.ca/schemas/2026.1/rdforms" Name="Form1" Caption="Orders" Width="320" Height="240">
   <Form.Font>
     <Font Name="Tahoma" Size="8.25" />
   </Form.Font>
@@ -25,11 +25,11 @@ In a project, a form is two files of one base name in one folder: its code, `For
 
 ## Elements
 
-Every element is in the namespace `https://rubberduckvba.ca/schemas/rdforms`, or in the one of the format 2026.1 (see [Versions](#versions)).
+Every element is in the namespace of the document's format, here the one of 2026.1 (see [Versions](#versions)).
 
 |Element|Is|Holds|
 |---|---|---|
-|`Form`, `MDIForm`, `UserControl`, `PropertyPage`|The root: the form itself. Only the root has `FormatVersion`.|The form's components, and its property elements.|
+|`Form`, `MDIForm`, `UserControl`, `PropertyPage`|The root: the form itself. Only the root has the former format's `FormatVersion`.|The form's components, and its property elements.|
 |A control class, such as `CommandButton` or `Frame`|A component of that class of [`ComponentClasses`](../api/RDCore.Forms.Model.ComponentClasses.yml).|The components placed in it, where its class is a container, and its property elements.|
 |`Menu`|A menu item.|Its submenu's items.|
 |`UnmodelledComponent`|A component the model does not have, such as an ActiveX control, kept as text: its `TypeName`, its `Name`, and its text as the element's content.|Text.|
@@ -40,7 +40,7 @@ A component that its parent cannot hold, such as a control written in a CommandB
 
 |Attribute|Value|
 |---|---|
-|`FormatVersion`|The format's version, on the root: 2. See [Version 1](#version-1).|
+|`FormatVersion`|In a former document, the format's version, on the root: 2. See [Version 1](#version-1).|
 |`Name`|The component's name. Every component has one.|
 |`Index`|The component's index in its control array, from 0 to 32767.|
 |A property, such as `Caption`|The value of a property the component's class has, compared without regard to case. A property the component does not set is left out, and has its class's default.|
@@ -110,7 +110,7 @@ The namespace of the root is the document's format. A document with a later year
 |Namespace|Format|
 |---|---|
 |`https://rubberduckvba.ca/schemas/2026.1/rdforms`|2026.1. It has no `FormatVersion`.|
-|`https://rubberduckvba.ca/schemas/rdforms`|The former one, version 1 or 2, such as the example at the top of this page.|
+|`https://rubberduckvba.ca/schemas/rdforms`|The former one, version 1 or 2.|
 
 A form is written in the format it was read in. New forms and ported ones are written in the format 2026.1. A ported form is written with `Theme="Light"`.
 
@@ -128,7 +128,7 @@ In each container, a later control is on top of the earlier ones, whatever their
 
 A form that sets no `Theme` follows the desktop: `Theme` is `System`. In a former document, it is `Light`. See [Theme](../controls/index.md#theme).
 
-`ControlsIndex="0"` on a control is its place in the form's `Controls`, over the whole form and whatever holds it. The controls that have one are listed first, by their numbers; equal numbers go in the document's order, and a gap between two numbers is fine. The others follow, in the order above, then those that code adds. It changes no picture, and code cannot read it. The port of a UserForm writes it where the form's code would find its controls in another order than the document's.
+`ControlsIndex` on a control is its place in the form's `Controls`: only a ported UserForm whose order differs from the document's has it, and nobody needs to write it.
 
 A control that does not set one of these properties has its container's value, in the document and in code. Where the container does not set it either, the next container's counts, up to the form. In a former document, it has its class's default.
 
