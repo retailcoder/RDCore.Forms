@@ -36,12 +36,23 @@ public sealed class LibraryAnswersTests
     private static string Lines(IEnumerable<string> uses) => string.Join('\n', uses.Order(StringComparer.Ordinal));
 
     [TestMethod]
-    public void WhatAnObjectAnswers_ItsRDFormsClassDeclares()
+    public void WhatARDFormsClassDeclares_IsWhatItsObjectAnswers()
     {
         var answered = Answers();
         var declared = Library.Classes.Where(declared => !WithNoObject.Contains(declared.Name) && declared.Name != AnyControl).SelectMany(UsesOf).ToArray();
 
+        Assert.AreEqual("", Lines(declared.Except(answered)), "Declared, and answered by no object.");
         Assert.AreEqual("", Lines(answered.Except(declared)), "Answered by an object, and not declared.");
+    }
+
+    // A variable of the class Control holds a control of any class.
+    [TestMethod]
+    public void WhatControlDeclares_IsAnsweredByAControl()
+    {
+        static string Use(string line) => line[line.IndexOf('.')..];
+        var answered = Answers().Select(Use).ToHashSet();
+
+        Assert.AreEqual("", Lines(UsesOf(Library.Classes.Single(declared => declared.Name == AnyControl)).Where(use => !answered.Contains(Use(use)))));
     }
 
     // The names of a root's controls are members of its object, and a Control is whatever control it holds.
