@@ -4,7 +4,7 @@ using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Porting;
 
-// The columns of an MSForms ListBox or ComboBox, as its ColumnCount, ColumnWidths, BoundColumn, TextColumn and ColumnHeads say them, and the
+// The columns of an MSForms ListBox or ComboBox, as its ColumnCount, ColumnWidths, BoundColumn and TextColumn say them, and the
 // Columns, ValueMember and DisplayMember of RDForms they are.
 internal sealed record MSFormsColumns
 {
