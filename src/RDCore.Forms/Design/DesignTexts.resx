@@ -288,4 +288,10 @@
   <data name="OtherFormat" xml:space="preserve">
     <value>The controls come from a form in another format, so this form cannot take them.</value>
   </data>
+  <data name="PictureInForm" xml:space="preserve">
+    <value>(in the form itself)</value>
+  </data>
+  <data name="PicturePath" xml:space="preserve">
+    <value>Enter the path of a picture file from the project's folder, such as assets/logo.png.</value>
+  </data>
 </root>

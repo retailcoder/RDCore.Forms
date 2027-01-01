@@ -17,8 +17,12 @@ internal sealed class PanelLines : Control
 
     public PanelLines() => IsHitTestVisible = false;
 
-    // A box whose edges are drawn, or a line where it is one pixel wide or high; Shown is the part of the canvas it can show in, where that isn't all of it.
-    public readonly record struct Box(Rect Area, Rect? Shown);
+    // A box whose edges are drawn, or a line where it is one pixel wide or high; Shown is the part of the canvas it can show in, where that isn't all of it,
+    // and Of the panel the line is of, where it is not the canvas's own container.
+    public readonly record struct Box(Rect Area, Rect? Shown, ComponentInstance? Of);
+
+    // The panels whose lines a rendering leaves out. The window isn't drawn again for it.
+    public IReadOnlySet<ComponentInstance>? LeftOut { get; set; }
 
     public IReadOnlyList<Box> Boxes
     {
@@ -33,8 +37,10 @@ internal sealed class PanelLines : Control
 
     public override void Render(DrawingContext context)
     {
-        foreach (var (area, shown) in boxes)
+        foreach (var (area, shown, of) in boxes)
         {
+            if (of is not null && LeftOut?.Contains(of) == true)
+                continue;
             using var clip = shown is { } part ? context.PushClip(part) : default(DrawingContext.PushedState?);
             int left = (int)Math.Round(area.X), top = (int)Math.Round(area.Y), right = (int)Math.Round(area.Right), bottom = (int)Math.Round(area.Bottom);
             if (right <= left || bottom <= top)

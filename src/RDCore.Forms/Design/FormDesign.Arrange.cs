@@ -243,23 +243,33 @@ public static partial class FormDesign
                 if (FormLayout.IsPlaceable(control) && !FormLayout.IsInLine(shown) && FormLayout.EdgeOf(shown) == DockSide.None)
                 {
                     var (room, was, margin, own) = (FormLayout.RoomOf(shown), control.Get(P.Anchor), control.Stored(P.Margin), FormLayout.OwnSizeOf(shown));
-                    var right = Along(P.Left, P.Width, AnchorSides.Left, AnchorSides.Right, room.Right, own.Width, margin.Right);
-                    var bottom = Along(P.Top, P.Height, AnchorSides.Top, AnchorSides.Bottom, room.Bottom, own.Height, margin.Bottom);
+                    var (isAutoColumn, isAutoRow) = FormLayout.IsInAuto(shown);
+                    var right = Along(P.Left, P.Width, AnchorSides.Left, AnchorSides.Right, room.Right, own.Width, margin.Right, isAutoColumn);
+                    var bottom = Along(P.Top, P.Height, AnchorSides.Top, AnchorSides.Bottom, room.Bottom, own.Height, margin.Bottom, isAutoRow);
                     var changed = new ControlMargin(margin.Left, margin.Top, right, bottom);
                     if (changed != margin)
                         values.Add((P.Margin, changed == default ? null : FormXamlValues.Format(changed)));
 
                     // One direction; gives the distance from the far side.
-                    double Along(PropertyDefinition<double> place, PropertyDefinition<double> size, AnchorSides near, AnchorSides far, double end, double ownLength, double distance)
+                    double Along(PropertyDefinition<double> place, PropertyDefinition<double> size, AnchorSides near, AnchorSides far, double end, double ownLength, double distance, bool isAuto)
                     {
                         if ((was & (near | far)) == (anchor & (near | far)))
                             return distance;
                         var (isNear, isFar, start, length) = (anchor.HasFlag(near), anchor.HasFlag(far), shown.Get(place), shown.Get(size));
+                        var left = Math.Round(end - start - length, 2) + 0.0;
+                        // As where a control is moved (DesignSlots.ValuesOf): the place and the size are written, and no distance.
+                        if (isFar && (isAuto || left < 0))
+                        {
+                            Write(place, start, control.IsSet(place));
+                            if (control.Class.Has(size))
+                                Write(size, length, control.IsSet(size));
+                            return isAuto ? distance : 0;
+                        }
                         // Held to the far side alone, it is where its margin says; to both, its size is what is left.
                         Write(place, isFar && !isNear ? null : start, control.IsSet(place));
                         if (control.Class.Has(size))
                             Write(size, isFar && isNear ? null : length, control.IsSet(size) || Number(size, length) == Number(size, ownLength));
-                        return isFar ? Math.Round(end - start - length, 2) + 0.0 : 0;
+                        return isFar ? left : 0;
                     }
 
                     void Write(PropertyDefinition<double> property, double? number, bool isSaid)

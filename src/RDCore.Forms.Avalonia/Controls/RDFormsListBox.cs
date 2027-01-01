@@ -267,14 +267,21 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         Show(ListMembers.With(instance, index, item.Cells.Count > 0 ? item.WithCell(0, FormValue.FromString(text)) : item with { Text = text }));
     }
 
-    // As many items as there are, in their places: each keeps its selection, and the list raises nothing.
+    // Other items in the places of its own: each place keeps its selection while it has an item, and the list raises nothing.
     private void Show(IReadOnlyList<ListItem> items)
     {
         var focus = multi?.Focus;
         Quietly(() =>
         {
+            while (Items.Count > items.Count)
+                Items.RemoveAt(Items.Count - 1);
             for (var index = 0; index < items.Count; index++)
             {
+                if (index == Items.Count)
+                {
+                    Items.Add(items[index].Text);
+                    continue;
+                }
                 if (Items[index] as string == items[index].Text)
                     continue;
                 var selected = multi?.IsSelected(index) ?? index == SelectedIndex;
@@ -286,7 +293,10 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
             }
         });
         if (multi is not null)
+        {
             multi.Focus = focus!.Value;
+            multi.Removed();
+        }
         Write(items);
     }
 
@@ -631,6 +641,21 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
             writingList = false;
         }
         top.Keep();
+    }
+
+    // As MS-VBA's List = array: the selected row stays, by its index, and the list raises its events even where it has the same rows.
+    void IRDFormsList.SetItems(IReadOnlyList<ListItem> items)
+    {
+        if (items.Count == 0)
+        {
+            Clear();
+            return;
+        }
+        var selected = SelCount > 0;
+        Show(items);
+        newIndex = -1;
+        if (selected)
+            Selected();
     }
 
     private void RequireItem(int index) => ListMembers.Require(ItemCount, index);

@@ -70,7 +70,7 @@ A control that writes no `Font`, on a form that writes one, takes a copy of the 
 
 `FormXaml.WritePorted` writes the form in the format [2026.1](../format/index.md#20261), with the picture the VB6 form has:
 
-- Each container's controls are in the order from the bottom one to the top one, the windowless ones first. With `ControlsOrder="FrontToBack"`, the form's `Controls` are in the VB6 file's order, except where an aligned box, or a windowless control that the file has before one with a window, makes the port write the controls in another one: a toolbar and a box at the side can be swapped.
+- Each container's controls are in the order from the bottom one to the top one, the windowless ones first. With `ControlsOrder="FrontToBack"`, the form's `Controls` are in the VB6 file's order. Where an aligned box, or a windowless control that the file has before one with a window, makes the port write the controls in another order, each control has a [`ControlsIndex`](../format/index.md#20261) that keeps its place.
 - A PictureBox aligned to an edge of the form is docked there with `Dock`, at the same place.
 - `DefaultButtonName` and `CancelButtonName` name the first button whose `Default` or `Cancel` is True.
 - A control writes its font, its colours and its `RightToLeft` only where they are not its container's.

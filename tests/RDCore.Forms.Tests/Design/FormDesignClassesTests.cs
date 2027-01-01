@@ -16,6 +16,15 @@ public sealed class FormDesignClassesTests
             ComponentClasses.AddableTo(ComponentClasses.Form).Append(ComponentClasses.Page).Concat(ComponentClasses.All.Where(ComponentClasses.IsPanel)).Select(c => c.ClassName).ToArray(),
             FormDesign.Classes(CultureInfo.GetCultureInfo("en-US")).Select(c => c.ClassName).ToArray());
 
+    // A designer asks the same list what a user can do with a control that the form has already.
+    [TestMethod]
+    public void ATabStrip_IsNotOffered_AndIsStillMovedAndSized()
+    {
+        var kept = FormDesign.Classes(CultureInfo.InvariantCulture).Single(c => !c.IsOffered);
+
+        Assert.AreEqual(("TabStrip", true, true), (kept.ClassName, kept.CanMove, kept.CanResize));
+    }
+
     [TestMethod]
     public void TheFourPanels_AreMarked() =>
         CollectionAssert.AreEquivalent(new[] { "StackPanel", "WrapPanel", "GridPanel", "DockPanel" },

@@ -288,9 +288,9 @@ The model says of each class and property what a visual designer needs to show a
 |`EmptyForm`|The text of a new form's document: an empty form with a size, and its name as its caption.|
 |`PropertiesOf`|The properties of the selected controls, those they share, with their values, descriptions and choices.|
 |`EventsOf`|The events of a control or of the form that a handler can be written for, with their parameters. The default one is marked.|
-|`Classes`|The toolbox: each class with its label, its group and the size of a new control.|
+|`Classes`|The toolbox: each class with its label, its group and the size of a new control. A toolbox leaves out a class whose `IsOffered` is False.|
 |`Elements`|Where each control's element is in the text, its place in the tab order, and whether Tab stops at it.|
-|`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is. `Set` takes a font as a `FormFont`, or as the document writes it.|
+|`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is. `Set` takes a font as a `FormFont`, or as the document writes it, and a picture as the [path of its file](../format/index.md#pictures-by-path).|
 |`SetItems`|The same, for the items of a ListBox or a ComboBox. `PropertiesOf` gives them as the rows of a table, and they come back in their new order. An item keeps what no column shows, such as its icon.|
 |`Order`|The same, to bring controls to the front or send them to the back of their container.|
 |`Copy`, `Paste`|The elements of controls as a text, and the replacements that add such a text to a container. A control whose name the form has gets the next free one.|
@@ -304,6 +304,7 @@ A panel without a name has a number in their place, `DesignControl.OfPanel`: its
 |`Read`|Shows a document's text. Where the text holds no form, the last one stays. With a [`FormPictureOpener`](../api/RDCore.Forms.Model.FormPictureOpener.yml), it also shows the [pictures the document names by path](../format/index.md#pictures-by-path). It asks for them only where the text is not the one shown.|
 |`ShowPage`|Shows a page of a MultiPage. The document doesn't change.|
 |`Draw`|The picture of the form, its menu bar included, at the scale given.|
+|`DrawContainer`|The same picture, of the part of one container that shows its controls, without them: a designer shows them elsewhere over it during a drag.|
 |`Places`|Where the form, each control and each panel without a name are in the picture, with the cells of each and what decides where it is.|
 |`IsDark`|Set to true where the editor is in a dark theme: a form whose [`Theme`](#theme) is `System` is then drawn dark.|
 |`Drop`|The slots of a container for the controls that are dragged, or for a new one: where the mouse means each, where the controls land, and where the others go.|

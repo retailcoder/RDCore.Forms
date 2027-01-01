@@ -71,6 +71,31 @@ public sealed class FormUpgradeTests
         Assert.AreEqual("b a", Names(ported.Find("two")!.Contents));
     }
 
+    // VB6's Controls is every control in the order of the file's blocks, measured with VB6, whatever is docked and whatever has a window. The letters are
+    // those of Made; b is a Label, and F a Frame that holds a Label c, then a TextBox d.
+    [TestMethod]
+    [DataRow("T L", "T L", DisplayName = "a toolbar, then a box at the left")]
+    [DataRow("T U L R B", "T U L R B")]
+    [DataRow("T x L", "T x L")]
+    [DataRow("b x", "b x", DisplayName = "a Label, then a TextBox")]
+    [DataRow("x F b", "x F c d b", DisplayName = "a Label before a TextBox, in a Frame")]
+    public void Controls_IsInTheFilesOrder(string file, string expected)
+    {
+        var form = VB6Form([.. file.Split(' ').Select(Made)]);
+
+        var ported = Ported(form);
+
+        Assert.AreEqual(expected, Names(form.Controls));
+        Assert.AreEqual(expected, Names(ported.Controls));
+    }
+
+    [TestMethod]
+    public void OnlyAFormWhoseControlsWouldGoInAnotherOrder_NumbersThem()
+    {
+        Assert.DoesNotContain("ControlsIndex", Document(VB6Form(Made("L"), Made("T"), Made("x"), Made("b"))));
+        Assert.Contains("ControlsIndex", Document(VB6Form(Made("T"), Made("L"))));
+    }
+
     private static ComponentInstance Box(string name, Align align, double left, double top, double width, double height) =>
         Control(C.PictureBox, name, left, top, width, height).Set(P.Align, align);
 
@@ -80,6 +105,20 @@ public sealed class FormUpgradeTests
         var control = form.Find(name)!;
         return (control.Get(P.Left), control.Get(P.Top), control.Get(P.Width), control.Get(P.Height));
     }
+
+    private static ComponentInstance Made(string name) => name switch
+    {
+        "T" => Box(name, Align.Top, 0, 0, 480, 40),
+        "U" => Box(name, Align.Top, 0, 0, 480, 30),
+        "B" => Box(name, Align.Bottom, 0, 0, 480, 40),
+        "L" => Box(name, Align.Left, 0, 0, 100, 320),
+        "R" => Box(name, Align.Right, 0, 0, 100, 320),
+        "b" => Control(C.Label, name, 200, 200),
+        "F" => Holding(Control(C.Frame, name, 150, 100, 200, 120), Control(C.Label, "c"), Control(C.TextBox, "d")),
+        "x" => Control(C.TextBox, name, 20, 150),
+        "y" => Control(C.TextBox, name, 200, 10, 80, 20),
+        _ => Control(C.TextBox, name, 20, 10, 80, 100),
+    };
 
     // VB6 docks the boxes at the top and the bottom outside the others, whenever code aligns them.
     [TestMethod]
@@ -142,17 +181,6 @@ public sealed class FormUpgradeTests
     [DataRow("T z L", "T L z", DisplayName = "one that is over one box and under the other: the boxes dock as in VB6")]
     public void DockedBoxes_AreInTheOrderTheyDockIn_AndEachOtherControlStaysOverOrUnderThem(string file, string expected)
     {
-        static ComponentInstance Made(string name) => name switch
-        {
-            "T" => Box(name, Align.Top, 0, 0, 480, 40),
-            "U" => Box(name, Align.Top, 0, 0, 480, 30),
-            "B" => Box(name, Align.Bottom, 0, 0, 480, 40),
-            "L" => Box(name, Align.Left, 0, 0, 100, 320),
-            "R" => Box(name, Align.Right, 0, 0, 100, 320),
-            "x" => Control(C.TextBox, name, 20, 150),
-            "y" => Control(C.TextBox, name, 200, 10, 80, 20),
-            _ => Control(C.TextBox, name, 20, 10, 80, 100),
-        };
         var form = VB6Form([.. file.Split(' ').Select(Made)]);
         var copy = form.Copy();
         AlignLayout.Of(copy);

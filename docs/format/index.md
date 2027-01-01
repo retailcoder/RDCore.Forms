@@ -129,7 +129,7 @@ In each container, a later control is on top of the earlier ones, whatever their
 
 A form that sets no `Theme` follows the desktop: `Theme` is `System`. In a former document, it is `Light`. See [Theme](../controls/index.md#theme).
 
-`ControlsIndex` on a control is its place in the form's `Controls`: only a ported UserForm whose order differs from the document's has it, and nobody needs to write it.
+`ControlsIndex` on a control is its place in the form's `Controls`: only a ported form whose order differs from the document's has it, and nobody needs to write it.
 
 A control that does not set one of these properties has its container's value, in the document and in code. Where the container does not set it either, the next container's counts, up to the form. In a former document, it has its class's default.
 

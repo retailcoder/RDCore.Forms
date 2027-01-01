@@ -195,13 +195,19 @@ public sealed partial class DesignForm
             }
         }
         var (x, y) = FormLayout.OriginOf(live);
-        // A size that the container decides is not the control's own.
-        if (place.IsPlaced && written.Class.Has(P.Width))
+        // A size that the container decides is not the control's own, nor is the one that a list of whole rows or a label that fits its text takes. Where the
+        // control is held to any side but the left or the top one, its place is measured with its size, and the document has to have the one shown.
+        if (written.Class.Has(P.Width))
+        {
+            var anchor = FormLayout.AnchorOf(live);
             move = move with
             {
-                Width = move.Width == place.Bounds.Width ? written.Get(P.Width) : move.Width,
-                Height = move.Height == place.Bounds.Height ? written.Get(P.Height) : move.Height,
+                Width = move.Width == place.Bounds.Width && IsOwn(AnchorSides.Left, AnchorSides.Right) ? written.Get(P.Width) : move.Width,
+                Height = move.Height == place.Bounds.Height && IsOwn(AnchorSides.Top, AnchorSides.Bottom) ? written.Get(P.Height) : move.Height,
             };
+
+            bool IsOwn(AnchorSides near, AnchorSides far) => place.IsPlaced || (anchor & (near | far)) == near;
+        }
         return move with { Left = move.Left - corner.X - x, Top = move.Top - corner.Y - y };
     }
 

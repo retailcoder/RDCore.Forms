@@ -23,7 +23,7 @@ public sealed record DesignChoice(string Value, string Label)
 public enum DesignEditor
 {
     /// <summary>
-    /// The property is not edited in the list, such as a picture or a TreeView's items.
+    /// The property is not edited in the list, such as a TreeView's items.
     /// </summary>
     None,
     /// <summary>
@@ -59,6 +59,11 @@ public enum DesignEditor
     /// The sides a control holds on to, each on or off: <c>Left, Top</c>, or <c>None</c>.
     /// </summary>
     Sides,
+    /// <summary>
+    /// A picture, by the path of its file from the project's folder: <c>assets/app.ico</c>. A document before the format 2026.1 has no such path: its
+    /// pictures are <see cref="None"/>.
+    /// </summary>
+    Picture,
 }
 
 /// <summary>
@@ -69,18 +74,19 @@ public enum DesignEditor
 /// <param name="Description">What it is for, in a sentence.</param>
 /// <param name="Value">
 /// Its value, as a document writes it: the class's default where the document has none. <see langword="null"/> where the controls' values
-/// differ; empty where <paramref name="Editor"/> is <see cref="DesignEditor.None"/> or <see cref="DesignEditor.Items"/>.
+/// differ; empty where <paramref name="Editor"/> is <see cref="DesignEditor.None"/> or <see cref="DesignEditor.Items"/>, and for a picture that the
+/// document itself holds.
 /// </param>
 /// <param name="IsDefault">Whether no selected control sets it.</param>
 /// <param name="Editor">How it is edited.</param>
 /// <param name="Choices">The values to choose from; empty where there is no list of them.</param>
 /// <param name="IsReadOnly">
-/// Whether a list shows it without a field to change it: the name of a control that has one, its index, a picture, a TreeView's items, and the items of
+/// Whether a list shows it without a field to change it: the name of a control that has one, its index, a picture before the format 2026.1, a TreeView's items, and the items of
 /// several lists that do not have the same.
 /// </param>
 /// <param name="Display">
 /// The text to read for the value, in the culture of the request, where <paramref name="Value"/> does not read well: a font's is
-/// <c>MS Sans Serif, 8.25 pt, bold</c>, and a list's items are <c>3 items</c>. <see langword="null"/> where <paramref name="Value"/> does, or is
+/// <c>MS Sans Serif, 8.25 pt, bold</c>, a list's items are <c>3 items</c>, and a picture that the document itself holds says so. <see langword="null"/> where <paramref name="Value"/> does, or is
 /// <see langword="null"/>.
 /// </param>
 public sealed record DesignProperty(
@@ -107,6 +113,12 @@ public sealed record DesignProperty(
     /// other property.
     /// </summary>
     public DesignItems? Items { get; init; }
+
+    /// <summary>
+    /// The extensions of the files to choose from, without a dot, where <see cref="Editor"/> is <see cref="DesignEditor.Picture"/>: <c>ico</c> and
+    /// <c>cur</c> for a form's <c>Icon</c>. Empty for any other property.
+    /// </summary>
+    public IReadOnlyList<string> PictureExtensions { get; init; } = [];
 }
 
 /// <summary>
@@ -168,6 +180,12 @@ public sealed record DesignClass(
     /// Whether it is one of the four panels: StackPanel, WrapPanel, GridPanel and DockPanel. Only a form of the format 2026.1 holds them.
     /// </summary>
     public bool IsPanel { get; init; }
+
+    /// <summary>
+    /// Whether a toolbox offers it for a new control. It is <see langword="false"/> for a <c>TabStrip</c> alone, whose place a <c>MultiPage</c> takes: a form that
+    /// has one is shown and edited as any other.
+    /// </summary>
+    public bool IsOffered { get; init; } = true;
 }
 
 /// <summary>
