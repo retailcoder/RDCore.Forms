@@ -182,6 +182,35 @@ public sealed class FormThemeTests
         Assert.AreEqual((Variant(drawn), Variant(drawn)), (message, input));
     }
 
+    // A Frame gives its colours to a label and a check box, and none to a box, which has the window's.
+    [TestMethod]
+    [DataRow("", DisplayName = "a Frame that sets no colour")]
+    [DataRow(" BackColor=\"ButtonFace\"", DisplayName = "a Frame that sets a system colour")]
+    [DataRow(" ForeColor=\"ButtonText\"", DisplayName = "a Frame that sets its text's")]
+    public void AFrameInADarkForm_HoldsBoxesWithLightTextOnDark(string frame)
+    {
+        string[] boxes = ["TextBox", "ListBox", "ComboBox"];
+        string[] texts = ["Label", "CheckBox", "OptionButton"];
+        var looks = Under("Light", () =>
+        {
+            var window = Open($"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"Form1\" Width=\"300\" Height=\"300\" Theme=\"Dark\">"
+                + $"<Frame Name=\"fra\"{frame} Width=\"280\" Height=\"280\">"
+                + string.Concat(boxes.Concat(texts).Select((name, at) => $"<{name} Name=\"{name}1\" Left=\"8\" Top=\"{20 + at * 40}\" Width=\"96\" Height=\"24\" />"))
+                + "</Frame></Form>");
+            var held = window.Root.Contents.Single().Contents;
+            var shown = held.Select(component => (TemplatedControl)window.View.ControlOf(component)!).ToArray();
+            var looks = held.Select((component, at) =>
+                (component.Name, Back: boxes.Contains(component.Class.ClassName) ? Of(shown[at].Background) : default, Text: Of(shown[at].Foreground))).ToArray();
+            window.Close();
+            return looks;
+        });
+
+        Color Dark(SystemColor colour) => FormPalette.ToColor(FormColor.FromSystem(colour), ThemeVariant.Dark);
+        CollectionAssert.AreEqual(
+            boxes.Select(name => (name + "1", Dark(SystemColor.Window), Dark(SystemColor.WindowText)))
+                .Concat(texts.Select(name => (name + "1", default(Color), Dark(SystemColor.ButtonText)))).ToArray(), looks);
+    }
+
     // The designer's picture: the editor's theme counts where the form's Theme is System alone.
     [TestMethod]
     [DataRow(true, null, "Dark")]
