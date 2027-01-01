@@ -96,7 +96,7 @@ public sealed class InheritedLookTests
     {
         var (moved, there) = UI.Run(() =>
         {
-            const string label = "<Label Name=\"x\" Caption=\"One\" BackStyle=\"Opaque\" Width=\"60\" Height=\"40\"";
+            const string label = "<Label Name=\"x\" Left=\"10\" Top=\"20\" Caption=\"One\" BackStyle=\"Opaque\" Width=\"60\" Height=\"40\"";
             const string colours = "BackColor=\"#FF0000\" ForeColor=\"#FFFFFF\"";
             const string frame = $"Name=\"G\" Left=\"100\" Width=\"150\" Height=\"100\" {colours}";
             var form = Form($"<Frame {frame} />{label} />");

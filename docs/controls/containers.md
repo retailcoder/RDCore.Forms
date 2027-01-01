@@ -15,7 +15,7 @@ Frame and PictureBox hold controls; PictureBox and Image draw pictures. The thre
 
 ## The controls of a container
 
-The `Controls` of a Frame and of a page is a [`ContainerControls`](../api/RDCore.Forms.Model.ContainerControls.yml): the controls the container holds, those of the containers in it included. Each is one of the form's `Controls` too, and they are in the same order.
+The `Controls` of a Frame, of a page and of a panel that has a name is a [`ContainerControls`](../api/RDCore.Forms.Model.ContainerControls.yml): the controls the container holds, those of the containers in it included. Each is one of the form's `Controls` too, and they are in the same order.
 
 |Member|Behaviour|
 |---|---|
