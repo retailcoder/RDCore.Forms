@@ -190,7 +190,7 @@ public sealed class PanelLayoutTests
         Assert.AreEqual((0, 0), (ErrorOf(button, P.Width, 100d), ErrorOf(button, P.Height, 30d)));
         Assert.AreEqual("0,40 100x30 | 0,78 96x32", Places(form, "b", "c"));
         Assert.AreEqual("'Left' property can't be set on this control",
-            InEnglish(() => AlignLayout.Refusal(button, P.Left)!.Description));
+            InEnglish(() => AlignLayout.Refusal(button, P.Left)!.Value.Description));
     }
 
     private static string InEnglish(Func<string> text)

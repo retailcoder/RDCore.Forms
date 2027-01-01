@@ -96,7 +96,7 @@ public sealed class PanelXamlTests
         var descriptor = FormXamlDocumentReader.DescriptorOf(Form("<StackPanel><Frame Name=\"f\"><GridPanel><Label Name=\"a\" /></GridPanel></Frame></StackPanel><GridPanel Name=\"g\" />"));
 
         CollectionAssert.AreEqual(new[] { "f", "g" }, descriptor.Controls.Select(control => control.Name).ToArray());
-        Assert.AreEqual("a", descriptor.Controls[0].Controls.Single().Name);
+        Assert.AreEqual("a", descriptor.Controls[0].Children.Single().Name);
     }
 
     [TestMethod]
