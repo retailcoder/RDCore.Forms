@@ -204,9 +204,10 @@ public sealed class FormSizeLimitTests
         Assert.AreEqual((FormError.InvalidPropertyValue, 300d), (number, limit));
     }
 
-    // A minimised form has no size, and a maximised one the screen's. Its limits can be set meanwhile, and it has a size within them once it is restored.
+    // A minimised form has no size, and a maximised one gets no larger than its limits, with one Resize though the window system gives it more. A limit set
+    // meanwhile waits for the restore.
     [TestMethod]
-    public void AMinimisedOrAMaximisedForm_IsPastItsLimits_AndRestoredWithinThem()
+    public void AMinimisedFormIgnoresItsLimits_AndAMaximisedOneStopsAtThem()
     {
         var steps = UI.Run(() =>
         {
@@ -236,9 +237,53 @@ public sealed class FormSizeLimitTests
 
         Expect.Lines(
         [
-            "shown: 480x320, 300, 1", "minimised: 0x0, 300, 1", "restored: 480x320, 300, 1", "maximised: 1024x700, 300, 1", "limited: 1024x700, 300, 0",
+            "shown: 480x320, 300, 1", "minimised: 0x0, 300, 1", "restored: 480x320, 300, 1", "maximised: 500x700, 300, 1", "limited: 500x700, 300, 0",
             "restored: 400x320, 300, 1", "no wider than 400",
         ], steps);
+    }
+
+    // The size a form is restored to is its own, within the limits set while it was maximised or not.
+    [TestMethod]
+    public void AFormWhoseLimitsChangedWhileItWasMaximised_IsRestoredToItsOwnSize()
+    {
+        var steps = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var window = Window(Read("", "Width=\"480\" Height=\"320\" MaxWidth=\"600\""), sink);
+            Show(window);
+            Resizes(sink);
+            Tell(window, new Size(1024, 700), PlatformState.Maximized);
+            List<string> result = [$"{Inside(window)}, {Resizes(sink)}"];
+            Code(window, P.MaxWidth, 550);
+            Code(window, P.MaxHeight, 400);
+            Dispatcher.UIThread.RunJobs();
+            result.Add($"{Inside(window)}, {Resizes(sink)}");
+            Tell(window, new Size(480, 320), PlatformState.Normal);
+            result.Add($"{Inside(window)}, {Resizes(sink)}, no larger than {window.MaxWidth}x{window.MaxHeight}");
+            window.Close();
+            return result;
+        });
+
+        Expect.Lines(["600x700, 1", "600x700, 0", "480x320, 1, no larger than 550x400"], steps);
+    }
+
+    // A window system that gives the window more than its limits, as a tiling one can: the form takes what the window shows, once.
+    [TestMethod]
+    public void AWindowGivenMoreThanItsLimits_HasThem_AndRaisesOneResize()
+    {
+        var steps = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var window = Window(Read("", "Width=\"480\" Height=\"320\" MinHeight=\"200\" MaxWidth=\"500\""), sink);
+            Show(window);
+            Resizes(sink);
+            Tell(window, new Size(1024, 100), null);
+            var result = new[] { $"{Inside(window)}, {Resizes(sink)}" };
+            window.Close();
+            return result;
+        });
+
+        Expect.Lines(["500x200, 1"], steps);
     }
 
     // What stops the user: the window system has the limits of the client area, the menu bar over the form's included.
