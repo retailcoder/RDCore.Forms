@@ -290,7 +290,7 @@ public sealed partial class DesignForm : IDisposable
                 (pixels[at], pixels[at + 2]) = (pixels[at + 2], pixels[at]);
         return new DesignPicture(part.Width, part.Height, scale, pixels);
 
-        int Pixel(double at) => (int)Math.Round(at * scale);
+        int Pixel(double at) => (int)Math.Round(at * scale, MidpointRounding.AwayFromZero);
     }
 
     /// <inheritdoc/>

@@ -75,7 +75,7 @@ public sealed class DesignFormContainerPictureTests
                 }
             }
 
-            int Pixel(double value) => (int)Math.Round(value * scale);
+            int Pixel(double value) => (int)Math.Round(value * scale, MidpointRounding.AwayFromZero);
         }
     }
 
