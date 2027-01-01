@@ -68,7 +68,7 @@ public static class Properties
 
     /// <summary>
     /// The smallest width of a form, as its <see cref="Width"/> is measured: the inside's in the model and in a document, and the whole window's for a
-    /// program's code. 0, the default, is no limit.
+    /// program's code. 0, the default, sets no limit.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -82,13 +82,13 @@ public static class Properties
     public static readonly PropertyDefinition<double> MinWidth = Limit("MinWidth");
 
     /// <summary>
-    /// The smallest height of a form, as its <see cref="Height"/> is measured. 0, the default, is no limit. It bounds the height as
+    /// The smallest height of a form, as its <see cref="Height"/> is measured. 0, the default, sets no limit. It bounds the height as
     /// <see cref="MinWidth"/> bounds the width.
     /// </summary>
     public static readonly PropertyDefinition<double> MinHeight = Limit("MinHeight");
 
     /// <summary>
-    /// The largest width of a form, as its <see cref="Width"/> is measured. 0, the default, is no limit. A <see cref="Width"/> set above it is this one,
+    /// The largest width of a form, as its <see cref="Width"/> is measured. 0, the default, sets no limit. A <see cref="Width"/> set above it is this one,
     /// without an error, and lowering it below the form's width narrows the form.
     /// </summary>
     /// <remarks>
@@ -97,7 +97,7 @@ public static class Properties
     public static readonly PropertyDefinition<double> MaxWidth = Limit("MaxWidth");
 
     /// <summary>
-    /// The largest height of a form, as its <see cref="Height"/> is measured. 0, the default, is no limit. It bounds the height as
+    /// The largest height of a form, as its <see cref="Height"/> is measured. 0, the default, sets no limit. It bounds the height as
     /// <see cref="MaxWidth"/> bounds the width.
     /// </summary>
     public static readonly PropertyDefinition<double> MaxHeight = Limit("MaxHeight");
