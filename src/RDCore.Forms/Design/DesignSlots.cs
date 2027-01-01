@@ -211,6 +211,26 @@ internal sealed class DesignSlots
         return (live.Get(P.Width), live.Get(P.Height));
     }
 
+    // The size that a control shows in once it is let go in a free slot: a list that shows whole rows takes less than its own.
+    public (double Width, double Height) ShownSizeOf(ComponentInstance control)
+    {
+        var live = shown[control];
+        var (width, height) = SizeOf(control);
+        var (isAcross, isDown) = IsStretched(live);
+        return (isAcross ? width : live.Get(P.Width), isDown ? height : live.Get(P.Height));
+    }
+
+    // Whether the layout decides a control's width, and its height.
+    private static (bool Across, bool Down) IsStretched(ComponentInstance live)
+    {
+        var anchor = FormLayout.AnchorOf(live);
+        var edge = FormLayout.EdgeOf(live);
+        var isLine = FormLayout.IsInLine(live);
+        var isDown = isLine && IsDown(live.Holder!);
+        return (edge is DockSide.Top or DockSide.Bottom || edge == DockSide.None && (!isLine || isDown) && anchor.HasFlag(AnchorSides.Left | AnchorSides.Right),
+            edge is DockSide.Left or DockSide.Right || edge == DockSide.None && (!isLine || !isDown) && anchor.HasFlag(AnchorSides.Top | AnchorSides.Bottom));
+    }
+
     // The values that change of a control that goes to a slot, null for one that is taken out of the document. `to` is where a free slot has it. The room is
     // needed where the control's margins are to say where it is.
     public List<(PropertyDefinition Property, object? Value)> ValuesOf(ComponentInstance control, ComponentInstance into, PanelSlot slot, LayoutArea to, LayoutRoom? room)
@@ -382,7 +402,7 @@ internal sealed class DesignSlots
         {
             var live = shown[written];
             lives.Add(copy, live);
-            if (FormLayout.IsPlaceable(written) && !moved.Contains(written))
+            if (FormLayout.IsPlaceable(written))
                 TakeSize(copy, live);
         }
 
@@ -430,13 +450,10 @@ internal sealed class DesignSlots
     // Gives a copy the size its control took as it was drawn, as a label that fits its text does, but where the layout stretches it.
     private static void TakeSize(ComponentInstance copy, ComponentInstance live)
     {
-        var anchor = FormLayout.AnchorOf(live);
-        var edge = FormLayout.EdgeOf(live);
-        var isLine = FormLayout.IsInLine(live);
-        var isDown = isLine && IsDown(live.Holder!);
-        if (!(edge is DockSide.Top or DockSide.Bottom || edge == DockSide.None && (!isLine || isDown) && anchor.HasFlag(AnchorSides.Left | AnchorSides.Right)))
+        var (isAcross, isDown) = IsStretched(live);
+        if (!isAcross)
             Take(P.Width);
-        if (!(edge is DockSide.Left or DockSide.Right || edge == DockSide.None && (!isLine || !isDown) && anchor.HasFlag(AnchorSides.Top | AnchorSides.Bottom)))
+        if (!isDown)
             Take(P.Height);
 
         void Take(PropertyDefinition<double> size)

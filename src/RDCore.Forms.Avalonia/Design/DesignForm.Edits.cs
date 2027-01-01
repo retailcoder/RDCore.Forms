@@ -188,7 +188,7 @@ public sealed partial class DesignForm
         DesignLanding Now(ComponentInstance control)
         {
             var bounds = placeOf[Slots[control]].Bounds;
-            return new(Source.ControlOf(control), FormLayout.IsPlaceable(control) && Slots.SizeOf(control) is var (width, height)
+            return new(Source.ControlOf(control), FormLayout.IsPlaceable(control) && Slots.ShownSizeOf(control) is var (width, height)
                 ? new Rect(bounds.Position, new Size(width, height)) : bounds);
         }
     }

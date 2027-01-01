@@ -165,6 +165,8 @@ public static partial class FormDesign
             return null;
         size = (width ?? entry.Width, height ?? entry.Height);
         var added = New(read, entry);
+        // A form in another format has no Dock to give it.
+        added.Format = read.Form.Format;
         if (entry.Class.Has(P.Width) && entry.Class != C.StatusBar)
             added.Set(P.Width, Math.Max(width ?? entry.Width, 0));
         if (entry.Class.Has(P.Height))
