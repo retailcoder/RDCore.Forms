@@ -129,8 +129,8 @@ A control that does not set one of these properties has its container's value, i
 
 |Property|Taken from the container by|
 |---|---|
-|`Font`, each part on its own|Every control that shows text|
-|`BackColor`, `ForeColor`|`Label`, `CheckBox`, `OptionButton`, `Frame`, `PictureBox`, `MultiPage`, `TabStrip`; not from an `MDIForm`|
+|`Font`, each part on its own|Every control that shows text, and the panels|
+|`BackColor`, `ForeColor`|`Label`, `CheckBox`, `OptionButton`, `Frame`, `PictureBox`, `MultiPage`, `TabStrip`, the panels; not from an `MDIForm`|
 |`RightToLeft`|`Label`, `CheckBox`, `OptionButton`, `ListBox`, `ComboBox`, `Data`|
 
 `<Font Weight="700" />` is the container's font in bold, and `Weight="400"` is a normal font on a bold form. A value that is written, or set by code, is the control's own, even where it is the same as the container's. `Label1.Font.Bold = True` sets the weight alone, and `Set Label1.Font = NewFont` sets every part.
@@ -148,6 +148,13 @@ A control with no `Width` or no `Height` has its class's usual one. In a former 
 |`ScrollBar`|17 x 85, or 85 x 17 when `Horizontal`|`SpinButton`|17 x 34, or 34 x 17 when `Horizontal`|
 |`ProgressBar`|160 x 24, or 24 x 160 when `Vertical`|`Form`, `MDIForm`, `UserControl`, `PropertyPage`|480 x 320|
 |`StackPanel`, `WrapPanel`|288 x 192|`DockPanel`, `GridPanel`|288 x 192|
+
+These are reserved for a later version of RDForms, and a form that uses one is not shown:
+
+- the attributes `ViewModel` and `BindingContext`;
+- a value that starts with `{`. For a text that really does, write `{}` before it: `Caption="{}{draft}"` shows `{draft}`.
+
+The [former names](#former-names) are read in former documents only.
 
 #### Panels
 
@@ -168,13 +175,6 @@ A panel places the controls it holds.
 A panel without a `Name` only arranges controls, and code never sees it. The controls in it belong to the form or the container around it: that is their `Container`. `Left` and `Top` still count from the panel, or from the cell the control is in. A panel that code hides, colours or adds controls to needs a name, and is then the `Container` of the controls in it.
 
 The first `GridPanel` without a name directly in a form, a UserControl, a PropertyPage, a Frame, a PictureBox or a page is that container's own area, where it has `Anchor="Left, Top, Right, Bottom"` and nothing else than `RowHeights`, `ColumnWidths` and `Padding`. It gives the container its rows, its columns and its padding. A control beside it is read as if it were in it, and a control that code adds to the container goes in it.
-
-These are reserved for a later version of RDForms, and a form that uses one is not shown:
-
-- the attributes `ViewModel` and `BindingContext`;
-- a value that starts with `{`. For a text that really does, write `{}` before it: `Caption="{}{draft}"` shows `{draft}`.
-
-The [former names](#former-names) are read in former documents only.
 
 ### Version 2
 

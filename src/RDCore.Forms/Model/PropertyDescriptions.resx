@@ -202,7 +202,7 @@
     <value>How solid the control is, from 0 (not seen) to 1 (solid). It still takes the mouse at 0.</value>
   </data>
   <data name="Orientation" xml:space="preserve">
-    <value>Horizontal or vertical. Auto follows the control's shape.</value>
+    <value>Horizontal or vertical. Where there is an Auto, it follows the control's shape.</value>
   </data>
   <data name="Picture" xml:space="preserve">
     <value>The picture shown. A CommandButton, CheckBox or OptionButton shows it only when Graphical. A Page does not draw it.</value>

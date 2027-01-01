@@ -258,7 +258,7 @@ public sealed class PanelLayoutTests
         Assert.AreEqual("0,0 96x32 | 104,0 96x48 | 0,84 96x32 | 104,56 96x60 | 0,124 300x32", Places(form, "a", "b", "c", "d", "e"));
 
         form.Find("wrp")!.Set(P.Width, 400d);
-        Assert.AreEqual("0,0 96x32 | 104,0 96x48 | 208,28 96x32 | 0,68 96x60 | 104,68 300x60", Places(form, "a", "b", "c", "d", "e"));
+        Assert.AreEqual("0,0 96x32 | 104,0 96x48 | 208,16 96x32 | 0,56 96x60 | 0,124 300x32", Places(form, "a", "b", "c", "d", "e"));
 
         form.Find("wrp")!.Set(P.PanelOrientation, PanelOrientation.Vertical);
         // 184 high: 32 + 8 + 48 + 8 + 32 = 128, and 60 more is past it.

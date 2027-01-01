@@ -50,6 +50,8 @@ public sealed class FormDesignEventsTests
                 : $"<Form xmlns='{FormXaml.Namespace}' FormatVersion='2' Name='F'><MultiPage Name='M'><Page Name='P'><{componentClass.ClassName} Name='C' /></Page></MultiPage></Form>";
             if (componentClass == ComponentClasses.Page)
                 text = text.Replace("<Page Name='C' />", "").Replace("'P'", "'C'");
+            if (ComponentClasses.IsPanel(componentClass))
+                text = text.Replace($"'{FormXaml.Namespace}' FormatVersion='2'", $"'{FormXaml.Namespace2026_1}'");
 
             var events = FormDesign.EventsOf(text, isRoot ? null : new("C", null), English)!;
 
