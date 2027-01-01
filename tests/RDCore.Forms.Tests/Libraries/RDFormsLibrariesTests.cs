@@ -430,7 +430,8 @@ public sealed class RDFormsLibrariesTests
                 Assert.AreEqual(hasPlace ? "PropertyGet Integer, PropertyLet Integer" : "", Declared(Own(name), cell), name);
         }
         Assert.IsFalse(RDForms().Classes.Any(declared => declared.Members.Any(member => member.Name == "Align")));
-        var placed = VB().Classes.Where(declared => declared.Members.Any(member => member.Name == "Left")).ToList();
+        // The library's own list of SQL words, a hidden class, has Left and Column among them.
+        var placed = VB().Classes.Where(declared => !declared.Name.StartsWith('_') && declared.Members.Any(member => member.Name == "Left")).ToList();
         Assert.IsNotEmpty(placed);
         Assert.IsFalse(placed.Any(declared => declared.Members.Any(member => Layout.Contains(member.Name))));
         Assert.AreEqual("AnchorNone 0, AnchorLeft 1, AnchorTop 2, AnchorRight 4, AnchorBottom 8", Constants("AnchorConstants"));
