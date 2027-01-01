@@ -73,7 +73,7 @@ public static class Properties
     /// <remarks>
     /// <para>
     /// A <see cref="Width"/> set below it is this one, without an error, and raising it above the form's width widens the form. It wins over a smaller
-    /// <see cref="MaxWidth"/>. A minimised form ignores it.
+    /// <see cref="MaxWidth"/>. A minimised form ignores it, and a form that is minimised or maximised takes a new one as it is restored.
     /// </para>
     /// <para>
     /// A form in a format before 2026.1 has no limits, and any value but 0 is refused there.
@@ -92,7 +92,8 @@ public static class Properties
     /// without an error, and lowering it below the form's width narrows the form.
     /// </summary>
     /// <remarks>
-    /// A larger <see cref="MinWidth"/> wins over it. A form in a format before 2026.1 has no limits, and any value but 0 is refused there.
+    /// A larger <see cref="MinWidth"/> wins over it. A maximised form gets no wider than it, and a form that is minimised or maximised takes a new one as it is
+    /// restored. A form in a format before 2026.1 has no limits, and any value but 0 is refused there.
     /// </remarks>
     public static readonly PropertyDefinition<double> MaxWidth = Limit("MaxWidth");
 

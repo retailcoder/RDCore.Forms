@@ -107,7 +107,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     private bool activatedInShow;
     // Set while the window's size goes to the root, so that the two values raise one Resize.
     private bool following;
-    // The client size the window system last reported.
+    // The client size the window system last reported, within the window's limits.
     private Size clientAt;
     // The root's Icon the window's icon was made from, once it was made.
     private byte[]? iconFrom;
@@ -725,7 +725,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     protected override void OnResized(WindowResizedEventArgs e)
     {
         var before = clientAt;
-        clientAt = e.ClientSize;
+        // A window system can give a window more than its largest size. Avalonia lays it out within its limits and tells that size later: the form takes it
+        // now, and raises one Resize.
+        clientAt = new Size(Math.Max(MinWidth, Math.Min(MaxWidth, e.ClientSize.Width)), Math.Max(MinHeight, Math.Min(MaxHeight, e.ClientSize.Height)));
         base.OnResized(e);
         if (opened && !frameKnown && FrameSize is not null)
         {
@@ -867,8 +869,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
             if (state == PlatformState.Maximized)
             {
                 FollowSize(null, whole);
-                if (Layout is not null)
-                    LimitTheWindow();
                 return;
             }
             SetFollowing(P.Width, 0);
@@ -959,24 +959,23 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     // is restored.
     private void TakeLimits()
     {
-        if (normal is null)
-        {
-            foreach (var size in Sizes.Where(size => Limited(size) != Root.Get(size)))
-                SetOuter(size, Limited(size) + Around(size));
-        }
+        if (normal is not null)
+            return;
+        foreach (var size in Sizes.Where(size => Limited(size) != Root.Get(size)))
+            SetOuter(size, Limited(size) + Around(size));
         LimitTheWindow();
     }
 
-    // The window system stops the user at the root's limits. A maximised window that it made larger than them keeps its size: Avalonia would take the limit,
-    // and the form would raise a second Resize.
+    // The window system stops the user at the root's limits, and maximises the window no further. A minimised or maximised window takes new ones as it is
+    // restored: Avalonia would resize it at once, and on Windows that changes the size it is restored to.
     private void LimitTheWindow()
     {
+        if (normal is not null)
+            return;
         var (across, down) = (FormLimits.Of(Root, P.Width), FormLimits.Of(Root, P.Height));
-        var isMaximised = state == PlatformState.Maximized;
-        (MinWidth, MaxWidth) = (across.Min, isMaximised && clientAt.Width > across.Max ? double.PositiveInfinity : across.Max);
+        (MinWidth, MaxWidth) = (across.Min, across.Max);
         var bar = down == (0, double.PositiveInfinity) ? 0 : BarHeight();
-        (MinHeight, MaxHeight) = (down.Min == 0 ? 0 : down.Min + bar,
-            isMaximised && clientAt.Height > down.Max + bar ? double.PositiveInfinity : down.Max + bar);
+        (MinHeight, MaxHeight) = (down.Min == 0 ? 0 : down.Min + bar, down.Max + bar);
     }
 
     private static bool IsSize(PropertyDefinition property) => ReferenceEquals(property, P.Width) || ReferenceEquals(property, P.Height);
