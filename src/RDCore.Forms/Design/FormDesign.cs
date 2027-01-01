@@ -124,11 +124,18 @@ public static partial class FormDesign
     private static DesignProperty Describe(PropertyDefinition property, IReadOnlyList<ComponentInstance> selected, bool isDark)
     {
         ComponentInstance[] components = [.. selected.Select(c => SourceOf(c, property.Name))];
-        var editor = EditorOf(property);
+        var editor = EditorOf(property, components[0].Format);
+        var path = editor == DesignEditor.Picture ? PathOf(property, components) : null;
         var fonts = property == P.Font ? components.Select(c => c.Get(P.Font)).Distinct().Take(2).ToArray() : [];
         return new(property.Name, property.Category.Title(), property.Description,
-            editor == DesignEditor.None ? "" : Common(components.Select(c => TextOf(property, c.GetBoxed(property)))),
-            !components.Any(c => c.IsSet(property)), editor,
+            editor switch
+            {
+                DesignEditor.None => "",
+                DesignEditor.Picture => path,
+                _ => Common(components.Select(c => TextOf(property, c.GetBoxed(property)))),
+            },
+            // A picture whose file was not read has its path alone.
+            !components.Any(c => c.IsSet(property) || c.PicturePath(property) is not null), editor,
             editor switch
             {
                 DesignEditor.Choice => [.. property.Choices.Select(choice => new DesignChoice(choice, choice))],
@@ -141,11 +148,26 @@ public static partial class FormDesign
                 _ => [],
             },
             IsReadOnly: editor == DesignEditor.None,
-            Display: fonts is [var shown] ? FontDisplay(shown) : null)
+            Display: fonts is [var shown] ? FontDisplay(shown) : path is "" && components[0].IsSet(property) ? DesignTexts.Get("PictureInForm") : null)
         {
+            PictureExtensions = editor != DesignEditor.Picture ? [] : property.TakesIconOnly ? IconExtensions : PictureExtensions,
             Font = fonts is [var font] ? font : null,
             IsInherited = components.All(c => !c.IsSet(property) && InheritedProperties.HolderOf(c, property) is not null),
         };
+    }
+
+    private static readonly string[] IconExtensions = ["ico", "cur"];
+
+    // What a form draws: a metafile is a picture too, and is not drawn.
+    private static readonly string[] PictureExtensions = ["png", "jpg", "jpeg", "gif", "bmp", .. IconExtensions];
+
+    // The path of the controls' picture, empty where it has none: there is no picture, or the document itself holds it. Null where the pictures differ.
+    private static string? PathOf(PropertyDefinition property, IReadOnlyList<ComponentInstance> components)
+    {
+        var path = components[0].PicturePath(property);
+        return components.Skip(1).All(c => c.PicturePath(property) == path && BytesOf(c).SequenceEqual(BytesOf(components[0]))) ? path ?? "" : null;
+
+        ReadOnlySpan<byte> BytesOf(ComponentInstance component) => (byte[]?)component.GetBoxed(property);
     }
 
     private static string? Common(IEnumerable<string?> values)
@@ -154,7 +176,7 @@ public static partial class FormDesign
         return distinct.Length == 1 ? distinct[0] : null;
     }
 
-    private static DesignEditor EditorOf(PropertyDefinition property) => property == P.Items ? DesignEditor.Items : property == P.Anchor ? DesignEditor.Sides : property.Editor switch
+    private static DesignEditor EditorOf(PropertyDefinition property, FormFormat format) => property == P.Items ? DesignEditor.Items : property == P.Anchor ? DesignEditor.Sides : property.Editor switch
     {
         PropertyEditor.Text => DesignEditor.Text,
         PropertyEditor.Number => DesignEditor.Number,
@@ -162,6 +184,7 @@ public static partial class FormDesign
         PropertyEditor.Choice => DesignEditor.Choice,
         PropertyEditor.Color => DesignEditor.Color,
         PropertyEditor.Font => DesignEditor.Font,
+        PropertyEditor.Picture when format == FormFormat.V2026_1 => DesignEditor.Picture,
         _ => DesignEditor.None,
     };
 
