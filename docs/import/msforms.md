@@ -29,6 +29,15 @@ A read returns an `MSFormsFormImport`:
 
 Each MSForms class reads as the RDForms class the MSForms port map gives it: a `TextBox` is an `RDForms.TextBox`, and a `UserForm` an `RDForms.Form`. A `ScrollBar` is an `RDForms.ScrollBar` with its `Orientation`; with `fmOrientationAuto`, a scroll bar wider than it is tall is horizontal. The controls a Frame or a page holds are placed in it.
 
+## The form read
+
+The form is in the format [2026.1](../format/index.md#20261), with the picture MS-VBA gives the UserForm:
+
+- In each container, the ListBoxes are on top of the Frames and MultiPages, and those on top of the other controls. Among controls of one of these three groups, the one the UserForm stores last is on top.
+- The form's `Controls` are in the order the controls were made in, as in MS-VBA. Where the document lists them in another order, each control has a `ControlsIndex`.
+- `DefaultButtonName` and `CancelButtonName` name the first button whose `Default` or `Cancel` is True.
+- A control sets its font, its colours and its `RightToLeft` only where they are not its container's. A font has the size it is drawn at.
+
 ## Values
 
 |MSForms|RDForms|
@@ -53,7 +62,7 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 |`SpecialEffect`|`Appearance`: flat (0) is 0, and sunken (2) is 1 (3D). Raised (1), etched (3) and bump (6) are 2, 3 and 4. A Label and an Image draw them; a TextBox, a ListBox, a ComboBox and a form read them back and draw their border the same. A TextBox, a Label or an Image with any effect but flat takes `BorderStyle` 1, as MSForms draws the effect where `BorderStyle` is 0. A Frame is drawn etched.|
 |An Image's `PictureSizeMode`|Kept: Clip, Stretch and Zoom.|
 |`Picture`, `MouseIcon`|The picture's bytes. A CommandButton with a picture is graphical (`ButtonStyle` 1), as MSForms always shows its picture.|
-|`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` and the members of the same name|Copied.|
+|`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag` and the members of the same name|Copied.|
 |`ColumnCount` and `ColumnWidths` of a list with more than one column, or with a width|`Columns`, named `Column1`, `Column2` and so on. A width of 0 hides a column, and columns with no width share what the others leave. A `ColumnCount` of -1 is reported, and kept as text.|
 |`BoundColumn`, `TextColumn` of such a list|`ValueMember` and `DisplayMember`: `Column2` for 2. A `TextColumn` of -1 gives none. 0, the row's index, is reported, and kept as text.|
 |`ControlSource`, `RowSource`|Kept as text, on the same members. Nothing resolves them, and each one is reported.|

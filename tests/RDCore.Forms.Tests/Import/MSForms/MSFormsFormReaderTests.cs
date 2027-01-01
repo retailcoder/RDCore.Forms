@@ -89,7 +89,8 @@ public sealed class MSFormsFormReaderTests
         Assert.AreEqual(120 / 15d, root.Get(P.Left), Delta);
         Assert.AreEqual(465 / 15d, root.Get(P.Top), Delta);
         Assert.AreEqual(StartUpPosition.CenterScreen, root.Get(P.StartUpPosition));
-        Assert.AreEqual(new FormFont("Tahoma", 7.8, FormFont.NormalWeight, false, false, false, 0), root.Get(P.Font));
+        // 7.8 points, drawn on 10 whole pixels.
+        Assert.AreEqual(new FormFont("Tahoma", 7.5, FormFont.NormalWeight, false, false, false, 0), root.Get(P.Font));
         Assert.StartsWith("Attribute VB_Name = \"Resources\"", import.ModuleText);
         Assert.AreEqual(11, import.ModuleLine);
         Assert.AreEqual(BackStyle.Transparent, Find(import, "ValidationErrorIcon").Get(P.BackStyle));
@@ -153,7 +154,8 @@ public sealed class MSFormsFormReaderTests
         Assert.AreEqual(216 / 0.75, Find(import, "Outer").Get(P.Width), Delta);
         Assert.AreEqual(144 / 0.75, Find(import, "Outer").Get(P.Height), Delta);
         Assert.AreEqual(72 / 0.75, Find(import, "Items").Get(P.Height), Delta);
-        Assert.AreEqual(new FormFont("MS Sans Serif", 8, FormFont.NormalWeight, false, false, false, 0), Find(import, "Entry").Get(P.Font));
+        // 8 points, drawn at the bitmap font's own 8.25.
+        Assert.AreEqual(new FormFont("MS Sans Serif", 8.25, FormFont.NormalWeight, false, false, false, 0), Find(import, "Entry").Get(P.Font));
     }
 
     // The whole port of a form: every component, in its container and its place, in the format of a new form, with every value it set.
@@ -295,7 +297,7 @@ public sealed class MSFormsFormReaderTests
         Assert.AreEqual(StartUpPosition.CenterOwner, root.Get(P.StartUpPosition));
         Assert.AreEqual(FormColor.FromRgb(255, 255, 255), root.Get(P.BackColor));
         CollectionAssert.IsSubsetOf(new[] { "ShowModal", "TypeInfoVer" }, root.UnmodelledProperties.Select(p => p.Name).ToArray());
-        Assert.IsTrue(Find(import, "CancelButton").Get(P.Cancel));
+        Assert.AreEqual("CancelButton", root.Get(P.CancelButtonName));
         Assert.AreEqual("Cancel", Find(import, "CancelButton").Get(P.Caption));
         Assert.AreEqual(Appearance.Flat, Find(import, "AmountBox").Get(P.Appearance));
         Assert.AreEqual(6, Find(import, "OptionsFrame").Get(P.Font).Size, Delta);

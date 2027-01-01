@@ -66,6 +66,15 @@ A `ScaleMode` of twips is VB6's default, which its files leave out. The form rea
 
 A control that writes no `Font`, on a form that writes one, takes a copy of the form's font.
 
+## Ported to an RDForms document
+
+`FormXaml.WritePorted` writes the form in the format [2026.1](../format/index.md#20261), with the picture the VB6 form has:
+
+- Each container's controls are in the order from the bottom one to the top one, the windowless ones first. `ControlsOrder="FrontToBack"` keeps the form's `Controls` in the VB6 file's order.
+- A PictureBox aligned to an edge of the form is docked there with `Dock`, at the same place.
+- `DefaultButtonName` and `CancelButtonName` name the first button whose `Default` or `Cancel` is True.
+- A control writes its font, its colours and its `RightToLeft` only where they are not its container's.
+
 ## Change and Click handlers
 
 [`FormsPortMap.VB6`](../api/RDCore.Forms.Porting.FormsPortMap.yml) gives the RDForms event that a ported form hears in place of each Change and Click handler of a VB6 control. A VB6 form that is not ported hears VB6's own events under VB6's names ([Changed](../controls/form-events.md#changed)).

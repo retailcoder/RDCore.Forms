@@ -109,9 +109,9 @@ The namespace of the root is the document's format. A document with a later year
 |Namespace|Format|
 |---|---|
 |`https://rubberduckvba.ca/schemas/2026.1/rdforms`|2026.1. It has no `FormatVersion`.|
-|`https://rubberduckvba.ca/schemas/rdforms`|The former one, version 1 or 2.|
+|`https://rubberduckvba.ca/schemas/rdforms`|The former one, version 1 or 2, such as the example at the top of this page.|
 
-A form is written in the format it was read in. New forms and ported ones are written in the former format. A ported form is written with `Theme="Light"`.
+A form is written in the format it was read in. New forms and ported ones are written in the format 2026.1. A ported form is written with `Theme="Light"`.
 
 ### 2026.1
 

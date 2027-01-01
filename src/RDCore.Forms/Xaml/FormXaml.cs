@@ -56,9 +56,8 @@ public static class FormXaml
     private const string AddressStart = "https://rubberduckvba.ca/schemas/";
     private const string AddressEnd = "/rdforms";
 
-    // The one switch: the format of a new form, and of a form that is ported. It becomes V2026_1 in the release where the designer, both ports, the
-    // language server and both editors handle that format. A form that has a format is written in its own, whatever this is.
-    internal static readonly FormFormat NewFormat = FormFormat.Former;
+    // The format of a new form, and of a form that is ported. A form that has a format is written in its own, whatever this is.
+    internal static readonly FormFormat NewFormat = FormFormat.V2026_1;
 
     // The format of a document, by the namespace of its root. Null where it is not a form's; later is then the format, where it is a later one.
     internal static FormFormat? FormatOf(string rootNamespace, out FormDesignerFormatException? later)
