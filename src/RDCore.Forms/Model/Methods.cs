@@ -233,9 +233,10 @@ public static class Methods
     };
 
     /// <summary>
-    /// <c>ItemsSource</c>, a property: the rows of a DataGrid. A program assigns an array of two dimensions, the rows, then the columns, and
-    /// <c>Nothing</c> or <c>Empty</c> for no rows. The window takes and gives the array as an object (<see cref="FormValue.FromObject"/>): a
-    /// <see cref="string"/> array of the cells' texts, which the host makes from the program's values.
+    /// <c>ItemsSource</c>, a property: the rows of a DataGrid, a ListBox or a ComboBox. A program assigns an array of two dimensions, the rows, then the
+    /// columns, and <c>Nothing</c> or <c>Empty</c> for no rows. The window takes and gives the array as an object (<see cref="FormValue.FromObject"/>),
+    /// which the host makes from the program's values: a <see cref="string"/> array of the cells' texts for a DataGrid, and an array of
+    /// <see cref="FormValue"/>, each cell of the type it has, for a ListBox and a ComboBox (<see cref="ListItem.Cells"/>).
     /// </summary>
     public static readonly MethodDefinition ItemsSource = new("ItemsSource") { Value = new MethodParameter("ItemsSource", "Variant") };
 

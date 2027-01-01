@@ -675,12 +675,13 @@ public sealed class RDFormsLibraries : ILibrarySource
         var members = declared.Members.ToList();
         bool Declared(string name) => members.Any(member => string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase));
         // A method the window answers for comes first: a running program reaches it where a model property has its name. What a list's Items,
-        // SelectedItem and SelectedValue give is RDForms' own, which VB does not declare, and so are its ValueMember and DisplayMember, and any control's
+        // SelectedItem, SelectedValue and ItemsSource give is RDForms' own, which VB does not declare, and so are its ValueMember and DisplayMember, and any control's
         // Anchor, Margin, Dock, GridRow and GridColumn, and a form's limits; a Frame's Controls and ActiveControl are MSForms'.
         foreach (var modelledClass in modelled)
         {
             foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name) && !IsRDFormsNewName(declared.Name, method.Name)
                 && !ReferenceEquals(method, Methods.Items) && !ReferenceEquals(method, Methods.SelectedItem) && !ReferenceEquals(method, Methods.SelectedValue)
+                && !ReferenceEquals(method, Methods.ItemsSource)
                 && !ReferenceEquals(method, Methods.Controls) && !ReferenceEquals(method, Methods.ActiveControl)))
                 members.AddRange(Added(MethodMembers(method, exported)));
             var settings = DesignerSettings.GetValueOrDefault(declared.Name) ?? [];

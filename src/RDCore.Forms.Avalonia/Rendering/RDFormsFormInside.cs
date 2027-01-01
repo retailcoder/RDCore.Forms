@@ -506,6 +506,8 @@ internal sealed class RDFormsFormInside : DockPanel
         var list = (IRDFormsList)control;
         if (ReferenceEquals(property, Methods.List))
             list.SetList(Index(given[0]!.Value), MethodArguments.String(Root, value));
+        else if (ReferenceEquals(property, Methods.ItemsSource))
+            list.SetItems(ListMembers.ItemsOf(component, value));
         else if (ReferenceEquals(property, Methods.ItemData))
             list.SetItemData(Index(given[0]!.Value), MethodArguments.Long(Root, value));
         else if (ReferenceEquals(property, Methods.ItemIcon))
@@ -624,6 +626,8 @@ internal sealed class RDFormsFormInside : DockPanel
             list.Clear();
         else if (ReferenceEquals(method, Methods.List))
             return FormValue.FromString(list.GetList(Index(given[0]!.Value)));
+        else if (ReferenceEquals(method, Methods.ItemsSource))
+            return ListMembers.Rows(component);
         else if (ReferenceEquals(method, Methods.ItemData))
             return FormValue.FromLong(list.GetItemData(Index(given[0]!.Value)));
         else if (ReferenceEquals(method, Methods.ItemIcon))
