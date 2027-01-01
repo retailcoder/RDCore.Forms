@@ -75,4 +75,32 @@ public sealed class RunTimeAccessTests
     public void AClassMakingAPropertyItDoesNotHaveUnavailable_IsRefused()
         => Assert.ThrowsExactly<ArgumentException>(() => new ComponentClass("Test.Thing", "Thing", ComponentKind.Control,
             [P.Enabled], [], notAvailableAtRunTime: [P.Left]));
+
+    // A form in the format 2026.1 has Dock, DefaultButtonName and CancelButtonName in their place, and the class keeps the three for the other forms.
+    [TestMethod]
+    [DataRow("CommandButton", "Default")]
+    [DataRow("CommandButton", "cancel")]
+    [DataRow("PictureBox", "Align")]
+    [DataRow("StatusBar", "ALIGN")]
+    public void AFormerName_IsError438OnA2026Form_AndReachedOnTheOthers(string className, string name)
+    {
+        var type = ComponentClasses.ByTypeName("RDForms." + className)!;
+        var property = type.Property(name)!;
+        ComponentInstance On(FormFormat format)
+        {
+            var control = new ComponentInstance(type, "Control1");
+            control.SetContainer(new ComponentInstance(ComponentClasses.Form, "Form1") { Format = format });
+            return control;
+        }
+
+        var current = On(FormFormat.V2026_1);
+        Assert.IsNull(RunTime.PropertyOf(current, name));
+        var error = Assert.ThrowsExactly<FormErrorException>(() => RunTime.Assign(current, property, current.GetBoxed(property), onAVisualBasic6Form: false));
+        Assert.AreEqual(438, error.Error.Number);
+        Assert.AreSame(type.Property("left"), RunTime.PropertyOf(current, "left"));
+        Assert.IsNull(RunTime.PropertyOf(current, "Nothing1"));
+
+        foreach (var format in new[] { FormFormat.Former, FormFormat.VB6 })
+            Assert.AreSame(property, RunTime.PropertyOf(On(format), name), format.ToString());
+    }
 }

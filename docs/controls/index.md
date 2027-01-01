@@ -152,8 +152,6 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 
 The `RDForms` library declares, for each class, the members that an object of it answers. In code that names the class, as `Dim Box As RDForms.TextBox` does, any other name is an error where the code is compiled. Through an `Object` or a `Control`, it is an error when the line runs, 438 for most names. In a form's own code without `Option Explicit`, a bare name that the form does not have is a new variable, as any unknown name is.
 
-A few names are taken through an `Object` or a `Control` though the class does not declare them: `Default` and `Cancel` of a CommandButton, and `Align` of a PictureBox, a ProgressBar, a Data control and a StatusBar. RDForms names them `DefaultButtonName`, `CancelButtonName` and `Dock`.
-
 Some classes differ:
 
 - A `Form`, an `MDIForm`, a `UserControl` and a `PropertyPage` take names that they do not declare, as their controls are members of them by their names.
