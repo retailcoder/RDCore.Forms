@@ -117,7 +117,10 @@ public sealed class UserControlSite
     /// <item><term><c>DisplayName</c></term><description>The placed control's name.</description></item>
     /// <item>
     /// <term><c>DisplayAsDefault</c></term>
-    /// <description>The placed control's <c>Default</c>, for a UserControl whose <c>DefaultCancel</c> is True; otherwise False.</description>
+    /// <description>
+    /// True for a UserControl whose <c>DefaultCancel</c> is True and that is the form's default button: the one its <c>DefaultButtonName</c>
+    /// names, or, on a form in the former format that names none, one whose <c>Default</c> is True. Otherwise False.
+    /// </description>
     /// </item>
     /// <item><term><c>LocaleID</c></term><description>The locale of the culture the program runs in.</description></item>
     /// </list>
@@ -174,7 +177,7 @@ public sealed class UserControlSite
 
         public string DisplayName => placed.Name;
 
-        public bool DisplayAsDefault => placed.Class.Has(Properties.Default) && placed.Get(Properties.Default);
+        public bool DisplayAsDefault => DialogButtons.IsDefault(placed);
 
         public int LocaleID => CultureInfo.CurrentCulture.LCID;
 

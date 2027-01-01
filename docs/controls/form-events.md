@@ -177,7 +177,17 @@ Three things are as in VB6 instead:
 
 ## Enter and Esc
 
-A CommandButton whose `Default` is True is the form's default button, and one whose `Cancel` is True its cancel button. Enter clicks the default button and Esc the cancel button from any control of the form, except that a focused CommandButton takes Enter itself and a ComboBox's open list keeps both keys.
+A form names its default button in `DefaultButtonName` and its cancel button in `CancelButtonName`, such as `DefaultButtonName="cmdSave"`, or `cmdSave(1)` for an element of a control array. Enter clicks the default button and Esc the cancel button from any control of the form, except that a focused CommandButton takes Enter itself and a ComboBox's open list keeps both keys.
+
+- An empty name, which a form has unless it sets one, means no button.
+- A name that no button of the form has is reported as the document is read, and no button is clicked. A program that assigns one gets error 380, and the name stays.
+- A UserControl whose `DefaultCancel` is True can be named.
+- A program that renames a button it added with `Controls.Add` renames it in these properties too.
+
+A form in the former format can say it on its buttons instead: where it sets no `DefaultButtonName`, it reads the name of the first CommandButton whose `Default` is True, and `CancelButtonName` the one whose `Cancel` is True. A VB6 form that is not ported has `Default` and `Cancel` only. A form in the format 2026.1 has neither: `Default="True"` is an unknown attribute there.
+
+> [!NOTE]
+> **Not implemented.** Enter and Esc raise nothing on a placed UserControl that is named.
 
 |Key|Raised|
 |---|---|
@@ -201,7 +211,7 @@ Private Sub Text1_KeyDown(KeyCode As Integer, Shift As Integer)
 End Sub
 ```
 
-Where more than one CommandButton has `Default` or `Cancel` True, the first the form holds takes the key. A default or cancel button that is hidden or disabled takes no key: Enter and Esc go to the focused control as other keys do. Neither case was measured with VB6: these two rules are RDForms' own.
+Where a form names none and more than one CommandButton has `Default` or `Cancel` True, the first the form holds takes the key. A default or cancel button that is hidden or disabled takes no key: Enter and Esc go to the focused control as other keys do. Neither case was measured with VB6: these two rules are RDForms' own.
 
 What a character typed in a ListBox selects is on the [Lists](lists.md) page.
 

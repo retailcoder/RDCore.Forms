@@ -169,6 +169,31 @@ public sealed class FormsPortMap
         members.GetValueOrDefault(Key(Unqualified(legacyClass), member)) ?? members.GetValueOrDefault(Key(ExtenderClass, member));
 
     /// <summary>
+    /// The port that the program of a form that is not ported goes through for a member of one of its components: the member is another one
+    /// of the model's, or its values are other ones there.
+    /// </summary>
+    /// <param name="modelled">The class of the component in the model, such as <see cref="ComponentClasses.CheckBox"/>.</param>
+    /// <param name="legacyClass">The class the form names the component by, such as <c>CheckBox</c>.</param>
+    /// <param name="member">The member's legacy name, such as <c>Alignment</c>.</param>
+    /// <returns>
+    /// The entry <see cref="MemberOf"/> gives, where it translates values, or names a member the class has no property or method of the legacy
+    /// name for; a CheckBox's and an OptionButton's <c>Alignment</c>, which is the side of their box, is their <c>CheckAlign</c>, though the
+    /// class has an <c>Alignment</c> of its own. <see langword="null"/> where the program reaches the class's own member.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public MemberPort? UnportedMemberOf(ComponentClass modelled, string legacyClass, string member)
+    {
+        ArgumentNullException.ThrowIfNull(modelled);
+        ArgumentNullException.ThrowIfNull(legacyClass);
+        ArgumentNullException.ThrowIfNull(member);
+        return MemberOf(legacyClass, member) is { } port
+            && (port.Value is not null || port.IsRenamed && modelled.Method(member) is null
+                && (modelled.Property(member) is null || string.Equals(member, Properties.Alignment.Name, StringComparison.OrdinalIgnoreCase)))
+            ? port
+            : null;
+    }
+
+    /// <summary>
     /// How a handler of a legacy event of a class ports.
     /// </summary>
     /// <param name="legacyClass">The class that raises the event, such as <c>TextBox</c> or <c>MSForms.UserForm</c>.</param>

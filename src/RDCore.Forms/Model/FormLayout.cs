@@ -128,7 +128,8 @@ internal sealed class FormLayout
 
     // Whether forms of a format have a property. A document of another format does not take it, and no designer shows it there.
     public static bool Has(FormFormat format, PropertyDefinition property) =>
-        ReferenceEquals(property, P.Align) ? format != FormFormat.V2026_1
+        ReferenceEquals(property, P.Align) || ReferenceEquals(property, P.Default) || ReferenceEquals(property, P.Cancel) ? format != FormFormat.V2026_1
+        : ReferenceEquals(property, P.DefaultButtonName) || ReferenceEquals(property, P.CancelButtonName) ? format != FormFormat.VB6
         : format == FormFormat.V2026_1 || !ReferenceEquals(property, P.Anchor) && !ReferenceEquals(property, P.Margin) && !ReferenceEquals(property, P.Dock)
             && !ReferenceEquals(property, P.Row) && !ReferenceEquals(property, P.Column) && !FormLimits.IsLimit(property);
 
@@ -202,6 +203,16 @@ internal sealed class FormLayout
         if (component.Format != FormFormat.V2026_1)
             return component.Class.Has(P.Align) ? (DockSide)component.Get(P.Align) : DockSide.None;
         return IsPlaceable(component) && component.Class.Has(P.Dock) ? component.Stored(P.Dock) : DockSide.None;
+    }
+
+    // Whether the layout gives a control its width (across) or its height: it is docked along that side, or held to both of its edges.
+    public static bool Stretches(ComponentInstance component, bool across)
+    {
+        var edge = EdgeOf(component);
+        if (edge != DockSide.None)
+            return across ? edge is DockSide.Top or DockSide.Bottom : edge is DockSide.Left or DockSide.Right;
+        var (near, far) = SidesOf(component, across);
+        return near && far;
     }
 
     // The edge a control keeps as its Dock is set: a box of an MDI form is always docked.

@@ -195,6 +195,8 @@ internal sealed class RDFormsFormInside : DockPanel
     public void FollowControls()
     {
         follows = true;
+        // The root too: it names the default button.
+        Follow(Root);
         foreach (var component in Controls)
             Follow(component);
     }
@@ -240,6 +242,7 @@ internal sealed class RDFormsFormInside : DockPanel
         View.Form.ControlRemoved -= OnControlRemoved;
         View.LetGo();
         MenuBar.LetGo();
+        Root.PropertyChanged -= OnControlChanged;
         foreach (var component in Controls)
             component.PropertyChanged -= OnControlChanged;
         if (ReferenceEquals(Program.Active, this))
@@ -260,17 +263,17 @@ internal sealed class RDFormsFormInside : DockPanel
         RDFormsControl.Raise(View, Events.Activate);
     }
 
-    // A Default, an Enabled or a Visible can move the default look.
+    // A Default, the form's DefaultButtonName, an Enabled or a Visible can move the default look.
     private void OnControlChanged(object? sender, ComponentPropertyChangedEventArgs e)
     {
-        if (e.Property.Name is nameof(P.Default) or nameof(P.Enabled) or nameof(P.Visible))
+        if (e.Property.Name is nameof(P.Default) or nameof(P.DefaultButtonName) or nameof(P.Enabled) or nameof(P.Visible))
             ShowTheDefault();
     }
 
     // The button Enter clicks has the default look: the focused CommandButton, or else the form's default button.
     public void ShowTheDefault()
     {
-        var wearer = ControlKeys.Owner(FocusedElement) as RDFormsCommandButton ?? ButtonFor(P.Default);
+        var wearer = ControlKeys.Owner(FocusedElement) as RDFormsCommandButton ?? ButtonFor(P.DefaultButtonName);
         foreach (var component in Controls.Where(component => ReferenceEquals(component.Class, ComponentClasses.CommandButton)))
         {
             if (View.ControlOf(component) is RDFormsCommandButton button)
@@ -1228,7 +1231,7 @@ internal sealed class RDFormsFormInside : DockPanel
         if (e.Handled || e.KeyModifiers != KeyModifiers.None || !View.IsEffectivelyEnabled)
             return;
         var owner = ControlKeys.Owner(e.Source) ?? ControlKeys.Owner(FocusedElement);
-        var property = e.Key == Key.Enter ? P.Default : P.Cancel;
+        var property = e.Key == Key.Enter ? P.DefaultButtonName : P.CancelButtonName;
         var button = ButtonFor(property);
         if (owner is RDFormsComboBox { IsDropDownOpen: true })
         {
@@ -1266,11 +1269,10 @@ internal sealed class RDFormsFormInside : DockPanel
             ControlKeys.RaiseKeyUp(owner, e, code, preview: false);
     }
 
-    // The button that Enter or Esc clicks: the first of the form's CommandButtons whose Default or Cancel is True, while it is shown
-    // and enabled. One that is hidden or disabled takes no key.
-    private RDFormsCommandButton? ButtonFor(PropertyDefinition<bool> property) =>
-        View.Form.Components.FirstOrDefault(component => ReferenceEquals(component.Class, ComponentClasses.CommandButton) && component.Get(property))
-            is { } chosen && View.ControlOf(chosen) is RDFormsCommandButton { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } button
+    // The button that Enter or Esc clicks: the one the form names, while it is shown and enabled. One that is hidden or disabled takes no
+    // key, and a placed UserControl raises nothing.
+    private RDFormsCommandButton? ButtonFor(PropertyDefinition<string> name) =>
+        DialogButtons.Of(Root, name) is { } chosen && View.ControlOf(chosen) is RDFormsCommandButton { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } button
             ? button
             : null;
 

@@ -4,6 +4,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Rendering;
 using RDCore.Forms.Model;
@@ -39,7 +40,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// Its <c>Alignment</c> puts the caption at the left, the centre or the right of the room beside the box, and a caption wider than that room
 /// wraps where <c>WordWrap</c> is True. Where <c>AutoSize</c> is True, the control takes the size of its box and its caption as a program sets
-/// its caption or its font, or grows down at its width where <c>WordWrap</c> is True. A <c>BackStyle</c> of Transparent paints no background, and
+/// its caption or its font, or grows down at its width where <c>WordWrap</c> is True. On a form in the format 2026.1, a width or a height that
+/// isn't written is fitted as the control is shown. A <c>BackStyle</c> of Transparent paints no background, and
 /// a <c>Locked</c> one keeps its <c>Value</c> through a click.
 /// </para>
 /// <para>
@@ -87,6 +89,15 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
     protected override Type StyleKeyOverride => face is null ? typeof(CheckBox) : typeof(ToggleButton);
 
     /// <inheritdoc/>
+    protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToLogicalTree(e);
+        ButtonFit.FitUnwritten(instance, Frame, face?.PictureSize);
+    }
+
+    private ButtonFit.Frame Frame => face is null ? ButtonFit.WithABox(Padding) : ButtonFit.PushButton;
+
+    /// <inheritdoc/>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -114,7 +125,7 @@ public sealed class RDFormsCheckBox : CheckBox, ICustomHitTest, IRaisesKeyEvents
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
         Show(e);
-        ButtonFit.Follow(instance, e, face is null ? ButtonFit.WithABox(Padding) : ButtonFit.PushButton, face?.PictureSize);
+        ButtonFit.Follow(instance, e, Frame, face?.PictureSize);
     }
 
     private void Show(ComponentPropertyChangedEventArgs e)

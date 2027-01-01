@@ -5,10 +5,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
 using RDCore.Forms.Model;
-using DrawnAlignment = Avalonia.Media.TextAlignment;
+using ModelTextAlignment = RDCore.Forms.Model.TextAlignment;
 using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -20,8 +21,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// It raises Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove and MouseUp. Click comes before MouseUp, as in
 /// VB, and Space raises KeyDown, KeyPress and KeyUp, then Click. An arrow key moves the focus to the previous or next control in its
-/// container, and raises no key event. Enter on the button clicks it, with no key event, and its <c>Default</c> and <c>Cancel</c> make it
-/// the button that Enter and Esc click from the form's other controls (<see cref="Rendering.RDFormsFormWindow"/>). On a form's window, the button
+/// container, and raises no key event. Enter on the button clicks it, with no key event, and the form's <c>DefaultButtonName</c> and
+/// <c>CancelButtonName</c> make it the button that Enter and Esc click from the form's other controls
+/// (<see cref="Rendering.RDFormsFormWindow"/>). On a form's window, the button
 /// that Enter clicks has the default look: a border two pixels wide in the system's <c>Highlight</c> colour, and the <c>:default</c>
 /// pseudo-class. Its <c>Value</c> set to True clicks it, shown or not, enabled or not (<see cref="Properties.CommandButtonValue"/>).
 /// </para>
@@ -34,8 +36,10 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <c>DisabledPicture</c> shows its <c>Picture</c> greyed. Its caption is in its <c>ForeColor</c>.
 /// </para>
 /// <para>
-/// A caption wider than the button wraps where <c>WordWrap</c> is True, each line centred. Where <c>AutoSize</c> is True, the button takes the
-/// size of its caption and its picture as a program sets one of them, or grows down at its width where <c>WordWrap</c> is True. Where
+/// A caption wider than the button wraps where <c>WordWrap</c> is True. Its <c>Alignment</c> puts the caption at the left, the right or, by
+/// default, the centre of a Standard button, and a Graphical one centres it under its picture. Where <c>AutoSize</c> is True, the button takes the
+/// size of its caption and its picture as a program sets one of them, or grows down at its width where <c>WordWrap</c> is True. On a form in the
+/// format 2026.1, a width or a height that isn't written is fitted as the button is shown. Where
 /// <c>TakeFocusOnClick</c> is False, a click leaves the focus where it is.
 /// </para>
 /// <para>
@@ -93,6 +97,13 @@ public sealed class RDFormsCommandButton : Button, IRaisesKeyEvents
 
     /// <inheritdoc/>
     protected override Type StyleKeyOverride => typeof(Button);
+
+    /// <inheritdoc/>
+    protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToLogicalTree(e);
+        ButtonFit.FitUnwritten(instance, ButtonFit.PushButton, face?.PictureSize);
+    }
 
     /// <summary>
     /// Where a Graphical button with its <c>PicturePosition</c> set draws its picture, from its top left corner, or
@@ -178,13 +189,11 @@ public sealed class RDFormsCommandButton : Button, IRaisesKeyEvents
             face?.Take(e.Property, e.After);
         else if (ReferenceEquals(e.Property, P.WordWrap))
         {
-            var wraps = (bool)e.After!;
-            TextBlock.SetTextWrapping(this, wraps ? TextWrapping.Wrap : TextWrapping.NoWrap);
-            if (wraps)
-                TextBlock.SetTextAlignment(this, DrawnAlignment.Center);
-            else
-                ClearValue(TextBlock.TextAlignmentProperty);
+            TextBlock.SetTextWrapping(this, (bool)e.After! ? TextWrapping.Wrap : TextWrapping.NoWrap);
+            AlignCaption();
         }
+        else if (ReferenceEquals(e.Property, P.Alignment))
+            AlignCaption();
         else if (face is null && ReferenceEquals(e.Property, P.BackStyle))
             ShowSystemFace();
         else if (face is not null && (ReferenceEquals(e.Property, P.BackColor) || ReferenceEquals(e.Property, P.BackStyle)))
@@ -195,5 +204,18 @@ public sealed class RDFormsCommandButton : Button, IRaisesKeyEvents
         }
         else
             ComponentBinding.ApplyCommon(this, e.Property, e.After);
+    }
+
+    // A caption's lines and its side. A Graphical button centres its caption under its picture. A caption that doesn't wrap keeps the theme's
+    // lines on a form in a former format that doesn't set Alignment, as before it was read there.
+    private void AlignCaption()
+    {
+        var alignment = face is null ? instance.Get(P.Alignment) : ModelTextAlignment.Center;
+        if (instance.Get(P.WordWrap) || face is null && (instance.IsSet(P.Alignment) || instance.Format == FormFormat.V2026_1))
+            TextBlock.SetTextAlignment(this, RDFormsTextBox.ToAvalonia(alignment));
+        else
+            ClearValue(TextBlock.TextAlignmentProperty);
+        if (face is null)
+            HorizontalContentAlignment = ButtonFit.SideOf(alignment);
     }
 }

@@ -264,6 +264,9 @@
   <data name="Cancel" xml:space="preserve">
     <value>Clicks this button when the user presses Esc.</value>
   </data>
+  <data name="CancelButtonName" xml:space="preserve">
+    <value>The name of the button clicked when the user presses Esc.</value>
+  </data>
   <data name="CancelError" xml:space="preserve">
     <value>Raises error 32755 when the user cancels. False makes the method return False.</value>
   </data>
@@ -278,6 +281,9 @@
   </data>
   <data name="Default" xml:space="preserve">
     <value>Clicks this button when the user presses Enter.</value>
+  </data>
+  <data name="DefaultButtonName" xml:space="preserve">
+    <value>The name of the button clicked when the user presses Enter.</value>
   </data>
   <data name="DefaultCursorType" xml:space="preserve">
     <value>Kept from VB6. It has no effect.</value>

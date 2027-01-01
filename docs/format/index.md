@@ -149,6 +149,10 @@ A control with no `Width` or no `Height` has its class's usual one. In a former 
 |`ProgressBar`|160 x 24, or 24 x 160 when `Vertical`|`Form`, `MDIForm`, `UserControl`, `PropertyPage`|480 x 320|
 |`StackPanel`, `WrapPanel`|288 x 192|`DockPanel`, `GridPanel`|288 x 192|
 
+The root names the buttons that Enter and Esc click in `DefaultButtonName` and `CancelButtonName` (see [Enter and Esc](../controls/form-events.md#enter-and-esc)), such as `DefaultButtonName="cmdOK"`. A CommandButton has no `Default` or `Cancel` attribute in this format.
+
+A button or a box takes its caption's side from `Alignment`, and its box's side from `CheckAlign`. With `AutoSize="True"`, a `Width` or a `Height` that isn't written is fitted to the caption as the form loads: see [The caption's room](../controls/buttons.md#the-captions-room).
+
 These are reserved for a later version of RDForms, and a form that uses one is not shown:
 
 - the attributes `ViewModel` and `BindingContext`;

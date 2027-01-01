@@ -66,8 +66,8 @@ public static class ComponentClasses
     public static readonly ComponentClass Form = Root("RDForms.Form", "Form",
         [P.Caption, P.BackColor, P.Enabled, P.ForeColor, P.Icon, P.Picture, P.MousePointer, P.MouseIcon, P.ShowInTaskbar, P.Font, P.FontTransparent,
          P.StartUpPosition, P.WindowState, P.KeyPreview, P.MaxButton, P.MinButton, P.Visible, P.AutoRedraw, P.DrawMode, P.DrawStyle, P.LineWidth,
-         P.FillColor, P.FillStyle, P.ContextMenu, P.InsideBorderStyle, P.BorderColor, P.Appearance, .. ScrollingProperties,
-         .. FormLimits.All],
+          P.FillColor, P.FillStyle, P.ContextMenu, P.InsideBorderStyle, P.BorderColor, P.Appearance, P.DefaultButtonName, P.CancelButtonName,
+          .. ScrollingProperties, .. FormLimits.All],
         [.. KeyAndMouse, Initialize, Load, Resize, Activate, Deactivate, GotFocus, LostFocus, Paint, QueryUnload, Unload, Terminate, ViewScroll,
          ContainerBeforeDragOver, ContainerBeforeDropOrPaste, Error],
         [M.Move, M.Refresh, M.ZOrder, M.ActiveControl, M.Count, M.ValidateControls, M.SetFocus, M.WindowState, .. ScaleMethods],
@@ -122,9 +122,9 @@ public static class ComponentClasses
     public static readonly ComponentClass CommandButton = Control("RDForms.CommandButton", "Command",
         [P.Caption, P.BackColor, P.Appearance, P.Font, P.MousePointer, P.MouseIcon, P.Picture, P.Enabled, P.TabStop, P.TabIndex, P.ToolTipText,
          P.Default, P.Cancel, P.ButtonStyle, P.DownPicture, P.DisabledPicture, P.CommandButtonValue, P.MaskColor, P.UseMaskColor,
-         P.CausesValidation, P.PicturePosition, P.ForeColor, P.AutoSize, P.BackStyle, P.WordWrap, P.TakeFocusOnClick, P.Locked],
+         P.CausesValidation, P.PicturePosition, P.ForeColor, P.AutoSize, P.BackStyle, P.WordWrap, P.TakeFocusOnClick, P.Locked, P.Alignment],
         [Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, BeforeDragOver, BeforeDropOrPaste,
-         Error], Defaults((P.BackStyle, BackStyle.Opaque)), defaultEvent: Click);
+         Error], Defaults((P.BackStyle, BackStyle.Opaque), (P.Alignment, TextAlignment.Center)), defaultEvent: Click);
 
     /// <summary>
     /// <c>RDForms.TextBox</c>. Its colours default to the window's (<c>Window</c>, <c>WindowText</c>), where most controls default to the

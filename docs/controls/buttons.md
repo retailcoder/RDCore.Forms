@@ -12,7 +12,7 @@ The behaviour of the CommandButton, the CheckBox and the OptionButton was measur
 - An arrow key moves the focus to the previous or next control in its container, and raises no key event.
 - Space raises KeyDown, KeyPress and KeyUp, then Click: see [A control's key events](form-events.md#a-controls-key-events).
 - Enter on the button raises its Click and no key event.
-- `Default` True makes it the button Enter clicks, and `Cancel` True the button Esc clicks, from any control of the form: see [Enter and Esc](form-events.md#enter-and-esc).
+- The form's `DefaultButtonName` names the button Enter clicks, and its `CancelButtonName` the button Esc clicks, from any control of the form: see [Enter and Esc](form-events.md#enter-and-esc). On a form in the former format, `Default` True and `Cancel` True do the same.
 - The button Enter clicks has the default look: the default button while no CommandButton has the focus, and the focused CommandButton otherwise.
 - `Value` True from code raises Click before the statement returns, with no focus or mouse event, even where the button is disabled or hidden, or its form is disabled, hidden, or loaded and never shown. Click reads `Value` True, and it is False again after. `Value` False does nothing. Setting `Value` True in Click raises Click again, inside the first.
 
@@ -107,10 +107,10 @@ These members come from MSForms. Their effect is RDForms' own, not measured with
 |Member|Default|Behaviour|
 |---|---|---|
 |`WordWrap`|True on a ToggleButton, False on the others|True: a line of the caption wider than its room wraps. False: each line stays whole.|
-|`Alignment` of a CheckBox, an OptionButton or a ToggleButton|Center on a ToggleButton, LeftJustify on the others|The side of its room the caption is on. In a button that shows a picture, the picture and the caption stay a centred block, and `Alignment` only aligns the caption's lines with each other.|
+|`Alignment`|Center on a CommandButton and a ToggleButton, LeftJustify on the others|The side of its room the caption is on. In a ToggleButton that shows a picture, the picture and the caption stay a centred block, and `Alignment` only aligns the caption's lines with each other. A Graphical CommandButton, CheckBox or OptionButton centres its caption under its picture.|
 |`AutoSize`|False|True: the control takes the size of its caption, with its box, its circle or its picture. Where `WordWrap` is True, it keeps its `Width` and only its `Height` changes.|
 
-An AutoSize control is fitted as a program sets its `AutoSize`, `Caption`, `Font`, `WordWrap`, `Picture` or `PicturePosition`. Its `Left` and `Top` stay. It keeps the size its form's file gives it until then, and a size a program gives it afterwards.
+An AutoSize control is fitted as a program sets its `AutoSize`, `Caption`, `Font`, `WordWrap`, `Picture` or `PicturePosition`. Its `Left` and `Top` stay. It keeps the size its form's file gives it until then, and a size a program gives it afterwards. On a form in the format 2026.1, a `Width` or a `Height` that the document doesn't write is fitted as the form loads, unless its `Anchor` or its `Dock` gives it.
 
 ## CheckAlign
 

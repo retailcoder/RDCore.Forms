@@ -27,7 +27,7 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// <see cref="SetExtent"/>. The client area scrolls in its <see cref="Scroller"/>, by the root's <c>ScrollLeft</c> and
 /// <c>ScrollTop</c>, over at least its <c>ScrollWidth</c> by <c>ScrollHeight</c>, and raises the root's Scroll. The form's menus are on its
 /// <see cref="MenuBar"/>, above the client area, and a menu item's shortcut chooses it before a control or the root sees the key. Enter clicks the
-/// focused CommandButton, or else the form's first CommandButton whose <c>Default</c> is True, and Esc the first whose <c>Cancel</c> is True.
+/// focused CommandButton, or else the button the root's <c>DefaultButtonName</c> names, and Esc the one its <c>CancelButtonName</c> names.
 /// The control that has the focus raises its KeyDown first, unless it is the CommandButton Enter clicks, and a <c>KeyCode</c> of 0 clicks no
 /// button; the root raises no key event. A button that is hidden or disabled takes no key, and a combo's open list keeps both keys. The button
 /// Enter clicks has the default look, and no other (see <see cref="RDFormsCommandButton"/>). While it is open, the window is its root's

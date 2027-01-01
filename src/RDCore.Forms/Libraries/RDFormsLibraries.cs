@@ -451,8 +451,9 @@ public sealed class RDFormsLibraries : ILibrarySource
             if (members[at] is { Kind: MemberKind.PropertyLet } let && string.Equals(let.Name, NameMember, StringComparison.OrdinalIgnoreCase))
                 members[at] = let with { Description = NameLetDescription };
 
-        // RDForms names what VB calls Align Dock, on every control that has a place. The model keeps it for the forms of a former document.
-        members.RemoveAll(member => string.Equals(member.Name, P.Align.Name, StringComparison.OrdinalIgnoreCase));
+        // RDForms names what VB calls Align Dock, on every control that has a place, and names a form's default and cancel buttons in its
+        // DefaultButtonName and CancelButtonName, in place of each button's Default and Cancel. The model keeps the three for former documents.
+        members.RemoveAll(member => RemovedNames.Contains(member.Name));
 
         var described = head ?? new ClassDescription();
         // VB describes each of its two scroll bars by its orientation.
@@ -468,6 +469,9 @@ public sealed class RDFormsLibraries : ILibrarySource
             Events = [.. events],
         };
     }
+
+    // The members of the legacy classes that no class of RDForms has.
+    private static readonly HashSet<string> RemovedNames = new(StringComparer.OrdinalIgnoreCase) { P.Align.Name, P.Default.Name, P.Cancel.Name };
 
     private const string ScrollBarDescription = "Provides a scroll bar, horizontal or vertical by its Orientation.";
 

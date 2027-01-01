@@ -1145,14 +1145,51 @@ public static class Properties
 
     /// <summary>
     /// Whether Enter clicks the CommandButton from any control of its form but another CommandButton or a combo's open list: the form's default
-    /// button.
+    /// button. A form in the format 2026.1 does not have it, and names the button in <see cref="DefaultButtonName"/>.
     /// </summary>
     public static readonly PropertyDefinition<bool> Default = new("Default", PropertyCategory.Behavior);
 
     /// <summary>
-    /// Whether Esc clicks the CommandButton from any control of its form but a combo's open list: the form's cancel button.
+    /// Whether Esc clicks the CommandButton from any control of its form but a combo's open list: the form's cancel button. A form in the
+    /// format 2026.1 does not have it, and names the button in <see cref="CancelButtonName"/>.
     /// </summary>
     public static readonly PropertyDefinition<bool> Cancel = new("Cancel", PropertyCategory.Behavior);
+
+    /// <summary>
+    /// The name of the form's default button, which Enter clicks: a CommandButton, or a placed UserControl whose <see cref="DefaultCancel"/> is
+    /// True. An element of a control array is named with its index, as in <c>cmdSave(1)</c>. Empty for no default button.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A program that assigns a name no button of the form has gets error 380, Invalid property value.
+    /// </para>
+    /// <para>
+    /// On a form in the former format that doesn't set it, it reads the name of the first CommandButton whose <see cref="Default"/> is True.
+    /// A VB6 form that is not ported has only <see cref="Default"/>.
+    /// </para>
+    /// <para>
+    /// <b>Not implemented.</b> Enter and Esc raise nothing on a placed UserControl that is named.
+    /// </para>
+    /// </remarks>
+    public static readonly PropertyDefinition<string> DefaultButtonName = ButtonName("DefaultButtonName", Default);
+
+    /// <summary>
+    /// The name of the form's cancel button, which Esc clicks: as <see cref="DefaultButtonName"/> names the default one, with
+    /// <see cref="Cancel"/> in the former format.
+    /// </summary>
+    public static readonly PropertyDefinition<string> CancelButtonName = ButtonName("CancelButtonName", Cancel);
+
+    // The flag is what a form in the former format says where it names no button.
+    private static PropertyDefinition<string> ButtonName(string name, PropertyDefinition<bool> flag)
+    {
+        PropertyDefinition<string>? property = null;
+        property = new PropertyDefinition<string>(name, PropertyCategory.Behavior, "")
+        {
+            Read = form => form.IsSet(property!) || form.Format == FormFormat.V2026_1 ? form.Stored(property!) : DialogButtons.Flagged(form, flag),
+            ValidOn = (form, value) => value.Length == 0 || DialogButtons.Named(form, value) is not null,
+        };
+        return property;
+    }
 
     /// <summary>
     /// Whether a form receives keyboard events before the control that has the focus.

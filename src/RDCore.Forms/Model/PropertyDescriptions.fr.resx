@@ -264,6 +264,9 @@
   <data name="Cancel" xml:space="preserve">
     <value>Clique sur ce bouton quand l'utilisateur appuie sur Échap.</value>
   </data>
+  <data name="CancelButtonName" xml:space="preserve">
+    <value>Le nom du bouton sur lequel on clique quand l'utilisateur appuie sur Échap.</value>
+  </data>
   <data name="CancelError" xml:space="preserve">
     <value>Déclenche l'erreur 32755 quand l'utilisateur annule. Avec False, la méthode renvoie False.</value>
   </data>
@@ -278,6 +281,9 @@
   </data>
   <data name="Default" xml:space="preserve">
     <value>Clique sur ce bouton quand l'utilisateur appuie sur Entrée.</value>
+  </data>
+  <data name="DefaultButtonName" xml:space="preserve">
+    <value>Le nom du bouton sur lequel on clique quand l'utilisateur appuie sur Entrée.</value>
   </data>
   <data name="DefaultCursorType" xml:space="preserve">
     <value>Conservée de VB6. Elle n'a aucun effet.</value>

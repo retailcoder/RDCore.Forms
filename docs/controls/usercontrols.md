@@ -44,7 +44,7 @@ A placed control's members are those of the extender VB6 wraps it in. The UserCo
 |`InvisibleAtRuntime` True|Nothing else. The control has no size, and its `Left` and `Top` are not available at run time (393).|
 |`CanGetFocus` or `ForwardFocus` True, and visible|`TabIndex`.|
 |`CanGetFocus` True, `ForwardFocus` False, and visible|`TabStop`, `CausesValidation`, `HelpContextID`, `SetFocus`, and the GotFocus and LostFocus events.|
-|`DefaultCancel` True|`Default` and `Cancel`.|
+|`DefaultCancel` True|`Default` and `Cancel`, on a VB6 form and a form in the former format. A form in the format 2026.1 names the control in its `DefaultButtonName` or `CancelButtonName`.|
 |`Alignable` True|`Align`, and `Negotiate`: False, and not available at run time (393).|
 
 A placed control has no `Enabled`, `hWnd` or data-binding member (438 in VB6). It is a container when the UserControl's `ControlContainer` is True, and windowless when its `Windowless` is. The properties a form's file sets on it that are the UserControl's own, such as its `_ExtentX` and `_ExtentY`, are kept as text.
@@ -94,7 +94,7 @@ A placed UserControl takes no focus, and Tab passes over it; a press on one of i
 |`RightToLeft`|False.|
 |`ScaleUnits`|The name of the form's `ScaleMode`, such as `Pixel`, or `Twip` on a VB6 form that sets none.|
 |`DisplayName`|The placed control's name.|
-|`DisplayAsDefault`|The placed control's `Default`, where the UserControl's `DefaultCancel` is True; otherwise False.|
+|`DisplayAsDefault`|True where the UserControl's `DefaultCancel` is True and the placed control is the form's default button (see [Enter and Esc](form-events.md#enter-and-esc)); otherwise False.|
 |`LocaleID`|The locale the program runs in.|
 
 The other members have the values VB6 gives on a running form, such as `UserMode` True.
