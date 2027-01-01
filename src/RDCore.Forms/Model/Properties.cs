@@ -361,8 +361,8 @@ public static class Properties
     /// <remarks>
     /// <para>
     /// The left and the top ones place a control that has no <see cref="Left"/> or <see cref="Top"/> of its own: none in its document, and none that code set.
-    /// The right and the bottom ones hold a control whose <see cref="Anchor"/> names those sides. Setting one of these distances moves the control to it, and
-    /// it reads how far the control is from that side.
+    /// The right and the bottom ones hold a control on those sides. For each of these sides that <see cref="Anchor"/> names, setting the distance moves the
+    /// control to it, and the distance reads how far the control is from that side.
     /// </para>
     /// <para>
     /// A form in a format before 2026.1, and a VB6 form that is not ported, have no margins, and any value but 0 is refused there.

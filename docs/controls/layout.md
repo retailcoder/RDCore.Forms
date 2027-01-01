@@ -221,7 +221,7 @@ StatusBar1.Dock = DockTop
 - A control that code moves holds to its sides from its new place.
 - `cmdOK.Margin = 8` sets the four distances, and so does `cmdOK.Margin = "0, 0, 20, 20"`.
 - On a control whose `Left` is in the document or was set by code, the left distance of `Margin` has no effect, and the same goes for `Top`. Code that sets `Anchor`, `Dock` or `Container` sets neither.
-- Without such a `Left`, a control that holds to the left reads its distance from it in `Margin`, and `cmdOK.Margin = 2` moves it to 2 pixels from each side it holds to.
+- Without such a `Left`, a control that holds to the left reads in `Margin` how far it is from that side, and the same goes for `Top`. `cmdOK.Margin = 2` moves a control that has neither to 2 pixels from each side it holds to.
 - `Set cmdOK.Container = Frame1` keeps the control's `Left`, `Top` and size, which then count from the Frame. In a StackPanel, the control goes last.
 - `StackPanel1.Controls.Add` adds a control at the end of a panel that has a name. In a GridPanel, it goes to the first cell.
 
