@@ -1,3 +1,4 @@
+using RDCore.Forms.Import.MSForms;
 using RDCore.Forms.Import.VB6;
 using RDCore.Forms.Libraries;
 using RDCore.Forms.Model;
@@ -57,11 +58,16 @@ public sealed class FormThemeModelTests
     }
 
     [TestMethod]
-    public void AUserForm_NotPorted_IsWrittenLight()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AUserForm_IsWrittenLight(bool wholePixels)
     {
-        var root = new ComponentInstance(ComponentClasses.Form, "UserForm1") { IsOnUserForm = true };
+        var form = MSFormsFormReader.Read("VERSION 5.00\r\nBegin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} UserForm1 \r\nEnd\r\n").Form!;
 
-        Assert.Contains("Theme=\"Light\"", FormXaml.Write(new FormDefinition(root)));
+        var written = FormXaml.Read(wholePixels ? FormXaml.WritePorted(form) : FormXaml.Write(form)).Form!.Root;
+
+        Assert.IsTrue(written.IsSet(P.Theme));
+        Assert.AreEqual(FormTheme.Light, written.Get(P.Theme));
     }
 
     [TestMethod]
