@@ -102,7 +102,7 @@ public sealed class DesignFormArrangeTests
 
     [TestMethod]
     [DataRow("a", "Right", "Top=\"10\" Width=\"40\" Height=\"20\" Anchor=\"Right\"")]
-    [DataRow("a", "Left, Top, Right", "Margin=\"0,0,650,0\"")]
+    [DataRow("a", "Left, Top, Right", "Margin=\"0, 0, 650, 0\"")]
     [DataRow("a", "None", "Left=\"10\" Top=\"10\" Width=\"40\"")]
     [DataRow("far", "Left, Top", "Left=\"600\"")]
     [DataRow("wide", "Left, Top", "Width=\"650\"")]

@@ -91,8 +91,8 @@ public sealed class FormDesignCopyTests
         var text = Form("  <CommandButton Name=\"cmdOK\" Left=\"16\" Top=\"24\" TabIndex=\"0\" />\n  <Frame Name=\"Frame1\" Left=\"8\" Top=\"60\">\n    <TextBox Name=\"Text1\" Left=\"1\" Top=\"2\" TabIndex=\"1\" />\n  </Frame>");
         var edit = FormDesign.Paste(text, Copied(text, "cmdOK", "Frame1"), null, null, English);
         var changed = Applied(text, edit);
-        Assert.AreEqual(text.Replace("\n</Form>", "\n  <CommandButton Name=\"cmdOK1\" Left=\"24\" Top=\"32\" TabIndex=\"2\" />\n  <Frame Name=\"Frame2\" Left=\"16\" Top=\"68\">\n"
-            + "    <TextBox Name=\"Text2\" Left=\"1\" Top=\"2\" TabIndex=\"3\" />\n  </Frame>\n</Form>", StringComparison.Ordinal), changed);
+        Assert.AreEqual(text.Replace("\n</Form>", "\n  <CommandButton Name=\"cmdOK1\" Left=\"24\" Top=\"32\" TabIndex=\"2\" />\n  <Frame Name=\"Frame2\" Left=\"16\" Top=\"68\" TabIndex=\"3\">\n"
+            + "    <TextBox Name=\"Text2\" Left=\"1\" Top=\"2\" TabIndex=\"4\" />\n  </Frame>\n</Form>", StringComparison.Ordinal), changed);
         CollectionAssert.AreEqual(new[] { Named("cmdOK1"), Named("Frame2") }, edit.Select.ToArray());
 
         // Once more: each goes past the copy that is there.
@@ -105,7 +105,7 @@ public sealed class FormDesignCopyTests
     {
         var text = Form("  <Label Name=\"a\" Left=\"5\" Top=\"6\" />\n  <Label Name=\"b\" />");
         var cut = Applied(text, FormDesign.Delete(text, [Named("a")], English));
-        Assert.AreEqual(Form("  <Label Name=\"b\" />\n  <Label Name=\"a\" Left=\"5\" Top=\"6\" />"), Applied(cut, FormDesign.Paste(cut, Copied(text, "a"), null, null, English)));
+        Assert.AreEqual(Form("  <Label Name=\"b\" />\n  <Label Name=\"a\" Left=\"5\" Top=\"6\" TabIndex=\"1\" />"), Applied(cut, FormDesign.Paste(cut, Copied(text, "a"), null, null, English)));
     }
 
     [TestMethod]
@@ -115,7 +115,7 @@ public sealed class FormDesignCopyTests
         var copy = FormDesign.Copy(text, [new("a", 0), new("a", 1)], English).Elements;
         var empty = Form("  <!-- none -->");
         var edit = FormDesign.Paste(empty, copy, null, null, English);
-        Assert.DoesNotContain("Index", Applied(empty, edit));
+        Assert.DoesNotContain(" Index", Applied(empty, edit));
         CollectionAssert.AreEqual(new[] { Named("a"), Named("a1") }, edit.Select.ToArray());
     }
 
@@ -125,7 +125,7 @@ public sealed class FormDesignCopyTests
         var text = Form("  <StackPanel>\n    <Label Name=\"a\" />\n  </StackPanel>\n  <WrapPanel Left=\"9\" Top=\"9\" Row=\"1\">\n    <Label Name=\"b\" />\n  </WrapPanel>");
         var copy = FormDesign.Copy(text, [DesignControl.OfPanel(1)], English).Elements;
         var edit = FormDesign.Paste(text, copy, DesignControl.OfPanel(0), null, English);
-        Assert.AreEqual(text.Replace("<Label Name=\"a\" />\n", "<Label Name=\"a\" />\n    <WrapPanel>\n      <Label Name=\"b1\" />\n    </WrapPanel>\n", StringComparison.Ordinal), Applied(text, edit));
+        Assert.AreEqual(text.Replace("<Label Name=\"a\" />\n", "<Label Name=\"a\" />\n    <WrapPanel>\n      <Label Name=\"b1\" TabIndex=\"1\" />\n    </WrapPanel>\n", StringComparison.Ordinal), Applied(text, edit));
         CollectionAssert.AreEqual(new[] { DesignControl.OfPanel(1) }, edit.Select.ToArray());
     }
 
