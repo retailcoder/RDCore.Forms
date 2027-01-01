@@ -123,10 +123,9 @@ public static partial class FormDesign
                     return;
                 if (control.Class == C.Line)
                 {
-                    var (x, y) = Drawing.DrawingScale.Of(into.IsUnnamed ? into.Container : into) is var scale
-                        ? scale.FromTwips(Units.ToTwips(by), Units.ToTwips(by)) : default;
-                    writer.Write(control, [.. new[] { (P.X1, x), (P.Y1, y), (P.X2, x), (P.Y2, y) }.Select(end =>
-                        ((PropertyDefinition)end.Item1, (string?)Number(end.Item1, read.InText(C.Line, into, control.Get(end.Item1) + end.Item2))))]);
+                    var (x1, y1, x2, y2) = MovedEnds(into, control, by);
+                    writer.Write(control, [.. new[] { (P.X1, x1), (P.Y1, y1), (P.X2, x2), (P.Y2, y2) }.Select(end =>
+                        ((PropertyDefinition)end.Item1, (string?)Number(end.Item1, read.InText(C.Line, into, end.Item2))))]);
                     return;
                 }
 
@@ -134,10 +133,10 @@ public static partial class FormDesign
                 var margin = control.Class.Has(P.Margin) ? control.Stored(P.Margin) : default;
                 var changed = margin with { Right = right, Bottom = bottom };
                 List<(PropertyDefinition, string?)> values = [];
-                if (left is { } x1)
-                    values.Add((P.Left, Number(P.Left, x1)));
-                if (top is { } y1)
-                    values.Add((P.Top, Number(P.Top, y1)));
+                if (left is { } toLeft)
+                    values.Add((P.Left, Number(P.Left, toLeft)));
+                if (top is { } toTop)
+                    values.Add((P.Top, Number(P.Top, toTop)));
                 if (changed != margin)
                     values.Add((P.Margin, FormXamlValues.Format(changed)));
                 writer.Write(control, [.. values]);
@@ -148,16 +147,32 @@ public static partial class FormDesign
     // How far the controls go, together, so that none is at the very place of one that the container has.
     private static double Shift(ComponentInstance into, IReadOnlyList<ComponentInstance> pasted)
     {
-        var taken = into.Arranged.Where(IsFree).Select(control => (CellOf(control), Moved(control, 0))).ToHashSet();
+        var taken = into.Arranged.Where(IsFree).Select(control => PlaceOf(control, 0)).ToHashSet();
         var by = 0.0;
-        while (pasted.Where(IsFree).Any(control => taken.Contains((CellOf(control), Moved(control, by)))))
+        // In a scale of its own, 8 pixels can be too little to write: each place that is taken is then left once at most.
+        for (var tries = taken.Count * pasted.Count; tries > 0 && pasted.Where(IsFree).Any(control => taken.Contains(PlaceOf(control, by))); tries--)
             by += Beside;
         return by;
 
-        static bool IsFree(ComponentInstance control) => control.Class.Has(P.Left) && FormLayout.DockOf(control) == DockSide.None;
+        static bool IsFree(ComponentInstance control) => control.Class == C.Line || control.Class.Has(P.Left) && FormLayout.DockOf(control) == DockSide.None;
+
+        ((int, int), bool, (double?, double?, double, double)) PlaceOf(ComponentInstance control, double by) =>
+            (CellOf(control), control.Class == C.Line, control.Class == C.Line ? MovedEnds(into, control, by) : Moved(control, by));
 
         (int, int) CellOf(ComponentInstance control) => (into.Class == C.GridPanel || into.OwnArea is not null) && control.Class.Has(P.Row)
             ? (control.Get(P.Row), control.Get(P.Column)) : default;
+    }
+
+    // The ends of a Line that is moved to the right and down, in the units of its container.
+    private static (double X1, double Y1, double X2, double Y2) MovedEnds(ComponentInstance into, ComponentInstance line, double by)
+    {
+        var scale = Drawing.DrawingScale.Of(into.IsUnnamed ? into.Container : into);
+        // Only the distance: FromTwips counts from the scale's corner.
+        var (from, to) = (scale.FromTwips(0, 0), scale.FromTwips(Units.ToTwips(by), Units.ToTwips(by)));
+        var (x, y) = (to.X - from.X, to.Y - from.Y);
+        return (End(P.X1, x), End(P.Y1, y), End(P.X2, x), End(P.Y2, y));
+
+        double End(PropertyDefinition<double> end, double moved) => Math.Round(line.Get(end) + moved, 4);
     }
 
     // Where a document has a control that is moved to the right and down: one held to the far side alone by its margin has no left, and comes nearer to that side.
