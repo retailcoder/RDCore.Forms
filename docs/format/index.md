@@ -53,7 +53,7 @@ A component that its parent cannot hold, such as a control written in a CommandB
 |Number|Invariant digits, with `.` for decimals.|`Left="120"`, `Size="8.25"`|
 |Enumeration|The member's name; a number is read too.|`BorderStyle="FixedSingle"`|
 |Colour|A system colour by its name, or `#RRGGBB`.|`BackColor="ButtonFace"`, `ForeColor="#1234AB"`|
-|Picture|The bytes of its file, in base64.|`Picture="iVBORw0KGgo..."`|
+|Picture|The bytes of its file, in base64, or in [2026.1](#pictures-by-path) the path of the file.|`Picture="iVBORw0KGgo..."`, `Icon="assets/app.ico"`|
 
 Positions and sizes are as in the model: a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch) whatever its container's `ScaleMode`, and a Line's ends in its container's scale, which is pixels unless the container has a `ScaleMode` of its own. The root's are its inside's.
 
@@ -90,7 +90,8 @@ A document is read as data. It holds no code and names no handlers, and only the
 |`NestingTooDeep`|Warning|A component nested deeper than 2,500 (the root included) is kept as an `UnmodelledComponent`, with its contents.|
 |`MisplacedComponent`|Warning|The component is placed in the nearest enclosing component that can hold it.|
 |`UnknownProperty`|Warning|The value is kept as an `UnmodelledProperty`.|
-|`InvalidValue`|Warning|The value is kept as an `UnmodelledProperty`: one its property's type cannot hold, a picture that is not base64 or is larger than 16 MiB, or an `Index` outside 0 to 32767.|
+|`InvalidValue`|Warning|The value is kept as an `UnmodelledProperty`: one its property's type cannot hold, a picture that is neither base64 nor a path or is larger than 16 MiB, or an `Index` outside 0 to 32767.|
+|`PictureNotRead`|Warning|The form has no picture there, and the document keeps its path: see [Pictures by path](#pictures-by-path).|
 |`LaterFormat`|Error|No form: the document is in a later format than this version reads. Nothing else is reported.|
 |`ReservedForLaterVersion`|Error|No form: a 2026.1 document uses something that needs a later version of RDForms. The first one is named, with its line, and nothing else is reported.|
 |`NewerFormatVersion`|Information|The document is read anyway.|
@@ -178,9 +179,74 @@ A panel places the controls it holds.
 - A `StackPanel` and a `WrapPanel` read a control's `Anchor` across the line only, and no `Left`, `Top` or `Dock`. Code that sets `Left` or `Top` there gets error 387. They hold no `Line`.
 - A hidden control takes no room.
 
+For examples, and which panel to take, see [Layout](../controls/layout.md).
+
 A panel without a `Name` only arranges controls, and code never sees it. The controls in it belong to the form or the container around it: that is their `Container`. `Left` and `Top` still count from the panel, or from the cell the control is in. A panel that code hides, colours or adds controls to needs a name, and is then the `Container` of the controls in it.
 
 The first `GridPanel` without a name directly in a form, a UserControl, a PropertyPage, a Frame, a PictureBox or a page is that container's own area, where it has `Anchor="Left, Top, Right, Bottom"` and nothing else than `RowHeights`, `ColumnWidths` and `Padding`. It gives the container its rows, its columns and its padding. A control beside it is read as if it were in it, and a control that code adds to the container goes in it.
+
+#### Pictures by path
+
+A picture can be a file of the project, named by its path from the project's folder:
+
+```xml
+<Form xmlns="https://rubberduckvba.ca/schemas/2026.1/rdforms" Name="MainForm" Icon="assets/app.ico">
+  <Image Name="imgLogo" Picture="assets/logo.png" />
+</Form>
+```
+
+A value with a `.` in it is a path, and any other value is base64. A path can be written wherever a picture can: `Icon`, `Picture` and `MouseIcon`, and the pictures of an ImageList, a list and a StatusBar. Keep the files in a folder named `assets`, and write `/` between the folders.
+
+A form can come from somebody else, and opening it must not read the rest of your computer or contact another machine. So a path names a file inside the project's folder, and these are refused:
+
+- a path that starts with `/` or `\`, which a network path does, or that has a `:`, such as `C:\logo.png` or a web address;
+- a path with `..` in it;
+- the name of a device, such as `NUL.png`;
+- a link that leads to another machine.
+
+Upper and lower case can differ from the file's name, unless two files differ only by that and neither is written exactly so.
+
+Where the path is refused, or the file is missing, damaged, larger than 16 MiB or no picture, the form opens without that picture. The document keeps the path, and a `PictureNotRead` warning names the control, the property and the path. An `Icon` or a `MouseIcon` must be an `.ico` or a `.cur` file.
+
+##### For a host
+
+RDForms opens no picture file itself. `FormXaml.Read(text)` and `ReadFile` keep the paths, show no picture for them and report nothing. To show them, a host gives `FormXaml.Read` or [`DesignForm.Read`](../controls/index.md#for-a-designer) a [`FormPictureOpener`](../api/RDCore.Forms.Xaml.FormPictureOpener.yml). It is asked for each path, once per reading, and returns the bytes of the file, or `null`. With `null`, its `problem` is the sentence to report, which names the path; no sentence, no report. It must not throw.
+
+`ProjectFilePaths`, in RDCore.SDK, applies the rules above:
+
+```csharp
+using System.IO.Abstractions;
+using RDCore.Forms.Xaml;
+using RDCore.SDK.Workspace;
+using RDCore.SDK.Workspace.Pictures;
+
+static FormXamlRead ReadForm(string folder, string file)
+{
+    var fileSystem = new FileSystem();
+    return FormXaml.Read(fileSystem.File.ReadAllText(file), OpenPicture);
+
+    byte[]? OpenPicture(string path, out string? problem)
+    {
+        problem = null;
+        if (ProjectFilePaths.FileOf(fileSystem, folder, path, out var refused) is not { } picture)
+        {
+            problem = ProjectFilePaths.MessageOf(refused!.Value, folder, path);
+            return null;
+        }
+
+        try
+        {
+            // An empty picture is reported as one that is damaged or too large.
+            return fileSystem.FileInfo.New(picture).Length > PictureHeader.MaxBytes ? [] : fileSystem.File.ReadAllBytes(picture);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            problem = $"'{path}' cannot be read: {exception.Message}";
+            return null;
+        }
+    }
+}
+```
 
 ### Version 2
 
