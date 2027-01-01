@@ -352,7 +352,7 @@ public sealed partial class DesignForm : IDisposable
             if (arranger is not null && arranger.Get(P.Padding) != default)
                 below.Add(new(inside, shown));
             var cells = FormLayout.CellsOf(holder);
-            var taken = cells.Count == 0 ? [] : holder.Arranged.Select(FormLayout.CellOf).ToHashSet();
+            var taken = cells.Count == 0 ? [] : holder.Arranged.Select(FormLayout.CellIndexOf).ToHashSet();
             for (var i = 0; i < cells.Count; i++)
             {
                 var cell = ToRect(cells[i]);
@@ -415,13 +415,8 @@ public sealed partial class DesignForm : IDisposable
     {
         var area = control is RDFormsFrame frame ? InPicture(frame, frame.Client) : InPicture(host, new Rect(host.Bounds.Size));
         for (Visual? around = host; around is not null && !ReferenceEquals(around, root); around = around.GetVisualParent())
-        {
             if (around.ClipToBounds)
                 area = area.Intersect(InPicture(around, new Rect(around.Bounds.Size)));
-            // what the panels without a name show of it.
-            if (around.Clip is { } clip)
-                area = area.Intersect(InPicture(around, clip.Bounds));
-        }
         return area;
     }
 

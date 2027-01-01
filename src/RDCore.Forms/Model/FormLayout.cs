@@ -178,7 +178,7 @@ internal sealed class FormLayout
     }
 
     // The place of a control's cell among the CellsOf its container; -1 where it is in none.
-    public static int CellOf(ComponentInstance control)
+    public static int CellIndexOf(ComponentInstance control)
     {
         if (control.Holder?.Held is not { Rows: { } rows, Columns: { } columns } || !IsPlaceable(control) || EdgeOf(control) != DockSide.None)
             return -1;

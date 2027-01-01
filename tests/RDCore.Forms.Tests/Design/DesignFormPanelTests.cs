@@ -99,19 +99,6 @@ public sealed class DesignFormPanelTests
     public void WhatIsEmptyAndSmall_IsDrawn16PixelsHigh(string panel, int x, int y, string expected) =>
         Assert.AreEqual(expected, Across(Drawn(panel), x, y));
 
-    [TestMethod]
-    public void AContainerInAPanelWithoutAName_HasTheClientAreaThatThePanelShows()
-    {
-        var client = Headless.Headless.Run(() =>
-        {
-            using var design = new DesignForm();
-            design.Read(Form($"<DockPanel {Place}><PictureBox Name=\"pic\" BorderStyle=\"None\" Left=\"10\" Top=\"10\" Width=\"200\" Height=\"200\" /></DockPanel>"));
-            return design.Places.Single(place => place.Name == "pic").Client;
-        });
-
-        Assert.AreEqual(new Rect(30, 40, 90, 50), client);
-    }
-
     private static void Expect(IEnumerable<string> expected, IEnumerable<string> actual) =>
         Assert.AreEqual(string.Join(Environment.NewLine, expected), string.Join(Environment.NewLine, actual));
 }
