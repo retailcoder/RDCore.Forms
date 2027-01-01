@@ -114,8 +114,8 @@ public sealed class ContainerInsideTests
     [DataRow("", 1.25)]
     [DataRow("", 1.5)]
     [DataRow("", 1.75)]
-    // Tabs of an odd height have half a pixel to round at 150 %, whatever the font.
-    [DataRow("TabFixedHeight=\"15\"", 1.5)]
+    // Tabs of this height put the page and the control on it on half pixels at 150 %, and they round apart by two pixels, whatever the font.
+    [DataRow("TabFixedHeight=\"17\"", 1.5)]
     public void AtAnotherScaling_TheFormsPlacesAreTheSame_AndTheScreenIsWithinItsRoundings(string tabs, double scale)
     {
         var (plain, scaled, distances, misses) = UI.Run(() =>
