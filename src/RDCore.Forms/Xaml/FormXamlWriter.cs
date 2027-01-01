@@ -136,6 +136,8 @@ internal sealed class FormXamlWriter
             WriteValue("Name", component.Name);
         if (component.Index is { } index)
             WriteValue("Index", index.ToString(CultureInfo.InvariantCulture));
+        if (component.ControlsIndex is { } listed)
+            WriteValue(FormXaml.ControlsIndex, listed.ToString(CultureInfo.InvariantCulture));
         foreach (var property in component.Class.Properties)
         {
             if (FormXamlValues.AttributeOf(component, property) is { } text)

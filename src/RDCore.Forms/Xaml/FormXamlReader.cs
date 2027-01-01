@@ -290,6 +290,16 @@ internal sealed class FormXamlReader(
             return;
         }
 
+        if (format == FormFormat.V2026_1 && FormDefinition.IsStacked(instance) && !instance.IsUnnamed
+            && name.Equals(FormXaml.ControlsIndex, StringComparison.OrdinalIgnoreCase))
+        {
+            if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var listed))
+                instance.ControlsIndex = listed;
+            else
+                Invalid(instance, FormXaml.ControlsIndex, text, at);
+            return;
+        }
+
         // A property only a running program sets is not the form's.
         var property = instance.Class.Property(name) is { } modelled && FormLayout.Has(format, modelled) ? modelled : null;
         var value = text;

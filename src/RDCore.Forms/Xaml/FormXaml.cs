@@ -47,6 +47,9 @@ public static class FormXaml
     internal const string ControlsOrder = "ControlsOrder";
     internal const string FrontToBack = "FrontToBack";
 
+    // A control's word, in the format 2026.1, for where the form's Controls lists it: a number from 0, over the whole form.
+    internal const string ControlsIndex = "ControlsIndex";
+
     // The latest format, as a person reads it, and the address of a format: its year and number are between the two.
     private const string LatestFormat = "2026.1";
     private const string AddressStart = "https://rubberduckvba.ca/schemas/";

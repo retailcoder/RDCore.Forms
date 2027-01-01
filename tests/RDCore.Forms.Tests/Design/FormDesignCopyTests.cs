@@ -30,6 +30,17 @@ public sealed class FormDesignCopyTests
         return copy.Elements;
     }
 
+    // Its place in Controls is the copied control's own: two controls would have it.
+    [TestMethod]
+    public void APastedControl_HasNoControlsIndex()
+    {
+        var text = Form("  <Frame Name=\"f\" ControlsIndex=\"1\">\n    <Label Name=\"a\" ControlsIndex=\"0\" />\n  </Frame>");
+
+        var pasted = FormXaml.Read(Applied(text, FormDesign.Paste(text, Copied(text, "f"), null, null, English))).Form!;
+
+        Assert.AreEqual("f:1 a:0 f1: a1:", string.Join(" ", pasted.Components.Where(c => c.Container is not null).Select(c => $"{c.Name}:{c.ControlsIndex}")));
+    }
+
     [TestMethod]
     public void Order_PutsControlsLast_OrFirst_AndKeepsTheirOrderAndTheirText()
     {

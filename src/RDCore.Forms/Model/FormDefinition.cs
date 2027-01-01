@@ -105,16 +105,24 @@ public sealed class FormDefinition
     /// </summary>
     /// <remarks>
     /// Where the root of a document in the format 2026.1 has <c>ControlsOrder="FrontToBack"</c>, each container's controls go from the last one in the
-    /// file to the first, each before what it holds, and menu items and pages keep the file's order, after them.
+    /// file to the first, each before what it holds, and menu items and pages keep the file's order, after them. Where controls have a
+    /// <c>ControlsIndex</c>, as on a ported UserForm, they come first, in the order of their numbers over the whole form.
     /// </remarks>
     public IReadOnlyList<ComponentInstance> Controls =>
-        [.. (ListsFrontToBack ? FrontToBack() : Root.Descendants()).Where(c => !added.Contains(c)), .. added];
+        [.. ByIndex((ListsFrontToBack ? FrontToBack() : Root.Descendants()).Where(c => !added.Contains(c))), .. added];
+
+    // Those with a ControlsIndex, by it, a tie in the order given, then the others.
+    private static List<ComponentInstance> ByIndex(IEnumerable<ComponentInstance> components)
+    {
+        var listed = components.ToList();
+        return listed.Exists(c => c.ControlsIndex is not null) ? [.. listed.OrderBy(c => c.ControlsIndex is null).ThenBy(c => c.ControlsIndex)] : listed;
+    }
 
     // ControlsOrder="FrontToBack": a ported or an upgraded form, whose code counts on the order of its former file, where the control on top was first.
     internal bool ListsFrontToBack { get; set; }
 
     // What ControlsOrder turns round. A menu item and a page aren't stacked: their order is the one they are shown in.
-    private static bool IsStacked(ComponentInstance component) =>
+    internal static bool IsStacked(ComponentInstance component) =>
         component.Class.Kind == ComponentKind.Control && !ReferenceEquals(component.Class, ComponentClasses.Page);
 
     private IEnumerable<ComponentInstance> FrontToBack()
@@ -132,7 +140,7 @@ public sealed class FormDefinition
 
     // What a container holds, in the order Controls lists it.
     internal IEnumerable<ComponentInstance> Listed(ComponentInstance container) =>
-        ListsFrontToBack ? [.. container.Contents.Where(IsStacked).Reverse(), .. container.Contents.Where(c => !IsStacked(c))] : container.Contents;
+        ByIndex(ListsFrontToBack ? [.. container.Contents.Where(IsStacked).Reverse(), .. container.Contents.Where(c => !IsStacked(c))] : container.Contents);
 
     /// <summary>
     /// Whether a component was added by <see cref="AddControl(ComponentClass, string, ComponentInstance?)"/> and not removed since.
@@ -175,6 +183,7 @@ public sealed class FormDefinition
                 return made;
             var copy = component.IsUnnamed ? ComponentInstance.Unnamed(component.Class) : new ComponentInstance(component.Class, component.Name);
             copy.Index = component.Index;
+            copy.ControlsIndex = component.ControlsIndex;
             foreach (var (property, value) in component.SetValues)
                 copy.TryRead(property, ItemCollection.ForCopy(value));
             copy.TakePicturePaths(component);
