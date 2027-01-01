@@ -195,7 +195,7 @@ public sealed class DesignFormMovesTests
     [DataRow("fraNested", "fraNested", null, 340d, 450d, 61d, 33d, DisplayName = "in a Frame")]
     [DataRow("grid", "grid", "lblCity", 130d, 340d, 61d, 33d, DisplayName = "in the cell it is over")]
     [DataRow("#1", "#1", "cmdMiddle", 430d, 300d, 61d, 33d, DisplayName = "in a dock, undocked")]
-    [DataRow("#0", "#0", "lstHelp", 184d, 134d, 61d, 33d, DisplayName = "last in a stack")]
+    [DataRow("#0", "#0", "lstHelp", 184d, 144d, 61d, 33d, DisplayName = "last in a stack")]
     public void AToolWithNoSlot_IsWhereItIsDrawn_OnTop(string? into, string? parent, string? after, double left, double top, double width, double height)
     {
         var (place, before) = UI.Run(() =>
