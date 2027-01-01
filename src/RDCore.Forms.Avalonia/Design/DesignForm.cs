@@ -6,6 +6,7 @@ using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -58,6 +59,9 @@ public sealed partial class DesignForm : IDisposable
     private readonly Dictionary<ComponentInstance, (Point Corner, Rect Client)> canvases = new(ReferenceEqualityComparer.Instance);
     // The lines drawn for the panels: under the controls of a container, and over them.
     private readonly List<(ComponentInstance Container, PanelLines Under, PanelLines Over)> lines = [];
+    // What each of the places after the form's is drawn by, back to front as they are: its control, which a panel without a name has none of, and its component,
+    // which an element the model cannot hold has none of.
+    private readonly List<(Control? Control, ComponentInstance? Component)> layers = [];
     private DockPanel? root;
     private RDFormsFormView? view;
     // The picture of the form as it is now, once it was drawn.
@@ -208,15 +212,74 @@ public sealed partial class DesignForm : IDisposable
             return drawn;
 
         Pump();
-        var size = new PixelSize(Math.Max(1, (int)Math.Ceiling(root.Bounds.Width * scale)), Math.Max(1, (int)Math.Ceiling(root.Bounds.Height * scale)));
+        return drawn = Render(scale, null);
+    }
+
+    /// <summary>
+    /// The picture of a container without the controls in it, over which a designer can show them elsewhere.
+    /// </summary>
+    /// <remarks>
+    /// It covers the container's <see cref="DesignPlace.Client"/>, or the form's <see cref="DesignPlace.Bounds"/>, and its pixels are those of <see cref="Draw"/>
+    /// at the same scale: what is behind the container shows through it, and its own cells and padding have their lines. What is drawn over the container is left
+    /// out too. The picture of the whole form stays as it is.
+    /// </remarks>
+    /// <param name="container">The container; <see langword="null"/> for the form.</param>
+    /// <param name="page">The page of a MultiPage, from 0; <see langword="null"/> for the one that shows.</param>
+    /// <param name="scale">The pixels of one device-independent pixel: 1.5 is a screen at 150 %.</param>
+    /// <returns>The picture, or <see langword="null"/> where the form has no such container, or the picture shows none of it.</returns>
+    public DesignPicture? DrawContainer(DesignControl? container, int? page, double scale = 1)
+    {
+        Check();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(scale);
+        if (root is null || text is null || !Source.TryFind(container is null ? [] : [container], out var found, out _))
+            return null;
+        var held = Slots[found[0]];
+        if (!placeOf.TryGetValue(held, out var place) || !place.IsShown || (container is null ? place.Bounds : place.Client) is not { Width: > 0, Height: > 0 } area)
+            return null;
+        if (ReferenceEquals(held.Class, ComponentClasses.MultiPage) && (place.SelectedPage is null || (page ?? place.SelectedPage) != place.SelectedPage))
+            return null;
+
+        if (drawn is null)
+            Pump();
+        var above = layers.Skip(layers.FindIndex(layer => ReferenceEquals(layer.Component, held)) + 1).ToList();
+        var panels = above.Select(layer => layer.Component).OfType<ComponentInstance>().ToHashSet<ComponentInstance>(ReferenceEqualityComparer.Instance);
+        var hidden = new List<IDisposable?>();
+        try
+        {
+            // What has no opacity is not drawn, and keeps its place. An animation's value goes over the control's own, which is there again once it is disposed.
+            foreach (var (control, _) in above)
+                hidden.Add(control?.SetValue(Visual.OpacityProperty, 0, BindingPriority.Animation));
+            foreach (var (_, under, over) in lines)
+                under.LeftOut = over.LeftOut = panels;
+            return Render(scale, area);
+        }
+        finally
+        {
+            foreach (var (_, under, over) in lines)
+                under.LeftOut = over.LeftOut = null;
+            hidden.ForEach(control => control?.Dispose());
+        }
+    }
+
+    // The form as it is laid out, or the part of it in an area: the pixels of the whole picture nearest to it, one at least.
+    private DesignPicture Render(double scale, Rect? area)
+    {
+        var size = new PixelSize(Math.Max(1, (int)Math.Ceiling(root!.Bounds.Width * scale)), Math.Max(1, (int)Math.Ceiling(root.Bounds.Height * scale)));
         using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
         bitmap.Render(root);
-        var stride = size.Width * 4;
-        var pixels = new byte[stride * size.Height];
+        var part = new PixelRect(size);
+        if (area is { } shown)
+        {
+            var (left, top) = (Math.Clamp(Pixel(shown.X), 0, size.Width - 1), Math.Clamp(Pixel(shown.Y), 0, size.Height - 1));
+            part = new PixelRect(left, top, Math.Clamp(Pixel(shown.Right) - left, 1, size.Width - left), Math.Clamp(Pixel(shown.Bottom) - top, 1, size.Height - top));
+        }
+
+        var stride = part.Width * 4;
+        var pixels = new byte[stride * part.Height];
         var pinned = GCHandle.Alloc(pixels, GCHandleType.Pinned);
         try
         {
-            bitmap.CopyPixels(new PixelRect(size), pinned.AddrOfPinnedObject(), pixels.Length, stride);
+            bitmap.CopyPixels(part, pinned.AddrOfPinnedObject(), pixels.Length, stride);
         }
         finally
         {
@@ -225,7 +288,9 @@ public sealed partial class DesignForm : IDisposable
         if (bitmap.Format == PixelFormats.Rgba8888)
             for (var at = 0; at < pixels.Length; at += 4)
                 (pixels[at], pixels[at + 2]) = (pixels[at + 2], pixels[at]);
-        return drawn = new DesignPicture(size.Width, size.Height, scale, pixels);
+        return new DesignPicture(part.Width, part.Height, scale, pixels);
+
+        int Pixel(double at) => (int)Math.Round(at * scale, MidpointRounding.AwayFromZero);
     }
 
     /// <inheritdoc/>
@@ -243,6 +308,7 @@ public sealed partial class DesignForm : IDisposable
         drawn = null;
         (text, shownRead, source, slots) = (null, null, null, null);
         placeOf.Clear();
+        layers.Clear();
         canvases.Clear();
         panels.Clear();
         Places = [];
@@ -385,7 +451,7 @@ public sealed partial class DesignForm : IDisposable
     {
         List<PanelLines.Box> below = [], above = [];
         if (ComponentClasses.IsPanel(container.Class))
-            below.Add(new(new Rect(0, 0, container.Get(P.Width), container.Get(P.Height)), null));
+            below.Add(new(new Rect(0, 0, container.Get(P.Width), container.Get(P.Height)), null, null));
         AddInside(container, null);
         AddPanels(container);
         under.Boxes = below;
@@ -400,9 +466,9 @@ public sealed partial class DesignForm : IDisposable
                 Rect? shown = FormLayout.ShownOf(panel) is { } around ? ToRect(around) : null;
                 // What is drawn larger than it is goes over the controls.
                 if (seen != area)
-                    above.Add(new(ToRect(seen), shown));
+                    above.Add(new(ToRect(seen), shown, panel));
                 else if (panel.IsUnnamed)
-                    below.Add(new(ToRect(area), shown));
+                    below.Add(new(ToRect(area), shown, panel));
                 if (!panel.IsUnnamed)
                     continue;
                 AddInside(panel, ToRect(FormLayout.ShownIn(panel)));
@@ -412,10 +478,11 @@ public sealed partial class DesignForm : IDisposable
 
         void AddInside(ComponentInstance holder, Rect? shown)
         {
+            var of = ReferenceEquals(holder, container) ? null : holder;
             var arranger = ComponentClasses.IsPanel(holder.Class) ? holder : holder.OwnArea;
             var inside = FormLayout.InsideOf(holder);
             if (arranger is not null && arranger.Get(P.Padding) != default)
-                below.Add(new(ToRect(inside), shown));
+                below.Add(new(ToRect(inside), shown, of));
             var cells = FormLayout.CellsOf(holder);
             var used = UsedCellsOf(holder);
             for (var i = 0; i < cells.Count; i++)
@@ -423,11 +490,11 @@ public sealed partial class DesignForm : IDisposable
                 var cell = ToRect(cells[i]);
                 // The line between two cells is the last pixel of the first one, which a control held to the left and the top leaves free.
                 if (cell.X > inside.X)
-                    below.Add(new(new Rect(cell.X - 1, cell.Y, 1, cell.Height), shown));
+                    below.Add(new(new Rect(cell.X - 1, cell.Y, 1, cell.Height), shown, of));
                 if (cell.Y > inside.Y)
-                    below.Add(new(new Rect(cell.X, cell.Y - 1, cell.Width, 1), shown));
+                    below.Add(new(new Rect(cell.X, cell.Y - 1, cell.Width, 1), shown, of));
                 if (DesignSlots.Seen(cells[i], !used.Contains(i), inside) is var seen && seen != cells[i])
-                    above.Add(new(ToRect(seen), shown));
+                    above.Add(new(ToRect(seen), shown, of));
             }
         }
     }
@@ -464,6 +531,7 @@ public sealed partial class DesignForm : IDisposable
         var client = new Rect(scroller.TranslatePoint(default, root) ?? default, new Size(component.Get(P.Width), component.Get(P.Height)));
         var corner = view.TranslatePoint(default, root) ?? default;
         placeOf.Clear();
+        layers.Clear();
         canvases.Clear();
         // The form can be another copy than the slots were found in.
         slots = null;
@@ -554,6 +622,7 @@ public sealed partial class DesignForm : IDisposable
             Cells = CellsOf(holder, corner),
         }, panel);
         places.Add(placeOf[panel]);
+        layers.Add((null, panel));
     }
 
     // Where the tab of each page is in the part of the picture that its control shows in. A tab at a side is turned.
@@ -606,6 +675,7 @@ public sealed partial class DesignForm : IDisposable
             if (unmodelled.TryGetValue(control, out var other))
             {
                 places.Add(new DesignPlace(other.Name, null, other.TypeName, bounds, isShown, null, parent, page, origin, [], null));
+                layers.Add((control, null));
                 continue;
             }
             if (!components.TryGetValue(control, out var component))
@@ -643,6 +713,7 @@ public sealed partial class DesignForm : IDisposable
                 Tabs = control is RDFormsMultiPage tabbed ? TabsOf(tabbed, pages.Count, isShown ? bounds.Intersect(shown) : default) : [],
             }, component);
             places.Add(placeOf[component]);
+            layers.Add((control, component));
             if (container is null)
                 continue;
             if (ReferenceEquals(component.Class, ComponentClasses.MultiPage))
