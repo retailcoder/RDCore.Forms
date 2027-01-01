@@ -432,6 +432,9 @@
   <data name="Tag" xml:space="preserve">
     <value>Un texte à vous. RDForms n'en fait rien.</value>
   </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Les couleurs du formulaire : System suit le bureau, ou Light ou Dark. Une couleur RGB reste la même.</value>
+  </data>
   <data name="ToolTipText" xml:space="preserve">
     <value>Le texte affiché quand le pointeur s'y arrête. Vide, rien n'est affiché.</value>
   </data>

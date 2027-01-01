@@ -23,6 +23,8 @@ Une lecture retourne un `MSFormsFormImport` :
 |`ModuleText`, `ModuleLine`|Le code qui suit le bloc de conception (ses lignes `Attribute` comprises), et la ligne où il commence.|
 |`Diagnostics`|Ce que l'importation signale : ce qui concerne le formulaire, puis ses contrôles dans l'ordre où le formulaire les enregistre.|
 
+`FormXaml.Write` et `WritePorted` écrivent le formulaire avec `Theme="Light"`, pour qu'il ait la même apparence qu'en tant que UserForm. Voir [Theme](../controls/index.md#theme).
+
 ## Les classes
 
 Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de portage MSForms : un `TextBox` est un `RDForms.TextBox`, et un `UserForm` un `RDForms.Form`. Un `ScrollBar` est un `RDForms.ScrollBar` avec son `Orientation`; avec `fmOrientationAuto`, une barre de défilement plus large que haute est horizontale. Les contrôles d'un Frame ou d'une page y sont placés.

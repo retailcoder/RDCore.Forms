@@ -764,7 +764,7 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     public void RDForms_DeclaresMSFormsEnumerations_AsFM20DeclaresThem_ButFmPicPosition()
     {
-        var written = LibraryJson.Write(new LibraryDescription { Name = "L", Enums = RDForms().Enums });
+        var written = LibraryJson.Write(new LibraryDescription { Name = "L", Enums = [.. RDForms().Enums.Where(declared => declared.Name != "ThemeConstants")] });
 
         var expected = MSForms().Enums.Where(declared => declared.Name != "fmPicPosition").ToImmutableArray();
         Assert.AreEqual(LibraryJson.Write(new LibraryDescription { Name = "L", Enums = expected }), written);

@@ -212,11 +212,19 @@ public sealed class RDFormsLibraries : ILibrarySource
             Description = "RDForms forms and controls",
             DependsOn = [.. new[] { LibraryIdentity.Of(vb) }.Concat(vb.DependsOn).Append(LibraryIdentity.Of(msforms)).Concat(msforms.DependsOn)
                 .DistinctBy(dependency => dependency.Name, StringComparer.OrdinalIgnoreCase)],
-            Enums = [.. enums.Select(declared => declared with { IsAddition = false })],
+            Enums = [.. enums.Select(declared => declared with { IsAddition = false }), Themes],
             Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms))), .. itemClasses.Select(Owned), Owned(screen)],
             Modules = [Globals, LengthConversions],
         };
     }
+
+    // The values of a form's Theme. The names have a prefix: an enumeration's members are global in VBA.
+    private static readonly EnumDescription Themes = new()
+    {
+        Name = "ThemeConstants",
+        Description = "The colours a form is drawn in: the desktop's theme, light or dark.",
+        Members = [.. Enum.GetValues<FormTheme>().Select(theme => new EnumMemberDescription { Name = $"Theme{theme}", Value = (long)theme })],
+    };
 
     // The conversions between a form's units; the platform that runs the code computes them. A pixel is 1/96 inch.
     private static readonly ModuleDescription LengthConversions = new()
@@ -630,6 +638,8 @@ public sealed class RDFormsLibraries : ILibrarySource
             var settings = DesignerSettings.GetValueOrDefault(declared.Name) ?? [];
             foreach (var property in modelledClass.Properties.Where(property => !modelledClass.IsNotAvailableAtRunTime(property) && !Declared(property.Name)
                 && !ReferenceEquals(property, P.ValueMember) && !ReferenceEquals(property, P.DisplayMember)
+                // A VB6 form that is not ported has no Theme.
+                && !ReferenceEquals(property, P.Theme)
                 && !IsRDFormsNewName(declared.Name, property.Name) && !settings.Contains(property.Name, StringComparer.OrdinalIgnoreCase)))
                 members.AddRange(Added(PropertyAccessors(property, modelledClass.IsReadOnlyAtRunTimeOnAVisualBasic6Form(property), exported)));
         }
@@ -742,6 +752,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         var type when type == typeof(PictureSizeMode) => "fmPictureSizeMode",
         var type when type == typeof(PicturePosition) => "fmPicturePosition",
         var type when type == typeof(MatchEntry) => "fmMatchEntry",
+        var type when type == typeof(FormTheme) => Themes.Name,
         var type when type == typeof(ControlOrientation) => "fmOrientation",
         var type when type.IsEnum => "Long",
         _ => "Variant",
