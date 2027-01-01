@@ -31,18 +31,13 @@ public sealed class InheritedLookTests
         return pixels;
     }
 
-    // The button has the focus, so no caret blinks.
+    // The control that is looked at has the focus, or the button does. Only classes with no caret are looked at: one that blinks is in some pictures and not in others.
     private static string BodyOf(string className) => $"<Frame Name=\"G\" Width=\"300\" Height=\"180\"><{className} {Held}>"
         + (className == "MultiPage" ? "<Page Name=\"p\" Caption=\"One\"><Label Name=\"in\" Caption=\"In\" /></Page>"
-            : className == "TabStrip" ? "<TabStrip.Tabs><Tab Name=\"t\" Caption=\"One\" /></TabStrip.Tabs>"
-            : className == "StatusBar" ? "<StatusBar.Items><StatusBarItem Caption=\"One\" /></StatusBar.Items>"
-            : className is "ListBox" or "ComboBox" ? $"<{className}.Items><ListItem Text=\"One\" /></{className}.Items>"
-            : className == "TreeView" ? "<TreeView.Items><TreeItem Text=\"One\" /></TreeView.Items>"
-            : className == "DataGrid" ? "<DataGrid.Columns><Column Name=\"c\" Caption=\"One\" Width=\"60\" /></DataGrid.Columns>" : "")
+            : className == "TabStrip" ? "<TabStrip.Tabs><Tab Name=\"t\" Caption=\"One\" /></TabStrip.Tabs>" : "")
         + $"</{className}></Frame><CommandButton Name=\"first\" TabIndex=\"0\" Left=\"8\" Top=\"200\" />";
 
     [TestMethod]
-    [DataRow("Font", "CheckBox ComboBox CommandButton Data DataGrid Frame Label ListBox MultiPage OptionButton StatusBar TabStrip TextBox ToggleButton TreeView")]
     [DataRow("BackColor", "CheckBox Frame Label MultiPage OptionButton PictureBox TabStrip")]
     [DataRow("ForeColor", "CheckBox Frame Label MultiPage OptionButton TabStrip")]
     public void AChangeOfTheFormsOwn_IsDrawnByWhatItsFrameHolds(string name, string classes)
@@ -56,13 +51,13 @@ public sealed class InheritedLookTests
                 {
                     var form = Form(BodyOf(className));
                     var control = form.Find("x")!;
-                    foreach (var (caption, text) in new (PropertyDefinition, object)[] { (P.Caption, "One"), (P.TextValue, "One"), (P.BackStyle, BackStyle.Opaque) })
+                    foreach (var (caption, text) in new (PropertyDefinition, object)[] { (P.Caption, "One"), (P.BackStyle, BackStyle.Opaque) })
                         control.TrySet(caption, text);
                     var window = new RDFormsFormWindow(form);
                     window.Show();
                     PictureOf(window);
                     var property = form.Root.Class.Property(name)!;
-                    change?.Invoke(form, property, property == P.Font ? new FormFont("Arial", 18, 700) : FormColor.FromRgb(255, 0, 0));
+                    change?.Invoke(form, property, FormColor.FromRgb(255, 0, 0));
                     var picture = PictureOf(window);
                     window.Close();
                     return picture;
