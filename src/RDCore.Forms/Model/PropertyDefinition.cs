@@ -126,6 +126,9 @@ public abstract class PropertyDefinition
     // What the property's own rule takes, where its value type does not say it.
     internal ValueRule? Takes { get; init; }
 
+    // Whether its picture is an icon or a cursor, and no other.
+    internal bool TakesIconOnly => Takes?.Key == "IconOrCursor";
+
     // What the value type takes. A string that has no rule of its own is never refused, so a refused line of text is a shortcut.
     private ValueRule TypeRule() => Editor switch
     {

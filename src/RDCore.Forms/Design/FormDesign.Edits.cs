@@ -256,6 +256,10 @@ public static partial class FormDesign
     /// <see cref="SetItems"/> is given them.
     /// </para>
     /// <para>
+    /// A picture of a document in the format 2026.1 is set to the path of its file from the project's folder, written with <c>/</c> between its parts. An
+    /// empty path removes the picture. Whether the project has such a file is the caller's to check.
+    /// </para>
+    /// <para>
     /// A document that has the control's font changes only in the attributes that differ, and a size that is drawn as the one written stays as
     /// written. A <paramref name="font"/> with a <see cref="FormFont.Charset"/> of 0 keeps the character set the control has.
     /// </para>
@@ -286,7 +290,8 @@ public static partial class FormDesign
                 var component = SourceOf(selected, property);
                 if (component.Class.Property(property) is not { } definition || !IsListed(definition, component.Format))
                     return Refused("NoProperty", selected.IsUnnamed ? LabelOf(selected) : selected, property);
-                if (EditorOf(definition) == DesignEditor.None)
+                var kind = EditorOf(definition, component.Format);
+                if (kind == DesignEditor.None)
                     return Refused("ReadOnly", definition.Name);
                 if (definition == P.Font && font is { } whole)
                 {
@@ -295,8 +300,15 @@ public static partial class FormDesign
                         return Refused("FontParts");
                     editor.WriteFont(component, whole.Charset == 0 ? whole with { Charset = component.Get(P.Font).Charset } : whole);
                 }
-                else if (value is null)
+                else if (value is null || kind == DesignEditor.Picture && value.Length == 0)
                     editor.Write(component, (definition, null));
+                else if (kind == DesignEditor.Picture)
+                {
+                    // Without a point, the reader would take it for the picture itself.
+                    if (!FormXamlValues.IsPicturePath(value, component.Format) || !IsXml(value))
+                        return Refused("PicturePath");
+                    editor.Write(component, (definition, value.Replace('\\', '/')));
+                }
                 else if (definition == P.Items)
                     return Refused("ItemsNotAsText");
                 else if (definition == P.Font)

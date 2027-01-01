@@ -288,4 +288,10 @@
   <data name="OtherFormat" xml:space="preserve">
     <value>Les contrôles viennent d'un formulaire dans un autre format : ce formulaire ne peut pas les recevoir.</value>
   </data>
+  <data name="PictureInForm" xml:space="preserve">
+    <value>(dans le formulaire même)</value>
+  </data>
+  <data name="PicturePath" xml:space="preserve">
+    <value>Entrez le chemin d'un fichier d'image à partir du dossier du projet, comme assets/logo.png.</value>
+  </data>
 </root>
