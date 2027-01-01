@@ -21,8 +21,6 @@ public sealed class ListItemsSourceTests
 
     private sealed class Shown(RDFormsFormWindow window, ComponentInstance list, RecordingSink sink)
     {
-        public RecordingSink Sink => sink;
-
         public FormValue Source
         {
             get => window.Invoke(list, M.ItemsSource, [], CodeUnit.VB6);
@@ -40,6 +38,27 @@ public sealed class ListItemsSourceTests
             get => window.Invoke(list, M.SelectedIndex, [], CodeUnit.VB6).AsLong();
             set => window.Assign(list, M.SelectedIndex, [], FormValue.FromLong(value));
         }
+
+        public string Value
+        {
+            get => window.Invoke(list, M.ListValue, [], CodeUnit.VB6).AsString();
+            set => window.Assign(list, M.ListValue, [], FormValue.FromString(value));
+        }
+
+        // The changes the list raised since they were last read.
+        public string Changes
+        {
+            get
+            {
+                var changes = string.Join(" ", sink.Raised.Where(raised => raised is "List1.Changed" or "List1.SelectionChanged"));
+                sink.Raised.Clear();
+                return changes;
+            }
+        }
+
+        public void Select(int index) => window.Assign(list, M.Selected, [FormValue.FromLong(index)], FormValue.FromBoolean(true));
+
+        public bool IsSelected(int index) => window.Invoke(list, M.Selected, [FormValue.FromLong(index)], CodeUnit.VB6).AsBoolean();
 
         // What the control itself shows, which is not the component's items.
         public string Texts => string.Join(" ", ((global::Avalonia.Controls.ItemsControl)window.View.ControlOf(list)!).Items.Cast<string>());
@@ -125,20 +144,67 @@ public sealed class ListItemsSourceTests
         Assert.AreEqual("Elm", shown.Texts);
     });
 
-    // The same rows again are other rows: they select nothing either.
+    // MS-VBA, List = the same array with row 1 selected: ListIndex stays 1, a ListBox raises Change and Click, and a ComboBox nothing.
     [TestMethod]
-    [DataRow(ListBox)]
-    [DataRow(ComboBox)]
-    public void TheSelection_GoesWithTheItemsThatHadIt(string type) => On(type, shown =>
+    [DataRow(ListBox, "List1.Changed List1.SelectionChanged")]
+    [DataRow(ComboBox, "")]
+    public void TheSameRowsAgain_KeepTheSelectedRow(string type, string changes) => On(type, shown =>
     {
         shown.Rows = new[,] { { Oak }, { Pine } };
         shown.SelectedIndex = 1;
-        shown.Sink.Raised.Clear();
+        _ = shown.Changes;
 
         shown.Rows = new[,] { { Oak }, { Pine } };
 
-        Assert.AreEqual(-1, shown.SelectedIndex);
-        Assert.AreEqual(1, shown.Sink.Raised.Count(raised => raised == "List1.SelectionChanged"));
+        Assert.AreEqual((1, "Pine", changes), (shown.SelectedIndex, shown.Value, shown.Changes));
+    });
+
+    // More rows, fewer, then too few for the selected one.
+    [TestMethod]
+    [DataRow(ListBox, "List1.Changed List1.SelectionChanged")]
+    [DataRow(ComboBox, "List1.Changed")]
+    public void OtherRows_KeepTheSelectedRowByItsIndex_WhileTheyHaveIt(string type, string changes) => On(type, shown =>
+    {
+        shown.Rows = new[,] { { Oak }, { Pine } };
+        shown.SelectedIndex = 1;
+        _ = shown.Changes;
+
+        shown.Rows = new[,] { { Pine }, { Oak }, { Pine } };
+        Assert.AreEqual((1, "Oak", "Pine Oak Pine", changes), (shown.SelectedIndex, shown.Value, shown.Texts, shown.Changes));
+
+        shown.Rows = new[,] { { Oak }, { Pine } };
+        Assert.AreEqual((1, "Pine", "Oak Pine", changes), (shown.SelectedIndex, shown.Value, shown.Texts, shown.Changes));
+
+        shown.Rows = new[,] { { Oak } };
+        Assert.AreEqual((-1, "", "Oak", "List1.Changed List1.SelectionChanged"), (shown.SelectedIndex, shown.Value, shown.Texts, shown.Changes));
+    });
+
+    [TestMethod]
+    public void AMultiSelectList_KeepsEachSelectedRowByItsIndex() => On(ListBox, shown =>
+    {
+        shown.Rows = new[,] { { Oak }, { Pine }, { Oak } };
+        shown.Select(0);
+        shown.Select(2);
+        _ = shown.Changes;
+
+        shown.Rows = new[,] { { Pine }, { Oak } };
+
+        // The focus was on the row that went.
+        Assert.AreEqual((1, "List1.Changed List1.SelectionChanged"), (shown.SelectedIndex, shown.Changes));
+        Assert.IsTrue(shown.IsSelected(0));
+        Assert.IsFalse(shown.IsSelected(1));
+    }, list => list.Set(P.SelectionMode, SelectionMode.Multiple));
+
+    [TestMethod]
+    public void ATextTypedInACombo_StaysWithNewRows() => On(ComboBox, shown =>
+    {
+        shown.Rows = new[,] { { Oak } };
+        shown.Value = "Elm";
+        _ = shown.Changes;
+
+        shown.Rows = new[,] { { Pine }, { Oak } };
+
+        Assert.AreEqual((-1, "Elm", ""), (shown.SelectedIndex, shown.Value, shown.Changes));
     });
 
     [TestMethod]
