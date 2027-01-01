@@ -189,6 +189,30 @@ public sealed class DesignFormMovesTests
         Assert.AreEqual("", string.Join(Environment.NewLine, wrong));
     }
 
+    // Drawn as a rectangle, or added with no mouse: no slot is asked for.
+    [TestMethod]
+    [DataRow(null, null, "bar", 340d, 170d, 61d, 33d, DisplayName = "on the form, over a panel")]
+    [DataRow("fraNested", "fraNested", null, 340d, 450d, 61d, 33d, DisplayName = "in a Frame")]
+    [DataRow("grid", "grid", "lblCity", 130d, 340d, 61d, 33d, DisplayName = "in the cell it is over")]
+    [DataRow("#1", "#1", "cmdMiddle", 430d, 300d, 61d, 33d, DisplayName = "in a dock, undocked")]
+    [DataRow("#0", "#0", "lstHelp", 184d, 134d, 61d, 33d, DisplayName = "last in a stack")]
+    public void AToolWithNoSlot_IsWhereItIsDrawn_OnTop(string? into, string? parent, string? after, double left, double top, double width, double height)
+    {
+        var (place, before) = UI.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(Document);
+            var edit = design.Add(Document, "TextBox", Of(into), null, null, left, top, width, height, English);
+            design.Read(Applied(Document, edit));
+            var at = design.Places.Select(p => p.Control).ToList().IndexOf(edit.Select[0]);
+            return (design.Places[at], design.Places.Take(at).Last(p => p.Parent == design.Places[at].Parent && p.Name is not null));
+        });
+
+        Assert.AreEqual((new Rect(left, top, width, height), Of(parent)), (place.Bounds, place.Parent));
+        if (after is not null)
+            Assert.AreEqual(after, before.Name);
+    }
+
     private static string Form(string inner) => $"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"f\" Width=\"400\" Height=\"300\">\n{inner}\n</Form>\n";
 
     private const string Two = """
