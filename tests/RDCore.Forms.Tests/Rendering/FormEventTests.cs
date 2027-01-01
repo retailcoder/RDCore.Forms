@@ -31,7 +31,7 @@ public sealed class FormEventTests
     // A window with its sink, shown, with what it raised as it was shown kept.
     private static RDFormsFormWindow Open(ComponentInstance root, RecordingSink sink)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -353,7 +353,7 @@ public sealed class FormEventTests
         {
             var sink = new RecordingSink();
             var owner = Open(Root("Form1"), sink);
-            var dialog = new RDFormsFormWindow(new FormDefinition(Root("Form2")));
+            var dialog = new RDFormsFormWindow(new FormDefinition(Root("Form2")), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(dialog, sink);
             sink.Raised.Clear();
             for (var show = 1; show <= 3; show++)
@@ -379,7 +379,7 @@ public sealed class FormEventTests
         {
             var sink = new RecordingSink();
             var owner = Open(Root("Form1"), sink);
-            var dialog = new RDFormsFormWindow(new FormDefinition(Root("Form2")));
+            var dialog = new RDFormsFormWindow(new FormDefinition(Root("Form2")), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(dialog, sink);
             sink.Raised.Clear();
             _ = dialog.ShowDialog(owner);
@@ -540,7 +540,7 @@ public sealed class FormEventTests
         {
             var sink = new RecordingSink();
             var owner = Open(Root("Form1"), sink);
-            var dialog = new RDFormsFormWindow(new FormDefinition(Root("Form2")));
+            var dialog = new RDFormsFormWindow(new FormDefinition(Root("Form2")), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(dialog, sink);
             var activations = 0;
             sink.Handler = (source, raised, _) =>
@@ -603,7 +603,7 @@ public sealed class FormEventTests
         var (hidden, shown) = UI.Run(() =>
         {
             var sink = new RecordingSink();
-            var window = new RDFormsFormWindow(new FormDefinition(Root()));
+            var window = new RDFormsFormWindow(new FormDefinition(Root()), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, sink);
             void HideIt(object? sender, EventArgs e) => window.Hide();
             if (byTheHost)
@@ -629,7 +629,7 @@ public sealed class FormEventTests
         var (shown, activated) = UI.Run(() =>
         {
             var sink = new RecordingSink();
-            var window = new RDFormsFormWindow(new FormDefinition(Root())) { ShowActivated = false };
+            var window = new RDFormsFormWindow(new FormDefinition(Root()), TestLetCoercion.Instance) { ShowActivated = false };
             RDFormsControl.SetEventSink(window, sink);
             window.Show();
             Dispatcher.UIThread.RunJobs();

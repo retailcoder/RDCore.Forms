@@ -8,6 +8,7 @@ using RDCore.Forms.Avalonia.Dialogs;
 using RDCore.Forms.Drawing;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
+using RDCore.SDK.Runtime;
 using FormState = RDCore.Forms.Model.WindowState;
 using P = RDCore.Forms.Model.Properties;
 using PlatformState = Avalonia.Controls.WindowState;
@@ -126,13 +127,17 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// Creates a window that shows a form.
     /// </summary>
     /// <param name="form">The form.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="form"/> is <see langword="null"/>.</exception>
+    /// <param name="letCoercion">
+    /// Converts the values the program gives the form's members, such as the argument of a method or a list's cell, by the rules and the regional settings of the
+    /// program: a form has none of its own.
+    /// </param>
+    /// <exception cref="ArgumentNullException"><paramref name="form"/> or <paramref name="letCoercion"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The root of <paramref name="form"/> is not a <see cref="ComponentClasses.Form"/>.</exception>
     /// <remarks>
     /// Its file lists show the machine's file system, from the process's current directory.
     /// </remarks>
-    public RDFormsFormWindow(FormDefinition form)
-        : this(form, new FileSystem())
+    public RDFormsFormWindow(FormDefinition form, ILetCoercion letCoercion)
+        : this(form, letCoercion, new FileSystem())
     {
     }
 
@@ -140,15 +145,23 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// Creates a window that shows a form, with the file system its file lists show.
     /// </summary>
     /// <param name="form">The form.</param>
+    /// <param name="letCoercion">
+    /// Converts the values the program gives the form's members, such as the argument of a method or a list's cell, by the rules and the regional settings of the
+    /// program: a form has none of its own.
+    /// </param>
     /// <param name="fileSystem">The file system the form's file lists show, from its current directory.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="form"/> or <paramref name="fileSystem"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="form"/>, <paramref name="letCoercion"/> or <paramref name="fileSystem"/> is <see langword="null"/>.
+    /// </exception>
     /// <exception cref="ArgumentException">The root of <paramref name="form"/> is not a <see cref="ComponentClasses.Form"/>.</exception>
-    public RDFormsFormWindow(FormDefinition form, IFileSystem fileSystem)
+    public RDFormsFormWindow(FormDefinition form, ILetCoercion letCoercion, IFileSystem fileSystem)
     {
         ArgumentNullException.ThrowIfNull(form);
+        ArgumentNullException.ThrowIfNull(letCoercion);
         ArgumentNullException.ThrowIfNull(fileSystem);
         if (!ReferenceEquals(form.Root.Class, ComponentClasses.Form))
             throw new ArgumentException($"The form's root is a {form.Root.Class.TypeName}, not an RDForms.Form.", nameof(form));
+        form.Root.LetCoercion = letCoercion;
         inside = new RDFormsFormInside(this, form, fileSystem);
         Content = inside;
         // Light, whatever the application's theme, until the host keeps the system's.

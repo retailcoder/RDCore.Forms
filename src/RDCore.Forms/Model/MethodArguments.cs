@@ -1,9 +1,11 @@
-﻿using System.Globalization;
+﻿using System.Runtime.InteropServices;
+using RDCore.SDK.Model.Types;
+using RDCore.SDK.Model.Types.Abstract;
 
 namespace RDCore.Forms.Model;
 
-// The arguments of a method call, checked as VB6 checks them and coerced as a VB6 control coerces a Variant it is given, and the values a program
-// gives an item's members.
+// The arguments of a method call, checked as VB6 checks them, and the values a program gives a component's or an item's members, let-coerced to the type the
+// member needs by the program's own rules (ComponentInstance.LetCoercion).
 internal static class MethodArguments
 {
     // One argument per parameter, null where one is left out. Too many is 450 and a required one left out 449.
@@ -38,59 +40,33 @@ internal static class MethodArguments
         return given;
     }
 
-    // A Single: Null is 94, a value with no number 13, and one past a Single's range 6.
-    internal static float Single(FormValue value)
-    {
-        var number = Number(value, FormError.InvalidUseOfNull);
-        if (Math.Abs(number) > float.MaxValue)
-            throw new FormErrorException(FormError.Overflow);
-        return (float)number;
-    }
+    internal static float Single(ComponentInstance component, FormValue value) => (float)Coerced(component, value, VBSingleType.TypeInfo);
 
-    // A Double: a value with no number is 13, and Null 94.
-    internal static double Double(FormValue value) => Number(value, FormError.InvalidUseOfNull);
+    internal static double Double(ComponentInstance component, FormValue value) => (double)Coerced(component, value, VBDoubleType.TypeInfo);
 
-    // An Integer, rounded half to even: a value with no number 13, Null what the caller says, and one past an Integer's range 6.
-    internal static short Integer(FormValue value, FormError ofNull)
-    {
-        var number = Math.Round(Number(value, ofNull));
-        if (number is < short.MinValue or > short.MaxValue)
-            throw new FormErrorException(FormError.Overflow);
-        return (short)number;
-    }
+    // An Integer, for which Null is what the caller says.
+    internal static short Integer(ComponentInstance component, FormValue value, FormError ofNull) =>
+        value.Kind == FormValueKind.Null ? throw new FormErrorException(ofNull) : (short)Coerced(component, value, VBIntegerType.TypeInfo);
 
-    // A Long, rounded half to even: a value with no number 13, Null 94, and one past a Long's range 6.
-    internal static int Long(FormValue value)
-    {
-        var number = Math.Round(Number(value, FormError.InvalidUseOfNull));
-        if (number is < int.MinValue or > int.MaxValue)
-            throw new FormErrorException(FormError.Overflow);
-        return (int)number;
-    }
+    internal static int Long(ComponentInstance component, FormValue value) => (int)Coerced(component, value, VBLongType.TypeInfo);
 
     // A Long that a program may leave out.
-    internal static int? LongOrNone(FormValue? value) => value is { } given ? Long(given) : null;
+    internal static int? LongOrNone(ComponentInstance component, FormValue? value) => value is { } given ? Long(component, given) : null;
 
-    // A Boolean: True for a number other than 0, and for the string "True" without regard to case, False for "False" (MS-VBAL §5.5.1.2.2).
-    // Null is 94, and another value with no number 13.
-    internal static bool Boolean(FormValue value) => value switch
-    {
-        { Kind: FormValueKind.Boolean } => value.AsBoolean(),
-        { Kind: FormValueKind.String } when bool.TryParse(value.AsString().Trim(), out var truth) => truth,
-        _ => Number(value, FormError.InvalidUseOfNull) != 0,
-    };
+    internal static bool Boolean(ComponentInstance component, FormValue value) => (bool)Coerced(component, value, VBBooleanType.TypeInfo);
 
-    // A String: Empty is "", Null 94. The caller gives a String parameter a String (see RDFormsFormWindow.Invoke); another value is 13.
-    internal static string String(FormValue value) => value.Kind switch
-    {
-        FormValueKind.String => value.AsString(),
-        FormValueKind.Empty => "",
-        FormValueKind.Null => throw new FormErrorException(FormError.InvalidUseOfNull),
-        _ => throw new FormErrorException(FormError.TypeMismatch),
-    };
+    internal static string String(ComponentInstance component, FormValue value) => (string)Coerced(component, value, VBStringType.TypeInfo);
 
     // A String that a program may leave out.
-    internal static string? StringOrNone(FormValue? value) => value is { } given ? String(given) : null;
+    internal static string? StringOrNone(ComponentInstance component, FormValue? value) => value is { } given ? String(component, given) : null;
+
+    // The text a list shows and finds a value by: "" for a value that has none, such as Null, an object or an array, and an Error's as Print writes it.
+    internal static string TextOf(ComponentInstance component, FormValue value) => value.Kind switch
+    {
+        FormValueKind.Null or FormValueKind.Object or FormValueKind.Array => "",
+        FormValueKind.Error => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Error {value.AsError()}"),
+        _ => String(component, value),
+    };
 
     // An item's picture: the bytes of a picture's file, or Nothing for none. Anything else is 13.
     internal static byte[]? Picture(FormValue value) => value switch
@@ -100,17 +76,28 @@ internal static class MethodArguments
         _ => throw new FormErrorException(FormError.TypeMismatch),
     };
 
-    private static double Number(FormValue value, FormError ofNull) => value.Kind switch
+    private static object Coerced(ComponentInstance component, FormValue value, VBType type)
     {
-        FormValueKind.Empty => 0,
-        FormValueKind.Null => throw new FormErrorException(ofNull),
-        FormValueKind.Boolean => value.AsBoolean() ? -1 : 0,
-        FormValueKind.Byte or FormValueKind.Integer or FormValueKind.Long or FormValueKind.LongLong or FormValueKind.Single
-            or FormValueKind.Double or FormValueKind.Currency or FormValueKind.Decimal =>
-            Convert.ToDouble(value.ClrValue, CultureInfo.InvariantCulture),
-        FormValueKind.Date => value.AsDate().ToOADate(),
-        FormValueKind.String when double.TryParse(value.AsString().Trim(), NumberStyles.Float | NumberStyles.AllowThousands,
-            CultureInfo.CurrentCulture, out var parsed) => parsed,
-        _ => throw new FormErrorException(FormError.TypeMismatch),
-    };
+        // A String or a Long that is one already needs no program: a designer's list has both.
+        if (value.Kind == FormValueKind.String && ReferenceEquals(type, VBStringType.TypeInfo) || value.Kind == FormValueKind.Long && ReferenceEquals(type, VBLongType.TypeInfo))
+            return value.ClrValue!;
+        // An object's default member is read before the form is given its value: one that is still an object has none.
+        if (value.Kind is FormValueKind.Object or FormValueKind.Array)
+            throw new FormErrorException(FormError.TypeMismatch);
+        var given = value.Kind switch
+        {
+            FormValueKind.Empty => null,
+            FormValueKind.Null => DBNull.Value,
+            FormValueKind.Currency => new CurrencyWrapper(value.AsCurrency()),
+            FormValueKind.Error => new ErrorWrapper(unchecked((int)0x800A0000) | value.AsError()),
+            _ => value.ClrValue,
+        };
+        return component.LetCoercion.LetCoerce(given, type, out var result) switch
+        {
+            0 => result!,
+            6 => throw new FormErrorException(FormError.Overflow),
+            94 => throw new FormErrorException(FormError.InvalidUseOfNull),
+            _ => throw new FormErrorException(FormError.TypeMismatch),
+        };
+    }
 }

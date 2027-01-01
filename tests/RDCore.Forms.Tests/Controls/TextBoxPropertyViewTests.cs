@@ -89,7 +89,7 @@ public sealed class TextBoxPropertyViewTests
         var form = new FormDefinition(root);
         var text1 = form.Components.Single(c => c.Name == "Text1");
         first(text1);
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         window.View.ControlOf(text1)!.Focus();
@@ -297,7 +297,7 @@ public sealed class TextBoxPropertyViewTests
             var text1 = Add("Text1", 8).Set(P.MultiLine, true).Set(P.Height, 60d);
             Add("Text2", 96);
             var text3 = Add("Text3", 160);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             window.View.ControlOf(text1)!.Focus();

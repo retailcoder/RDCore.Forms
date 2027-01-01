@@ -40,7 +40,7 @@ public sealed class PanelInputTests
     private static T Run<T>(string body, Func<Running, T> ask) => UI.Run(() =>
     {
         var form = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"F\" Width=\"480\" Height=\"320\">{body}</Form>").Form!;
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         var sink = new RecordingSink();
         RDFormsControl.SetEventSink(window, sink);
         window.Show();

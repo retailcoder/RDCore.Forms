@@ -28,7 +28,7 @@ public sealed class FormWindowStateTests
 
     private static RDFormsFormWindow Loaded(ComponentInstance root, RecordingSink sink)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         return window;
     }
@@ -360,7 +360,7 @@ public sealed class FormWindowStateTests
                         read.Add(Places());
                 },
             };
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, sink);
             Show(window);
             TellSize(window, new Size(400, 300), WindowResizeReason.User);

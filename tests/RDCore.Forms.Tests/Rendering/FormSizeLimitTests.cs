@@ -28,7 +28,7 @@ public sealed class FormSizeLimitTests
 
     private static RDFormsFormWindow Window(FormDefinition form, RecordingSink sink)
     {
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         return window;
     }

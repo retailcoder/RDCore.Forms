@@ -33,7 +33,7 @@ public sealed class ListMemberTests
             list.Set(P.DropDownStyle, chosen);
         list.SetContainer(root);
         var sink = new RecordingSink();
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -299,7 +299,7 @@ public sealed class ListMemberTests
             var list = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.Left, 8d).Set(P.Top, 8d).Set(P.Width, 120d).Set(P.Height, 90d)
                 .SetItems(["a", "b", "c"]).Set(P.SelectionMode, SelectionMode.Multiple);
             list.SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, new RecordingSink());
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -533,7 +533,7 @@ public sealed class ListMemberTests
         {
             var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
             var form = new FormDefinition(root);
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, new RecordingSink());
             window.Show();
             Dispatcher.UIThread.RunJobs();

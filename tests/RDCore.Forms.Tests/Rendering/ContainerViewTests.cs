@@ -31,7 +31,7 @@ public sealed class ContainerViewTests
         new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.TabIndex, (short)3).Set(P.Left, 8d).Set(P.Top, 180d)
             .Set(P.Width, 100d).Set(P.Height, 24d).SetContainer(root);
         var form = new FormDefinition(root);
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         var sink = new RecordingSink();
         RDFormsControl.SetEventSink(window, sink);
         window.Show();

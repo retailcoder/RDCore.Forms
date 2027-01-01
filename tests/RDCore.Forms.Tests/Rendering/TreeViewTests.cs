@@ -31,7 +31,7 @@ public sealed class TreeViewTests
             Tree = new ComponentInstance(ComponentClasses.TreeView, "Tree1").Set(P.Left, 8d).Set(P.Top, 8d).Set(P.Width, 200d).Set(P.Height, 160d)
                 .Set(P.TreeItems, items);
             Tree.SetContainer(root);
-            Window = new RDFormsFormWindow(new FormDefinition(root));
+            Window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(Window, Sink);
             Window.Closing += (_, _) => RDFormsControl.SetEventSink(Window, null);
             Window.Show();

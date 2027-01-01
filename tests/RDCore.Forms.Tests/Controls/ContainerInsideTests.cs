@@ -72,7 +72,7 @@ public sealed class ContainerInsideTests
         var (made, shown, distances) = UI.Run(() =>
         {
             var form = Form(tabs);
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             if (scale != 1)
                 window.SetRenderScaling(scale);
             var made = Places(form);
@@ -116,7 +116,7 @@ public sealed class ContainerInsideTests
         var (before, after) = UI.Run(() =>
         {
             var form = Form("MultiRow=\"True\" TabFixedWidth=\"100\" TabFixedHeight=\"20\"");
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             var before = form.Find("cmdThree")!.Get(P.Top);
             var pages = Pages.Of(form, form.Find("mlt")!);
             pages.Add(caption: "Third");

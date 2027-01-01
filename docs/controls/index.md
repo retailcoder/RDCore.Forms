@@ -49,10 +49,11 @@ using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Import.VB6;
 using RDCore.Forms.Model;
+using RDCore.SDK.Runtime;
 
-// In a running Avalonia application.
+// In a running Avalonia application, where letCoercion is the ILetCoercion of the program.
 var form = VB6FormReader.ReadFile("Form1.frm").Form!;
-var window = new RDFormsFormWindow(form);
+var window = new RDFormsFormWindow(form, letCoercion);
 RDFormsControl.SetEventSink(window, new PrintingSink());
 window.Show();
 
@@ -62,6 +63,8 @@ sealed class PrintingSink : IComponentEventSink
         Console.WriteLine($"{source.Name}_{definition.Name}");
 }
 ```
+
+A form has no conversion rules of its own. The window is given the `ILetCoercion` of the program it runs for, an interface of RDCore.SDK, and asks it to convert every value the program gives a member to the type the member needs: the `"1.5"` of a `Move`, or the date in a list's cell. Numbers and dates are read and written by the program's regional settings, not by the machine's.
 
 The sink is called with the component, the event, and its arguments in the order of the event's parameters. A handler's assignment to an argument, such as a `KeyAscii` set to 0, is written back into the array, and the control reads it there.
 

@@ -53,7 +53,7 @@ public sealed class InheritedLookTests
                     var control = form.Find("x")!;
                     foreach (var (caption, text) in new (PropertyDefinition, object)[] { (P.Caption, "One"), (P.BackStyle, BackStyle.Opaque) })
                         control.TrySet(caption, text);
-                    var window = new RDFormsFormWindow(form);
+                    var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
                     window.Show();
                     PictureOf(window);
                     var property = form.Root.Class.Property(name)!;
@@ -95,13 +95,13 @@ public sealed class InheritedLookTests
             const string colours = "BackColor=\"#FF0000\" ForeColor=\"#FFFFFF\"";
             const string frame = $"Name=\"G\" Left=\"100\" Width=\"150\" Height=\"100\" {colours}";
             var form = Form($"<Frame {frame} />{label} />");
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             window.Show();
             PictureOf(window);
             form.SetContainer(form.Find("x")!, form.Find("G"));
             var moved = PictureOf(window);
             window.Close();
-            window = new RDFormsFormWindow(Form($"<Frame {frame}>{label} {colours} /></Frame>"));
+            window = new RDFormsFormWindow(Form($"<Frame {frame}>{label} {colours} /></Frame>"), TestLetCoercion.Instance);
             window.Show();
             var there = PictureOf(window);
             window.Close();
@@ -122,7 +122,7 @@ public sealed class InheritedLookTests
         var (shown, read, isWritten, shownHeld) = UI.Run(() =>
         {
             var form = Form($"<{className} Name=\"x\" Left=\"{expected.Split(' ')[0]}\" Top=\"0\" /><{className} Name=\"held\" Anchor=\"Right\" />");
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             window.Show();
             string Turn(string name)
             {
@@ -148,7 +148,7 @@ public sealed class InheritedLookTests
         {
             var form = Form("<Label Name=\"x\" Width=\"60\" Height=\"40\" />");
             form.Root.Set(P.MousePointer, MousePointer.Hourglass);
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var shown = window.View.ControlOf(form.Find("x")!)!.Cursor?.ToString();

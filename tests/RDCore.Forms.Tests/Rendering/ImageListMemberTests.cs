@@ -22,7 +22,7 @@ public sealed class ImageListMemberTests
             frame.SetContainer(root);
             var imageList = new ComponentInstance(ComponentClasses.ImageList, "ImageList1");
             imageList.SetContainer(onTheForm ? root : frame);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
 
             var images = (ListImages)window.Invoke(imageList, M.ListImages, []).AsObject()!;
             var refused = Assert.ThrowsExactly<FormErrorException>(() => window.Assign(imageList, M.ListImages, [], FormValue.Nothing));

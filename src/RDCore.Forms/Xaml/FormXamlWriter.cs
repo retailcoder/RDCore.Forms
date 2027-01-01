@@ -245,7 +245,7 @@ internal sealed class FormXamlWriter
         WriteMember("Name", item.Name, "");
         WriteMember("Tag", item.Tag, "");
         if (item.HasOwnValue)
-            WriteValue("Value", item.Value.ToText(CultureInfo.InvariantCulture));
+            WriteValue("Value", FormXamlValues.FormatItemValue(item.Value));
     }
 
     // One StatusBarItem for each item, with its Caption, and its other members where they are not an item's defaults.

@@ -30,7 +30,7 @@ public sealed class PanelViewTests
     private static T Shown<T>(string body, Func<RDFormsFormWindow, FormDefinition, T> ask) => UI.Run(() =>
     {
         var form = FormXaml.Read(Document(body)).Form!;
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         window.Show();
         Layout();
         try

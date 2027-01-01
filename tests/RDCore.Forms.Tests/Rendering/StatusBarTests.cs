@@ -27,7 +27,7 @@ public sealed class StatusBarTests
             var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 420d).Set(P.Height, 240d);
             Bar = new ComponentInstance(ComponentClasses.StatusBar, "Status1").Set(P.Height, 24d).Set(P.StatusBarItems, items);
             Bar.SetContainer(root);
-            Window = new RDFormsFormWindow(new FormDefinition(root));
+            Window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(Window, Sink);
             Window.Closing += (_, _) => RDFormsControl.SetEventSink(Window, null);
             Window.Show();

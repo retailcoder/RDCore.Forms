@@ -308,7 +308,7 @@ public sealed class VB6FormReaderTests
 
         var component = import.Form!.Find("List1")!;
         CollectionAssert.AreEqual(new[] { "Oak", "Pine" }, component.ItemTexts());
-        Assert.AreEqual(expected, string.Join(", ", component.Get(Properties.Items).Select(item => $"{item.Value.Kind} {item.Value.ToText(CultureInfo.InvariantCulture)}")));
+        Assert.AreEqual(expected, string.Join(", ", component.Get(Properties.Items).Select(item => $"{item.Value.Kind} {RDCore.Forms.Xaml.FormXamlValues.FormatItemValue(item.Value)}")));
         Assert.IsEmpty(import.Diagnostics);
         Assert.IsEmpty(component.UnmodelledProperties);
     }

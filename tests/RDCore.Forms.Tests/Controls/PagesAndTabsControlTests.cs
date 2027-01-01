@@ -34,7 +34,7 @@ public sealed class PagesAndTabsControlTests
 
     private static (RDFormsFormWindow Window, RecordingSink Sink) Show(FormDefinition form)
     {
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         var sink = new RecordingSink();
         RDFormsControl.SetEventSink(window, sink);
         window.Closing += (_, _) => RDFormsControl.SetEventSink(window, null);
@@ -291,7 +291,7 @@ public sealed class PagesAndTabsControlTests
             var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
             var instance = TabStrip().Set(P.SelectedIndex, 1);
             instance.SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             object? Read(string member) => window.Invoke(instance, instance.Class.Method(member)!, []).AsObject();
             int Error(string member) => Assert.ThrowsExactly<FormErrorException>(
                 () => window.Assign(instance, instance.Class.Method(member)!, [], FormValue.Nothing)).Error.Number;

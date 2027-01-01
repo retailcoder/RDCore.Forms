@@ -33,7 +33,7 @@ public sealed class OneStackTests
 
     private static (RDFormsFormWindow Window, RecordingSink Sink) Show(FormDefinition form)
     {
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         var sink = new RecordingSink();
         RDFormsControl.SetEventSink(window, sink);
         window.Show();

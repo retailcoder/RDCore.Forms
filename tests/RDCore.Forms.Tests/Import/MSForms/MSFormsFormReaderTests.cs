@@ -561,7 +561,7 @@ public sealed class MSFormsFormReaderTests
             var form = MSFormsFormReader.ReadFile(Fixture("Resources.frm")).Form!;
             Assert.AreSame(ComponentClasses.Form, form.Root.Class);
             form.Root.Set(P.Icon, Icon(1, Png(2, 2)));
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var icon = window.Icon;

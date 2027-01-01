@@ -15,7 +15,7 @@ public sealed class UnwrittenSizeTests
     private static FormDefinition Show(string body, string ns = FormXaml.Namespace2026_1)
     {
         var form = FormXaml.Read($"<Form xmlns=\"{ns}\" Name=\"Form1\">{body}</Form>").Form!;
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return form;
@@ -90,7 +90,7 @@ public sealed class UnwrittenSizeTests
     public void AButtonsAlignment_PutsItsCaptionOnThatSide(string alignment, HorizontalAlignment side) => UI.Run(() =>
     {
         var form = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"Form1\"><CommandButton Name=\"C1\" Alignment=\"{alignment}\" /></Form>").Form!;
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         window.Show();
         Dispatcher.UIThread.RunJobs();
 

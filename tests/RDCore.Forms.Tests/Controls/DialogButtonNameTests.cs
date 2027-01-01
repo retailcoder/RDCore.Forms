@@ -28,7 +28,7 @@ public sealed class DialogButtonNameTests
     // The names of the controls Enter and Esc click, from the box that has the focus.
     private static List<string> Clicked(FormDefinition form, Action<FormDefinition>? after = null)
     {
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         var sink = new RecordingSink();
         RDFormsControl.SetEventSink(window, sink);
         window.Show();

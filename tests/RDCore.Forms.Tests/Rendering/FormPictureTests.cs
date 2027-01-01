@@ -28,7 +28,7 @@ public sealed class FormPictureTests
 
     private static RDFormsFormWindow Show(ComponentInstance root)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return window;
@@ -118,7 +118,7 @@ public sealed class FormPictureTests
     {
         var raised = UI.Run(() =>
         {
-            var window = new RDFormsFormWindow(new FormDefinition(Root().Set(P.Picture, Bitmap2x2)));
+            var window = new RDFormsFormWindow(new FormDefinition(Root().Set(P.Picture, Bitmap2x2)), TestLetCoercion.Instance);
             var sink = new RecordingSink();
             RDFormsControl.SetEventSink(window, sink);
             window.Closing += (_, _) => RDFormsControl.SetEventSink(window, null);

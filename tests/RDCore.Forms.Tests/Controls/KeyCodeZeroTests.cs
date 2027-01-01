@@ -213,7 +213,7 @@ public sealed class KeyCodeZeroTests
             var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d).Set(P.KeyPreview, true);
             var text1 = new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.Width, 120d).Set(P.Height, 21d).Set(P.TextValue, "abc");
             text1.SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             var sink = new RecordingSink();
             RDFormsControl.SetEventSink(window, sink);
             window.Closing += (_, _) => RDFormsControl.SetEventSink(window, null);
@@ -378,7 +378,7 @@ public sealed class KeyCodeZeroTests
             multiPage.SetContainer(root);
             foreach (var name in new[] { "Page1", "Page2" })
                 new ComponentInstance(ComponentClasses.Page, name).SetContainer(multiPage);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             var sink = new RecordingSink();
             RDFormsControl.SetEventSink(window, sink);
             window.Closing += (_, _) => RDFormsControl.SetEventSink(window, null);

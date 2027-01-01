@@ -27,7 +27,7 @@ public sealed class FormResizeOrderTests
 
     private static RDFormsFormWindow Window(FormDefinition form, RecordingSink sink)
     {
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         return window;
     }

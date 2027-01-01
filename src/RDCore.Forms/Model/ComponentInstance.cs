@@ -2,6 +2,7 @@
 // Copyright (c) 2024 Bartosz Korczyński. Copyright (c) 2026 The HexIDE Authors. MIT License; see NOTICE.md.
 
 using System.Text;
+using RDCore.SDK.Runtime;
 
 namespace RDCore.Forms.Model;
 
@@ -122,6 +123,16 @@ public sealed class ComponentInstance
 
     // The layout of the form whose root this is, where it has one: FormLayout.Of makes it.
     internal FormLayout? Layout { get; set; }
+
+    private ILetCoercion? letCoercion;
+
+    // How the program that runs the component's form converts a value to the type a member needs, which its root holds: RDFormsFormWindow gives it. A form in
+    // a designer has none, as no program gives it a value.
+    internal ILetCoercion LetCoercion
+    {
+        get => Root.letCoercion ?? throw new InvalidOperationException($"No program runs the form of {Name}: a value is converted on the form of an RDFormsFormWindow.");
+        set => letCoercion = value;
+    }
 
     // The layout of the component's form, or null where it has none.
     internal FormLayout? LayoutOfForm => Root.Layout;
@@ -291,6 +302,9 @@ public sealed class ComponentInstance
             }
         }
 
+        // A component taken out of its form still converts as its program does.
+        if (Container is not null)
+            letCoercion = Root.letCoercion;
         var inherited = container is null || Container is null || ReferenceEquals(container, Container) ? null : InheritedProperties.Followed(this);
         Container?.contents.Remove(this);
         Holder?.arranged?.Remove(this);

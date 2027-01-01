@@ -27,7 +27,7 @@ public sealed class ControlKeyTests
     // The window, with the control focused and what was raised so far forgotten.
     private static RDFormsFormWindow Open(ComponentInstance root, ComponentInstance focused, RecordingSink sink)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
         Dispatcher.UIThread.RunJobs();

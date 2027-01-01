@@ -28,7 +28,7 @@ public sealed class ListItemMemberTests
         set?.Invoke(list);
         list.SetContainer(root);
         var sink = new RecordingSink();
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
         Dispatcher.UIThread.RunJobs();

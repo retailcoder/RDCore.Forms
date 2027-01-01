@@ -33,7 +33,7 @@ public sealed class FormMethodTests
 
     private static RDFormsFormWindow Window(ComponentInstance root, RecordingSink sink)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         return window;
     }

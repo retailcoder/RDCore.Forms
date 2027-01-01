@@ -36,7 +36,7 @@ public sealed class FormObjectMemberTests
     private static (RDFormsFormWindow Window, RecordingSink Sink) Open(ComponentInstance root, RDFormsProgram? program = null)
     {
         var sink = new RecordingSink();
-        var window = new RDFormsFormWindow(new FormDefinition(root)) { Program = program ?? new RDFormsProgram() };
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance) { Program = program ?? new RDFormsProgram() };
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -81,7 +81,7 @@ public sealed class FormObjectMemberTests
     {
         var names = UI.Run(() =>
         {
-            var loaded = new RDFormsFormWindow(new FormDefinition(Form()));
+            var loaded = new RDFormsFormWindow(new FormDefinition(Form()), TestLetCoercion.Instance);
             List<string> result = [Active(loaded)];
             var (window, _) = Open(Form());
             result.Add(Active(window));
@@ -126,7 +126,7 @@ public sealed class FormObjectMemberTests
         var (before, after) = UI.Run(() =>
         {
             var form = new FormDefinition(new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d));
-            var window = new RDFormsFormWindow(form) { Program = new RDFormsProgram() };
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance) { Program = new RDFormsProgram() };
             window.Show();
             var added = form.AddControl("RDForms.TextBox", "txtNew");
             added.Set(P.Visible, true);
@@ -182,7 +182,7 @@ public sealed class FormObjectMemberTests
             var menu = new ComponentInstance(ComponentClasses.Menu, "mnuFile").Set(P.Caption, "File");
             menu.SetContainer(root);
             new ComponentInstance(ComponentClasses.Menu, "mnuOpen").Set(P.Caption, "Open").SetContainer(menu);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             return new[] { "TextBox1", "TextBox3", "Page1", "TextBox4", "Timer1", "ImageList1", "mnuFile", "mnuOpen" }.Select(name =>
             {
                 var component = Named(window, name);
@@ -201,7 +201,7 @@ public sealed class FormObjectMemberTests
         {
             var root = Form();
             new ComponentInstance(ComponentClasses.Menu, "mnuFile").Set(P.Caption, "File").SetContainer(root);
-            return Call(new RDFormsFormWindow(new FormDefinition(root)), "Count");
+            return Call(new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance), "Count");
         });
 
         Assert.AreEqual(FormValue.FromInteger(5), count);
@@ -216,7 +216,7 @@ public sealed class FormObjectMemberTests
             var grid = Add(root, ComponentClasses.DataGrid, "DataGrid1", 180, 50);
             var timer = new ComponentInstance(ComponentClasses.Timer, "Timer1");
             timer.SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             string Assigned(ComponentInstance component, string member, FormValue value) =>
                 $"{component.Name}.{member}: {ErrorOf(() => window.Assign(component, Member(component, member), [], value))}";
             var form = FormValue.FromObject(root);
@@ -237,7 +237,7 @@ public sealed class FormObjectMemberTests
     {
         UI.Run(() =>
         {
-            var window = new RDFormsFormWindow(new FormDefinition(Form()));
+            var window = new RDFormsFormWindow(new FormDefinition(Form()), TestLetCoercion.Instance);
             var other = Add(Form("Form2"), ComponentClasses.TextBox, "TextBox9", 8);
             Assert.ThrowsExactly<ArgumentException>(() => window.Invoke(other, Member(other, "Parent"), []));
         });
@@ -358,7 +358,7 @@ public sealed class FormObjectMemberTests
             var inside = Raised(sink);
             window.Close();
             var early = new RecordingSink();
-            var notShown = new RDFormsFormWindow(new FormDefinition(Form()));
+            var notShown = new RDFormsFormWindow(new FormDefinition(Form()), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(notShown, early);
             Call(notShown, "ValidateControls");
             return (inside, Raised(early));

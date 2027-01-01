@@ -41,7 +41,7 @@ public sealed class ComboStyleTests
     // The window, with a control focused and what was raised so far forgotten.
     private static (RDFormsFormWindow Window, RDFormsComboBox Combo) Open(ComponentInstance root, ComponentInstance combo, RecordingSink sink, string focused = "Combo1")
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
         Dispatcher.UIThread.RunJobs();

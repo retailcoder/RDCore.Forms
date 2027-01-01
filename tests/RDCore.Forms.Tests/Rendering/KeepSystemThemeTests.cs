@@ -71,7 +71,7 @@ public sealed class KeepSystemThemeTests
 
     private static RDFormsFormWindow Open(ComponentInstance root, bool keep)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root)) { KeepSystemTheme = keep };
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance) { KeepSystemTheme = keep };
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return window;
@@ -131,7 +131,7 @@ public sealed class KeepSystemThemeTests
     {
         var (bar, text) = Under(ThemeVariant.Dark, () =>
         {
-            var window = new RDFormsFormWindow(new FormDefinition(Probe()));
+            var window = new RDFormsFormWindow(new FormDefinition(Probe()), TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var colours = (Of(window.MenuBar.Background), Of(window.MenuBar.Items.OfType<MenuItem>().Single().Foreground));
@@ -148,7 +148,7 @@ public sealed class KeepSystemThemeTests
         var root = Probe();
         var look = Under(ThemeVariant.Dark, () =>
         {
-            var window = new RDFormsFormWindow(new FormDefinition(root)) { KeepSystemTheme = true };
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance) { KeepSystemTheme = true };
             Dispatcher.UIThread.RunJobs();
             var look = LookOf(window);
             window.Close();

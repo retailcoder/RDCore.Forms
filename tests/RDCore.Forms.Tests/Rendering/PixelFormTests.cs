@@ -37,7 +37,7 @@ public sealed class PixelFormTests
     private static (List<string> Clicks, T Read) Click<T>(FormDefinition form, Func<RDFormsFormWindow, T> read, params Point[] points) => UI.Run(() =>
     {
         List<string> clicks = [];
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, new RecordingSink
         {
             Handler = (source, raised, arguments) =>

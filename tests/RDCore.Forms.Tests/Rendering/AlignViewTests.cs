@@ -29,7 +29,7 @@ public sealed class AlignViewTests
             var first = Box(root, "First", Align.Top, 30);
             var last = Box(root, "Last", Align.Top, 20);
             var left = Box(root, "Side", Align.Left, 50);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             window.Show();
             window.Invoke(first, M.ZOrder, [FormValue.FromInteger(0)]);
             window.Invoke(last, M.ZOrder, [FormValue.FromInteger(1)]);

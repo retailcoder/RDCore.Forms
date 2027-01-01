@@ -40,7 +40,7 @@ public sealed class ProgressDrawingTests
         var bar = new ComponentInstance(ComponentClasses.ProgressBar, "Bar1").Set(P.Width, 200d).Set(P.Height, 20d);
         bar.SetContainer(root);
         new ComponentInstance(ComponentClasses.Timer, "Timer1").Set(P.Interval, 100).Set(P.Enabled, true).SetContainer(root);
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         var sink = new RecordingSink();
         var clock = shared ?? new FakeTimeProvider();
         RDFormsControl.SetEventSink(window, sink);

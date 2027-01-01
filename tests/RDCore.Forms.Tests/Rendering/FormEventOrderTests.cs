@@ -52,7 +52,7 @@ public sealed class FormEventOrderTests
 
     private static RDFormsFormWindow Open(ComponentInstance root, RecordingSink sink)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -270,7 +270,7 @@ public sealed class FormEventOrderTests
         {
             var sink = new RecordingSink();
             var root = Form();
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, sink);
             Named(root, "TextBox1").Set(P.TextValue, "1");
             Dispatcher.UIThread.RunJobs();

@@ -24,7 +24,7 @@ public sealed class StretchedAutoSizeTests
     private static (double Opened, double Narrowed, double Back, double OpenedNarrow) HeightsOf(string body) => UI.Run(() =>
     {
         var form = FormXaml.Read(Document(body, 300)).Form!;
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         var opened = Height(form);
@@ -34,7 +34,7 @@ public sealed class StretchedAutoSizeTests
         var back = Height(form);
         window.Close();
         var narrow = FormXaml.Read(Document(body, 180)).Form!;
-        window = new RDFormsFormWindow(narrow);
+        window = new RDFormsFormWindow(narrow, TestLetCoercion.Instance);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         var openedNarrow = Height(narrow);
@@ -76,7 +76,7 @@ public sealed class StretchedAutoSizeTests
         var (bottom, top) = UI.Run(() =>
         {
             var form = FormXaml.Read(Document($"<StackPanel Anchor=\"Left, Top, Right, Bottom\">{Label}<CommandButton Name=\"b\" /></StackPanel>", 180)).Form!;
-            _ = new RDFormsFormWindow(form);
+            _ = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             return (Height(form), form.Find("b")!.Get(P.Top));
         });
 
@@ -93,7 +93,7 @@ public sealed class StretchedAutoSizeTests
         var set = UI.Run(() =>
         {
             var form = FormXaml.Read(Document($"<{type} Name=\"x\" {Caption} Anchor=\"Left, Top, Right\" />", 300)).Form!;
-            _ = new RDFormsFormWindow(form);
+            _ = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             form.Find("x")!.Set(P.Height, 77d);
             form.Root.Set(P.Width, 180d);
             return Height(form);
@@ -121,7 +121,7 @@ public sealed class StretchedAutoSizeTests
         {
             var picture = Convert.ToBase64String(PictureControlTests.Png(50, 30));
             var form = FormXaml.Read(Document($"<{type} Name=\"x\" AutoSize=\"True\" Anchor=\"Left, Top, Right\" Picture=\"{picture}\" />", 300)).Form!;
-            _ = new RDFormsFormWindow(form);
+            _ = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             var opened = (form.Find("x")!.Get(P.Width), Height(form));
             form.Root.Set(P.Width, 180d);
             return (opened, (form.Find("x")!.Get(P.Width), Height(form)));
@@ -139,7 +139,7 @@ public sealed class StretchedAutoSizeTests
         {
             var form = FormXaml.Read(Document($"<GridPanel Anchor=\"Left, Top, Right, Bottom\" RowHeights=\"Auto\" ColumnWidths=\"*, 300\"><CheckBox Name=\"x\" {Caption} Anchor=\"Left, Top, Right\" />"
                 + "<CheckBox Name=\"one\" GridColumn=\"1\" Caption=\"a\" AutoSize=\"True\" /></GridPanel>", 300)).Form!;
-            _ = new RDFormsFormWindow(form);
+            _ = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             return (Height(form), form.Find("one")!.Get(P.Height));
         });
 
@@ -157,7 +157,7 @@ public sealed class StretchedAutoSizeTests
         var (width, height, usual) = UI.Run(() =>
         {
             var form = FormXaml.Read(Document($"<Label Name=\"x\" Caption=\"a\" AutoSize=\"True\" {size} /><Label Name=\"usual\" />", 300)).Form!;
-            _ = new RDFormsFormWindow(form);
+            _ = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             return (form.Find("x")!.Get(P.Width), Height(form), form.Find("usual")!.Get(P.Width));
         });
 
@@ -176,7 +176,7 @@ public sealed class StretchedAutoSizeTests
             var form = FormXaml.Read(Document($"<Label Name=\"x\" {Caption} {size} />", 300, FormXaml.Namespace)).Form!;
             var label = form.Find("x")!;
             var before = (label.Get(P.Width), label.Get(P.Height));
-            _ = new RDFormsFormWindow(form);
+            _ = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             return (before, (label.Get(P.Width), label.Get(P.Height)));
         });
 

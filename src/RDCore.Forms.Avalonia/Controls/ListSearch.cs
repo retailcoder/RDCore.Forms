@@ -67,6 +67,7 @@ internal sealed class ItemIcons
 {
     private Bitmap?[] pictures = [];
     private Dictionary<byte[], Bitmap?> decoded = new(ReferenceEqualityComparer.Instance);
+    private ComponentInstance? list;
     private IReadOnlyList<Column> columns = [];
     private IReadOnlyList<ListItem> rows = [];
 
@@ -99,14 +100,14 @@ internal sealed class ItemIcons
     }
 
     // The columns a list shows, and its items, whose cells they are; no columns for a list that shows its items' texts.
-    public void TakeRows(IReadOnlyList<Column> columns, IReadOnlyList<ListItem> items) => (this.columns, rows) = (columns, items);
+    public void TakeRows(ComponentInstance list, IReadOnlyList<ListItem> items) => (this.list, columns, rows) = (list, list.Get(Properties.Columns), items);
 
     // An item's container shows its text alone, or its icon then its text where any item has an icon; in a list with columns, its cells.
     public void Show(Control container, object? item, int index)
     {
-        if (container is ContentControl row && columns.Count > 0 && index < rows.Count)
+        if (container is ContentControl row && list is not null && columns.Count > 0 && index < rows.Count)
         {
-            var texts = columns.Select((_, at) => rows[index].CellAt(at)?.ToText(CultureInfo.CurrentCulture) ?? "").ToArray();
+            var texts = columns.Select((_, at) => rows[index].CellAt(at) is { } cell ? MethodArguments.TextOf(list, cell) : "").ToArray();
             var first = Any ? columns.TakeWhile(column => column.Width <= 0).Count() : -1;
             var cells = new DataGridColumns();
             cells.Show(columns, columns.Select((column, at) =>

@@ -41,7 +41,7 @@ public sealed class LabelAutoSizeTests
                   <Label Name="lbl" Left="200" Top="100" Width="20" Height="10" Anchor="{anchor}" Alignment="{alignment}" AutoSize="True" />
                 </Form>
                 """).Form!;
-            _ = new RDFormsFormWindow(form);
+            _ = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             var label = form.Find("lbl")!;
             var before = (Left: label.Get(P.Left), Top: label.Get(P.Top), Width: label.Get(P.Width), Height: label.Get(P.Height));
             label.Set(P.Caption, "a caption that is much longer\r\nand has\r\nfour\r\nlines");
@@ -66,7 +66,7 @@ public sealed class LabelAutoSizeTests
                   <ListBox Name="lst" Left="8" Top="8" Anchor="Left, Top, Bottom" Margin="0, 0, 0, 8" IntegralHeight="True" />
                 </Form>
                 """).Form!;
-            _ = new RDFormsFormWindow(form);
+            _ = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             var list = form.Find("lst")!;
             var heights = new List<double>();
             for (var height = 320; height <= 340; height++)
@@ -110,7 +110,7 @@ public sealed class LabelAutoSizeTests
             var root = new ComponentInstance(ComponentClasses.Form, "Form1");
             var label = Label("Hello");
             label.SetContainer(root);
-            _ = new RDFormsFormWindow(new FormDefinition(root));
+            _ = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             var sizes = new List<string> { $"loaded: {Size(label)}" };
             void Step(string what, Action<ComponentInstance> change)
             {
@@ -197,7 +197,7 @@ public sealed class LabelAutoSizeTests
             var root = new ComponentInstance(ComponentClasses.Form, "Form1");
             var label = Label("Hi", 10.4, 5.6).Set(P.Alignment, alignment);
             label.SetContainer(root);
-            _ = new RDFormsFormWindow(new FormDefinition(root));
+            _ = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             label.Set(P.Caption, "Hello");
             return ($"{label.Get(P.Left)} {label.Get(P.Top)} {label.Get(P.Width)}", $"{left} 6 {width}");
         });
