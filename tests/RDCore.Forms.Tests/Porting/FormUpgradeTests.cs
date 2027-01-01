@@ -190,7 +190,8 @@ public sealed class FormUpgradeTests
                 {
                     if (!Equals(before.GetBoxed(property), after.GetBoxed(property)))
                         wrong.Add($"{type.ClassName} {name}.{property.Name}: {after.GetBoxed(property)}");
-                    if (name != "plain" && after.IsSet(property) && InheritedProperties.IsInherited(after.Class, property))
+                    // A Form has no RightToLeft, and neither has a Frame.
+                    if (name != "plain" && after.IsSet(property) && InheritedProperties.IsInherited(after.Class, property) && ported.Root.Class.Has(property))
                         wrong.Add($"{type.ClassName} {name}.{property.Name} is set");
                 }
             }
