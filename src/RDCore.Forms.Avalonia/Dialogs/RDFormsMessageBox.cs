@@ -146,12 +146,6 @@ public sealed class RDFormsMessageBox : Window
     public event EventHandler? HelpRequested;
 
     /// <summary>
-    /// What a host gives for <c>App.KeepSystemTheme</c>. The dialog does not read it: it is drawn in the theme of the form it is shown over, and in
-    /// the application's, which follows the desktop's, where it is shown over none.
-    /// </summary>
-    public bool KeepSystemTheme { get; set; }
-
-    /// <summary>
     /// The dialog as text, as Windows copies a message box with <kbd>Ctrl</kbd>+<kbd>C</kbd>: its title, its message and its buttons' captions, between
     /// dashed lines.
     /// </summary>
