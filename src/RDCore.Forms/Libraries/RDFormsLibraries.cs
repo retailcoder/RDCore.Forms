@@ -54,6 +54,11 @@ namespace RDCore.Forms.Libraries;
 /// <item>the model's methods, the properties a program reaches and the model's events, typed as <c>VB</c> types its additions.</item>
 /// </list>
 /// <para>
+/// A class is not extensible (<see cref="ClassDescription.IsExtensible"/>), so a name it does not declare is an error where the code is
+/// compiled. A form, a UserControl and a PropertyPage are extensible, as their controls are members of them by their names, and so is
+/// <c>RDForms.Control</c>, whose object is a control of any class.
+/// </para>
+/// <para>
 /// A class that no legacy class ports to takes the model's default member as its own. <c>RDForms</c> declares MSForms' enumerations by
 /// their names and values (<c>fmScrollAction</c>, <c>fmScrollActionNoChange</c>), so their members are constants a program names as it names
 /// MSForms'; it does not declare <c>fmPicPosition</c>, which no member takes. A type of MSForms takes the type that MSForms' port map ports it
@@ -237,6 +242,7 @@ public sealed class RDFormsLibraries : ILibrarySource
     private static readonly ClassDescription MarginClass = new()
     {
         Name = "Margin",
+        IsExtensible = false,
         Description = "A control's distances from the sides of the room it is in, in pixels.",
         Members =
         [
@@ -318,6 +324,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         var described = ClassOf(exported, "Screen")!;
         return described with
         {
+            IsExtensible = false,
             Description = "The primary screen, and the mouse pointer.",
             DefaultInterface = null,
             IsDefaultInterfaceHidden = false,
@@ -349,6 +356,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             yield return new ClassDescription
             {
                 Name = items.CollectionName,
+                IsExtensible = false,
                 Description = items.CollectionDescription,
                 Members =
                 [
@@ -361,6 +369,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             yield return new ClassDescription
             {
                 Name = items.Name,
+                IsExtensible = false,
                 Description = items.Description,
                 Members = [.. items.Members.SelectMany(member => MethodMembers(member.Definition, exported))],
             };
@@ -487,6 +496,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             DefaultInterface = null,
             IsDefaultInterfaceHidden = false,
             Implements = AlsoIs(name),
+            IsExtensible = AnswersOtherNames(name),
             Members = [.. members],
             Events = [.. events],
         };
@@ -494,6 +504,9 @@ public sealed class RDFormsLibraries : ILibrarySource
 
     // The members of the legacy classes that no class of RDForms has.
     private static readonly HashSet<string> RemovedNames = new(StringComparer.OrdinalIgnoreCase) { P.Align.Name, P.Default.Name, P.Cancel.Name };
+
+    // The classes whose objects answer names that the class does not declare: a root's controls, by their names, and whatever control a Control is.
+    private static bool AnswersOtherNames(string name) => name is "Form" or "MDIForm" or "UserControl" or "PropertyPage" or FormsPortMap.ExtenderClass;
 
     // Whether a program can have an object of the class, to ask what it answers. No form is hosted on the three other roots, and no event gives a ReturnEffect:
     // these classes keep what the legacy libraries and the model describe.

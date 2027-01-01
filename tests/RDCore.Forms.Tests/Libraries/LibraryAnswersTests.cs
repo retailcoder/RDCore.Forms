@@ -43,4 +43,10 @@ public sealed class LibraryAnswersTests
 
         Assert.AreEqual("", Lines(answered.Except(declared)), "Answered by an object, and not declared.");
     }
+
+    // The names of a root's controls are members of its object, and a Control is whatever control it holds.
+    [TestMethod]
+    public void OnlyARootAndAControl_TakeANameTheyDoNotDeclare() =>
+        CollectionAssert.AreEquivalent(new[] { "Form", "MDIForm", "UserControl", "PropertyPage", AnyControl },
+            Library.Classes.Where(declared => declared.IsExtensible).Select(declared => declared.Name).ToArray());
 }
