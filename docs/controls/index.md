@@ -288,7 +288,7 @@ The model says of each class and property what a visual designer needs to show a
 |`EmptyForm`|The text of a new form's document: an empty form with a size, and its name as its caption.|
 |`PropertiesOf`|The properties of the selected controls, those they share, with their values, descriptions and choices.|
 |`EventsOf`|The events of a control or of the form that a handler can be written for, with their parameters. The default one is marked.|
-|`Classes`|The toolbox: each class with its label, its group and the size of a new control.|
+|`Classes`|The toolbox: each class with its label, its group and the size of a new control. A toolbox leaves out a class whose `IsOffered` is False.|
 |`Elements`|Where each control's element is in the text, its place in the tab order, and whether Tab stops at it.|
 |`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is. `Set` takes a font as a `FormFont`, or as the document writes it, and a picture as the [path of its file](../format/index.md#pictures-by-path).|
 |`SetItems`|The same, for the items of a ListBox or a ComboBox. `PropertiesOf` gives them as the rows of a table, and they come back in their new order. An item keeps what no column shows, such as its icon.|

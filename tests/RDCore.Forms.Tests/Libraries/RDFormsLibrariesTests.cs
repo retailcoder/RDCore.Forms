@@ -65,6 +65,7 @@ public sealed class RDFormsLibrariesTests
     private static readonly string[] RDFormsNames = ["ListBox.SelectedIndex", "ListBox.ItemCount", "ComboBox.SelectedIndex", "ComboBox.ItemCount",
         "DriveListBox.SelectedIndex", "DriveListBox.ItemCount", "DirListBox.SelectedIndex", "DirListBox.ItemCount",
         "FileListBox.SelectedIndex", "FileListBox.ItemCount",
+        "ListBox.ItemsSource", "ComboBox.ItemsSource",
         "ListBox.Items", "ListBox.SelectedItem", "ComboBox.Items", "ComboBox.SelectedItem", "ListBox.SelectedValue", "ComboBox.SelectedValue",
         "ListBox.ValueMember", "ListBox.DisplayMember", "ComboBox.ValueMember", "ComboBox.DisplayMember",
         "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle",
@@ -252,6 +253,18 @@ public sealed class RDFormsLibrariesTests
                 .Select(member => (member.Kind, member.Type ?? member.Parameters.Single().Type, member.DispId)).ToArray());
         Assert.IsTrue(Own(className).Members.Single(member => member is { Name: "SelectedValue", Kind: MemberKind.PropertyLet }).Parameters.Single().IsByVal);
         Assert.IsFalse(Has(VB().Classes.Single(declared => declared.Name == className), "SelectedValue"));
+    }
+
+    [TestMethod]
+    [DataRow("ListBox")]
+    [DataRow("ComboBox")]
+    public void AListsItemsSource_IsADataGridsOwn_AndNoMemberOfVBs(string className)
+    {
+        string[] AccessorsOf(ClassDescription declared) => [.. declared.Members.Where(member => member.Name == "ItemsSource")
+            .Select(member => $"{member.Kind} {member.Type ?? member.Parameters.Single().Type}")];
+
+        CollectionAssert.AreEqual(new[] { "PropertyGet Variant", "PropertyLet Variant", "PropertySet Variant" }, AccessorsOf(Own(className)));
+        Assert.IsEmpty(AccessorsOf(VB().Classes.Single(declared => declared.Name == className)));
     }
 
     // Each accessor as "Name kind type @dispatch identifier"; a Let's or a Set's type is the one it takes.
@@ -697,6 +710,20 @@ public sealed class RDFormsLibrariesTests
         var let = own.Members.Single(candidate => candidate.Name == "Value" && candidate.Kind == MemberKind.PropertyLet);
         Assert.AreEqual("Variant", let.Parameters.Single().Type);
         Assert.AreEqual("Boolean", own.Members.Single(candidate => candidate.Name == "TripleState" && candidate.Kind == MemberKind.PropertyGet).Type);
+    }
+
+    // A control named alone is its Value: If Check1 = True compares the same value as If Check1.Value = True. VB hides its default member under another name.
+    [TestMethod]
+    [DataRow("CheckBox", "Variant Variant")]
+    [DataRow("OptionButton", "Boolean Boolean")]
+    [DataRow("ToggleButton", "Variant Variant")]
+    public void TheDefaultMember_OfAControlWithACheckedState_HasTheTypeOfItsValue(string className, string expected)
+    {
+        string TypesOf(Func<MemberDescription, bool> isIt) =>
+            string.Join(" ", Own(className).Members.Where(isIt).Select(member => member.Type ?? member.Parameters.Single().Type));
+
+        Assert.AreEqual(expected, TypesOf(member => member.Name == "Value"));
+        Assert.AreEqual(expected, TypesOf(member => member.DispId == 0));
     }
 
     [TestMethod]

@@ -9,6 +9,8 @@ public static partial class FormDesign
 {
     private sealed record ToolboxEntry(ComponentClass Class, string Group, double Width, double Height, string Icon)
     {
+        public bool IsOffered { get; init; } = true;
+
         // A class that has a usual size starts at it.
         public ToolboxEntry(ComponentClass componentClass, string group, string icon)
             : this(componentClass, group, UsualSizes.Of(componentClass)!.Value.Width, UsualSizes.Of(componentClass)!.Value.Height, icon)
@@ -32,7 +34,7 @@ public static partial class FormDesign
         new(C.PictureBox, "Containers", Icons.PictureBox),
         new(C.MultiPage, "Containers", Icons.MultiPage),
         new(C.Page, "Containers", 0, 0, Icons.Page),
-        new(C.TabStrip, "Containers", Icons.TabStrip),
+        new(C.TabStrip, "Containers", Icons.TabStrip) { IsOffered = false },
         new(C.StackPanel, "Containers", Icons.StackPanel),
         new(C.WrapPanel, "Containers", Icons.WrapPanel),
         new(C.DockPanel, "Containers", Icons.DockPanel),
@@ -55,7 +57,8 @@ public static partial class FormDesign
     ];
 
     /// <summary>
-    /// The classes of the toolbox: every control a designer can add, group by group.
+    /// The classes of the toolbox: every control a designer can add, group by group, and the <c>TabStrip</c>, which a designer shows and edits but no longer
+    /// offers (<see cref="DesignClass.IsOffered"/>).
     /// </summary>
     /// <param name="culture">The culture of the labels and of the groups' titles.</param>
     /// <returns>The classes. A <c>Page</c> goes in a MultiPage alone, and every other class anywhere but there. The four panels go only
@@ -64,7 +67,11 @@ public static partial class FormDesign
     public static IReadOnlyList<DesignClass> Classes(CultureInfo culture) => DesignTexts.In(culture, () =>
         (IReadOnlyList<DesignClass>)[.. Toolbox.Select(entry => new DesignClass(entry.Class.ClassName,
             DesignTexts.Get($"Class.{entry.Class.ClassName}"), DesignTexts.Get($"Group.{entry.Group}"), entry.Width, entry.Height,
-            entry.Class.IsContainer, CanMove(entry.Class), entry.Class == C.Line || entry.Class.Has(P.Width), entry.Icon) { IsPanel = C.IsPanel(entry.Class) })]);
+            entry.Class.IsContainer, CanMove(entry.Class), entry.Class == C.Line || entry.Class.Has(P.Width), entry.Icon)
+        {
+            IsPanel = C.IsPanel(entry.Class),
+            IsOffered = entry.IsOffered,
+        })]);
 
     // A StatusBar is docked, and a page fills its MultiPage.
     private static bool CanMove(ComponentClass componentClass) =>

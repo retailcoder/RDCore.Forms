@@ -39,6 +39,7 @@ VB6's CommandButton has none of these members, which come from MSForms. By defau
 
 |Case|Behaviour|
 |---|---|
+|`Value`|True, False, or Null for a grayed box. It is the default member, so `If Check1 = True` reads it. A Visual Basic 6.0 form that is not ported keeps VB6's 0, 1 and 2.|
 |A click|Clears a checked or grayed box, and checks a cleared one.|
 |`Value` from code|Shows in the box.|
 |Changed|Raised when `Value` changes, by a click or by code, and only then. It comes before MouseUp. There is no Click: a VB6 form that is not ported hears a Click, and no Change.|

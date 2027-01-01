@@ -112,6 +112,8 @@ A MultiPage added by a program gets two pages, named `Page` and the first free n
 
 [`RDFormsTabStrip`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTabStrip.yml) shows tabs over a client area. It holds no controls: a program shows what each tab stands for in controls placed over the client area.
 
+On a new form, use a [MultiPage](#multipage), whose pages hold their own controls: the designer's toolbox doesn't offer a TabStrip. A form that has one shows it, runs it and is edited as before.
+
 - Its tabs are its `Tabs` list, two by default, `Tab1` and `Tab2`. Each tab has a `Name`, a `Caption`, a `ToolTipText`, `Enabled`, `Visible` and a `Tag`.
 - `SelectedIndex`, `TabStyle`, `TabOrientation`, `MultiRow`, `TabFixedWidth` and `TabFixedHeight`, the mouse, the keys and the events are a MultiPage's, for its tabs.
 - A disabled TabStrip draws its tabs' text in the grey text colour, as a disabled MultiPage does.

@@ -29,6 +29,8 @@ internal interface IRDFormsList
 
     void Clear();
 
+    void SetItems(IReadOnlyList<ListItem> items);
+
     string GetList(int index);
 
     void SetList(int index, string text);
@@ -99,6 +101,36 @@ internal static class ListMembers
     {
         var items = ListItems.Of(instance);
         items.Replace(index, change(items[index]));
+    }
+
+    // The rows of a list's ItemsSource, a cell for each column of the list and of its longest row, or Empty for no rows. A cell that was never given is Null.
+    public static FormValue Rows(ComponentInstance instance)
+    {
+        var items = instance.Get(Properties.Items);
+        if (items.Count == 0)
+            return FormValue.Empty;
+        var rows = new FormValue[items.Count, Math.Max(Math.Max(1, instance.Get(Properties.Columns).Count), items.Max(item => item.Cells.Count))];
+        for (var row = 0; row < rows.GetLength(0); row++)
+            for (var column = 0; column < rows.GetLength(1); column++)
+                rows[row, column] = items[row].CellAt(column) ?? FormValue.Null;
+        return FormValue.FromObject(rows);
+    }
+
+    // The items that an ItemsSource gives a list, in order in a Sorted list: none for Empty and Nothing. A value that is no rows is 380, and a cell that is an
+    // object or an array 13.
+    public static IReadOnlyList<ListItem> ItemsOf(ComponentInstance instance, FormValue value)
+    {
+        if (value is { Kind: FormValueKind.Empty } or { Kind: FormValueKind.Object, ClrValue: null })
+            return [];
+        if (value is not { Kind: FormValueKind.Object, ClrValue: FormValue[,] rows })
+            throw new FormErrorException(FormError.InvalidPropertyValue);
+        if (rows.Cast<FormValue>().Any(cell => cell.Kind is FormValueKind.Object or FormValueKind.Array))
+            throw new FormErrorException(FormError.TypeMismatch);
+        var items = Enumerable.Range(0, rows.GetLength(0)).Select(row =>
+            new ListItem("") { Cells = [.. Enumerable.Range(0, rows.GetLength(1)).Select(column => rows[row, column])] }.In(instance));
+        return instance.Get(Properties.Sorted)
+            ? [.. items.OrderBy(item => item.Text, Comparer<string>.Create((first, second) => ListOrder.Compare(first, second, CultureInfo.CurrentCulture)))]
+            : [.. items];
     }
 
     // The items as they are with others in the place of one, each as its list shows it.

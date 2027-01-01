@@ -413,12 +413,20 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// <summary>
     /// Removes every item, and raises Changed, then SelectionChanged, where one was selected.
     /// </summary>
-    public void Clear()
+    public void Clear() => SetItems([]);
+
+    // Gives the list other items in place of its own, each as the list shows it. None of them is selected.
+    internal void SetItems(IReadOnlyList<ListItem> items)
     {
         var selected = SelCount > 0;
-        Quietly(Items.Clear);
+        Quietly(() =>
+        {
+            Items.Clear();
+            foreach (var item in items)
+                Items.Add(item.Text);
+        });
         multi?.Reset();
-        Write([]);
+        Write(items);
         newIndex = -1;
         if (selected)
             Selected();
@@ -632,6 +640,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         }
         top.Keep();
     }
+
+    void IRDFormsList.SetItems(IReadOnlyList<ListItem> items) => SetItems(items);
 
     private void RequireItem(int index) => ListMembers.Require(ItemCount, index);
 }

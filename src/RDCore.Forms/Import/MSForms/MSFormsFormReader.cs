@@ -169,17 +169,8 @@ public static class MSFormsFormReader
         private readonly List<(int Id, ComponentInstance? Control)> made = [];
 
         // A UserForm's Controls goes by the ids, whatever the stack and the containers say. Where the form's own order is another one, each control says its place.
-        public void ListAsMade(FormDefinition form)
-        {
-            var listed = made.OrderBy(entry => entry.Id).Select(entry => entry.Control).ToList();
-            if (listed.OfType<ComponentInstance>().SequenceEqual(form.Controls.Where(FormDefinition.IsStacked)))
-                return;
-            for (var i = 0; i < listed.Count; i++)
-            {
-                if (listed[i] is { } control)
-                    control.ControlsIndex = i;
-            }
-        }
+        public void ListAsMade(FormDefinition form) =>
+            FormUpgrade.ListAs(form, made.OrderBy(entry => entry.Id).Select(entry => entry.Control));
 
         public FormDefinition? Import(DesignerBlock rootBlock, Func<string, MSFormsDesign?> readDesign)
         {

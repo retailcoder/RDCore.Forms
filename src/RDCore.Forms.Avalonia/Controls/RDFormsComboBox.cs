@@ -619,15 +619,19 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     /// <summary>
     /// Removes every item, as VB's <c>Clear</c> does.
     /// </summary>
-    public new void Clear()
+    public new void Clear() => SetItems([]);
+
+    // Gives the combo other items in place of its own, each as the combo shows it. None of them is selected.
+    private void SetItems(IReadOnlyList<ListItem> items) => Report(() =>
     {
-        Report(() =>
-        {
-            Items.Clear();
-            Write([]);
-            newIndex = -1;
-        });
-    }
+        Items.Clear();
+        foreach (var item in items)
+            Items.Add(item.Text);
+        Write(items);
+        newIndex = -1;
+    });
+
+    void IRDFormsList.SetItems(IReadOnlyList<ListItem> items) => SetItems(items);
 
     /// <summary>
     /// The index of the item the last <see cref="AddItem"/> added; -1 where none was added, and after a <see cref="RemoveItem"/>, a

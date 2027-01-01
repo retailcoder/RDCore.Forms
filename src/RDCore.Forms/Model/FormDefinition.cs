@@ -106,7 +106,7 @@ public sealed class FormDefinition
     /// <remarks>
     /// Where the root of a document in the format 2026.1 has <c>ControlsOrder="FrontToBack"</c>, each container's controls go from the last one in the
     /// file to the first, each before what it holds, and menu items and pages keep the file's order, after them. Where controls have a
-    /// <c>ControlsIndex</c>, as on a ported UserForm, they come first, in the order of their numbers over the whole form.
+    /// <c>ControlsIndex</c>, as on some ported forms, they come first, in the order of their numbers over the whole form.
     /// </remarks>
     public IReadOnlyList<ComponentInstance> Controls =>
         [.. ByIndex((ListsFrontToBack ? FrontToBack() : Root.Descendants()).Where(c => !added.Contains(c))), .. added];
