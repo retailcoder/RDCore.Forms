@@ -190,6 +190,31 @@ public sealed class FormLayoutTests
         Assert.AreEqual("440,50 60x256", PlaceOf(command));
     }
 
+    // Docked by its document: its own Left, Top and Margin do not place it as code undocks it.
+    [TestMethod]
+    [DataRow("Height=\"40\" Dock=\"Top\"", "0,0 480x40", "0,0 480x30")]
+    [DataRow("Height=\"40\" Dock=\"Top\" Visible=\"False\"", "0,0 96x40", "0,0 480x30")]
+    [DataRow("Width=\"100\" Dock=\"Left\" Anchor=\"Top, Right\" Margin=\"0, 0, 20, 0\"", "0,0 100x320", "0,0 480x30")]
+    public void AControlItsDocumentDocks_StaysThereAsItIsUndocked(string attributes, string expected, string neighbour)
+    {
+        var form = Laid($"<PictureBox Name=\"picTools\" {attributes} /><PictureBox Name=\"picAddress\" Height=\"30\" Dock=\"Top\" />");
+
+        form.Find("picTools")!.Set(P.Dock, DockSide.None);
+
+        Assert.AreEqual($"{expected} | {neighbour}", $"{PlaceOf(form, "picTools")} | {PlaceOf(form, "picAddress")}");
+    }
+
+    [TestMethod]
+    public void ALeftSetByCode_WhereTheMarginHadPutTheControl_IsKeptBesideANewNeighbour()
+    {
+        var form = Laid("<CommandButton Name=\"cmdSet\" /><CommandButton Name=\"cmdFree\" /><PictureBox Name=\"picSide\" Width=\"100\" Dock=\"Left\" Visible=\"False\" />");
+
+        form.Find("cmdSet")!.Set(P.Left, 0d);
+        form.Find("picSide")!.Set(P.Visible, true);
+
+        Assert.AreEqual("0 | 100", $"{form.Find("cmdSet")!.Get(P.Left)} | {form.Find("cmdFree")!.Get(P.Left)}");
+    }
+
     [TestMethod]
     public void ASize_StopsAt0_AndOddSizes_LeaveNoDrift()
     {

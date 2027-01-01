@@ -205,9 +205,10 @@ public sealed class RDFormsLabel : Control
         try
         {
             instance.Set(P.Width, fitted).Set(P.Height, lines.Widths.Length * font.Line + border);
-            if (!FormLayout.Decides(instance, P.Left))
+            // A label its margin places stays placed by it where its edge does not move.
+            if (at != left && !FormLayout.Decides(instance, P.Left))
                 instance.Set(P.Left, at);
-            if (!FormLayout.Decides(instance, P.Top))
+            if (Whole(top) != top && !FormLayout.Decides(instance, P.Top))
                 instance.Set(P.Top, Whole(top));
         }
         finally

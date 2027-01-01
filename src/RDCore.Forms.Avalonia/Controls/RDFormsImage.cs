@@ -140,7 +140,11 @@ public sealed class RDFormsImage : Control, ICustomHitTest
         if (!instance.Get(P.AutoSize) || instance.Get(P.PictureSizeMode) != PictureSizeMode.Clip || picture.Picture is not { } shown)
             return;
         var border = 2 * RDFormsEdge.WidthOf(EdgeOf());
-        instance.Set(P.Left, Math.Round(instance.Get(P.Left))).Set(P.Top, Math.Round(instance.Get(P.Top)))
-            .Set(P.Width, shown.PixelSize.Width + border).Set(P.Height, shown.PixelSize.Height + border);
+        var (left, top) = (instance.Get(P.Left), instance.Get(P.Top));
+        if (Math.Round(left) != left)
+            instance.Set(P.Left, Math.Round(left));
+        if (Math.Round(top) != top)
+            instance.Set(P.Top, Math.Round(top));
+        instance.Set(P.Width, shown.PixelSize.Width + border).Set(P.Height, shown.PixelSize.Height + border);
     }
 }
