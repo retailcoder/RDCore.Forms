@@ -148,6 +148,17 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |Tab order|One order across the whole form, by `TabIndex`, the order of `FormDefinition.Controls` deciding a tie. A `TabIndex` past the last place takes the first free place, in the same order.|
 |Focus|Tab skips a control that takes no focus (a Label, a Frame, an Image, a Timer, a Shape, a Line or a Data control), one whose `TabStop` is False, and one that is hidden or disabled or in a hidden or disabled container.|
 
+## The RDForms library
+
+The `RDForms` library declares the members that an object of each class answers, and no others. In code that names the class, as `Dim Box As RDForms.TextBox` does, any other name is an error where the code is compiled. Through an `Object`, it is error 438 when the line runs.
+
+Some classes take names that they do not declare:
+
+- A `Form`, an `MDIForm`, a `UserControl` and a `PropertyPage`, as their controls are members of them by their names.
+- `Control`, which holds a control of any class.
+
+The `VB` and `MSForms` libraries describe forms that are not ported, and declare every member that VB6 and Microsoft Forms 2.0 do.
+
 ## RDForms.Units
 
 The `RDForms` library has a module, `Units`, that converts a length in VBA code. A project reaches it when it references `RDForms` or has an RDForms form. The platform that runs the code computes each result; no form is needed.
