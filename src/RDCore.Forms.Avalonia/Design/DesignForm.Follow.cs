@@ -115,11 +115,13 @@ public sealed partial class DesignForm
         return panels.Count == others.Count && panels.Zip(others).All(pair => pair.First.At == pair.Second.At
             && ReferenceEquals(pair.First.Panel.Class, pair.Second.Panel.Class) && pair.First.Panel.Arranged.Count == pair.Second.Panel.Arranged.Count
             && pair.First.Panel.UnmodelledContents.SequenceEqual(pair.Second.Panel.UnmodelledContents)
-            && pair.First.Panel.SetValues.Keys.Union(pair.Second.Panel.SetValues.Keys).All(property => SameValue(pair.First.Panel, pair.Second.Panel, property)));
+            && pair.First.Panel.SetValues.Keys.Union(pair.Second.Panel.SetValues.Keys)
+                .All(property => SameValue(pair.First.Panel, pair.Second.Panel, property)));
 
         static List<(int At, ComponentInstance Panel)> Panels(FormDefinition form) =>
-            [.. form.Root.ArrangedDescendants().Prepend(form.Root).SelectMany((component, at) => new[] { component.IsUnnamed ? component : null, component.OwnArea }
-                .OfType<ComponentInstance>().Select(panel => (at, panel)))];
+            [.. form.Root.ArrangedDescendants().Prepend(form.Root)
+                .SelectMany((component, at) => new[] { component.IsUnnamed ? component : null, component.OwnArea }
+                    .OfType<ComponentInstance>().Select(panel => (at, panel)))];
     }
 
     private bool CanFollow(RDFormsFormView shown, ComponentInstance component, ComponentInstance next, List<PropertyDefinition> changed,
@@ -132,7 +134,8 @@ public sealed partial class DesignForm
         if (component.Class.Has(P.Align) && (component.Get(P.Align) != Align.None || next.Get(P.Align) != Align.None))
             return false;
         // so is one in a panel, or in the rows and columns of its container.
-        if (component.Holder is { } holder && (holder.OwnArea is not null || ComponentClasses.IsPanel(holder.Class)) || ComponentClasses.IsPanel(component.Class))
+        if (component.Holder is { } holder && (holder.OwnArea is not null || ComponentClasses.IsPanel(holder.Class))
+            || ComponentClasses.IsPanel(component.Class))
             return false;
         // so is one that is held to other sides of its container than the left and the top.
         if (before.Format == FormFormat.V2026_1 && component.Class.Kind != ComponentKind.Root && !(IsPlacedByItself(component) && IsPlacedByItself(next)))

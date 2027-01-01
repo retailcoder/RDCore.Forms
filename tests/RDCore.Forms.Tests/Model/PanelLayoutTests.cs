@@ -224,6 +224,8 @@ public sealed class PanelLayoutTests
         form.Find("a")!.Set(P.Margin, new ControlMargin(0, 0, 60, 0));
         form.Find("b")!.Set(P.Width, 160d);
         Assert.AreEqual("0,0 200x24 | 0,24 160x24", Places(form, "a", "b"));
+        // On top, and held as it was.
+        form.SetContainer(form.Find("b")!, form.Find("stk"));
         form.Find("stk")!.Set(P.Width, 300d);
         Assert.AreEqual("0,0 240x24 | 0,24 200x24", Places(form, "a", "b"));
     }
