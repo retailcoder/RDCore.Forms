@@ -55,7 +55,8 @@ public sealed class UnwrittenSizeTests
     {
         var control = Show("""<CheckBox Name="C1" Caption="a" AutoSize="True" WordWrap="False" Anchor="Left, Right" />""").Find("C1")!;
 
-        Assert.AreEqual(144d, control.Get(P.Width));
+        // Held to both sides of a form 480 wide.
+        Assert.AreEqual(480d, control.Get(P.Width));
     });
 
     [TestMethod]
@@ -85,7 +86,8 @@ public sealed class UnwrittenSizeTests
     {
         var current = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"Form1\"><CheckBox Name=\"C1\" Alignment=\"RightJustify\" /></Form>")
             .Form!.Find("C1")!;
-        var former = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" Name=\"Form1\"><CheckBox Name=\"C1\" Alignment=\"RightJustify\" /></Form>")
+        // VB6's number, which a former document holds for the box's side.
+        var former = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" Name=\"Form1\"><CheckBox Name=\"C1\" Alignment=\"1\" /></Form>")
             .Form!.Find("C1")!;
 
         Assert.AreEqual(TextAlignment.RightJustify, current.Get(P.Alignment));

@@ -40,6 +40,9 @@ public sealed class GoldenRoundTripTests
     {
         var type = ComponentClasses.ByTypeName(typeName)!;
         var (form, component) = FormWith(type);
+        // A form names only a button it has.
+        if (type.Has(P.DefaultButtonName))
+            new ComponentInstance(ComponentClasses.CommandButton, "Sample2").SetContainer(component);
 
         var unvaried = SetEveryPropertyOffItsDefault(component);
 
@@ -170,7 +173,7 @@ public sealed class GoldenRoundTripTests
         if (type.IsEnum)
             return [.. Enum.GetValues(type).Cast<object>().Reverse()];
         if (type == typeof(string))
-            return [$"{property.Name} <é & \"x\">", "x", "1", "C:\\"];
+            return [$"{property.Name} <é & \"x\">", "x", "1", "C:\\", "Sample2"];
         if (type == typeof(double))
             return [.. new[] { 12.5, 1, 0.75, 100, 2 }.Select(d => (object)((origin is double o ? o : 0) + d)), 0.5];
         if (type == typeof(int))
