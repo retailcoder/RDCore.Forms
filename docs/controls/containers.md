@@ -101,9 +101,8 @@ Its key events are RDForms' own, not measured with VB6. With the focus, it raise
 |`Count`, `Item`|The pages, by index from 0 or by name without regard to case. An index outside them is 5, and a name no page has is 730.|
 |`Add`|Adds a page, by default at the end, named `Page` and the first free number, and captioned with its name. An index outside 0 to `Count` is 5.|
 |`Remove`, `Clear`|Remove pages, with the controls on them.|
-|`SelectedItem`|The selected page, or none. The MultiPage's own `SelectedItem` is the same page, or `Nothing`.|
 
-A MultiPage's `Pages` and `SelectedItem` are read-only (383). A page's `Index` is its place among the pages, from 0. Assigning it moves the page there, and the other pages keep their order. An index no page has is error 380. A page's `Controls` and `ActiveControl` are as [a Frame's](#the-controls-of-a-container).
+A MultiPage's `SelectedItem` is the selected page, or `Nothing`. It is a member of the MultiPage and not of its `Pages`, as in MSForms. `Pages` and `SelectedItem` are read-only (383). A page's `Index` is its place among the pages, from 0. Assigning it moves the page there, and the other pages keep their order. An index no page has is error 380. A page's `Controls` and `ActiveControl` are as [a Frame's](#the-controls-of-a-container).
 
 `SelectedIndex` follows the selected page as pages are added, removed and moved. The first page added is selected. Where the selected page is removed, the page after it is selected, or the last page where it was the last.
 
@@ -118,7 +117,7 @@ A MultiPage added by a program gets two pages, named `Page` and the first free n
 - A disabled TabStrip draws its tabs' text in the grey text colour, as a disabled MultiPage does.
 - `ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` give the client area in pixels from the TabStrip's top left corner: the area inside its edge that the tabs leave, or the whole TabStrip inside its edge where `TabStyle` draws no tabs.
 
-[`Tabs`](../api/RDCore.Forms.Model.Tabs.yml) is a TabStrip's collection of tabs, as a program's `Tabs` is: `Count`, `Item` by index or name, `Add` (named `Tab` and the first free number by default), `Remove`, `Clear` and `SelectedItem`, as a MultiPage's `Pages` has. An index outside the tabs and a name no tab has are error 381, and a name another tab has is error 5. `SelectedItem` is the tab at `SelectedIndex`, or `Nothing` where that is -1. `Tabs` and `SelectedItem` are read-only (383). Assigning a tab's `Index` moves it there, and the other tabs keep their order.
+[`Tabs`](../api/RDCore.Forms.Model.Tabs.yml) is a TabStrip's collection of tabs, as a program's `Tabs` is: `Count`, `Item` by index or name, `Add` (named `Tab` and the first free number by default), `Remove` and `Clear`, as a MultiPage's `Pages` has. An index outside the tabs and a name no tab has are error 381, and a name another tab has is error 5. The TabStrip's own `SelectedItem` is the tab at `SelectedIndex`, or `Nothing` where that is -1. `Tabs` and `SelectedItem` are read-only (383). Assigning a tab's `Index` moves it there, and the other tabs keep their order.
 
 > [!NOTE]
 > **Not implemented.** A page's `Picture` is not drawn, and a page has no scroll bars. A MultiPage declares Layout, AddControl and RemoveControl and does not raise them, and it has no Scroll event. The order of the events was not measured with MSForms.
