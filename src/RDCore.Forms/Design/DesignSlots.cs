@@ -298,7 +298,7 @@ internal sealed class DesignSlots
                 if (isLine && wasFree)
                     (nearMargin, farMargin) = (near && !control.IsSet(place) ? 0 : nearMargin, far ? 0 : farMargin);
                 Set(place, null);
-                if (wasFree && near && far && length != own && !(isStretchedThere && (!isLine || near && far)))
+                if (wasFree && near && far && length != own && !isStretchedThere)
                     Set(size, length);
                 return (nearMargin, farMargin);
             }
@@ -308,8 +308,6 @@ internal sealed class DesignSlots
             // Held to the far side alone by its margin, and not by where its document says that it is.
             var isByMargin = far && (near ? !control.IsSet(size) : !(wasFree && control.IsSet(place)));
             Set(place, isByMargin && !near ? null : at);
-            if (near && far && control.IsSet(size) && length != own)
-                Set(size, length);
             return (nearMargin, isByMargin && end is { } side ? Math.Round(side - at - length, 2) + 0.0 : farMargin);
         }
 

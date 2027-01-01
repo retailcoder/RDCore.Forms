@@ -289,11 +289,9 @@ public sealed class DesignFormMovesTests
     // A margin says where a control is in a free place, and how far it is from the others in a stack.
     [DataRow("<Label Name='a' Height='20' Anchor='Left, Right' Left='10' Margin='0, 0, 50, 0' /><StackPanel Width='100' Height='80'><Label Name='b' /></StackPanel>", "a", "#0", 0,
         "<StackPanel Width='100' Height='80'><Label Name='a' Height='20' Anchor='Left, Right' /><Label Name='b' /></StackPanel>", DisplayName = "into a stack, held to both sides")]
-    // The Frame is 100 wider in its stack than it says, and so is the label.
-    [DataRow("<StackPanel Width='200' Height='100'><Frame Name='f1' Width='100' Height='60' Anchor='Left, Right'><Label Name='a' Left='10' Width='50' Height='20' Anchor='Left, Right' /></Frame></StackPanel>",
-        "a", null, 0,
-        "<StackPanel Width='200' Height='100'><Frame Name='f1' Width='100' Height='60' Anchor='Left, Right'></Frame></StackPanel><Label Name='a' Left='30' Width='150' Height='20' Anchor='Left, Right' Top='40' />",
-        DisplayName = "stretched by its anchors")]
+    [DataRow("<Label Name='a' Height='20' Anchor='Left, Right' Left='10' Margin='0, 0, 50, 0' /><StackPanel Orientation='Horizontal' Width='100' Height='80'><Label Name='b' /></StackPanel>", "a", "#0", 0,
+        "<StackPanel Orientation='Horizontal' Width='100' Height='80'><Label Name='a' Height='20' Anchor='Left, Right' Width='340' /><Label Name='b' /></StackPanel>",
+        DisplayName = "into a stack that gives it no width")]
     [DataRow("<Label Name='a' Left='1' />", "a", null, 0, "<Label Name='a' Left='30' />", 0, DisplayName = "along one side only")]
     public void AMove_WritesWhatPlacesTheControl(string inner, string name, string? into, int slot, string moved, double top = 40)
     {
