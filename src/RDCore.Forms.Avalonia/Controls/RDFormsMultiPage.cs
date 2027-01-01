@@ -27,6 +27,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </remarks>
 public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEvents
 {
+    internal const double BorderWidth = 1;
+
     private readonly RDFormsTabHeaders headers = new();
     private readonly Border body;
     private readonly DockPanel dock = new() { LastChildFill = true };
@@ -51,7 +53,7 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
     {
         this.instance = instance;
         Focusable = true;
-        body = new Border { BorderThickness = new Thickness(1), Child = ChildHost };
+        body = new Border { BorderThickness = new Thickness(BorderWidth), Child = ChildHost };
         ComponentBinding.FollowVariant(this, () => body.BorderBrush = ComponentBinding.Brush(this, SystemColor.ButtonShadow));
         dock.Children.Add(headers);
         dock.Children.Add(body);

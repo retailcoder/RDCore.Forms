@@ -5,7 +5,9 @@ using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
 
@@ -29,7 +31,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// It raises Resize inside the change, as its size in whole pixels or its border's width changes after it is made: one for a
 /// <c>Move</c> or a picture that <c>AutoSize</c> fits, which set both sizes. A change of less than a pixel, the same size, a position, its
-/// <c>Visible</c> and its scale raise none. It raises Resize whether or not it or its form is shown.
+/// <c>Visible</c> and its scale raise none. It raises Resize whether or not it or its form is shown. On a form in the format 2026.1, a box
+/// that the layout of the form sizes raises it once every control has its place, and after the form's own Resize.
 /// </para>
 /// <para>
 /// It takes the focus, whether or not it holds controls. It raises Click, DblClick, GotFocus, LostFocus, MouseDown, MouseMove and
@@ -155,7 +158,8 @@ public sealed class RDFormsPictureBox : Control, IRDFormsContainer, IRaisesKeyEv
         if (!instance.Get(P.AutoSize) || picture.Picture is not { } shown)
             return;
         var border = 2 * RDFormsEdge.WidthOf(RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.Appearance)));
-        Resizing(() => instance.Set(P.Width, shown.PixelSize.Width + border).Set(P.Height, shown.PixelSize.Height + border));
+        Resizing(() => FormLayout.Together(instance,
+            () => instance.Set(P.Width, shown.PixelSize.Width + border).Set(P.Height, shown.PixelSize.Height + border)));
     }
 
     // Makes the changes, a Move's or a fit's, and raises one Resize at most for them all.
@@ -173,15 +177,21 @@ public sealed class RDFormsPictureBox : Control, IRDFormsContainer, IRaisesKeyEv
         Resized();
     }
 
-    // Raises Resize where its extent differs from its last one: a value applied again raises nothing.
-    private void Resized()
+    // Raises Resize where its extent differs from its last one: a value applied again raises nothing. Its view asks again where it is too early.
+    internal void Resized()
     {
         if (resizing > 0)
             return;
         var now = Extent();
-        if (now == extent)
+        if (now == extent || this.FindLogicalAncestorOfType<RDFormsFormView>()?.HoldsResize() == true)
             return;
-        extent = now;
+        RaiseResize();
+    }
+
+    // Raises Resize whatever its size, as its form is first shown.
+    internal void RaiseResize()
+    {
+        extent = Extent();
         RDFormsControl.Raise(this, Events.Resize);
     }
 
