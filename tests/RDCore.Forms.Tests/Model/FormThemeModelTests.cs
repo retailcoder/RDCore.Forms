@@ -2,7 +2,7 @@ using RDCore.Forms.Import.VB6;
 using RDCore.Forms.Libraries;
 using RDCore.Forms.Model;
 using RDCore.Forms.Xaml;
-using RDCore.SDK.Semantics.Libraries;
+using RDCore.SDK.Runtime.Libraries;
 using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Tests.Model;

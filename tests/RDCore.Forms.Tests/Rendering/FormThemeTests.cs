@@ -11,7 +11,7 @@ using RDCore.Forms.Avalonia.Dialogs;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using RDCore.Forms.Xaml;
-using RDCore.SDK.Semantics.Libraries;
+using RDCore.SDK.Runtime.Abstract.StdLib;
 using P = RDCore.Forms.Model.Properties;
 using UI = RDCore.Forms.Tests.Headless.Headless;
 
