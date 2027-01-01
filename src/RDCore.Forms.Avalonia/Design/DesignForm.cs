@@ -195,8 +195,8 @@ public sealed partial class DesignForm : IDisposable
         components.Clear();
         unmodelled.Clear();
         failures.Clear();
-        // The picture shows hidden controls, which take their room in it.
-        _ = FormLayout.Of(form, showsHidden: true);
+        // The picture shows hidden controls, which take their room in it. The view made next finds this layout and makes none.
+        _ = FormLayout.Of(form, ContainerInside.Of, showsHidden: true);
         var shown = new RDFormsFormView(form, fileSystem, Make);
         var menu = new RDFormsMenuBar(form.Root);
         DockPanel.SetDock(menu, Dock.Top);

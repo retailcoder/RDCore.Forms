@@ -125,4 +125,64 @@ public sealed class PanelViewTests
         Assert.AreEqual(new Point(208, 88), hidden);
         Assert.AreEqual(new Point(218, 88), moved);
     }
+
+    // Where controls are in the picture of a running form or of a design form, and what a Frame or a page leaves them, as it is drawn.
+    private static T Drawn<T>(bool isDesigned, string body, Func<Func<string, Rect>, Func<string, Rect>, T> ask)
+    {
+        if (!isDesigned)
+            return Shown(body, (window, form) =>
+            {
+                Control Of(string name) => window.View.ControlOf(form.Find(name)!)!;
+                Rect In(Visual around, Rect area) => area.Translate(around.TranslatePoint(default, window.View)!.Value);
+                return ask(name => In(Of(name), new Rect(Of(name).Bounds.Size)), name => Of(name) is RDFormsFrame frame
+                    ? In(frame, frame.Client)
+                    : In(Of("pag"), new Rect(Of("pag").Bounds.Size)));
+            });
+        return UI.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(Document(body));
+            DesignPlace Of(string name) => design.Places.Single(place => place.Name == name);
+            return ask(name => Of(name).Bounds, name => Of(name).Client!.Value);
+        });
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WhatAFrameHolds_IsInsideItsEdge_AndUnderItsCaption(bool isDesigned)
+    {
+        var (caption, label, padded, panel, filled, button) = Drawn(isDesigned, """
+            <Frame Name="fraPadded" Left="10" Top="20" Width="200" Height="120" Caption="Padded"><GridPanel Anchor="Left, Top, Right, Bottom" Padding="8" /><Label Name="lbl" /></Frame>
+            <Frame Name="fraStack" Left="230" Top="20" Width="200" Height="120" Caption="Stack">
+              <StackPanel Name="stk" Anchor="Left, Top, Right, Bottom"><CommandButton Name="cmd" /></StackPanel>
+            </Frame>
+            """, (boundsOf, insideOf) => (insideOf("fraPadded").Top - boundsOf("fraPadded").Top, boundsOf("lbl").Position, insideOf("fraPadded").Position,
+                boundsOf("stk"), insideOf("fraStack"), boundsOf("cmd").Position));
+
+        Assert.IsGreaterThan(8d, caption, "the caption takes room");
+        Assert.AreEqual(padded + new Point(8, 8), label);
+        Assert.AreEqual(filled, panel);
+        Assert.AreEqual(filled.Position, button);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WhatAPageHolds_EndsWhereThePageDoes(bool isDesigned)
+    {
+        var (outer, inside, bottom, filled) = Drawn(isDesigned, """
+            <MultiPage Name="mlt" Left="10" Top="20" Width="200" Height="120">
+              <Page Name="pag" Caption="One">
+                <GridPanel Anchor="Left, Top, Right, Bottom" ColumnWidths="*, 100" />
+                <CommandButton Name="cmd" Anchor="Left, Bottom" />
+                <StackPanel Name="stk" Column="1" Anchor="Left, Top, Right, Bottom"><CommandButton Name="cmdIn" /></StackPanel>
+              </Page>
+            </MultiPage>
+            """, (boundsOf, insideOf) => (boundsOf("mlt"), insideOf("mlt"), boundsOf("cmd").Bottom, boundsOf("stk")));
+
+        Assert.IsGreaterThan(8d, outer.Height - inside.Height, "the tabs take room");
+        Assert.AreEqual(inside.Bottom, bottom);
+        Assert.AreEqual(new Rect(inside.Right - 100, inside.Top, 100, inside.Height), filled);
+    }
 }
