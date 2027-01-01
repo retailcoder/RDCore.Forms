@@ -121,8 +121,8 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |Scale|A form, a PictureBox or a UserControl has a scale, in pixels unless its `ScaleMode` says otherwise: its `ScaleWidth` and `ScaleHeight`, the coordinates of its drawing, the `X` and `Y` of its mouse events and the ends of its Lines are in it. A component with no `ScaleMode`, such as a CommandButton or a Frame, has pixels for these. On a VB6 form that is not ported, both are twips: the scale of a component that states none, and the `X` and `Y` of a control with no scale, even where the form is in pixels.|
 |Converting|A pixel is 15 twips and 0.75 point. [`Units`](../api/RDCore.Forms.Model.Units.yml) converts a length: `FromTwips` and `FromPoints` give pixels, `ToTwips` and `ToPoints` give the length in twips or points. A length keeps its fractions: 7 twips are 7/15 of a pixel. The `RDForms` library declares a length in pixels, such as `Left`, As Double, where VB and MSForms declare a Single: 1,000 twips are 66.66666666666667 pixels, and a Single would read back 999.9999 twips.|
 |Containers|A control placed in a Frame, a PictureBox or a MultiPage's page is shown in it, and a page's controls only while its page is selected. A MultiPage holds only pages, and a page is placed only in a MultiPage. A control placed in any other component is not shown.|
-|Stacking|In each container, the first control the form holds is on top until [`ZOrder`](methods.md#zorder) moves one. A windowless control (a Label, an Image, a Shape or a Line) is under every windowed one.|
-|Tab order|One order across the whole form, by `TabIndex`, the form's order deciding a tie. A `TabIndex` past the last place takes the first free place, in the form's order.|
+|Stacking|On a form in the format [2026.1](../format/index.md#20261), a later control is on top of the earlier ones in its container, whatever their classes. On any other form, the first control in each container is on top, and a windowless control (a Label, an Image, a Shape or a Line) is under every windowed one. [`ZOrder`](methods.md#zorder) moves a control.|
+|Tab order|One order across the whole form, by `TabIndex`, the order of `FormDefinition.Controls` deciding a tie. A `TabIndex` past the last place takes the first free place, in the same order.|
 |Focus|Tab skips a control that takes no focus (a Label, a Frame, an Image, a Timer, a Shape, a Line or a Data control), one whose `TabStop` is False, and one that is hidden or disabled or in a hidden or disabled container.|
 
 ## RDForms.Units
@@ -175,10 +175,10 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |Rule|Behaviour|
 |---|---|
 |Place|The control keeps its place in pixels in its container's client area. An RDForms form's code reads that place as `Left` and `Top`. A VB6 form that is not ported reads them in the new container's scale: 200, 300 twips in a form is 13.33333, 20 in a PictureBox whose `ScaleMode` is pixels. A Line's ends are given again in the new container's scale.|
-|Stacking|On top of the windowed controls of its new container, even where that is the container it was in.|
+|Stacking|On top of the controls of its new container, even where that is the container it was in. On a form in a format before 2026.1, a windowless control stays under the windowed ones.|
 |Unchanged|`Visible`, every `TabIndex`, and the removal of a control added at run time.|
 |Focus|A control that has the focus and is placed in a Frame or a PictureBox keeps it, and no LostFocus or GotFocus is raised.|
-|Order|The control is last in its new container's contents, so `FormDefinition.Controls` and a tie of `TabIndex` follow the new order (RDForms' own).|
+|Order|The control is listed last in its new container, so `FormDefinition.Controls` and a tie of `TabIndex` follow the new order (RDForms' own).|
 
 `SetContainer` refuses with error 425, Invalid object use, and changes nothing, where the container is `Nothing`, holds no controls (a TextBox, a menu item) or none of the control's class (a page outside a MultiPage, another control in one), is the control itself or a control it holds, or is another form or a control of another form.
 
@@ -207,7 +207,7 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |0 to 1|The whole control is drawn that solid over what is under it: its background, border, caption and picture, and every control it holds. 0 is not seen, 1 is solid.|
 |Outside 0 to 1|Error 380, Invalid property value, and the value is unchanged. A designer refuses it too. A form's file that holds one keeps the line as written.|
 |Mouse|A control at 0 still takes the mouse and raises its mouse events. Only `Visible` False stops it taking the mouse.|
-|Order|Unchanged: a windowless control at any `Opacity` stays under every windowed control.|
+|Order|Unchanged: a control at any `Opacity` keeps its place in the stack.|
 
 ## Run-time controls
 
@@ -219,7 +219,7 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |Name|Any name that no other control has, compared without regard to case, even one that starts with a digit, holds a space, is a keyword, or is the form's own name. An empty name is refused, and so is a name of white space only (RDForms' own).|
 |Container|The form, or a Frame, a PictureBox or a MultiPage's page of the form. A page's container is a MultiPage, which takes no other control.|
 |Defaults|Hidden, at 0, 0, and 80 by 32 pixels (1200 by 480 twips) where the class has an extent. The next `TabIndex` after the form's others. A caption or a text is "".|
-|Stacking|Under the controls already in its container, windowed or windowless.|
+|Stacking|On a form in the format 2026.1, on top of the controls already in its container. On any other form, under the windowed ones if it is windowed, and under them all if it is windowless.|
 |Order|`FormDefinition.Controls` holds the controls of the form's file depth first, then those added, in the order added, whatever their container.|
 |Events|An added control raises its events to the window's sink as the form's other controls do. Adding one raises no event of the form.|
 |Renaming|On an RDForms form, a program's assignment of `Name` renames a control it added ([`FormDefinition.RenameControl`](../api/RDCore.Forms.Model.FormDefinition.yml)), as Microsoft Forms 2.0 does: to any name, one taken, one that is not a legal name, or "". The control is then found by its new name only. A control of the form's file, or an element of a control array, keeps its name.|
@@ -289,7 +289,7 @@ buttons.Unload(3);           // Unload cmdAction(3)
 ```
 
 - `Elements` are in the order of their indexes, whatever the order of the form's file. `Count` is the number of elements loaded, `LBound` the lowest index and `UBound` the highest. A program's `For Each` goes through them in index order.
-- `Load` copies the element with the lowest index loaded at the time, with every property set on it but two: the copy is hidden, and its `TabIndex` is the next after the form's others. It goes in the same container, under the controls already in it, and holds none of the controls the element holds. `FormDefinition.Controls` has it after the controls of the form's file, in the order loaded.
+- `Load` copies the element with the lowest index loaded at the time, with every property set on it but two: the copy is hidden, and its `TabIndex` is the next after the form's others. It goes in the same container, stacked as any [control added at run time](#run-time-controls), and holds none of the controls the element holds. `FormDefinition.Controls` has it after the controls of the form's file, in the order loaded.
 - `Unload` takes out an element a program loaded, which `Controls.Remove` does not (729). The other `TabIndex` values close up.
 
 |Statement|Error|

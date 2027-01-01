@@ -129,7 +129,9 @@ public sealed class UserControlSite
         var values = new Dictionary<string, Func<FormValue>>(StringComparer.OrdinalIgnoreCase);
         foreach (var property in placed.UnmodelledProperties)
         {
-            if (placed.Class.Property(property.Name) is null && !property.Name.Equals("Index", StringComparison.OrdinalIgnoreCase)
+            // A Margin or a Dock of a VB6 form's control is the UserControl's own.
+            if ((placed.Class.Property(property.Name) is not { } modelled || !FormLayout.Has(placed.Format, modelled))
+                && !property.Name.Equals("Index", StringComparison.OrdinalIgnoreCase)
                 && DesignerValue.TryType(property.Text, out var value))
             {
                 // A StdFont is the UserControl's own object: each read gives a new one.

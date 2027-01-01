@@ -165,7 +165,7 @@ public sealed class PixelFormTests
     [TestMethod]
     public void OnAVB6FormNotPorted_ALineInAFrame_IsInTwips()
     {
-        var root = new ComponentInstance(ComponentClasses.Form, "Form1") { CodeUnit = CodeUnit.VB6 }.Set(P.Width, 320d).Set(P.Height, 240d);
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1") { Format = FormFormat.VB6 }.Set(P.Width, 320d).Set(P.Height, 240d);
         var line = AddLine(Add(root, ComponentClasses.Frame, "Frame1", 160, 150, 100, 60), "Line1", 150, 300, 450, 600);
 
         var (_, end) = Click(new FormDefinition(root), window => ((RDFormsLine)window.View.ControlOf(line)!).End);

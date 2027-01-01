@@ -25,7 +25,7 @@ In a project, a form is two files of one base name in one folder: its code, `For
 
 ## Elements
 
-Every element is in the namespace `https://rubberduckvba.ca/schemas/rdforms`.
+Every element is in the namespace `https://rubberduckvba.ca/schemas/rdforms`, or in the one of the format 2026.1 (see [Versions](#versions)).
 
 |Element|Is|Holds|
 |---|---|---|
@@ -63,7 +63,7 @@ A property element is named for its component's element and the property, such a
 
 |Element|Holds|
 |---|---|
-|`<Class>.Font`|One `Font` element: `Name` and `Size`, and where they differ from the default, `Weight` (400 normal, 700 bold), `Italic`, `Underline`, `Strikethrough` and `Charset`.|
+|`<Class>.Font`|One `Font` element: `Name` and `Size`, and where they differ from the default, `Weight` (400 normal, 700 bold), `Italic`, `Underline`, `Strikethrough` and `Charset`. In [2026.1](#20261), each of the seven can be left out.|
 |`<Class>.Items`|One `ListItem` for each item of a ListBox or ComboBox: its `Text`, and its `Name`, `Tag`, `Value` and `Icon` where it has them. A `Value` written exactly as a Long is one, such as `12`, and any other is a String, such as `007`. An item with no `Value` has its `Text` for one, and an item with no `Icon` has none. A `Name` another item has, without regard to case, is kept as text, and the item has none.|
 |`StatusBar.Items`|One `StatusBarItem` for each item of a StatusBar: its `Caption`, and its `Name`, `ToolTipText`, `Tag`, `Icon`, `Enabled`, `Visible`, `Width`, `AutoSize`, `Spring` and `Alignment` where they differ from an item's default. A `Name` another item has, without regard to case, is kept as text, and the item has none.|
 |`TreeView.Items`|One `TreeItem` for each item of a TreeView, and in it one for each item under it, up to 2,500 deep: its `Text`, and its `Name`, `Tag`, `Value` and `Expanded` where they differ from an item's default. Its `Value` is written as a ListItem's is. A `Name` another item of the tree has, without regard to case, is kept as text, and the item has none.|
@@ -91,6 +91,8 @@ A document is read as data. It holds no code and names no handlers, and only the
 |`MisplacedComponent`|Warning|The component is placed in the nearest enclosing component that can hold it.|
 |`UnknownProperty`|Warning|The value is kept as an `UnmodelledProperty`.|
 |`InvalidValue`|Warning|The value is kept as an `UnmodelledProperty`: one its property's type cannot hold, a picture that is not base64 or is larger than 16 MiB, or an `Index` outside 0 to 32767.|
+|`LaterFormat`|Error|No form: the document is in a later format than this version reads. Nothing else is reported.|
+|`ReservedForLaterVersion`|Error|No form: a 2026.1 document uses something that needs a later version of RDForms. The first one is named, with its line, and nothing else is reported.|
 |`NewerFormatVersion`|Information|The document is read anyway.|
 |`UnmodelledElement`|Information|An element the format does not have in its place is kept as an `UnmodelledComponent`, with its XML as its text.|
 
@@ -102,7 +104,61 @@ A document's own XML is read safely: a DTD is refused, and nothing outside the d
 
 ## Versions
 
-The format's version is 2. A document of a later version is read anyway, with a `NewerFormatVersion` report, and what this version does not know is reported as it is met.
+The namespace of the root is the document's format. A document with a later year or number in its namespace is not shown: "This version of RDForms reads formats up to 2026.1."
+
+|Namespace|Format|
+|---|---|
+|`https://rubberduckvba.ca/schemas/2026.1/rdforms`|2026.1. It has no `FormatVersion`.|
+|`https://rubberduckvba.ca/schemas/rdforms`|The former one, version 1 or 2.|
+
+A form is written in the format it was read in. New forms and ported ones are written in the former format.
+
+### 2026.1
+
+```xml
+<Form xmlns="https://rubberduckvba.ca/schemas/2026.1/rdforms" Name="Form1" Caption="Orders" Width="480" Height="320">
+  <CommandButton Name="cmdOK" Caption="OK" Left="8" Top="8" />
+</Form>
+```
+
+In each container, a later control is on top of the earlier ones, whatever their classes: a `Label` written after a `CommandButton` covers it. In a former document, the first control is on top, and a `Label`, an `Image`, a `Shape` or a `Line` is under every other control.
+
+`ControlsOrder="FrontToBack"` on the root changes the order of the form's `Controls`, and no picture. In each container, the last control is then listed first, before the controls it holds. Menu items and pages are listed after the controls, in the document's order, and controls that code adds come last. Without it, `Controls` has the document's order. It suits a form whose code expects the control on top first, as in a VB6 form.
+
+A control that does not set one of these properties has its container's value, in the document and in code. Where the container does not set it either, the next container's counts, up to the form. In a former document, it has its class's default.
+
+|Property|Taken from the container by|
+|---|---|
+|`Font`, each part on its own|Every control that shows text|
+|`BackColor`, `ForeColor`|`Label`, `CheckBox`, `OptionButton`, `Frame`, `PictureBox`, `MultiPage`, `TabStrip`; not from an `MDIForm`|
+|`RightToLeft`|`Label`, `CheckBox`, `OptionButton`, `ListBox`, `ComboBox`, `Data`|
+
+`<Font Weight="700" />` is the container's font in bold, and `Weight="400"` is a normal font on a bold form. A value that is written, or set by code, is the control's own, even where it is the same as the container's. `Label1.Font.Bold = True` sets the weight alone, and `Set Label1.Font = NewFont` sets every part.
+
+A control with no `Width` or no `Height` has its class's usual one. In a former document, it is 0.
+
+|Class|Usual size|Class|Usual size|
+|---|---|---|---|
+|`Label`, `TextBox`, `ComboBox`|96 x 24|`DataGrid`|240 x 120|
+|`CommandButton`, `ToggleButton`|96 x 32|`TreeView`|160 x 160|
+|`CheckBox`, `OptionButton`|144 x 24|`DriveListBox`, `Data`|160 x 24|
+|`ListBox`, `PictureBox`, `Image`|96 x 96|`DirListBox`, `FileListBox`|160 x 120|
+|`Frame`|288 x 192|`Shape`|96 x 64|
+|`MultiPage`, `TabStrip`|240 x 160|`StatusBar`|240 x 24|
+|`ScrollBar`|17 x 85, or 85 x 17 when `Horizontal`|`SpinButton`|17 x 34, or 34 x 17 when `Horizontal`|
+|`ProgressBar`|160 x 24, or 24 x 160 when `Vertical`|`Form`, `MDIForm`, `UserControl`, `PropertyPage`|480 x 320|
+
+These are reserved for a later version of RDForms, and a form that uses one is not shown:
+
+- the elements `StackPanel`, `WrapPanel`, `DockPanel` and `GridPanel`;
+- the attributes `ViewModel` and `BindingContext`;
+- a value that starts with `{`. For a text that really does, write `{}` before it: `Caption="{}{draft}"` shows `{draft}`.
+
+The [former names](#former-names) are read in former documents only.
+
+### Version 2
+
+The former format's version is 2. A document of a later version is read anyway, with a `NewerFormatVersion` report, and what this version does not know is reported as it is met.
 
 ### Version 1
 

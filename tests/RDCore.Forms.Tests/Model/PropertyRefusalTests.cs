@@ -34,7 +34,7 @@ public sealed class PropertyRefusalTests
         {
             foreach (var text in texts)
             {
-                var document = DesignerFactsTests.Document(owner, $"{property.Name}=\"{SecurityElement.Escape(text)}\"");
+                var document = DesignerFactsTests.Document(owner, property, SecurityElement.Escape(text));
 
                 var refused = FormXaml.Read(document).Diagnostics.Any(d => d.Kind == FormXamlDiagnosticKind.InvalidValue);
 

@@ -412,8 +412,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// shown form that is not the active one: these two rules were not measured, and RDForms sets them.
     /// </para>
     /// <para>
-    /// <c>ZOrder</c> brings a control to the front of its plane in its container, for a <c>Position</c> of 0 or none, and sends it to the
-    /// back for 1. A windowless control stays under every windowed one, and a container takes its controls with it. The position is an
+    /// <c>ZOrder</c> brings a control to the front of its container's controls, for a <c>Position</c> of 0 or none, and sends it to the
+    /// back for 1. A container takes its controls with it. On a form in a format before 2026.1, a windowless control stays under every windowed
+    /// one. The position is an
     /// Integer, rounded half to even: another number is error 5, and a string that is not a number, or Null, is error 13.
     /// </para>
     /// <para>
@@ -662,9 +663,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         RDFormsControl.Raise(View, Events.Resize);
         // The first Show raises each aligned box's Resize after the form's, the top and bottom ones first: each box whose class has VB's
         // Resize. A placed UserControl's class has only the events its code declares, and the platform raises none of them, Resize included.
-        var docked = Aligned.Docked.Where(box => box.Get(P.Visible) && box.Class.Events.Any(e => ReferenceEquals(e, Events.Resize))).ToArray();
-        foreach (var box in docked.Where(box => box.Get(P.Align) is Align.Top or Align.Bottom)
-                     .Concat(docked.Where(box => box.Get(P.Align) is Align.Left or Align.Right)))
+        var docked = (Layout is null ? Aligned.Docked : Root.Contents.Where(control => FormLayout.EdgeOf(control) != DockSide.None))
+            .Where(box => box.Get(P.Visible) && box.Class.Events.Any(e => ReferenceEquals(e, Events.Resize))).ToArray();
+        foreach (var box in docked.Where(box => FormLayout.EdgeOf(box) is DockSide.Top or DockSide.Bottom)
+                     .Concat(docked.Where(box => FormLayout.EdgeOf(box) is DockSide.Left or DockSide.Right)))
         {
             if (View.ControlOf(box) is { } control)
                 RDFormsControl.Raise(control, Events.Resize);
@@ -818,7 +820,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     }
 
     // The root takes the window's state and size, and raises nothing.
-    private void TakeState()
+    private void TakeState() => Together(TakeStateAndSize);
+
+    private void TakeStateAndSize()
     {
         var (last, whole, sized) = (resizedFrom ?? clientAt, dragged, sizedBefore ?? SizeToContent);
         (resizedFrom, dragged, sizedBefore) = (null, false, null);
@@ -958,8 +962,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         following = true;
         try
         {
-            foreach (var (property, outer) in moves)
-                SetOuter(property, outer);
+            Together(() =>
+            {
+                foreach (var (property, outer) in moves)
+                    SetOuter(property, outer);
+            });
         }
         finally
         {
@@ -1039,15 +1046,18 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         if (normal is not null || StateNow() != PlatformState.Normal)
             return;
         var size = StateAndSize();
-        foreach (var property in RDFormsFormInside.Extents)
+        Together(() =>
         {
-            var around = Around(property);
-            if (!extents.TryGetValue(property, out var last) || last.Stored != Root.Get(property) || last.Around == around)
-                continue;
-            var bar = BarHeight();
-            var toggled = ReferenceEquals(property, P.Height) && (last.Bar == 0) != (bar == 0);
-            SetFollowing(property, Keep(property, toggled ? last.Outer + bar - last.Bar : last.Outer, around));
-        }
+            foreach (var property in RDFormsFormInside.Extents)
+            {
+                var around = Around(property);
+                if (!extents.TryGetValue(property, out var last) || last.Stored != Root.Get(property) || last.Around == around)
+                    continue;
+                var bar = BarHeight();
+                var toggled = ReferenceEquals(property, P.Height) && (last.Bar == 0) != (bar == 0);
+                SetFollowing(property, Keep(property, toggled ? last.Outer + bar - last.Bar : last.Outer, around));
+            }
+        });
         if (StateAndSize() == size)
             return;
         SizeToContent = SizeToContent.WidthAndHeight;
@@ -1058,7 +1068,19 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
 
     private AlignLayout Aligned => AlignLayout.Of(View.Form);
 
-    // The aligned boxes follow the form's size after its Resize, and raise theirs after it. They keep their places while the form is minimised.
+    private FormLayout? Layout => FormLayout.Of(View.Form);
+
+    // Changes the root's state and size, and lays the form out once.
+    private void Together(Action change)
+    {
+        if (Layout is { } layout)
+            layout.Together(change);
+        else
+            change();
+    }
+
+    // The aligned boxes follow the form's size after its Resize, and raise theirs after it. They keep their places while the form is minimised. A form that has
+    // a FormLayout is laid out by now.
     private void RaiseResize()
     {
         if (StateAndSize() != resizedAt)

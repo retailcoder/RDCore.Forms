@@ -431,7 +431,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass StatusBar = Control("RDForms.StatusBar", "StatusBar",
         [P.StatusBarItems, P.Caption, P.Align, P.Font, P.Enabled, P.MousePointer, P.MouseIcon, P.ToolTipText],
-        [StatusBarItemClick, DblClick, MouseDown, MouseMove, MouseUp], Defaults((P.Align, Align.Bottom)), methods: [M.StatusBarItems],
+        [StatusBarItemClick, DblClick, MouseDown, MouseMove, MouseUp], Defaults((P.Align, Align.Bottom), (P.Dock, DockSide.Bottom)), methods: [M.StatusBarItems],
         defaultEvent: StatusBarItemClick);
 
     /// <summary>
@@ -522,7 +522,7 @@ public static class ComponentClasses
         IReadOnlyDictionary<PropertyDefinition, object?>? defaults = null, bool isContainer = false, bool isWindowless = false,
         MethodDefinition[]? methods = null, PropertyDefinition[]? writableOnAnRDFormsForm = null, EventDefinition? defaultEvent = null) =>
         new(typeName, defaultName, ComponentKind.Control,
-            [.. properties, P.Left, P.Top, P.Width, P.Height, P.Visible, P.Opacity, P.Tag,
+            [.. properties, P.Left, P.Top, P.Width, P.Height, P.Anchor, P.Margin, P.Dock, P.Visible, P.Opacity, P.Tag,
              .. events.Any(IsMouseUp) ? [P.ContextMenu] : Array.Empty<PropertyDefinition>()],
             events, defaults, isContainer, isWindowless,
             methods: [M.Move, M.Refresh, .. events.Contains(LostFocus) ? [M.SetFocus] : Array.Empty<MethodDefinition>(),

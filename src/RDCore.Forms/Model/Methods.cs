@@ -18,8 +18,8 @@ public static class Methods
         new MethodParameter("Width", "Variant", IsOptional: true), new MethodParameter("Height", "Variant", IsOptional: true));
 
     /// <summary>
-    /// <c>ZOrder [Position]</c>: brings a control to the front of its plane, or a form in front of the program's others, or sends it to the
-    /// back.
+    /// <c>ZOrder [Position]</c>: brings a control to the front of its container's controls, or a form in front of the program's others, or sends it
+    /// to the back. On a form in a format before 2026.1, a windowless control and a windowed one each stay in their own plane.
     /// </summary>
     public static readonly MethodDefinition ZOrder = new("ZOrder", new MethodParameter("Position", "Variant", IsOptional: true));
 

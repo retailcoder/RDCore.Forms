@@ -602,7 +602,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         snapping = true;
         try
         {
-            instance.Set(P.Height, stored);
+            FormLayout.Settle(instance, P.Height, stored);
         }
         finally
         {

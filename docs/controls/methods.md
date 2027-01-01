@@ -84,7 +84,7 @@ The events of the move are as the [Form events](form-events.md#leaving-a-control
 
 ## ZOrder
 
-`ZOrder [Position]` moves a control within its plane in its container (measured with VB6). A windowless control stays under every windowed one, and a container takes its controls with it.
+`ZOrder [Position]` moves a control over or under the others of its container. A container takes its controls with it. On a form in a format before 2026.1, a windowless control stays under every windowed one (measured with VB6).
 
 |`Position`|Behaviour|
 |---|---|

@@ -15,6 +15,15 @@
   <data name="Align" xml:space="preserve">
     <value>The edge of the form it is docked to. None leaves it where you put it.</value>
   </data>
+  <data name="Anchor" xml:space="preserve">
+    <value>The sides of its container it is held to, such as Left, Bottom. Held to two opposite sides, it stretches with it.</value>
+  </data>
+  <data name="Margin" xml:space="preserve">
+    <value>Its distances from the sides of its container, in pixels: 8 for all four, or left, top, right, bottom.</value>
+  </data>
+  <data name="Dock" xml:space="preserve">
+    <value>The edge of its container it takes whole. None leaves it where you put it.</value>
+  </data>
   <data name="AutoSize" xml:space="preserve">
     <value>Resizes the control to fit its caption, its text or its picture.</value>
   </data>

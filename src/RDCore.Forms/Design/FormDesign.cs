@@ -16,15 +16,19 @@ namespace RDCore.Forms.Design;
 public static partial class FormDesign
 {
     /// <summary>
-    /// The text of the document of a new form: an empty one, 320 by 240 pixels, with its name as its caption.
+    /// The text of the document of a new form: an empty one, with its name as its caption.
     /// </summary>
     /// <param name="name">The form's name. Whether code can use it is the caller's to check.</param>
     /// <returns>The text, as <see cref="FormXaml.Write"/> writes a form.</returns>
     /// <exception cref="ArgumentException"><paramref name="name"/> is <see langword="null"/>, empty or white space.</exception>
-    public static string EmptyForm(string name)
+    public static string EmptyForm(string name) => EmptyForm(name, FormXaml.NewFormat);
+
+    // The same, in a format: 320 by 240 pixels in a former document, and the usual size of a form in 2026.1.
+    internal static string EmptyForm(string name, FormFormat format)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        var root = new ComponentInstance(ComponentClasses.Form, name).Set(P.Caption, name).Set(P.Width, 320).Set(P.Height, 240)
+        var (width, height) = format == FormFormat.V2026_1 ? UsualSizes.Of(ComponentClasses.Form)!.Value : (320, 240);
+        var root = new ComponentInstance(ComponentClasses.Form, name) { Format = format }.Set(P.Caption, name).Set(P.Width, width).Set(P.Height, height)
             .Set(P.StartUpPosition, StartUpPosition.WindowsDefault);
         return FormXaml.Write(new FormDefinition(root));
     }
@@ -56,11 +60,13 @@ public static partial class FormDesign
         });
 
     // What a designer lists. A CommandButton's Value is what a running program sets to click it: no designer shows it.
-    private static bool IsListed(PropertyDefinition property) => !property.RunTimeOnly && property != P.CommandButtonValue;
+    // Nor does one show a property that the form's format does not have.
+    private static bool IsListed(PropertyDefinition property, FormFormat format) =>
+        !property.RunTimeOnly && property != P.CommandButtonValue && FormLayout.Has(format, property);
 
     // One definition is one meaning: a TextBox's Value and a CheckBox's are two properties of one name.
     private static IEnumerable<PropertyDefinition> Shared(IReadOnlyList<ComponentInstance> components) =>
-        components[0].Class.Properties.Where(p => IsListed(p) && components.All(c => c.Class.Property(p.Name) == p));
+        components[0].Class.Properties.Where(p => IsListed(p, components[0].Format) && components.All(c => c.Class.Property(p.Name) == p));
 
     // The language server renames a control, and a control's index is not a property the model sets.
     private static DesignProperty Identity(string name, string description, DesignEditor editor, IEnumerable<string?> values) =>
@@ -126,18 +132,6 @@ public static partial class FormDesign
     }
 
     // The Font element, as FormXamlWriter writes it, with the prefix of the document's elements.
-    internal static string FontText(FormFont font, string prefix) =>
-        $"<{prefix}Font{string.Concat(FontAttributes(font).Where(a => a.Value is not null).Select(a => $" {a.Name}=\"{DesignTextEditor.Escaped(a.Value!, '"')}\""))} />";
-
-    // A font's attributes, null for the ones a document leaves out.
-    internal static (string Name, string? Value)[] FontAttributes(FormFont font) =>
-    [
-        ("Name", font.Name),
-        ("Size", FormXamlValues.Format(font.Size)),
-        ("Weight", font.Weight == FormFont.NormalWeight ? null : FormXamlValues.Format(font.Weight)),
-        ("Italic", font.Italic ? "True" : null),
-        ("Underline", font.Underline ? "True" : null),
-        ("Strikethrough", font.Strikethrough ? "True" : null),
-        ("Charset", font.Charset == 0 ? null : FormXamlValues.Format(font.Charset)),
-    ];
+    internal static string FontText(FormFont font, string prefix, bool omitDefaults = true) =>
+        $"<{prefix}Font{string.Concat(FormXamlValues.FontAttributes(font, omitDefaults).Where(a => a.Value is not null).Select(a => $" {a.Name}=\"{DesignTextEditor.Escaped(a.Value!, '"')}\""))} />";
 }

@@ -21,7 +21,7 @@ public static partial class FormDesign
         if (DesignDocument.Read(document, out _) is not { } read)
             return [];
         var editor = new DesignTextEditor(read);
-        var tabIndexes = TabOrder.Of(read.Form.Components).Index().ToDictionary(place => place.Item, place => place.Index);
+        var tabIndexes = TabOrder.Of(read.Form.Controls).Index().ToDictionary(place => place.Item, place => place.Index);
         return [.. read.Components.Select(component =>
         {
             var span = editor.SpanOf(read.ElementOf(component));
@@ -223,7 +223,7 @@ public static partial class FormDesign
                 return Refused("ReadOnly", "Index");
             foreach (var component in components)
             {
-                if (component.Class.Property(property) is not { } definition || !IsListed(definition))
+                if (component.Class.Property(property) is not { } definition || !IsListed(definition, component.Format))
                     return Refused("NoProperty", component, property);
                 if (EditorOf(definition) == DesignEditor.None)
                     return Refused("ReadOnly", definition.Name);

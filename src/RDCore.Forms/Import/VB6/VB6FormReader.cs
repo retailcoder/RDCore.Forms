@@ -254,7 +254,7 @@ public static partial class VB6FormReader
             }
 
             var (index, invalidIndex) = ReadIndex(root);
-            var rootInstance = new ComponentInstance(rootClass, root.Name, index) { CodeUnit = CodeUnit.VB6, Ansi = options.Encoding };
+            var rootInstance = new ComponentInstance(rootClass, root.Name, index) { Format = FormFormat.VB6, Ansi = options.Encoding };
             foreach (var property in root.Properties)
             {
                 if (ClientRectangle.TryGetValue(property.Name, out var axis))
@@ -456,7 +456,8 @@ public static partial class VB6FormReader
             var port = FormsPortMap.VB6.MemberOf(typeName, propertyName);
             var definition = (port is null ? null : componentClass.Property(port.RDFormsName)) ?? componentClass.Property(propertyName);
             // VB6's Columns of a ListBox is a number, how many columns its items flow into: not RDForms' Columns.
-            if (definition is null || ReferenceEquals(definition, Properties.Columns))
+            // Nor is a UserControl's own Margin or Dock the one that places a control of RDForms.
+            if (definition is null || ReferenceEquals(definition, Properties.Columns) || !FormLayout.Has(FormFormat.VB6, definition))
                 return null;
 
             var values = port?.Value is { } ported && definition.Name.Equals(port.RDFormsName, StringComparison.OrdinalIgnoreCase) ? ported : null;

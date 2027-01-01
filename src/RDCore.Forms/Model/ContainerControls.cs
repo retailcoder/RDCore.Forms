@@ -67,8 +67,8 @@ public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
         Find(name) ?? throw new FormErrorException(FormError.ControlNotFound(name));
 
     /// <summary>
-    /// Adds a control to the container, as <see cref="FormDefinition.AddControl(string, string, ComponentInstance?)"/> does: hidden, and under
-    /// the controls already there.
+    /// Adds a control to the container, as <see cref="FormDefinition.AddControl(string, string, ComponentInstance?)"/> does: hidden, and last
+    /// of the controls already there.
     /// </summary>
     /// <param name="progId">The ProgID of the control's class, such as <c>RDForms.CommandButton</c>, without regard to case.</param>
     /// <param name="name">

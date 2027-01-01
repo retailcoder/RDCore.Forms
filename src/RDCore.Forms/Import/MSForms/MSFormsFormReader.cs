@@ -4,6 +4,7 @@ using RDCore.Forms.Import.VB6;
 using RDCore.Forms.Libraries;
 using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
+using RDCore.Forms.Xaml;
 using RDCore.SDK.Forms;
 using RDCore.SDK.Workspace;
 using RDCore.SDK.Workspace.Forms;
@@ -168,7 +169,7 @@ public static class MSFormsFormReader
             }
 
             var rootClass = ComponentClasses.ByTypeName(Map.TypeOf("UserForm")!.RDFormsName)!;
-            var root = new ComponentInstance(rootClass, rootBlock.Name);
+            var root = new ComponentInstance(rootClass, rootBlock.Name) { Format = FormXaml.NewFormat };
             ReadDesignerBlock(root, rootBlock);
             var form = new FormDefinition(root);
 

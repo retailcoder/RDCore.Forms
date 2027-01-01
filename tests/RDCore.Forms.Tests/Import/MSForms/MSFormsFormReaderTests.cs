@@ -156,6 +156,22 @@ public sealed class MSFormsFormReaderTests
         Assert.AreEqual(new FormFont("MS Sans Serif", 8, FormFont.NormalWeight, false, false, false, 0), Find(import, "Entry").Get(P.Font));
     }
 
+    // The whole port of a form: every component, in its container and its place, in the format of a new form, with every value it set.
+    [TestMethod]
+    public void AUserForm_IsPortedWhole_InTheFormatOfANewForm()
+    {
+        var form = AllControls().Form!;
+
+        var ported = FormXaml.Read(FormXaml.WritePorted(form)).Form!;
+
+        Assert.AreEqual(FormXaml.NewFormat, form.Format);
+        Assert.AreEqual(FormXaml.NewFormat, ported.Format);
+        CollectionAssert.AreEqual(Described(form), Described(ported));
+
+        static string[] Described(FormDefinition form) => [.. form.Components.Select(c =>
+            $"{c.Container?.Name}/{c.Name} {c.Class.TypeName}: {string.Join(", ", c.SetValues.Select(set => set.Key.Name).Order(StringComparer.Ordinal))}")];
+    }
+
     // every class of the form is modelled: nothing is kept as an unmodelled component, and nothing is reported.
     [TestMethod]
     public void AFormOfModelledClasses_KeepsNoUnmodelledComponent_AndReportsNothing()

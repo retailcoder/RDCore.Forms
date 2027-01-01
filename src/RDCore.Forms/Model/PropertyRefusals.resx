@@ -48,6 +48,12 @@
   <data name="Shortcut" xml:space="preserve">
     <value>Enter a key as VB writes it, such as ^O for Ctrl+O, or {F2}.</value>
   </data>
+  <data name="Anchor" xml:space="preserve">
+    <value>Enter None, or one or more of Left, Top, Right and Bottom, with commas between them.</value>
+  </data>
+  <data name="Margin" xml:space="preserve">
+    <value>Enter one number for the four sides, or four numbers with commas between them: left, top, right, bottom.</value>
+  </data>
   <data name="NotAsText" xml:space="preserve">
     <value>This one is written as elements in the .xaml, not as text.</value>
   </data>

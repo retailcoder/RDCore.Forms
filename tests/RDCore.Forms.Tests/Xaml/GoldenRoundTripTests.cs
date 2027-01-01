@@ -132,15 +132,15 @@ public sealed class GoldenRoundTripTests
     }
 
     // Sets each of the component's properties, in its class's order, to the first value off its default that it takes. Returns the
-    // properties that took none. A run-time-only property is not part of a document, so it is left as it is. Align goes last: a docked
-    // box keeps the place its layout gives it, in place of the one set.
+    // properties that took none. A run-time-only property is not part of a document, so it is left as it is, and so is one the format of
+    // the form lacks. Align goes last: a docked box keeps the place its layout gives it, in place of the one set.
     private static List<string> SetEveryPropertyOffItsDefault(ComponentInstance component)
     {
         var unvaried = new List<string>();
         // A StatusBar is docked by default.
         if (component.Class.Has(P.Align))
             component.Set(P.Align, Align.None);
-        foreach (var property in component.Class.Properties.Where(p => !p.RunTimeOnly).OrderBy(p => ReferenceEquals(p, P.Align)))
+        foreach (var property in component.Class.Properties.Where(p => !p.RunTimeOnly && FormLayout.Has(component.Format, p)).OrderBy(p => ReferenceEquals(p, P.Align)))
         {
             var varied = false;
             foreach (var candidate in Candidates(property, component.Class.DefaultOf(property)))

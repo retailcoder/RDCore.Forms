@@ -49,6 +49,11 @@ public sealed class FormDefinition
     public string Name => Root.Name;
 
     /// <summary>
+    /// The form's format, which says what its document means. A form made in code is <see cref="FormFormat.Former"/>.
+    /// </summary>
+    public FormFormat Format => Root.Format;
+
+    /// <summary>
     /// The control libraries the form's file declares, in its order: the ActiveX controls its components may be instances of.
     /// </summary>
     public List<ControlLibraryReference> ControlLibraries { get; } = [];
@@ -96,10 +101,38 @@ public sealed class FormDefinition
 
     /// <summary>
     /// The form's controls and menu items as a program's <c>Controls</c> collection holds them: those of the form's file, depth first
-    /// in its order, then those added at run time, in the order they were added.
+    /// in its order, then those added at run time, in the order they were added. A <c>ZOrder</c> doesn't change it.
     /// </summary>
+    /// <remarks>
+    /// Where the root of a document in the format 2026.1 has <c>ControlsOrder="FrontToBack"</c>, each container's controls go from the last one in the
+    /// file to the first, each before what it holds, and menu items and pages keep the file's order, after them.
+    /// </remarks>
     public IReadOnlyList<ComponentInstance> Controls =>
-        [.. Root.Descendants().Where(c => !added.Contains(c)), .. added];
+        [.. (ListsFrontToBack ? FrontToBack() : Root.Descendants()).Where(c => !added.Contains(c)), .. added];
+
+    // ControlsOrder="FrontToBack": a ported or an upgraded form, whose code counts on the order of its former file, where the control on top was first.
+    internal bool ListsFrontToBack { get; set; }
+
+    // What ControlsOrder turns round. A menu item and a page aren't stacked: their order is the one they are shown in.
+    private static bool IsStacked(ComponentInstance component) =>
+        component.Class.Kind == ComponentKind.Control && !ReferenceEquals(component.Class, ComponentClasses.Page);
+
+    private IEnumerable<ComponentInstance> FrontToBack()
+    {
+        // on an explicit stack, as Descendants: what is pushed last comes first.
+        var pending = new Stack<ComponentInstance>([Root]);
+        while (pending.TryPop(out var component))
+        {
+            if (!ReferenceEquals(component, Root))
+                yield return component;
+            foreach (var held in Listed(component).Reverse())
+                pending.Push(held);
+        }
+    }
+
+    // What a container holds, in the order Controls lists it.
+    internal IEnumerable<ComponentInstance> Listed(ComponentInstance container) =>
+        ListsFrontToBack ? [.. container.Contents.Where(IsStacked).Reverse(), .. container.Contents.Where(c => !IsStacked(c))] : container.Contents;
 
     /// <summary>
     /// Whether a component was added by <see cref="AddControl(ComponentClass, string, ComponentInstance?)"/> and not removed since.
@@ -131,9 +164,10 @@ public sealed class FormDefinition
                 copy.SetContainer(copies[container]);
             copies.Add(component, copy);
         }
-        copies[Root].CodeUnit = Root.CodeUnit;
+        copies[Root].Format = Root.Format;
         copies[Root].Ansi = Root.Ansi;
         var form = new FormDefinition(copies[Root]);
+        form.ListsFrontToBack = ListsFrontToBack;
         form.ControlLibraries.AddRange(ControlLibraries);
         form.added.AddRange(added.Select(control => copies[control]));
         return form;
@@ -178,9 +212,9 @@ public sealed class FormDefinition
     /// <exception cref="ArgumentException"><paramref name="container"/> is not a component of this form.</exception>
     /// <remarks>
     /// <para>
-    /// The control is placed last in its container, so that it is under the controls already there. It is hidden, at 0, 0, and 80
-    /// by 32 pixels (1200 by 480 twips) where its class has an extent. Its <c>TabIndex</c>, where its class has one, is the next
-    /// after the form's others. Its other properties have their class's defaults, so that a caption or a text is "".
+    /// The control is placed last in its container: on top of the controls already there on a form in the format 2026.1, and under them on any
+    /// other. It is hidden, at 0, 0, and 80 by 32 pixels (1200 by 480 twips) where its class has an extent. Its <c>TabIndex</c>, where its class has one, is the next
+    /// after the form's others. Its other properties are not set, so that a caption or a text is "".
     /// </para>
     /// <para>
     /// A page is shown, as a MultiPage shows its selected page. A MultiPage starts with two pages, captioned as they are named:
@@ -404,8 +438,8 @@ public sealed class FormDefinition
     /// <remarks>
     /// The control keeps its place in pixels in its container's client area, which the code of an RDForms form reads as its <c>Left</c> and
     /// <c>Top</c>; a VB6 form that is not ported reads them in the new container's scale. The ends of a Line are given again in the new
-    /// container's scale. The control is placed last in the new container's <see cref="ComponentInstance.Contents"/>, even where that is the
-    /// container it was in. Its <c>Visible</c> and every <c>TabIndex</c> are as they were, and a control added at run time can still be removed.
+    /// container's scale. The control is last of the new container's controls in <see cref="Controls"/>, even where that is the
+    /// container it was in, unless it was added at run time. Its <c>Visible</c> and every <c>TabIndex</c> are as they were, and a control added at run time can still be removed.
     /// </remarks>
     public void SetContainer(ComponentInstance control, ComponentInstance? container)
     {
@@ -422,7 +456,8 @@ public sealed class FormDefinition
         (double X1, double Y1, double X2, double Y2)? line = ReferenceEquals(control.Class, ComponentClasses.Line) && !ReferenceEquals(previous, container)
             ? LineEnds(control, DrawingScale.Of(previous), DrawingScale.Of(container))
             : null;
-        control.SetContainer(container);
+        // last of its new container's controls in Controls, whichever way that goes.
+        control.SetContainer(container, ListsFrontToBack && IsStacked(control) ? 0 : -1);
         if (line is { } ends)
             control.Set(Properties.X1, ends.X1).Set(Properties.Y1, ends.Y1).Set(Properties.X2, ends.X2).Set(Properties.Y2, ends.Y2);
         ContainerChanged?.Invoke(this, new FormContainerChangedEventArgs(control, previous, container));
