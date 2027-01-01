@@ -17,6 +17,11 @@ public sealed class FormDesignClassesTests
             FormDesign.Classes(CultureInfo.GetCultureInfo("en-US")).Select(c => c.ClassName).ToArray());
 
     [TestMethod]
+    public void TheFourPanels_AreMarked() =>
+        CollectionAssert.AreEquivalent(new[] { "StackPanel", "WrapPanel", "GridPanel", "DockPanel" },
+            FormDesign.Classes(CultureInfo.InvariantCulture).Where(c => c.IsPanel).Select(c => c.ClassName).ToArray());
+
+    [TestMethod]
     public void EveryText_IsThere_InBothLanguages()
     {
         var french = DesignTexts.Texts.GetResourceSet(CultureInfo.GetCultureInfo("fr"), createIfNotExists: true, tryParents: false)!;

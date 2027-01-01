@@ -111,7 +111,13 @@ public sealed record DesignEvent(string Name, string? Description, bool IsDefaul
 /// The class's icon: SVG path data in a box of 16 by 16, filled by the nonzero rule, in the color of the user interface's theme.
 /// </param>
 public sealed record DesignClass(
-    string ClassName, string Label, string Group, double Width, double Height, bool IsContainer, bool CanMove, bool CanResize, string Icon);
+    string ClassName, string Label, string Group, double Width, double Height, bool IsContainer, bool CanMove, bool CanResize, string Icon)
+{
+    /// <summary>
+    /// Whether it is one of the four panels: StackPanel, WrapPanel, GridPanel and DockPanel. Only a form of the format 2026.1 holds them.
+    /// </summary>
+    public bool IsPanel { get; init; }
+}
 
 /// <summary>
 /// A control's new place and size, in pixels.

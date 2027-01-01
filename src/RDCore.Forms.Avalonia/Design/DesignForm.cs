@@ -400,6 +400,7 @@ public sealed partial class DesignForm : IDisposable
         return place with
         {
             IsPanel = ComponentClasses.IsPanel(component.Class),
+            IsOwnArea = component.IsOwnArea,
             PlacesControls = ComponentClasses.IsStackOrWrap(component.Class),
             Cell = FormLayout.CellOf(component) is var (row, column, columns) ? row * columns + column : null,
             IsPlaced = FormLayout.IsInLine(component) || edge != DockSide.None,

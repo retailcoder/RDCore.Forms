@@ -56,8 +56,9 @@ public static partial class FormDesign
                     return NotFound(missing);
                 var component = found[0];
                 var values = PlaceOf(component, component.Container, move.Left, move.Top, move.Width, move.Height);
-                if (values.Length == 0)
-                    return Refused("CannotMove", component);
+                // A page's own area with a place of its own would be a panel like any other.
+                if (values.Length == 0 || component.IsOwnArea)
+                    return Refused("CannotMove", component.IsOwnArea ? LabelOf(component) : component);
                 if (FormLayout.IsInLine(component) || component.Format == FormFormat.V2026_1 && FormLayout.EdgeOf(component) != DockSide.None)
                     values = [.. values.Where(v => v.Property != P.Left && v.Property != P.Top)];
                 foreach (var (property, value) in values)

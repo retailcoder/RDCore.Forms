@@ -434,6 +434,24 @@ public sealed class DesignFormMovesTests
     }
 
     [TestMethod]
+    public void AnOwnAreaOfAPage_IsMarked_AndStaysThere()
+    {
+        var text = Form("""
+            <MultiPage Name="mlt" Left="8" Top="8" Width="300" Height="200">
+              <Page Name="pag" Caption="One"><GridPanel Anchor="Left, Top, Right, Bottom" RowHeights="*, *"><StackPanel Left="4" Top="4" Width="80" Height="60" /><GridPanel Name="grd" /></GridPanel></Page>
+            </MultiPage>
+            """);
+
+        var (places, moved, resized) = With(text, design => (design.Places, design.Move(text, [Of("#0")!], null, null, null, 20, 20, English),
+            design.Place(text, [new(Of("#0"), 20, 20, 100, 100)], English)));
+
+        Assert.AreEqual(Of("#0"), places.Single(p => p.IsOwnArea).Control);
+        Assert.IsTrue(places.Any(p => p.Control == Of("#1")));
+        Assert.IsNotNull(moved.Problem);
+        Assert.AreEqual(moved.Problem, resized.Problem);
+    }
+
+    [TestMethod]
     public void APanelWithoutAName_TakesOne()
     {
         string Named(string name) => Applied(Document, FormDesign.Set(Document, [Of("#1")!], "name", name, English));

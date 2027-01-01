@@ -48,6 +48,12 @@ public sealed record DesignPlace(string? Name, int? Index, string ClassName, Rec
     public bool IsPanel { get; init; }
 
     /// <summary>
+    /// Whether it is the panel without a name that gives a page its rows, columns and padding. It always fills the page, so a designer
+    /// offers neither to move nor to resize it, and <see cref="DesignForm.Move"/> and <see cref="DesignForm.Place"/> refuse it.
+    /// </summary>
+    public bool IsOwnArea { get; init; }
+
+    /// <summary>
     /// Whether it decides the place of every control in it, as a StackPanel and a WrapPanel do.
     /// </summary>
     public bool PlacesControls { get; init; }

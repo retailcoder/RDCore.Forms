@@ -64,7 +64,7 @@ public static partial class FormDesign
     public static IReadOnlyList<DesignClass> Classes(CultureInfo culture) => DesignTexts.In(culture, () =>
         (IReadOnlyList<DesignClass>)[.. Toolbox.Select(entry => new DesignClass(entry.Class.ClassName,
             DesignTexts.Get($"Class.{entry.Class.ClassName}"), DesignTexts.Get($"Group.{entry.Group}"), entry.Width, entry.Height,
-            entry.Class.IsContainer, CanMove(entry.Class), entry.Class == C.Line || entry.Class.Has(P.Width), entry.Icon))]);
+            entry.Class.IsContainer, CanMove(entry.Class), entry.Class == C.Line || entry.Class.Has(P.Width), entry.Icon) { IsPanel = C.IsPanel(entry.Class) })]);
 
     // A StatusBar is docked, and a page fills its MultiPage.
     private static bool CanMove(ComponentClass componentClass) =>
