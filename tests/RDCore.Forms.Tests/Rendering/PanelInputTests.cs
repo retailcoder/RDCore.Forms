@@ -141,6 +141,7 @@ public sealed class PanelInputTests
     [TestMethod]
     [DataRow("<StackPanel Left=\"20\" Top=\"30\" Width=\"100\" Height=\"50\" Anchor=\"Left, Top, Bottom\">" + Buttons + "</StackPanel>", DisplayName = "in a panel")]
     [DataRow("<DockPanel Left=\"20\" Top=\"30\" Width=\"100\" Height=\"50\" Anchor=\"Left, Top, Bottom\"><StackPanel Left=\"0\" Top=\"0\" Width=\"100\" Height=\"200\">" + Buttons + "</StackPanel></DockPanel>", DisplayName = "in a panel in a panel")]
+    [DataRow("<GridPanel Left=\"20\" Top=\"30\" Width=\"100\" Height=\"50\" Anchor=\"Left, Top, Bottom\" RowHeights=\"*\"><StackPanel Left=\"0\" Top=\"0\" Width=\"100\" Height=\"200\">" + Buttons + "</StackPanel></GridPanel>", DisplayName = "in a panel in a cell")]
     public void APanelWithoutAName_CutsOffWhatDoesNotFit_AndFollowsItsSize(string body)
     {
         var (shown, cut, larger) = Run(body, running =>
