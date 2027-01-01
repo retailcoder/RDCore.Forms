@@ -84,7 +84,8 @@ internal sealed class DesignSlots
     {
         var columns = shown[into].Held!.Columns!.Count;
         var used = into.Arranged.Select(control => FormLayout.CellOf(shown[control])).OfType<(int Row, int Column, int)>().Select(cell => (cell.Row, cell.Column)).ToHashSet();
-        var slots = cells.Select((cell, number) =>
+        // A cell that shows larger than it is lies over those after it, and is before them.
+        return [.. cells.Select((cell, number) =>
         {
             var (row, column) = (number / columns, number % columns);
             var seen = Seen(cell, isEmpty: !used.Contains((row, column)));
@@ -93,17 +94,15 @@ internal sealed class DesignSlots
             var top = row == 0 ? Math.Min(client.Y, seen.Y) : seen.Y;
             var right = Math.Max(seen.X + seen.Width, column == columns - 1 ? client.X + client.Width : double.NegativeInfinity);
             var bottom = Math.Max(seen.Y + seen.Height, number + columns >= cells.Count ? client.Y + client.Height : double.NegativeInfinity);
-            return (IsSmall: seen != cell, Slot: new PanelSlot(number, new(left, top, right - left, bottom - top))
+            return new PanelSlot(number, new(left, top, right - left, bottom - top))
             {
                 IsFree = true,
                 X = cell.X,
                 Y = cell.Y,
                 Row = row,
                 Column = column,
-            });
-        });
-        // A cell that shows larger than it is lies over those beside it.
-        return [.. slots.OrderByDescending(slot => slot.IsSmall).Select(slot => slot.Slot)];
+            };
+        })];
     }
 
     // An empty panel or cell takes the mouse, however small it is.
