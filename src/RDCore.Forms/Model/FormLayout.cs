@@ -192,9 +192,20 @@ internal sealed class FormLayout
         for (var i = 0; i < step.Count; i++)
         {
             var property = step[i].Property;
-            var isExtent = CodeUnits.IsExtent(property);
-            if (!Followed.Contains(property) || isExtent && Equals(before[i], step[i].Value))
+            if (!Followed.Contains(property))
                 continue;
+            if (CodeUnits.IsExtent(property) && Equals(before[i], step[i].Value))
+            {
+                // A Left or a Top that code sets counts from then on, also where its margin had put the control there already.
+                if (!isMine && component.Held is { IsLoaded: true } held)
+                {
+                    if (ReferenceEquals(property, P.Left))
+                        held.X.Counts = true;
+                    else if (ReferenceEquals(property, P.Top))
+                        held.Y.Counts = true;
+                }
+                continue;
+            }
             if (!isMine && component.Container is not null)
                 Take(component, property);
             // The inside of what has a size, and of what shows a caption or tabs around it.
@@ -388,7 +399,11 @@ internal sealed class FormLayout
         {
             var control = container.Contents[i];
             var edge = EdgeOf(control);
-            if (edge == DockSide.None || !control.Get(P.Visible))
+            if (edge == DockSide.None)
+                continue;
+            // Code that undocks it finds it placed: nothing its document says places it then.
+            HeldOf(control).IsLoaded = true;
+            if (!control.Get(P.Visible))
                 continue;
             double across = Math.Max(0, right - left), down = Math.Max(0, bottom - top);
             double width = control.Get(P.Width), height = control.Get(P.Height);
