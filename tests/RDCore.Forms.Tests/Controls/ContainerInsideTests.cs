@@ -62,19 +62,16 @@ public sealed class ContainerInsideTests
     }
 
     [TestMethod]
-    [DataRow("", 1d)]
-    [DataRow("", 1.5)]
-    [DataRow("TabOrientation=\"Left\"", 1d)]
-    [DataRow("TabOrientation=\"Bottom\" TabFixedHeight=\"40\"", 1d)]
-    [DataRow("TabStyle=\"None\"", 1d)]
-    public void AControlHeldToTheRight_IsThereBeforeTheFirstShowing_AndStaysThere(string tabs, double scale)
+    [DataRow("")]
+    [DataRow("TabOrientation=\"Left\"")]
+    [DataRow("TabOrientation=\"Bottom\" TabFixedHeight=\"40\"")]
+    [DataRow("TabStyle=\"None\"")]
+    public void AControlHeldToTheRight_IsThereBeforeTheFirstShowing_AndStaysThere(string tabs)
     {
         var (made, shown, distances) = UI.Run(() =>
         {
             var form = Form(tabs);
             var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
-            if (scale != 1)
-                window.SetRenderScaling(scale);
             var made = Places(form);
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -100,13 +97,99 @@ public sealed class ContainerInsideTests
         });
 
         Assert.AreEqual(made, shown);
-        // At another scaling, Avalonia rounds each edge to the screen's pixels.
-        var tolerance = scale == 1 ? 0.001 : 2 / scale;
         foreach (var (right, bottom) in distances)
         {
-            Assert.AreEqual(12, right, tolerance);
-            Assert.AreEqual(10, bottom, tolerance);
+            Assert.AreEqual(12, right, 0.001);
+            Assert.AreEqual(10, bottom, 0.001);
         }
+    }
+
+    // What Avalonia rounds to the screen's pixels as it lays a form out: a size up, by less than a pixel; a place, a margin, a border or a padding to the
+    // nearest one, by half a pixel at most.
+    private const double Up = 1, Nearest = 0.5;
+
+    // At another scaling a control's place is the same to the last digit, and so is its distance to its container's inside. Only the screen rounds: the control
+    // by its own place and size, and the inside by each edge between it and the form.
+    [TestMethod]
+    [DataRow("", 1.25)]
+    [DataRow("", 1.5)]
+    [DataRow("", 1.75)]
+    // Tabs of this height put the page and the control on it on half pixels at 150 %, and they round apart by two pixels, whatever the font.
+    [DataRow("TabFixedHeight=\"17\"", 1.5)]
+    public void AtAnotherScaling_TheFormsPlacesAreTheSame_AndTheScreenIsWithinItsRoundings(string tabs, double scale)
+    {
+        var (plain, scaled, distances, misses) = UI.Run(() =>
+        {
+            List<(double Right, double Bottom)> distances = [];
+            List<string> misses = [];
+            var plain = Lay(1, (_, _) => { });
+            var scaled = Lay(scale, (window, name) =>
+            {
+                var control = window.View.Form.Find(name)!;
+                var container = control.Container!;
+                var inside = ContainerInside.Of(container)!.Value;
+                double right = control.Get(P.Left) + control.Get(P.Width), bottom = control.Get(P.Top) + control.Get(P.Height);
+                distances.Add((inside.X + inside.Width - right, inside.Y + inside.Height - bottom));
+
+                var shown = window.View.ControlOf(control)!.Bounds;
+                var isPage = ReferenceEquals(container.Class, ComponentClasses.Page);
+                var client = isPage ? new Rect(window.View.ControlOf(container)!.Bounds.Size) : ((RDFormsFrame)window.View.ControlOf(container)!).Client;
+                // A Frame's own size; for a page, its MultiPage's size and the two borders around it.
+                var across = isPage ? Up + 2 * Nearest : Up;
+                // The tabs above a page add their margin, their border, and the size their text or TabFixedHeight gives them, with the padding above and below it.
+                var down = isPage ? across + 4 * Nearest + Up : across;
+                // The form's own places take a line of text in whole units, so that it is up to a unit off as well.
+                var line = isPage ? 1 : 0;
+                Within("its right", shown.Right - right, Nearest + Up);
+                Within("its bottom", shown.Bottom - bottom, Nearest + Up);
+                Within("the inside's right", client.Right - (inside.X + inside.Width), across);
+                Within("the inside's bottom", client.Bottom - (inside.Y + inside.Height), down, line);
+
+                void Within(string what, double off, double pixels, double units = 0)
+                {
+                    if (Math.Abs(off) > pixels / scale + units + 1e-9)
+                        misses.Add(string.Create(CultureInfo.InvariantCulture, $"{name}: {what} is {off * scale} pixels off, of {pixels} and {units} units"));
+                }
+            });
+            return (plain, scaled, distances, misses);
+
+            List<string> Lay(double scaling, Action<RDFormsFormWindow, string> look)
+            {
+                var form = Form(tabs);
+                var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
+                window.SetRenderScaling(scaling);
+                List<string> places = [Places(form)];
+                window.Show();
+                Look();
+                form.Root.Set(P.Width, 600d).Set(P.Height, 401d);
+                Look();
+                form.Find("fraOne")!.Set(P.Font, FormFont.Default with { Size = 18 });
+                form.Find("mlt")!.Set(P.Font, FormFont.Default with { Size = 18 });
+                Look();
+                window.Close();
+                return places;
+
+                void Look()
+                {
+                    for (var page = 0; page < 2; page++)
+                    {
+                        form.Find("mlt")!.Set(P.SelectedIndex, page);
+                        Dispatcher.UIThread.RunJobs();
+                        places.Add(Places(form));
+                        foreach (var name in Commands.Where(name => name != (page == 0 ? "cmdFour" : "cmdThree")))
+                            look(window, name);
+                    }
+                }
+            }
+        });
+
+        CollectionAssert.AreEqual(plain, scaled);
+        foreach (var (right, bottom) in distances)
+        {
+            Assert.AreEqual(12, right, 1e-9);
+            Assert.AreEqual(10, bottom, 1e-9);
+        }
+        Assert.IsEmpty(misses, string.Join("; ", misses));
     }
 
     // A page moved to another tab, added or hidden changes the rows the tabs need.
