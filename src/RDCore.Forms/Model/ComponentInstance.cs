@@ -178,6 +178,10 @@ public sealed class ComponentInstance
     /// </summary>
     public IReadOnlyList<ComponentInstance> Contents => contents;
 
+    // ControlsIndex: where the form's Controls lists the control, before those that have none. A ported UserForm says it, whose Controls goes by the order its
+    // controls were made in. It isn't a property: no code and no designer has it.
+    internal int? ControlsIndex { get; set; }
+
     // A form is two trees. Container and Contents are the one that code sees, where everything has a name. Holder and Arranged are the layout's, which has the
     // panels without a name too: what such a panel arranges is in the Contents of its own container, the nearest component with a name. A container whose
     // layout is its Contents keeps no second list.

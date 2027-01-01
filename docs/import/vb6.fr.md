@@ -66,6 +66,15 @@ Le `ScaleMode` en twips est la valeur par défaut de VB6, que ses fichiers ne co
 
 Un contrôle qui n'écrit aucune `Font`, sur un formulaire qui en écrit une, reçoit une copie de la police du formulaire.
 
+## Porté dans un document RDForms
+
+`FormXaml.WritePorted` écrit le formulaire dans le format [2026.1](../format/index.md#20261), avec l'image du formulaire VB6 :
+
+- Les contrôles de chaque conteneur vont de celui du dessous à celui du dessus, ceux qui n'ont pas de fenêtre en premier. `ControlsOrder="FrontToBack"` garde les `Controls` du formulaire dans l'ordre du fichier VB6.
+- Une PictureBox alignée sur un bord du formulaire y est ancrée avec `Dock`, à la même place.
+- `DefaultButtonName` et `CancelButtonName` nomment le premier bouton dont `Default` ou `Cancel` est True.
+- Un contrôle n'écrit sa police, ses couleurs et son `RightToLeft` que s'ils diffèrent de ceux de son conteneur.
+
 ## Gestionnaires de Change et de Click
 
 [`FormsPortMap.VB6`](../api/RDCore.Forms.Porting.FormsPortMap.yml) donne l'événement RDForms qu'un formulaire porté entend à la place de chaque gestionnaire de Change et de Click d'un contrôle VB6. Un formulaire VB6 qui n'est pas porté entend les événements propres à VB6, sous leurs noms VB6 ([Changed](../controls/form-events.md#changed)).

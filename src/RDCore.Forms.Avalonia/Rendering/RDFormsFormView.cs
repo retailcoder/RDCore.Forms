@@ -302,15 +302,14 @@ public sealed class RDFormsFormView : Canvas
     {
         int windowed = 0, windowless = WindowlessTop;
         // One stack ends at 0, as the windowed plane does, and the control on top is the last of the form's file, however the form lists them.
-        var (stacked, step) = Form.ListsFrontToBack ? (0, -1) : (1 - container.Contents.Count, 1);
+        var stacked = container.Contents.Select((component, at) => (component, ZIndex: at + 1 - container.Contents.Count)).ToDictionary(entry => entry.component, entry => entry.ZIndex);
         // The host has them in the order the form lists them, which settles a tie of TabIndex for the arrow keys.
         foreach (var component in Form.Listed(container))
         {
             if (create(component) is not { } control)
                 continue;
             // In two planes, each control goes under the ones of its plane placed before it.
-            control.ZIndex = HasOneStack ? stacked : component.Class.IsWindowless ? windowless-- : windowed--;
-            stacked += step;
+            control.ZIndex = HasOneStack ? stacked[component] : component.Class.IsWindowless ? windowless-- : windowed--;
             host.Children.Add(control);
             (control as RDFormsPictureBox)?.Drawing.AwaitWindow();
             controls.Add(component, control);

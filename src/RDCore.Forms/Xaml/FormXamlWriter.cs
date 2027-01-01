@@ -20,24 +20,34 @@ internal sealed class FormXamlWriter
         ns = format == FormFormat.V2026_1 ? FormXaml.Namespace2026_1 : FormXaml.Namespace;
     }
 
-    public static void Write(XmlWriter writer, FormDefinition form, bool wholePixels = false)
+    // newFormat is the format a VB6 form that is not ported is written in: it has no document's, and is written as a new form. Any other keeps its own.
+    public static void Write(XmlWriter writer, FormDefinition form, FormFormat newFormat, bool wholePixels = false, PortedFormCode? code = null)
     {
-        // A VB6 form that is not ported has no document's format, and is written as a new one. Any other keeps its own.
-        var format = form.Format == FormFormat.VB6 ? FormXaml.NewFormat : form.Format;
-        // A document holds a form of RDForms: a VB6 form's Lines in a Frame are in twips, and the document's in pixels. The form given stays.
-        var isVB6 = form.Root.CodeUnit == CodeUnit.VB6;
+        var isVB6 = form.Format == FormFormat.VB6;
+        var format = isVB6 ? newFormat : form.Format;
         if (isVB6 || wholePixels)
         {
-            form = form.Copy();
+            // The form given stays.
+            var copy = form.Copy();
+            var copies = form.Components.Zip(copy.Components).ToDictionary(pair => pair.First, pair => pair.Second);
             if (isVB6)
             {
                 // A ported form looks as before: it is light, whatever the desktop's theme.
-                if (form.Root.Class.Has(Properties.Theme) && !form.Root.IsSet(Properties.Theme))
-                    form.Root.Set(Properties.Theme, FormTheme.Light);
-                form.LinesFromTwips();
+                if (copy.Root.Class.Has(Properties.Theme) && !copy.Root.IsSet(Properties.Theme))
+                    copy.Root.Set(Properties.Theme, FormTheme.Light);
+                // A document holds a form of RDForms: a VB6 form's Lines in a Frame are in twips, and the document's in pixels.
+                copy.LinesFromTwips();
+                if (format == FormFormat.V2026_1)
+                    FormUpgrade.Apply(copy, LegacyStack.FirstOnTopInTwoPlanes, [.. (code?.AlignedControls ?? []).Select(control => copies[control])]);
+            }
+            if (format == FormFormat.V2026_1)
+            {
+                foreach (var (container, property) in code?.AssignedProperties ?? [])
+                    FormUpgrade.KeepFrom(copies[container], property);
             }
             if (wholePixels)
-                WholePixels.Round(form);
+                WholePixels.Round(copy);
+            form = copy;
         }
 
         new FormXamlWriter(writer, format).Write(form);
@@ -136,6 +146,8 @@ internal sealed class FormXamlWriter
             WriteValue("Name", component.Name);
         if (component.Index is { } index)
             WriteValue("Index", index.ToString(CultureInfo.InvariantCulture));
+        if (component.ControlsIndex is { } listed)
+            WriteValue(FormXaml.ControlsIndex, listed.ToString(CultureInfo.InvariantCulture));
         foreach (var property in component.Class.Properties)
         {
             if (FormXamlValues.AttributeOf(component, property) is { } text)

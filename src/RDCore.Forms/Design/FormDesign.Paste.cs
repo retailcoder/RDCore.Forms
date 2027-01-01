@@ -52,7 +52,7 @@ public static partial class FormDesign
     /// <paramref name="document"/>, <paramref name="elements"/> or <paramref name="culture"/> is <see langword="null"/>.
     /// </exception>
     /// <remarks>
-    /// A control whose name the form has gets the next free one, and none has an index. The controls are last in the tab order. Where a control is already
+    /// A control whose name the form has gets the next free one, and none has an index or a <c>ControlsIndex</c>. The controls are last in the tab order. Where a control is already
     /// at the very place of one of them, they all go 8 pixels to the right and down.
     /// </remarks>
     public static DesignEdit Paste(string document, string elements, DesignControl? container, int? page, CultureInfo culture)
@@ -104,7 +104,8 @@ public static partial class FormDesign
                 var element = from.ElementOf(control);
                 if (given[control] != control.Name)
                     writer.WriteName(element, given[control]);
-                writer.RemoveAttributes(element, attribute => attribute.Name.LocalName.Equals("Index", StringComparison.OrdinalIgnoreCase));
+                writer.RemoveAttributes(element, attribute =>
+                    attribute.Name.LocalName.Equals("Index", StringComparison.OrdinalIgnoreCase) || attribute.Name.LocalName.Equals(FormXaml.ControlsIndex, StringComparison.OrdinalIgnoreCase));
                 if (control.Class.Has(P.TabIndex))
                     writer.Write(control, (P.TabIndex, FormXamlValues.Format((short)Math.Min(++tab, short.MaxValue))));
                 if (control.Class.Has(P.ContextMenu) && control.Get(P.ContextMenu) is { Length: > 0 } menu && !menus.Contains(menu))

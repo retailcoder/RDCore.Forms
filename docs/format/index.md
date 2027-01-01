@@ -110,9 +110,9 @@ The namespace of the root is the document's format. A document with a later year
 |Namespace|Format|
 |---|---|
 |`https://rubberduckvba.ca/schemas/2026.1/rdforms`|2026.1. It has no `FormatVersion`.|
-|`https://rubberduckvba.ca/schemas/rdforms`|The former one, version 1 or 2.|
+|`https://rubberduckvba.ca/schemas/rdforms`|The former one, version 1 or 2, such as the example at the top of this page.|
 
-A form is written in the format it was read in. New forms and ported ones are written in the former format. A ported form is written with `Theme="Light"`.
+A form is written in the format it was read in. New forms and ported ones are written in the format 2026.1. A ported form is written with `Theme="Light"`.
 
 ### 2026.1
 
@@ -127,6 +127,8 @@ In each container, a later control is on top of the earlier ones, whatever their
 `ControlsOrder="FrontToBack"` on the root changes the order of the form's `Controls`, and no picture. In each container, the last control is then listed first, before the controls it holds. Menu items and pages are listed after the controls, in the document's order, and controls that code adds come last. Without it, `Controls` has the document's order. It suits a form whose code expects the control on top first, as in a VB6 form.
 
 A form that sets no `Theme` follows the desktop: `Theme` is `System`. In a former document, it is `Light`. See [Theme](../controls/index.md#theme).
+
+`ControlsIndex="0"` on a control is its place in the form's `Controls`, over the whole form and whatever holds it. The controls that have one are listed first, by their numbers; equal numbers go in the document's order, and a gap between two numbers is fine. The others follow, in the order above, then those that code adds. It changes no picture, and code cannot read it. The port of a UserForm writes it where the form's code would find its controls in another order than the document's.
 
 A control that does not set one of these properties has its container's value, in the document and in code. Where the container does not set it either, the next container's counts, up to the form. In a former document, it has its class's default.
 

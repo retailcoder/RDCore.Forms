@@ -39,6 +39,8 @@
     <!-- read from the assembly, so its tests touch no file. -->
     <None Remove="Import\MSForms\Fixtures\TripleState.frx" />
     <EmbeddedResource Include="Import\MSForms\Fixtures\TripleState.frx" />
+    <None Remove="Import\MSForms\Fixtures\Stacking\*.frx" />
+    <EmbeddedResource Include="Import\MSForms\Fixtures\Stacking\*.frx" />
   </ItemGroup>
 
 </Project>

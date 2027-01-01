@@ -192,7 +192,7 @@ public sealed class AlignLayout
 
     // A control whose class has Align and a place of its own: a PictureBox, a Data control, or a placed UserControl that is Alignable
     // and not InvisibleAtRuntime.
-    private static bool IsBox(ComponentInstance component) =>
+    internal static bool IsBox(ComponentInstance component) =>
         component.Class is { Kind: ComponentKind.Control, HasExtent: true } type && type.Has(P.Align);
 
     private static bool IsPlacedInLine(ComponentInstance component, PropertyDefinition property) =>

@@ -2,6 +2,7 @@
 using System.Xml;
 using System.Xml.Linq;
 using RDCore.Forms.Model;
+using RDCore.Forms.Porting;
 using RDCore.SDK.Workspace.Forms;
 using P = RDCore.Forms.Model.Properties;
 
@@ -47,14 +48,16 @@ public static class FormXaml
     internal const string ControlsOrder = "ControlsOrder";
     internal const string FrontToBack = "FrontToBack";
 
+    // A control's word, in the format 2026.1, for where the form's Controls lists it: a number from 0, over the whole form.
+    internal const string ControlsIndex = "ControlsIndex";
+
     // The latest format, as a person reads it, and the address of a format: its year and number are between the two.
     private const string LatestFormat = "2026.1";
     private const string AddressStart = "https://rubberduckvba.ca/schemas/";
     private const string AddressEnd = "/rdforms";
 
-    // The one switch: the format of a new form, and of a form that is ported. It becomes V2026_1 in the release where the designer, both ports, the
-    // language server and both editors handle that format. A form that has a format is written in its own, whatever this is.
-    internal static readonly FormFormat NewFormat = FormFormat.Former;
+    // The format of a new form, and of a form that is ported. A form that has a format is written in its own, whatever this is.
+    internal static readonly FormFormat NewFormat = FormFormat.V2026_1;
 
     // The format of a document, by the namespace of its root. Null where it is not a form's; later is then the format, where it is a later one.
     internal static FormFormat? FormatOf(string rootNamespace, out FormDesignerFormatException? later)
@@ -300,7 +303,7 @@ public static class FormXaml
     /// reference, which <see cref="Read(string)"/> reads back; another XML reader may refuse it.
     /// </para>
     /// </remarks>
-    public static string Write(FormDefinition form) => Written(form, wholePixels: false);
+    public static string Write(FormDefinition form) => Written(form, NewFormat, wholePixels: false);
 
     /// <summary>
     /// Writes a form that a port has read from a VB6 form or a UserForm, with its lengths in whole pixels.
@@ -314,14 +317,36 @@ public static class FormXaml
     /// the ends of a Line where they are in pixels. A size above 0 is at least 1. A container's scale, such as <c>ScaleWidth</c>, a Line's
     /// ends in another scale, and a font's size in points stay as they are.
     /// </remarks>
-    public static string WritePorted(FormDefinition form) => Written(form, wholePixels: true);
+    public static string WritePorted(FormDefinition form) => Written(form, NewFormat, wholePixels: true);
 
-    private static string Written(FormDefinition form, bool wholePixels)
+    /// <summary>
+    /// Writes a form that a port has read from a VB6 form or a UserForm, with its lengths in whole pixels, where its code changes what the document has to say.
+    /// </summary>
+    /// <param name="form">The form. It is not changed.</param>
+    /// <param name="code">What the form's code does to it.</param>
+    /// <returns>The document's text, as <see cref="WritePorted(FormDefinition)"/> writes it, but for what <paramref name="code"/> says.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="form"/> or <paramref name="code"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="code"/> names a component that is not one of <paramref name="form"/>'s.</exception>
+    /// <remarks>
+    /// A document in a format before 2026.1 is the same whatever the code does.
+    /// </remarks>
+    public static string WritePorted(FormDefinition form, PortedFormCode code)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        ArgumentNullException.ThrowIfNull(code);
+        var components = form.Components.ToHashSet();
+        if (code.AlignedControls.Concat(code.AssignedProperties.Select(assigned => assigned.Container)).FirstOrDefault(c => !components.Contains(c)) is { } stranger)
+            throw new ArgumentException($"{stranger} is not a component of {form.Name}.", nameof(code));
+        return Written(form, NewFormat, wholePixels: true, code);
+    }
+
+    // newFormat is what a VB6 form that is not ported is written in.
+    internal static string Written(FormDefinition form, FormFormat newFormat, bool wholePixels, PortedFormCode? code = null)
     {
         ArgumentNullException.ThrowIfNull(form);
         var text = new StringBuilder();
         using (var writer = XmlWriter.Create(text, WriterSettings(omitDeclaration: true)))
-            FormXamlWriter.Write(writer, form, wholePixels);
+            FormXamlWriter.Write(writer, form, newFormat, wholePixels, code);
         return text.ToString();
     }
 
@@ -343,7 +368,7 @@ public static class FormXaml
         ArgumentNullException.ThrowIfNull(path);
         using var stream = File.Create(path);
         using var writer = XmlWriter.Create(stream, WriterSettings(omitDeclaration: false));
-        FormXamlWriter.Write(writer, form);
+        FormXamlWriter.Write(writer, form, NewFormat);
     }
 
     // New lines in attributes and text are written as character references, so that a reader's normalization keeps a CR and a tab.

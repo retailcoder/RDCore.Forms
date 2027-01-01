@@ -1,6 +1,7 @@
 using RDCore.Forms.Import.VB6;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
+using RDCore.Forms.Porting;
 using RDCore.Forms.Tests.Model;
 using P = RDCore.Forms.Model.Properties;
 
@@ -31,6 +32,8 @@ public sealed class GoldenRoundTripTests
         var import = VB6FormReader.ReadFile(Path.Combine(Fixtures, fixture));
 
         Assert.IsNotNull(import.Form, fixture);
+        // As its document says it: FormUpgradeTests compares that with the form read.
+        FormUpgrade.Apply(import.Form, LegacyStack.FirstOnTopInTwoPlanes);
         FormModelAssert.RoundTripsThroughXaml(import.Form);
     }
 
