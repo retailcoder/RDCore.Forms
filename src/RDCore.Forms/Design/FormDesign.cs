@@ -56,7 +56,8 @@ public static partial class FormDesign
             };
             if (components.All(c => c.Index is not null))
                 properties.Add(Identity("Index", ComponentInstance.IndexDescription, DesignEditor.Number, components.Select(c => FormXamlValues.Format(c.Index))));
-            properties.AddRange(Shared(components).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(p => Describe(p, components)));
+            properties.AddRange(Shared(components).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(p => p == P.Items ? DescribeItems(read, components) : Describe(p, components)));
             return (IReadOnlyList<DesignProperty>)properties;
         });
 
@@ -130,7 +131,7 @@ public static partial class FormDesign
         return distinct.Length == 1 ? distinct[0] : null;
     }
 
-    private static DesignEditor EditorOf(PropertyDefinition property) => property.Editor switch
+    private static DesignEditor EditorOf(PropertyDefinition property) => property == P.Items ? DesignEditor.Items : property.Editor switch
     {
         PropertyEditor.Text => DesignEditor.Text,
         PropertyEditor.Number => DesignEditor.Number,

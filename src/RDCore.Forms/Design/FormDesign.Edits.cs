@@ -253,7 +253,8 @@ public static partial class FormDesign
     /// </exception>
     /// <remarks>
     /// <para>
-    /// With neither a value nor a font, the property is given back its class's default.
+    /// With neither a value nor a font, the property is given back its class's default. That is the one way to set the items of a list here:
+    /// <see cref="SetItems"/> is given them.
     /// </para>
     /// <para>
     /// A document that has the control's font changes only in the attributes that differ, and a size that is drawn as the one written stays as
@@ -297,6 +298,8 @@ public static partial class FormDesign
                 }
                 else if (value is null)
                     editor.Write(component, (definition, null));
+                else if (definition == P.Items)
+                    return Refused("ItemsNotAsText");
                 else if (definition == P.Font)
                 {
                     if (FontOf(value) is not { } written)

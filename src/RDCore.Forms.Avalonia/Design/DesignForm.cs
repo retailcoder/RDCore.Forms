@@ -108,6 +108,13 @@ public sealed partial class DesignForm : IDisposable
             return read;
         }
 
+        // A view puts the items of its sorted lists in order: the form to compare with has them so, and the one that was read stays as it is.
+        if (ListOrder.OutOfOrder(form).Any())
+        {
+            form = form.Copy();
+            ListOrder.Sort(form);
+        }
+
         (text, shownRead, source, slots) = (document, null, null, null);
         try
         {
@@ -405,11 +412,19 @@ public sealed partial class DesignForm : IDisposable
     {
         drawn = null;
         Pump();
+        // A list makes only the items that its window shows, so the window is as large as the form.
+        var size = root!.Bounds.Size;
+        if (window.ClientSize != size)
+        {
+            (window.Width, window.Height) = (size.Width, size.Height);
+            Pump();
+        }
+
         foreach (var (container, under, over) in lines)
             ShowLines(container, under, over);
         var component = view!.Form.Root;
         // the scroller is the client area; the view in it moves as it scrolls.
-        var scroller = root!.Children[1];
+        var scroller = root.Children[1];
         var client = new Rect(scroller.TranslatePoint(default, root) ?? default, new Size(component.Get(P.Width), component.Get(P.Height)));
         var corner = view.TranslatePoint(default, root) ?? default;
         placeOf.Clear();

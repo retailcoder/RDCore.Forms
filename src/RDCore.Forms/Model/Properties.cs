@@ -1096,8 +1096,8 @@ public static class Properties
     public static readonly PropertyDefinition<bool> IntegralHeight = new("IntegralHeight", PropertyCategory.Behavior, true) { ReadOnlyAtRunTime = true };
 
     /// <summary>
-    /// Whether a ListBox or a ComboBox keeps its items in order: an <c>AddItem</c> given no index puts its item where
-    /// <see cref="ListOrder.IndexOf"/> says. False by default.
+    /// Whether a ListBox or a ComboBox keeps its items sorted by their text: an <c>AddItem</c> given no index puts its item where
+    /// <see cref="ListOrder.IndexOf"/> says, and the items of the form's file are sorted as the form is shown. False by default.
     /// </summary>
     public static readonly PropertyDefinition<bool> Sorted = new("Sorted", PropertyCategory.Behavior, false) { ReadOnlyAtRunTime = true };
 

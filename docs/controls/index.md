@@ -268,6 +268,7 @@ The model says of each class and property what a visual designer needs to show a
 |`Classes`|The toolbox: each class with its label, its group and the size of a new control.|
 |`Elements`|Where each control's element is in the text, its place in the tab order, and whether Tab stops at it.|
 |`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is. `Set` takes a font as a `FormFont`, or as the document writes it.|
+|`SetItems`|The same, for the items of a ListBox or a ComboBox. `PropertiesOf` gives them as the rows of a table, and they come back in their new order. An item keeps what no column shows, such as its icon.|
 
 A panel without a name has a number in their place, `DesignControl.OfPanel`: its place among those of the document, from 0. An edit can change it, and says the new one of what it selects.
 

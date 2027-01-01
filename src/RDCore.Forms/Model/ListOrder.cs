@@ -7,6 +7,26 @@ namespace RDCore.Forms.Model;
 /// </summary>
 public static class ListOrder
 {
+    // Puts the items of each sorted list of a form in order. A file has them in any: only AddItem puts an item where it goes.
+    internal static void Sort(FormDefinition form)
+    {
+        foreach (var (list, items) in OutOfOrder(form).ToArray())
+            list.Set(Properties.Items, items);
+    }
+
+    // The sorted lists whose items are not in order, each with its items as they go. Those that are equal stay in the order they have.
+    internal static IEnumerable<(ComponentInstance List, IReadOnlyList<ListItem> Items)> OutOfOrder(FormDefinition form)
+    {
+        var comparer = Comparer<string>.Create((first, second) => Compare(first, second, CultureInfo.CurrentCulture));
+        foreach (var list in form.Components.Where(component => component.Class.Has(Properties.Sorted) && component.Get(Properties.Sorted)))
+        {
+            var items = list.Get(Properties.Items);
+            ListItem[] sorted = [.. items.OrderBy(item => item.In(list).Text, comparer)];
+            if (!sorted.SequenceEqual(items, ReferenceEqualityComparer.Instance))
+                yield return (list, sorted);
+        }
+    }
+
     /// <summary>
     /// The index an item takes in a sorted list.
     /// </summary>

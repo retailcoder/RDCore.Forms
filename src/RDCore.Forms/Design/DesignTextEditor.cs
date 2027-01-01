@@ -16,7 +16,7 @@ internal readonly record struct ElementSpan(int Start, int TagEnd, int ContentEn
 }
 
 // Collects the replacements that change a document's text. All offsets are the text's as it was read.
-internal sealed class DesignTextEditor(DesignDocument document)
+internal sealed partial class DesignTextEditor(DesignDocument document)
 {
     private readonly string text = document.Text;
     private readonly int[] lines = document.Lines;

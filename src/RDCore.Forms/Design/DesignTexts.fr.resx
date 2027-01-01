@@ -192,6 +192,54 @@
   <data name="FontStrikethrough" xml:space="preserve">
     <value>barré</value>
   </data>
+  <data name="ItemsNotAsText" xml:space="preserve">
+    <value>Les éléments d'une liste se modifient un par un, pas comme un texte.</value>
+  </data>
+  <data name="NotItems" xml:space="preserve">
+    <value>{0} n'a pas d'éléments à modifier dans un tableau.</value>
+  </data>
+  <data name="ItemsDiffer" xml:space="preserve">
+    <value>Les contrôles sélectionnés ont des éléments différents. Sélectionnez-en un seul pour modifier ses éléments.</value>
+  </data>
+  <data name="ItemMissing" xml:space="preserve">
+    <value>La liste n'a pas d'élément {0}. Elle a peut-être changé depuis que ses éléments ont été affichés.</value>
+  </data>
+  <data name="ItemTwice" xml:space="preserve">
+    <value>L'élément {0} de la liste y est deux fois.</value>
+  </data>
+  <data name="ItemColumn" xml:space="preserve">
+    <value>Un élément d'une liste n'a pas de {0}.</value>
+  </data>
+  <data name="ItemCharacter" xml:space="preserve">
+    <value>La colonne {0} de l'élément {1} contient un caractère qu'un formulaire ne peut pas contenir.</value>
+  </data>
+  <data name="ItemNames" xml:space="preserve">
+    <value>Les éléments {0} et {1} ont le même nom, {2}. Les majuscules ne font pas de différence : donnez un autre nom à l'un d'eux.</value>
+  </data>
+  <data name="ItemsSorted" xml:space="preserve">
+    <value>Sorted vaut True : le formulaire en exécution trie les éléments selon leur Text.</value>
+  </data>
+  <data name="ItemCountNone" xml:space="preserve">
+    <value>Aucun élément</value>
+  </data>
+  <data name="ItemCountOne" xml:space="preserve">
+    <value>1 élément</value>
+  </data>
+  <data name="ItemCount" xml:space="preserve">
+    <value>{0} éléments</value>
+  </data>
+  <data name="ItemText" xml:space="preserve">
+    <value>Le texte que la liste affiche pour l'élément.</value>
+  </data>
+  <data name="ItemValue" xml:space="preserve">
+    <value>La valeur de l'élément dans le code, un nombre entier ou un texte. Un élément sans valeur a son texte pour valeur.</value>
+  </data>
+  <data name="ItemName" xml:space="preserve">
+    <value>Le nom par lequel le code peut trouver l'élément. Aucun autre élément de la liste ne peut l'avoir.</value>
+  </data>
+  <data name="ItemTag" xml:space="preserve">
+    <value>Un texte que le programme peut utiliser à sa guise. La liste ne l'affiche pas.</value>
+  </data>
   <data name="True" xml:space="preserve">
     <value>Vrai</value>
   </data>
