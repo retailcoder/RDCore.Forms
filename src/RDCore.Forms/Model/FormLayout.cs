@@ -63,6 +63,7 @@ internal sealed class FormLayout
     private readonly Func<ComponentInstance, LayoutArea?>? inside;
     private readonly List<ComponentInstance> dirty = [];
     private int holds;
+    private int runs;
     // Whether the next change is one the layout makes, and the control it is placing, or that answers with the size it takes.
     private bool isPlacing;
     private ComponentInstance? placed;
@@ -93,7 +94,8 @@ internal sealed class FormLayout
     // Whether forms of a format have a property. A document of another format does not take it, and no designer shows it there.
     public static bool Has(FormFormat format, PropertyDefinition property) =>
         ReferenceEquals(property, P.Align) ? format != FormFormat.V2026_1
-        : format == FormFormat.V2026_1 || !ReferenceEquals(property, P.Anchor) && !ReferenceEquals(property, P.Margin) && !ReferenceEquals(property, P.Dock);
+        : format == FormFormat.V2026_1 || !ReferenceEquals(property, P.Anchor) && !ReferenceEquals(property, P.Margin) && !ReferenceEquals(property, P.Dock)
+            && !FormLimits.IsLimit(property);
 
     // The edge a control is docked to: its Dock, or its Align on a form in another format.
     public static DockSide EdgeOf(ComponentInstance component)
@@ -161,6 +163,21 @@ internal sealed class FormLayout
             component.LayoutOfForm?.Follow(component, step, before);
             return;
         }
+    }
+
+    // Whether changes are being made together or laid out: some of the form's controls may not have their place yet.
+    public bool IsBusy => holds > 0 || runs > 0;
+
+    // Everything is in its place, and the change that moved it has not been told of yet.
+    public event Action? Placed;
+
+    // Makes changes to a component that are laid out once, after the last one, where its form has a layout.
+    public static void Together(ComponentInstance component, Action change)
+    {
+        if (component.LayoutOfForm is { } layout)
+            layout.Together(change);
+        else
+            change();
     }
 
     // Makes changes that are laid out once, after the last one.
@@ -320,6 +337,23 @@ internal sealed class FormLayout
     }
 
     private void Run()
+    {
+        if (holds > 0)
+            return;
+        runs++;
+        try
+        {
+            RunAll();
+        }
+        finally
+        {
+            runs--;
+        }
+        if (!IsBusy)
+            Placed?.Invoke();
+    }
+
+    private void RunAll()
     {
         while (holds == 0 && dirty.Count > 0)
         {

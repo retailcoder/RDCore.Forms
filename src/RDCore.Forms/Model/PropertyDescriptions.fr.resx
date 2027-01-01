@@ -57,6 +57,18 @@
   <data name="ScrollTop" xml:space="preserve">
     <value>Le défilement vers le bas à l'ouverture, en pixels.</value>
   </data>
+  <data name="MinWidth" xml:space="preserve">
+    <value>La plus petite largeur possible, en pixels. Avec 0, aucune limite.</value>
+  </data>
+  <data name="MinHeight" xml:space="preserve">
+    <value>La plus petite hauteur possible, en pixels. Avec 0, aucune limite.</value>
+  </data>
+  <data name="MaxWidth" xml:space="preserve">
+    <value>La plus grande largeur possible, en pixels. Avec 0, aucune limite.</value>
+  </data>
+  <data name="MaxHeight" xml:space="preserve">
+    <value>La plus grande hauteur possible, en pixels. Avec 0, aucune limite.</value>
+  </data>
   <data name="ScrollWidth" xml:space="preserve">
     <value>La largeur de la zone à faire défiler, en pixels. Avec 0, rien ne défile.</value>
   </data>

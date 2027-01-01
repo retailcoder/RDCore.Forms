@@ -113,8 +113,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     private byte[]? iconFrom;
     private bool iconMade;
 
-    // What each of the four that a program reads as the window's was last given as such.
+    // What each of the values that a program reads as the window's was last given as such.
     private readonly Dictionary<PropertyDefinition, WindowExtent> extents = [];
+    // The frame it last had as neither minimised nor maximised: the one its limits are measured with.
+    private Size? normalFrame;
     // Where code last asked for the window, in the screen's pixels, until the window is seen elsewhere: X11 moves it later.
     private PixelPoint? asked;
     // The platform has told the frame's size since the window was shown.
@@ -165,11 +167,24 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
                 FollowPosition();
         };
         inside.ListenTo(this);
+        // A document's size is read as it is written.
+        foreach (var size in Sizes.Where(size => Limited(size) != Root.Get(size)))
+            Root.Set(size, Limited(size));
         Apply();
         SetState(form.Root.Get(P.WindowState));
         // A form loaded and not shown raises Resize as its size changes, as VB6's does.
         resizedAt = StateAndSize();
         Root.PropertyChanged += OnRootChanged;
+        if (Layout is null)
+            return;
+        View.IsResizeDue = () => StateAndSize() != resizedAt;
+        LimitTheWindow();
+        // Its limits are the client area's, and the bar is over that.
+        MenuBar.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty || e.Property == BoundsProperty)
+                LimitTheWindow();
+        };
     }
 
     /// <summary>
@@ -311,36 +326,40 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     public bool Unload() => inside.Unload();
 
     /// <summary>
-    /// The form's <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c> as a program's code reads it: the whole window's, with its title
-    /// bar, borders and menu bar. Call it on the UI thread.
+    /// The form's <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c>, or one of its limits, as a program's code reads it: the whole
+    /// window's, with its title bar, borders and menu bar. Call it on the UI thread.
     /// </summary>
-    /// <param name="property">The property: <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c>.</param>
+    /// <param name="property">The property: one that <see cref="CodeUnits.IsExtent"/> names.</param>
     /// <param name="unit">The code's unit.</param>
     /// <returns>The value, in the code's unit: the value set, as it was written, while the window still has it.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="property"/> is not one of the four.</exception>
+    /// <exception cref="ArgumentException"><paramref name="property"/> is none of them.</exception>
     /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
     /// <remarks>
     /// The root holds the client area's position and size. The window's differ from them by its frame and its menu bar, while the bar is
     /// shown. A platform can leave the frame's size unknown until the window is shown, as X11 does: the frame then counts for none. A
-    /// minimised window reads 160 by 28 pixels, at -32000 across and down, on every platform: VB6's values.
+    /// minimised window reads 160 by 28 pixels, at -32000 across and down, on every platform: VB6's values. A limit reads the same while the
+    /// window is minimised or maximised, and 0 where there is none.
     /// </remarks>
     public double ExtentOf(PropertyDefinition<double> property, CodeUnit unit) => inside.ExtentOf(property, unit);
 
     /// <summary>
-    /// Sets the form's <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c> as a program's code does: moves or sizes the whole window,
-    /// shown or not. Call it on the UI thread.
+    /// Sets the form's <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c>, or one of its limits, as a program's code does: moves or sizes
+    /// the whole window, shown or not. Call it on the UI thread.
     /// </summary>
-    /// <param name="property">The property: <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c>.</param>
+    /// <param name="property">The property: one that <see cref="CodeUnits.IsExtent"/> names.</param>
     /// <param name="value">The value, in the code's unit.</param>
     /// <param name="unit">The code's unit.</param>
     /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="property"/> is not one of the four.</exception>
+    /// <exception cref="ArgumentException"><paramref name="property"/> is none of them.</exception>
     /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
-    /// <exception cref="FormErrorException">The window is minimised or maximised: 384. Nothing changes.</exception>
+    /// <exception cref="FormErrorException">
+    /// The window is minimised or maximised, and <paramref name="property"/> is not a limit: 384. A limit is negative: 380. Nothing changes.
+    /// </exception>
     /// <remarks>
     /// The root takes the client area's value. A size is rounded to a whole number of pixels, and the client area has what the frame and the
-    /// menu bar leave of it, as measured with VB6; a change of it raises the root's Resize inside the call. The window system has the last
+    /// menu bar leave of it, as measured with VB6; a change of it raises the root's Resize inside the call. A size past one of the form's limits
+    /// is the limit, and a limit that the form's size is past gives the form that size. The window system has the last
     /// word on the place: under X11, the window manager can put the window elsewhere, and <see cref="ExtentOf"/> then reads where it is.
     /// </remarks>
     public void SetExtent(PropertyDefinition<double> property, double value, CodeUnit unit) =>
@@ -660,7 +679,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         TakeState();
         opened = true;
         resizedAt = StateAndSize();
-        RDFormsControl.Raise(View, Events.Resize);
+        View.RaiseResize();
         // The first Show raises each aligned box's Resize after the form's, the top and bottom ones first: each box whose class has VB's
         // Resize. A placed UserControl's class has only the events its code declares, and the platform raises none of them, Resize included.
         var docked = (Layout is null ? Aligned.Docked : Root.Contents.Where(control => FormLayout.EdgeOf(control) != DockSide.None))
@@ -668,9 +687,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         foreach (var box in docked.Where(box => FormLayout.EdgeOf(box) is DockSide.Top or DockSide.Bottom)
                      .Concat(docked.Where(box => FormLayout.EdgeOf(box) is DockSide.Left or DockSide.Right)))
         {
-            if (View.ControlOf(box) is { } control)
+            if (View.ControlOf(box) is RDFormsPictureBox picture)
+                picture.RaiseResize();
+            else if (View.ControlOf(box) is { } control)
                 RDFormsControl.Raise(control, Events.Resize);
         }
+        View.RaiseHeldResizes();
     }
 
     /// <inheritdoc/>
@@ -845,6 +867,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
             if (state == PlatformState.Maximized)
             {
                 FollowSize(null, whole);
+                if (Layout is not null)
+                    LimitTheWindow();
                 return;
             }
             SetFollowing(P.Width, 0);
@@ -857,6 +881,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
             return;
         }
         normal = null;
+        // Its limits can have changed meanwhile.
+        double width = FormLimits.Within(Root, P.Width, kept.Width), height = FormLimits.Within(Root, P.Height, kept.Height);
+        if ((width, height) != (kept.Width, kept.Height))
+            kept = new NormalSize(width, height, null, SizeToContent.WidthAndHeight);
         SetFollowing(P.Width, kept.Width);
         SetFollowing(P.Height, kept.Height);
         // The window can come back at another size, as one snapped from maximised does. X11 can tell its size after its state: the root's is right.
@@ -864,8 +892,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
             FollowSize(client, whole: false);
         if (Root.Get(P.Width) == kept.Width && Root.Get(P.Height) == kept.Height)
             SizeToContent = kept.SizeToContent;
-        // A maximised window's frame can be another one.
-        Settle();
+        // A maximised window's frame can be another one. The Resize that follows reads the size that comes of it.
+        SettleExtents();
     }
 
     // The root takes the client area's size. Unless it is taken whole, as from a drag, a side that is the last one's keeps the root's value, and
@@ -897,6 +925,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         }
         if (ReferenceEquals(e.Property, P.WindowState))
             SetState((FormState)e.After!);
+        if (FormLimits.IsLimit(e.Property))
+            TakeLimits();
         if (e.Property.Name is not (nameof(P.Width) or nameof(P.Height)))
             return;
         if (normal is { } kept)
@@ -914,6 +944,41 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
 
     private (PlatformState State, double Width, double Height) StateAndSize() => (state, Root.Get(P.Width), Root.Get(P.Height));
 
+    private static readonly PropertyDefinition<double>[] Sizes = [P.Width, P.Height];
+
+    // A size, or the limit of one: the window's is the root's with what is around it.
+    private static bool IsLength(PropertyDefinition property) => IsSize(property) || FormLimits.IsLimit(property);
+
+    private static bool IsAcross(PropertyDefinition length) =>
+        ReferenceEquals(length, P.Width) || FormLimits.IsLimit(length) && ReferenceEquals(FormLimits.SizeOf(length), P.Width);
+
+    // The root's size within its limits.
+    private double Limited(PropertyDefinition<double> size) => FormLimits.Within(Root, size, Root.Get(size));
+
+    // A limit of the root's changed: the form takes a size within it, and raises Resize if that is another one. One that is minimised or maximised does as it
+    // is restored.
+    private void TakeLimits()
+    {
+        if (normal is null)
+        {
+            foreach (var size in Sizes.Where(size => Limited(size) != Root.Get(size)))
+                SetOuter(size, Limited(size) + Around(size));
+        }
+        LimitTheWindow();
+    }
+
+    // The window system stops the user at the root's limits. A maximised window that it made larger than them keeps its size: Avalonia would take the limit,
+    // and the form would raise a second Resize.
+    private void LimitTheWindow()
+    {
+        var (across, down) = (FormLimits.Of(Root, P.Width), FormLimits.Of(Root, P.Height));
+        var isMaximised = state == PlatformState.Maximized;
+        (MinWidth, MaxWidth) = (across.Min, isMaximised && clientAt.Width > across.Max ? double.PositiveInfinity : across.Max);
+        var bar = down == (0, double.PositiveInfinity) ? 0 : BarHeight();
+        (MinHeight, MaxHeight) = (down.Min == 0 ? 0 : down.Min + bar,
+            isMaximised && clientAt.Height > down.Max + bar ? double.PositiveInfinity : down.Max + bar);
+    }
+
     private static bool IsSize(PropertyDefinition property) => ReferenceEquals(property, P.Width) || ReferenceEquals(property, P.Height);
 
     // What the window has around the root's client area, in pixels: all of it for a size, and what is left of the area or above it for a
@@ -922,6 +987,13 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     private double Around(PropertyDefinition property)
     {
         var frame = FrameSize is { } whole ? whole - ClientSize : default;
+        if (normal is null && StateNow() == PlatformState.Normal)
+            normalFrame = frame;
+        if (FormLimits.IsLimit(property))
+        {
+            property = FormLimits.SizeOf(property);
+            frame = normalFrame ?? frame;
+        }
         double width = Math.Max(0, frame.Width), height = Math.Max(0, frame.Height);
         var around = ReferenceEquals(property, P.Left) ? width / 2
             : ReferenceEquals(property, P.Width) ? width
@@ -940,19 +1012,24 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
             ApplyStyling();
             MenuBar.Measure(Size.Infinity);
         }
-        return MenuBar.DesiredSize.Height;
+        // The height a program reads is in whole pixels.
+        return Layout is null ? MenuBar.DesiredSize.Height : Math.Round(MenuBar.DesiredSize.Height);
     }
 
     double IFormFrame.ExtentOf(PropertyDefinition<double> property)
     {
-        if (state == PlatformState.Minimized)
+        var isLimit = FormLimits.IsLimit(property);
+        if (state == PlatformState.Minimized && !isLimit)
             return ReferenceEquals(property, P.Width) ? 160 : ReferenceEquals(property, P.Height) ? 28 : -32000;
         var stored = Root.Get(property);
+        // No limit.
+        if (isLimit && stored == 0)
+            return 0;
         var around = Around(property);
         // A menu bar that appears moves the client area down, not the window.
-        return extents.TryGetValue(property, out var last) && last.Stored == stored && (!IsSize(property) || last.Around == around)
+        return extents.TryGetValue(property, out var last) && last.Stored == stored && (!IsLength(property) || last.Around == around)
             ? last.Outer
-            : IsSize(property) ? stored + around : stored - around;
+            : IsLength(property) ? stored + around : stored - around;
     }
 
     void IFormFrame.SetExtent(PropertyDefinition<double> property, double outer) => SetOuter(property, outer);
@@ -981,13 +1058,20 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
 
     void IFormFrame.ZOrder(bool toFront) => Program.ZOrder(this, toFront);
 
-    // Sets one of the four as the window's, in pixels. It is kept first: the Resize a size raises can read it.
+    // Sets one of them as the window's, in pixels. It is kept first: the Resize a size raises can read it.
     private void SetOuter(PropertyDefinition<double> property, double outer)
     {
-        var stored = Keep(property, outer, Around(property));
-        if (IsSize(property))
+        if (FormLimits.IsLimit(property) && !(outer >= 0 && double.IsFinite(outer)))
+            throw new FormErrorException(FormError.InvalidPropertyValue);
+        var around = Around(property);
+        var stored = Keep(property, outer, around);
+        if (IsLength(property))
         {
+            var given = extents[property];
             Root.Set(property, stored);
+            // A limit gave the form another size: that is the one the window was given, unless a handler gave it one since.
+            if (IsSize(property) && normal is null && extents[property] == given && Root.Get(property) is var taken && taken != stored)
+                extents[property] = given with { Outer = taken + around, Stored = taken };
             return;
         }
         SetFollowing(property, stored);
@@ -997,19 +1081,25 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     // Keeps what the window was given, and returns what the root holds for it.
     private double Keep(PropertyDefinition<double> property, double outer, double around)
     {
-        var stored = IsSize(property) ? Math.Max(0, Math.Round(outer, MidpointRounding.AwayFromZero) - around) : outer + around;
+        var stored = !IsLength(property) ? outer + around
+            : FormLimits.IsLimit(property) && outer == 0 ? 0
+            // A limit smaller than the frame is one all the same.
+            : Math.Max(IsSize(property) ? 0 : 1, Math.Round(outer, MidpointRounding.AwayFromZero) - around);
         extents[property] = new WindowExtent(outer, stored, around, BarHeight());
         return stored;
     }
 
-    // Sets a value of the root's that follows the window, and neither moves nor sizes it.
+    // Sets a value of the root's that follows the window, and neither moves nor sizes it. A size the window has is the root's, past its limits too.
     private void SetFollowing<T>(PropertyDefinition<T> property, T value)
     {
         var before = following;
         following = true;
         try
         {
-            Root.Set(property, value);
+            if (IsSize(property))
+                Root.Place(property, value);
+            else
+                Root.Set(property, value);
         }
         finally
         {
@@ -1043,27 +1133,40 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     // minimised or maximised has none of this until it is restored.
     private void Settle()
     {
+        // The first Show raises its own Resize.
+        if (SettleExtents() && opened)
+            RaiseResize();
+    }
+
+    // Whether the root has another size now. It raises nothing: the layout can be waiting for the rest of a change.
+    private bool SettleExtents()
+    {
         if (normal is not null || StateNow() != PlatformState.Normal)
-            return;
+            return false;
         var size = StateAndSize();
         Together(() =>
         {
-            foreach (var property in RDFormsFormInside.Extents)
+            // The limits first: the sizes are kept within them.
+            foreach (var property in FormLimits.All.Concat(RDFormsFormInside.Extents))
             {
                 var around = Around(property);
                 if (!extents.TryGetValue(property, out var last) || last.Stored != Root.Get(property) || last.Around == around)
                     continue;
                 var bar = BarHeight();
-                var toggled = ReferenceEquals(property, P.Height) && (last.Bar == 0) != (bar == 0);
-                SetFollowing(property, Keep(property, toggled ? last.Outer + bar - last.Bar : last.Outer, around));
+                var toggled = IsLength(property) && !IsAcross(property) && (last.Bar == 0) != (bar == 0);
+                // No limit is none, whatever the frame.
+                if (FormLimits.IsLimit(property) && last.Outer == 0)
+                    continue;
+                var stored = Keep(property, toggled ? last.Outer + bar - last.Bar : last.Outer, around);
+                SetFollowing(property, IsSize(property) ? FormLimits.Within(Root, property, stored) : stored);
             }
         });
+        if (Layout is not null)
+            LimitTheWindow();
         if (StateAndSize() == size)
-            return;
+            return false;
         SizeToContent = SizeToContent.WidthAndHeight;
-        // The first Show raises its own Resize.
-        if (opened)
-            RaiseResize();
+        return true;
     }
 
     private AlignLayout Aligned => AlignLayout.Of(View.Form);
@@ -1086,8 +1189,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         if (StateAndSize() != resizedAt)
         {
             resizedAt = StateAndSize();
-            RDFormsControl.Raise(View, Events.Resize);
+            View.RaiseResize();
         }
+        View.RaiseHeldResizes();
         if (state != PlatformState.Minimized)
             Aligned.LayOut();
     }
@@ -1151,7 +1255,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         }
     }
 
-    // One of the window's four values, in pixels: as it was given, what the root held for it, and what was then around the client area on
+    // One of the window's values, in pixels: as it was given, what the root held for it, and what was then around the client area on
     // that side, with the menu bar's height in it.
     private readonly record struct WindowExtent(double Outer, double Stored, double Around, double Bar);
 

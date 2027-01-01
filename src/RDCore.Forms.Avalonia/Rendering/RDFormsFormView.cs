@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
@@ -72,7 +73,12 @@ public sealed class RDFormsFormView : Canvas
     private readonly Dictionary<ComponentInstance, Control> controls = new(ReferenceEqualityComparer.Instance);
     private readonly RDFormsPicture.Holder picture = new();
     private readonly PictureLayer pictureLayer = new() { ZIndex = int.MinValue };
+    private readonly FormLayout? layout;
     private bool keepSystemTheme;
+    // Whether a PictureBox of it, or of a UserControl on it, waits to raise Resize, and how many Resizes of the form are being raised.
+    private bool holdsResizes;
+    private int raisingResize;
+    private bool letGo;
 
     /// <summary>
     /// Creates the client area of a form.
@@ -106,7 +112,9 @@ public sealed class RDFormsFormView : Canvas
         this.create = create;
         Form = form;
         // The controls are laid out before what shows them follows them, so a box's own Resize comes after the ones it causes.
-        _ = FormLayout.Of(form);
+        layout = FormLayout.Of(form, ContainerInside.Of);
+        if (layout is not null)
+            layout.Placed += OnPlaced;
         AlignLayout.Of(form);
         // What the form's drawing statements draw is under every control, the windowless ones included, and its picture is under that.
         Children.Add(pictureLayer);
@@ -187,11 +195,76 @@ public sealed class RDFormsFormView : Canvas
     // controls let their components go as they leave the window.
     internal void LetGo()
     {
+        letGo = true;
+        if (layout is not null)
+            layout.Placed -= OnPlaced;
         Form.ControlAdded -= Added;
         Form.ControlRemoved -= Removed;
         Form.ContainerChanged -= Moved;
         foreach (var control in controls.Values)
             LetGo(control);
+    }
+
+    // The order of Resize on a form in the format 2026.1. Every control is in its place, then the form raises its own, which its code can use to move some of
+    // them again, and then each PictureBox whose size changed since its last one raises its own, in the order of the document. A box that code sizes raises
+    // its own in the assignment, after those the layout sized for it. A form in another format holds none.
+
+    // Set by the window: whether the form's own Resize is still to be raised.
+    internal Func<bool>? IsResizeDue { get; set; }
+
+    private bool IsTooEarly =>
+        !letGo && (layout is { IsBusy: true } || IsResizeDue?.Invoke() == true || this.FindLogicalAncestorOfType<RDFormsFormView>() is { IsTooEarly: true });
+
+    // Whether a PictureBox whose size changed is to wait: it is asked again once its turn comes.
+    internal bool HoldsResize()
+    {
+        if (!IsTooEarly)
+            return false;
+        for (var view = this; view is not null; view = view.FindLogicalAncestorOfType<RDFormsFormView>())
+            view.holdsResizes = true;
+        return true;
+    }
+
+    // The form's own Resize. What its handler moves is laid out meanwhile, and the boxes that wait still do.
+    internal void RaiseResize()
+    {
+        raisingResize++;
+        try
+        {
+            RDFormsControl.Raise(this, Events.Resize);
+        }
+        finally
+        {
+            raisingResize--;
+        }
+    }
+
+    internal void RaiseHeldResizes()
+    {
+        if (!holdsResizes || IsTooEarly)
+            return;
+        holdsResizes = false;
+        foreach (var component in Form.Components.ToList())
+        {
+            // A handler can have closed the window, or removed the control.
+            if (letGo)
+                return;
+            switch (ControlOf(component))
+            {
+                case RDFormsPictureBox box:
+                    box.RaiseHeldResize();
+                    break;
+                case RDFormsUserControl { View: { } inner }:
+                    inner.RaiseHeldResizes();
+                    break;
+            }
+        }
+    }
+
+    private void OnPlaced()
+    {
+        if (raisingResize == 0)
+            RaiseHeldResizes();
     }
 
     private static void LetGo(Control control) => (control as RDFormsUserControl)?.View?.LetGo();

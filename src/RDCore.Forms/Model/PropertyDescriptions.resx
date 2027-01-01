@@ -57,6 +57,18 @@
   <data name="ScrollTop" xml:space="preserve">
     <value>How far it is scrolled down when it opens, in pixels.</value>
   </data>
+  <data name="MinWidth" xml:space="preserve">
+    <value>The smallest width it can have, in pixels. 0 sets no limit.</value>
+  </data>
+  <data name="MinHeight" xml:space="preserve">
+    <value>The smallest height it can have, in pixels. 0 sets no limit.</value>
+  </data>
+  <data name="MaxWidth" xml:space="preserve">
+    <value>The largest width it can have, in pixels. 0 sets no limit.</value>
+  </data>
+  <data name="MaxHeight" xml:space="preserve">
+    <value>The largest height it can have, in pixels. 0 sets no limit.</value>
+  </data>
   <data name="ScrollWidth" xml:space="preserve">
     <value>The width of the area to scroll, in pixels. 0 scrolls nothing.</value>
   </data>

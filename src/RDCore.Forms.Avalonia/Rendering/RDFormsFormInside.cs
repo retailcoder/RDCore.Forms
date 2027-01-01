@@ -71,6 +71,13 @@ internal sealed class RDFormsFormInside : DockPanel
         Children.Add(Scroller);
     }
 
+    // The menu bar of a form in the format 2026.1 makes its window no wider than the form.
+    protected override Size MeasureOverride(Size constraint)
+    {
+        var size = base.MeasureOverride(constraint);
+        return View.Form.Format == FormFormat.V2026_1 ? size.WithWidth(Math.Min(size.Width, Scroller.DesiredSize.Width)) : size;
+    }
+
     public RDFormsFormView View { get; }
 
     public ScrollViewer Scroller { get; }
@@ -662,7 +669,9 @@ internal sealed class RDFormsFormInside : DockPanel
     public void SetExtent(PropertyDefinition<double> property, double value, CodeUnit unit)
     {
         CheckExtent(property);
-        CheckCanMove();
+        // A limit sizes nothing until the window is restored.
+        if (!FormLimits.IsLimit(property))
+            CheckCanMove();
         frame.SetExtent(property, CodeUnits.FromCode(Root, property, value, unit));
     }
 
@@ -715,10 +724,11 @@ internal sealed class RDFormsFormInside : DockPanel
             foreach (var (property, pixels) in moves)
                 component.Set(property, pixels);
         }
+        void Place() => FormLayout.Together(component, SetAll);
         if (control is RDFormsPictureBox box)
-            box.Resizing(SetAll);
+            box.Resizing(Place);
         else
-            SetAll();
+            Place();
     }
 
     // The focus moves after the call, as Windows posts its focus messages; ActiveControl names the control at once.
