@@ -143,7 +143,7 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |Units|The model holds a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch, 15 twips), whatever its container's `ScaleMode`. A program's code reads them in its own unit: VB6 code in the container's scale (twips in a Frame, and for a form's own) and code made for RDForms in pixels ([`CodeUnits`](../api/RDCore.Forms.Model.CodeUnits.yml)). A form's own, in its code, are the whole window's.|
 |Scale|A form, a PictureBox or a UserControl has a scale, in pixels unless its `ScaleMode` says otherwise: its `ScaleWidth` and `ScaleHeight`, the coordinates of its drawing, the `X` and `Y` of its mouse events and the ends of its Lines are in it. A component with no `ScaleMode`, such as a CommandButton or a Frame, has pixels for these. On a VB6 form that is not ported, both are twips: the scale of a component that states none, and the `X` and `Y` of a control with no scale, even where the form is in pixels.|
 |Converting|A pixel is 15 twips and 0.75 point. [`Units`](../api/RDCore.Forms.Model.Units.yml) converts a length: `FromTwips` and `FromPoints` give pixels, `ToTwips` and `ToPoints` give the length in twips or points. A length keeps its fractions: 7 twips are 7/15 of a pixel. The `RDForms` library declares a length in pixels, such as `Left`, As Double, where VB and MSForms declare a Single: 1,000 twips are 66.66666666666667 pixels, and a Single would read back 999.9999 twips.|
-|Containers|A control placed in a Frame, a PictureBox or a MultiPage's page is shown in it, and a page's controls only while its page is selected. A MultiPage holds only pages, and a page is placed only in a MultiPage. A control placed in any other component is not shown.|
+|Containers|A control placed in a Frame, a PictureBox or a MultiPage's page is shown in it, and a page's controls only while its page is selected. So is one in a [panel](layout.md#panels), on a form in the format 2026.1. A MultiPage holds only pages, and a page is placed only in a MultiPage. A control placed in any other component is not shown.|
 |Stacking|On a form in the format [2026.1](../format/index.md#20261), a later control is on top of the earlier ones in its container, whatever their classes. On any other form, the first control in each container is on top, and a windowless control (a Label, an Image, a Shape or a Line) is under every windowed one. [`ZOrder`](methods.md#zorder) moves a control.|
 |Tab order|One order across the whole form, by `TabIndex`, the order of `FormDefinition.Controls` deciding a tie. A `TabIndex` past the last place takes the first free place, in the same order.|
 |Focus|Tab skips a control that takes no focus (a Label, a Frame, an Image, a Timer, a Shape, a Line or a Data control), one whose `TabStop` is False, and one that is hidden or disabled or in a hidden or disabled container.|
@@ -251,7 +251,7 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |Error|When|
 |---|---|
 |711|No VB class has the ProgID.|
-|720|The class is a menu's or a form's.|
+|720|The class is a menu's or a form's, or a panel's on a form that is not in the format [2026.1](../format/index.md#20261).|
 |382|The `Name` assigned is that of a control of the form's file, or of an element of a control array: *Could not set the Name property. Can not set property at runtime.*|
 |721|The container holds no controls, such as a CommandButton, or not that class: a page outside a MultiPage, or another control in one.|
 |727|The name is taken.|
@@ -279,7 +279,7 @@ The model says of each class and property what a visual designer needs to show a
 |`PropertyDefinition.Category` and its `Title`|The group a property grid shows the property under, and the group's title in the current UI culture.|
 |`PropertyDefinition.RunTimeOnly`|True for a property a designer does not show and a form's file does not hold: `SelStart`, `SelLength` and `SelText`.|
 |[`ComponentClass.DefaultEvent`](../api/RDCore.Forms.Model.ComponentClass.yml)|The event whose handler a double click opens: `Load` for a form, `Click` or `Changed` for most controls. Some classes have none.|
-|[`ComponentClasses.AddableTo`](../api/RDCore.Forms.Model.ComponentClasses.yml)|The controls to offer for a container: a MultiPage is offered the `Page` alone, and a form, a Frame, a PictureBox or a `Page` every control but the `Page` and the Data control.|
+|[`ComponentClasses.AddableTo`](../api/RDCore.Forms.Model.ComponentClasses.yml)|The controls to offer for a container: a MultiPage is offered the `Page` alone, and a form, a Frame, a PictureBox or a `Page` every control but the `Page`, the Data control and the four [panels](layout.md#panels).|
 
 `FormDesign`, in `RDCore.Forms.Design`, answers a designer from the text of a form's document:
 
@@ -301,7 +301,7 @@ A panel without a name has a number in their place, `DesignControl.OfPanel`: its
 
 |Member|What it gives|
 |---|---|
-|`Read`|Shows a document's text. Where the text holds no form, the last one stays.|
+|`Read`|Shows a document's text. Where the text holds no form, the last one stays. With a [`FormPictureOpener`](../api/RDCore.Forms.Xaml.FormPictureOpener.yml), it also shows the [pictures the document names by path](../format/index.md#pictures-by-path). It asks for them only where the text is not the one shown.|
 |`ShowPage`|Shows a page of a MultiPage. The document doesn't change.|
 |`Draw`|The picture of the form, its menu bar included, at the scale given.|
 |`Places`|Where the form, each control and each panel without a name are in the picture, with the cells of each and what decides where it is.|
