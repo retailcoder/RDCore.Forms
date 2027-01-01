@@ -304,6 +304,7 @@ A panel without a name has a number in their place, `DesignControl.OfPanel`: its
 |`Read`|Shows a document's text. Where the text holds no form, the last one stays. With a [`FormPictureOpener`](../api/RDCore.Forms.Model.FormPictureOpener.yml), it also shows the [pictures the document names by path](../format/index.md#pictures-by-path). It asks for them only where the text is not the one shown.|
 |`ShowPage`|Shows a page of a MultiPage. The document doesn't change.|
 |`Draw`|The picture of the form, its menu bar included, at the scale given.|
+|`DrawContainer`|The same picture, of the part of one container that shows its controls, without them: a designer shows them elsewhere over it during a drag.|
 |`Places`|Where the form, each control and each panel without a name are in the picture, with the cells of each and what decides where it is.|
 |`IsDark`|Set to true where the editor is in a dark theme: a form whose [`Theme`](#theme) is `System` is then drawn dark.|
 |`Drop`|The slots of a container for the controls that are dragged, or for a new one: where the mouse means each, where the controls land, and where the others go.|
