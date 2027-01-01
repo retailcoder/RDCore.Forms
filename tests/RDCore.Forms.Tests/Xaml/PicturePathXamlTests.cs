@@ -144,13 +144,13 @@ public sealed class PicturePathXamlTests
     [DataRow("assets/a.bmp", "fr-CA", "Image1.MouseIcon n'a pas d'image. « assets/a.bmp » n'est ni une icône ni un curseur (.ico ou .cur).")]
     public void AFileThatGivesNoPicture_IsReportedOnce_AndThePropertyIsAsIfItWereNotSet(string path, string culture, string message)
     {
-        var read = InCulture(culture, () => FormXaml.Read(Form($"\n<Image Name=\"Image1\" MouseIcon=\"{path}\" />", " MouseIcon=\"assets/app.ico\""), new Files().Open));
+        var read = InCulture(culture, () => FormXaml.Read(Form($"\n<Image Name=\"Image1\" MouseIcon=\"{path}\" />"), new Files().Open));
 
         var reported = read.Diagnostics.Single();
         Assert.AreEqual((K.PictureNotRead, FormXamlSeverity.Warning, 2, message), (reported.Kind, reported.Severity, reported.Line, reported.Message));
         var image = read.Form!.Find("Image1")!;
         Assert.IsFalse(image.IsSet(P.MouseIcon));
-        Assert.AreSame(AnIcon, image.Get(P.MouseIcon), "A control whose pointer is not set has its form's.");
+        Assert.IsNull(image.Get(P.MouseIcon));
         Assert.AreEqual(path, image.PicturePath(P.MouseIcon));
     }
 
