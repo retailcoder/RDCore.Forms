@@ -261,6 +261,7 @@ public sealed class MSFormsFormReaderTests
 
         Assert.AreEqual("Tab1|R&&D &first|the tip|t|False|False; Tab2|Plain|||True|True; Entry|Other|||True|True", string.Join("; ", pages.Select(page =>
             string.Join("|", page.Name, page.Get(P.Caption), page.Get(P.ToolTipText), page.Get(P.Tag), page.Get(P.Visible), page.Get(P.Enabled)))));
+        Assert.AreSame(ComponentClasses.TextBox, Find(import, "Entry").Class);
         Assert.AreEqual((MSFormsImportDiagnosticKind.AcceleratorNotInCaption, "Tabs"), (import.Diagnostics.Single().Kind, import.Diagnostics.Single().Component));
     }
 

@@ -92,7 +92,7 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
     /// <summary>
     /// Adds a page, as the MultiPage's <c>Pages.Add</c> does, and raises the form's <see cref="FormDefinition.ControlAdded"/>.
     /// </summary>
-    /// <param name="name">The page's name; <see langword="null"/> names it <c>Page</c> and the first number no component of the form has.</param>
+    /// <param name="name">The page's name; <see langword="null"/> names it <c>Page</c> and the first number none of the pages has.</param>
     /// <param name="caption">The page's caption; <see langword="null"/> captions it with its name.</param>
     /// <param name="index">Where among the pages to add it, from 0; <see langword="null"/> adds it last.</param>
     /// <returns>The page added.</returns>
@@ -105,7 +105,7 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
         var at = index ?? Count;
         if (at < 0 || at > Count)
             throw new FormErrorException(FormError.InvalidProcedureCall);
-        name ??= form.FreeName(ComponentClasses.Page.DefaultName);
+        name ??= form.FreeName(ComponentClasses.Page.DefaultName, MultiPage);
         // The selection before the form's event: a view that shows the pages in between would hide the selected one, which loses the focus.
         return form.AddControl(ComponentClasses.Page, name, MultiPage, at, page =>
         {
@@ -178,13 +178,9 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
-// How a MultiPage's or a TabStrip's SelectedIndex follows its selected page or tab as one is added or removed.
+// How a MultiPage's SelectedIndex follows its selected page as one is added or removed.
 internal static class SelectedIndexes
 {
-    // How many pages or tabs the MultiPage or the TabStrip has.
-    public static int Count(ComponentInstance component) =>
-        component.Class.Has(Properties.Tabs) ? component.Get(Properties.Tabs).Count : component.Contents.Count;
-
     // One was added at index, so the collection holds count: the first one added is selected, and one added at or before the selected one moves it along.
     public static void Inserted(ComponentInstance component, int index, int count)
     {

@@ -124,7 +124,7 @@ A form is written in the format it was read in, and one that a program makes in 
 
 In each container, a later control is on top of the earlier ones, whatever their classes: a `Label` written after a `CommandButton` covers it. In a former document, the first control is on top, and a `Label`, an `Image`, a `Shape` or a `Line` is under every other control.
 
-`ControlsOrder="FrontToBack"` on the root changes the order of the form's `Controls`, and no picture. In each container, the last control is then listed first, before the controls it holds. Menu items and pages are listed after the controls, in the document's order, and controls that code adds come last. Without it, `Controls` has the document's order. It suits a form whose code expects the control on top first, as in a VB6 form.
+`ControlsOrder="FrontToBack"` on the root changes the order of the form's `Controls`, and no picture. In each container, the last control is then listed first, before the controls it holds. Menu items are listed after the controls, in the document's order, and controls that code adds come last. Without it, `Controls` has the document's order. It suits a form whose code expects the control on top first, as in a VB6 form.
 
 A form that sets no `Theme` follows the desktop: `Theme` is `System`. In a former document, it is `Light`. See [Theme](../controls/index.md#theme).
 

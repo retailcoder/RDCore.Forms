@@ -91,6 +91,17 @@ public sealed class FormerTabStripXamlTests
         Assert.IsEmpty(empty.Form!.Root.Contents.Single().Contents);
     }
 
+    // Two TabStrips named their tabs alike, and a tab could have a control's name.
+    [TestMethod]
+    public void TwoTabStripsWithTheSameTabs_AndAControlNamedAsATab_AreEachRead()
+    {
+        var form = Read("<TabStrip Name=\"A\" /><TabStrip Name=\"B\" /><TextBox Name=\"Tab1\" />").Form!;
+
+        Assert.AreEqual("A B Tab1", string.Join(" ", form.Controls.Select(control => control.Name)));
+        Assert.AreSame(ComponentClasses.TextBox, form.Find("Tab1")!.Class);
+        Assert.IsTrue(form.Root.Contents.Take(2).All(strip => strip.Contents.Count == 2));
+    }
+
     [TestMethod]
     public void ATabsFlagThatIsNotOne_IsKeptAsTextOnItsPage_WithItsLine()
     {

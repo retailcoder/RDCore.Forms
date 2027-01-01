@@ -15,7 +15,7 @@ Frame and PictureBox hold controls; PictureBox and Image draw pictures. The thre
 
 ## The controls of a container
 
-The `Controls` of a Frame, of a page and of a panel that has a name is a [`ContainerControls`](../api/RDCore.Forms.Model.ContainerControls.yml): the controls the container holds, those of the containers in it included. Each is one of the form's `Controls` too, and they are in the same order.
+The `Controls` of a Frame, of a page and of a panel that has a name is a [`ContainerControls`](../api/RDCore.Forms.Model.ContainerControls.yml): the controls the container holds, those of the containers in it included. Each is one of the form's `Controls` too, and they are in the same order. The pages of a MultiPage are in no `Controls`, as in MS-VBA, and the controls on them are: a MultiPage's `Pages` has its pages.
 
 |Member|Behaviour|
 |---|---|
@@ -99,14 +99,14 @@ Its key events are RDForms' own, not measured with VB6. With the focus, it raise
 |Member|Behaviour|
 |---|---|
 |`Count`, `Item`|The pages, by index from 0 or by name without regard to case. An index outside them is 5, and a name no page has is 730.|
-|`Add`|Adds a page, by default at the end, named `Page` and the first free number, and captioned with its name. An index outside 0 to `Count` is 5.|
+|`Add`|Adds a page, by default at the end, named `Page` and the first number that none of the pages has, and captioned with its name. An index outside 0 to `Count` is 5. A name that another of the pages has, without regard to case, is 727; a control, or a page of another MultiPage, can have it too, as in MS-VBA.|
 |`Remove`, `Clear`|Remove pages, with the controls on them.|
 
 A MultiPage's `SelectedItem` is the selected page, or `Nothing`. It is a member of the MultiPage and not of its `Pages`, as in MSForms. `Pages` and `SelectedItem` are read-only (383). A page's `Index` is its place among the pages, from 0. Assigning it moves the page there, and the other pages keep their order. An index no page has is error 380. A page's `Controls` and `ActiveControl` are as [a Frame's](#the-controls-of-a-container).
 
 `SelectedIndex` follows the selected page as pages are added, removed and moved. The first page added is selected. Where the selected page is removed, the page after it is selected, or the last page where it was the last.
 
-A MultiPage added by a program gets two pages, named `Page` and the first free numbers.
+A MultiPage added by a program gets two pages, `Page1` and `Page2`.
 
 `ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` give the area of the pages in pixels from the MultiPage's top left corner: the area inside its edge that the tabs leave, or the whole MultiPage inside its edge where `TabStyle` draws no tabs. They are read-only (383).
 

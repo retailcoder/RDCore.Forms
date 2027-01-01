@@ -140,13 +140,45 @@ public sealed class PagesTests
         Assert.AreEqual(0, multiPage.Get(P.SelectedIndex));
     }
 
+    // As measured in MS-VBA: a page's name is one among its MultiPage's pages.
     [TestMethod]
-    public void ASecondMultiPage_TakesTheNextFreePageNames()
+    public void EachMultiPage_NamesItsPagesOnItsOwn()
     {
-        var (form, _, _) = MultiPage();
-        var second = form.AddControl(ComponentClasses.MultiPage, "MultiPage2");
+        var (form, _, pages) = MultiPage();
+        var others = Pages.Of(form, form.AddControl(ComponentClasses.MultiPage, "MultiPage2"));
+        var text = form.AddControl(ComponentClasses.TextBox, "Page1");
 
-        CollectionAssert.AreEqual(new[] { "Page3", "Page4" }, second.Contents.Select(p => p.Name).ToArray());
+        Assert.AreEqual("Page1 Page2", string.Join(" ", others));
+        Assert.AreEqual("Page3", pages.Add().Name);
+        Assert.AreEqual("MultiPage1", others.Add("MultiPage1").Name);
+        Assert.AreEqual(727, CodeOf(() => others.Add("PAGE1")));
+        Assert.AreNotSame(pages["Page1"], others["Page1"]);
+        Assert.AreSame(text, form.Find("page1"));
+        Assert.AreSame(pages["Page2"], form.Find("page2"));
+        Assert.AreEqual(727, CodeOf(() => form.AddControl(ComponentClasses.Label, "page1")));
+    }
+
+    // As measured in MS-VBA: a form's Controls, its Count and a For Each over it leave the pages out, and have the controls on them.
+    [TestMethod]
+    public void TheControlsOfAForm_HaveNoPage_AndHaveTheControlsOnThePages()
+    {
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1");
+        var frame = new ComponentInstance(ComponentClasses.Frame, "Frame1");
+        frame.SetContainer(root);
+        var placed = new ComponentInstance(ComponentClasses.MultiPage, "MultiPage1");
+        placed.SetContainer(frame);
+        var page = new ComponentInstance(ComponentClasses.Page, "Page1");
+        page.SetContainer(placed);
+        new ComponentInstance(ComponentClasses.TextBox, "Text1").SetContainer(page);
+        var form = new FormDefinition(root);
+        var added = form.AddControl(ComponentClasses.MultiPage, "MultiPage2");
+        Pages.Of(form, placed).Add("Late");
+        form.AddControl(ComponentClasses.Label, "Label1", added.Contents[1]);
+
+        Assert.AreEqual("Frame1 MultiPage1 Text1 MultiPage2 Label1", string.Join(" ", form.Controls.Select(c => c.Name)));
+        Assert.AreEqual("MultiPage1 Text1", string.Join(" ", ContainerControls.Of(form, frame).Select(c => c.Name)));
+        Assert.AreEqual(2, ContainerControls.Of(form, frame).Count);
+        Assert.AreEqual("Label1", string.Join(" ", ContainerControls.Of(form, added.Contents[1]).Select(c => c.Name)));
     }
 
     [TestMethod]

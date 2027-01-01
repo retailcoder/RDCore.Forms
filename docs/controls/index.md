@@ -250,11 +250,11 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |Rule|Behaviour|
 |---|---|
 |Class|Named by its ProgID, such as `RDForms.CommandButton`, without regard to case. A menu's or a form's class is refused.|
-|Name|Any name that no other control has, compared without regard to case, even one that starts with a digit, holds a space, is a keyword, or is the form's own name. An empty name is refused, and so is a name of white space only (RDForms' own).|
+|Name|Any name that no other control or menu item has, compared without regard to case, even one that starts with a digit, holds a space, is a keyword, or is the form's own name. An empty name is refused, and so is a name of white space only (RDForms' own).|
 |Container|The form, or a Frame, a PictureBox or a MultiPage's page of the form. A page's container is a MultiPage, which takes no other control.|
 |Defaults|Hidden, at 0, 0, and 80 by 32 pixels (1200 by 480 twips) where the class has an extent. The next `TabIndex` after the form's others. A caption or a text is "".|
 |Stacking|On a form in the format 2026.1, on top of the controls already in its container. On any other form, under the windowed ones if it is windowed, and under them all if it is windowless.|
-|Order|`FormDefinition.Controls` holds the controls of the form's file depth first, then those added, in the order added, whatever their container.|
+|Order|`FormDefinition.Controls` holds the controls of the form's file depth first, then those added, in the order added, whatever their container. A MultiPage's pages are not among them: [`Pages`](containers.md#multipage) has them.|
 |Events|An added control raises its events to the window's sink as the form's other controls do. Adding one raises no event of the form.|
 |Renaming|On an RDForms form, a program's assignment of `Name` renames a control it added ([`FormDefinition.RenameControl`](../api/RDCore.Forms.Model.FormDefinition.yml)), as Microsoft Forms 2.0 does: to any name, one taken, one that is not a legal name, or "". The control is then found by its new name only. A control of the form's file, or an element of a control array, keeps its name.|
 |Removal|Only a control added at run time, with the controls it holds, and not an element of a control array. The other `TabIndex` values close up. A control that had the focus gives it to the first control of the tab order that takes it (RDForms' own).|

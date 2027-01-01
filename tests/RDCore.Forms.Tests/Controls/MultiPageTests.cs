@@ -175,7 +175,7 @@ public sealed class MultiPageTests
         });
 
         CollectionAssert.AreEqual(new[] { "General", "More", "Third" }, afterAdd);
-        CollectionAssert.AreEqual(new[] { "Page4", "Page5" }, added);
+        CollectionAssert.AreEqual(new[] { "Page1", "Page2" }, added);
     }
 
     [TestMethod]
@@ -252,6 +252,19 @@ public sealed class MultiPageTests
         Assert.AreEqual("Page2", selected);
         Assert.IsNull(none);
         Assert.AreEqual("383 383 383 383 383 383", errors);
+    }
+
+    // As measured in MS-VBA: Controls.Count leaves the pages out.
+    [TestMethod]
+    public void TheFormsCount_LeavesThePagesOut()
+    {
+        var count = UI.Run(() =>
+        {
+            var (form, _) = TwoPages();
+            return new RDFormsFormWindow(form, TestLetCoercion.Instance).Invoke(form.Root, Methods.Count, []).AsInteger();
+        });
+
+        Assert.AreEqual((short)3, count);
     }
 
     [TestMethod]
