@@ -39,6 +39,8 @@ internal sealed class LayoutPlace
     public LayoutArea Inside;
     // What the docked children leave of it, from that corner.
     public LayoutRoom Room;
+    // Where its rows end, from that corner: where a StatusBar at the bottom starts, which is the one docked control that the cells stop at.
+    public double RowsEnd;
     // The cells, where the container has rows or columns.
     public GridTracks? Rows;
     public GridTracks? Columns;
@@ -166,6 +168,10 @@ internal sealed class FormLayout
         var (x, y) = CornerOf(container, held);
         return held.Inside with { X = x + held.Inside.X, Y = y + held.Inside.Y };
     }
+
+    // The part of that area that the container's cells share, in the same coordinates.
+    public static LayoutArea CellAreaOf(ComponentInstance container) => container.Held is { } held
+        ? InsideOf(container) with { Height = held.RowsEnd - held.Inside.Y } : default;
 
     // The size that a control has of its own, whatever stretches it now: what it takes along to another place.
     public static (double Width, double Height) OwnSizeOf(ComponentInstance component) =>
@@ -671,6 +677,7 @@ internal sealed class FormLayout
     {
         var area = held.Inside;
         double left = area.X, top = area.Y, right = area.X + area.Width, bottom = area.Y + area.Height;
+        held.RowsEnd = bottom;
         for (var i = 0; i < container.Arranged.Count; i++)
         {
             var control = container.Arranged[i];
@@ -691,6 +698,8 @@ internal sealed class FormLayout
                     break;
                 case DockSide.Bottom:
                     bottom -= Pixels(height);
+                    if (ReferenceEquals(control.Class, ComponentClasses.StatusBar))
+                        held.RowsEnd = Math.Max(area.Y, bottom);
                     Give(control, left, bottom, across, height);
                     break;
                 case DockSide.Left:
@@ -712,7 +721,7 @@ internal sealed class FormLayout
     private void PlaceChildren(ComponentInstance container, LayoutPlace held, int pass)
     {
         if (held is { Rows: { } rows, Columns: { } columns })
-            Share(container, held.Inside, rows, columns);
+            Share(container, held.Inside with { Height = held.RowsEnd - held.Inside.Y }, rows, columns);
         else
             (rows, columns) = (null, null);
         var (cornerX, cornerY) = CornerOf(container, held);

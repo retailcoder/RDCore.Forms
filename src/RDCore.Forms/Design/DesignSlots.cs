@@ -84,7 +84,7 @@ internal sealed class DesignSlots
     {
         var columns = shown[into].Held!.Columns!.Count;
         var used = into.Arranged.Select(control => FormLayout.CellOf(shown[control])).OfType<(int Row, int Column, int)>().Select(cell => (cell.Row, cell.Column)).ToHashSet();
-        var inside = FormLayout.InsideOf(shown[into]);
+        var inside = FormLayout.CellAreaOf(shown[into]);
         var slots = cells.Select((cell, number) =>
         {
             var (row, column) = (number / columns, number % columns);

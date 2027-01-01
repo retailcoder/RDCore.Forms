@@ -82,13 +82,16 @@ public sealed class DesignFormMovesTests
 
     // The picture draws the same box: DesignFormPanelTests.
     [TestMethod]
-    public void AnEmptyLastRow_TakesTheMouse_WhereItIsDrawn()
+    [DataRow("", 184)]
+    [DataRow("<StatusBar Name='bar' Height='24' />", 160, DisplayName = "above a StatusBar")]
+    public void AnEmptyLastRow_TakesTheMouse_WhereItIsDrawn(string bar, double top)
     {
-        var document = $"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"F\" Width=\"300\" Height=\"200\"><GridPanel Anchor=\"Left, Top, Right, Bottom\" RowHeights=\"*, Auto\" /></Form>";
+        var document = $"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"F\" Width=\"300\" Height=\"200\"><GridPanel Anchor=\"Left, Top, Right, Bottom\" RowHeights=\"*, Auto\" />{bar}</Form>";
         var (form, slots) = With(document, design => (design.Places[0], design.Drop(document, null, null, [], "TextBox", English).Slots));
-        var expected = new Rect(form.Bounds.X, form.Bounds.Y + 184, 300, 16);
+        var expected = new Rect(form.Bounds.X, form.Bounds.Y + top, 300, 16);
 
-        Assert.AreEqual((expected, expected), (form.Cells[1], slots.Single(slot => slot.Number == 1).Zone));
+        // What is below the last row is its own too.
+        Assert.AreEqual((expected, expected.WithHeight(200 - top)), (form.Cells[1], slots.Single(slot => slot.Number == 1).Zone));
         // It lies over the end of the row before it, and the first slot that has the mouse is meant.
         Assert.AreEqual(1, slots.First(slot => slot.Zone.Contains(expected.Center)).Number);
     }

@@ -94,6 +94,7 @@ public sealed class DesignFormPanelTests
     [TestMethod]
     [DataRow(OwnArea + "RowHeights=\"Auto, *\" />", 0, 15, Dotted, DisplayName = "an empty row")]
     [DataRow(OwnArea + "RowHeights=\"*, Auto\" />", 0, 184, Dotted, DisplayName = "an empty last row, which grows into the form")]
+    [DataRow(OwnArea + "RowHeights=\"*, Auto\" /><StatusBar Name=\"bar\" Height=\"24\" />", 0, 160, Dotted, DisplayName = "an empty last row above a StatusBar")]
     [DataRow(OwnArea + "RowHeights=\"Auto, *\"><Label Name=\"l\" Caption=\"\" BackColor=\"#808080\" Left=\"50\" Top=\"0\" Width=\"40\" Height=\"10\" /></GridPanel>", 0, 15, "......", DisplayName = "a low row that holds a control")]
     [DataRow("<StackPanel Left=\"20\" Top=\"30\" Width=\"4\" Height=\"4\" /><Label Name=\"l\" Caption=\"\" Left=\"10\" Top=\"10\" Width=\"80\" Height=\"80\" />", 20, 45, Dotted, DisplayName = "a small panel, under a Label")]
     public void WhatIsEmptyAndSmall_IsDrawn16PixelsHigh(string panel, int x, int y, string expected) =>

@@ -140,7 +140,7 @@ Il fonctionne comme un formulaire dont des contrôles ont un `Dock` (voir [Dock]
 
 ### Un StatusBar et une grille
 
-Un contrôle qui a un `Dock` n'est dans aucune cellule, et les rangées divisent tout le panneau. Un StatusBar dans une grille, ou dans un formulaire qui a des rangées, recouvre donc la fin de la dernière rangée. Mettez la barre et la grille dans un DockPanel, la barre en premier, comme dans le formulaire plus bas : la grille s'arrête alors où la barre commence.
+Dans un formulaire qui a des rangées, ou dans une grille, la dernière rangée s'arrête où commence un StatusBar placé au bas, et prend sa place tant que la barre est masquée. Tout autre contrôle qui a un `Dock` n'est dans aucune cellule non plus, et recouvre les rangées et les colonnes à son bord. Pour le garder à côté d'elles, mettez-le avec la grille dans un DockPanel, le contrôle en premier.
 
 ### Un panneau sans nom
 

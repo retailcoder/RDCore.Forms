@@ -119,9 +119,9 @@ public sealed class PanelLayoutTests
         Assert.AreEqual(("30,0 40x32", (30d, 0d)), (PlaceOf(command), Drawn(command)));
     }
 
-    // Cells divide the whole panel, and what is in one is held to the part of it that the docked controls leave.
+    // The cells run under the docked box, and what is in one is held to the part of it that the docked controls leave.
     [TestMethod]
-    public void ADockedControl_IsInNoCell_AndLeavesTheCellsWhereTheyAre()
+    public void ADockedControl_IsInNoCell()
     {
         var form = Laid("""
             <GridPanel Name="grd" Width="200" Height="100" ColumnWidths="*, *" RowHeights="*" Padding="10">
@@ -135,6 +135,59 @@ public sealed class PanelLayoutTests
 
         Assert.AreEqual("5,5 96x24 | 50,28 40x32 | 0,60 180x20 | 0,0 180x30 | 0,34 96x24", Places(form, "lblPlaced", "cmd", "sta", "pic", "lbl"));
         Assert.AreEqual((10d, 70d), Drawn(form.Find("sta")!));
+        Assert.AreEqual(new LayoutArea(10, 10, 90, 60), FormLayout.CellsOf(form.Find("grd")!)[0]);
+    }
+
+    private static string Rows(FormDefinition form) =>
+        string.Join(", ", FormLayout.CellsOf(form.Root).Select(cell => string.Create(CultureInfo.InvariantCulture, $"{cell.Y} {cell.Height}")));
+
+    [TestMethod]
+    public void TheRowsOfAForm_EndWhereItsStatusBarStarts()
+    {
+        var form = Laid($"<GridPanel {AllSides} RowHeights=\"30, *, Auto\"><CommandButton Name=\"cmd\" GridRow=\"2\" /></GridPanel><StatusBar Name=\"sta\" Height=\"20\" />");
+        var bar = form.Find("sta")!;
+        Assert.AreEqual("0 30, 30 238, 268 32", Rows(form));
+        Assert.AreEqual((0d, 268d), Drawn(form.Find("cmd")!));
+
+        bar.Set(P.Visible, false);
+        Assert.AreEqual("0 30, 30 258, 288 32", Rows(form));
+        bar.Set(P.Visible, true).Set(P.Height, 50d);
+        Assert.AreEqual("0 30, 30 208, 238 32", Rows(form));
+        bar.Set(P.Dock, DockSide.Top);
+        Assert.AreEqual("0 30, 30 258, 288 32", Rows(form));
+        bar.Set(P.Dock, DockSide.Bottom);
+
+        // Smaller than what the rows ask for, than the bar, and back.
+        form.Root.Set(P.Height, 100d);
+        Assert.AreEqual("0 30, 30 0, 30 32", Rows(form));
+        form.Root.Set(P.Height, 40d);
+        Assert.AreEqual("0 30, 30 0, 30 32", Rows(form));
+        form.Root.Set(P.Height, 320d);
+        Assert.AreEqual("0 30, 30 208, 238 32", Rows(form));
+    }
+
+    // A box docked before the bar is under it, and one docked after it lies over the rows.
+    [TestMethod]
+    [DataRow("<PictureBox Name='p' Dock='Bottom' Height='40' /><StatusBar Name='s' Height='20' />", 260d)]
+    [DataRow("<StatusBar Name='s' Height='20' /><PictureBox Name='p' Dock='Bottom' Height='40' />", 300d)]
+    [DataRow("<PictureBox Name='p' Dock='Bottom' Height='40' />", 320d)]
+    [DataRow("<StatusBar Name='s' Height='20' /><StatusBar Name='t' Height='24' />", 276d)]
+    public void TheRows_EndAtTheBar_WhateverElseIsDocked(string docked, double end)
+    {
+        var form = Laid($"<GridPanel {AllSides} RowHeights=\"*\" />{docked}");
+
+        Assert.AreEqual(end, FormLayout.CellsOf(form.Root)[0].Height);
+    }
+
+    // As the port writes a VB6 form: its area has no rows, and what the bar lies over stays there.
+    [TestMethod]
+    public void AFormWithNoRows_KeepsItsControlsUnderItsStatusBar()
+    {
+        var form = Laid($"<GridPanel {AllSides}><CommandButton Name=\"cmd\" Left=\"8\" Top=\"295\" /><CommandButton Name=\"low\" Anchor=\"Left, Bottom\" /><StatusBar Name=\"sta\" Height=\"20\" /></GridPanel>");
+        Assert.AreEqual("8,295 96x32 | 0,268 96x32 | 0,300 480x20", Places(form, "cmd", "low", "sta"));
+
+        form.Find("sta")!.Set(P.Visible, false);
+        Assert.AreEqual("8,295 96x32 | 0,288 96x32", Places(form, "cmd", "low"));
     }
 
     private const string Stack = """
