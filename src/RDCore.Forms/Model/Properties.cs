@@ -218,6 +218,21 @@ public static class Properties
     public static readonly PropertyDefinition<bool> RightToLeft = new("RightToLeft", PropertyCategory.Behavior) { IsInheritable = true };
 
     /// <summary>
+    /// The colours a form is drawn in, an RD-VBA addition: its system colours and the theme's own parts. A colour set as RGB stays as set.
+    /// </summary>
+    /// <remarks>
+    /// A form in the format 2026.1 that sets none follows the desktop (<see cref="FormTheme.System"/>). A form in an earlier format that sets none reads
+    /// <see cref="FormTheme.Light"/>. A VB6 form that is not ported has no theme: it reads <see cref="FormTheme.Light"/>, and any other value is refused.
+    /// </remarks>
+    public static readonly PropertyDefinition<FormTheme> Theme = new("Theme", PropertyCategory.Appearance)
+    {
+        Valid = static theme => Enum.IsDefined(theme),
+        ValidOn = static (component, theme) => component.Format != FormFormat.VB6 || theme == FormTheme.Light,
+        Read = static component => component.SetValues.TryGetValue(Theme!, out var set) ? (FormTheme)set!
+            : component.Format == FormFormat.V2026_1 ? FormTheme.System : FormTheme.Light,
+    };
+
+    /// <summary>
     /// The tooltip shown when the pointer rests on the control. No tooltip is shown when it is empty.
     /// </summary>
     public static readonly PropertyDefinition<string> ToolTipText = new("ToolTipText", PropertyCategory.Misc, "");

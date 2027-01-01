@@ -477,6 +477,9 @@
   <data name="Tag" xml:space="preserve">
     <value>A text of your own. RDForms does nothing with it.</value>
   </data>
+  <data name="Theme" xml:space="preserve">
+    <value>The form's colors: System follows the desktop, or Light or Dark. A color set as RGB stays.</value>
+  </data>
   <data name="ToolTipText" xml:space="preserve">
     <value>The text shown when the pointer rests on it. Empty shows none.</value>
   </data>

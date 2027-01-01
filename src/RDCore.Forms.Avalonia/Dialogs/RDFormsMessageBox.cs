@@ -61,8 +61,6 @@ public sealed class RDFormsMessageBox : Window
         SizeToContent = SizeToContent.WidthAndHeight;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         FlowDirection = VBMsgBoxButtons.IsRightToLeft(style) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        RequestedThemeVariant = ThemeVariant.Light;
-
         message = new TextBlock
         {
             Text = DialogText.Lines(prompt),
@@ -148,20 +146,10 @@ public sealed class RDFormsMessageBox : Window
     public event EventHandler? HelpRequested;
 
     /// <summary>
-    /// Whether the dialog keeps the system's theme, as a form does with <c>App.KeepSystemTheme</c>: its colours are then the dark palette under a dark theme.
-    /// It is drawn in the light palette otherwise, as Windows draws it.
+    /// What a host gives for <c>App.KeepSystemTheme</c>. The dialog does not read it: it is drawn in the theme of the form it is shown over, and in
+    /// the application's, which follows the desktop's, where it is shown over none.
     /// </summary>
-    public bool KeepSystemTheme
-    {
-        get => RequestedThemeVariant != ThemeVariant.Light;
-        set
-        {
-            if (value)
-                ClearValue(RequestedThemeVariantProperty);
-            else
-                RequestedThemeVariant = ThemeVariant.Light;
-        }
-    }
+    public bool KeepSystemTheme { get; set; }
 
     /// <summary>
     /// The dialog as text, as Windows copies a message box with <kbd>Ctrl</kbd>+<kbd>C</kbd>: its title, its message and its buttons' captions, between
@@ -186,6 +174,7 @@ public sealed class RDFormsMessageBox : Window
         }
         else
         {
+            DialogText.TakeTheme(this, owner);
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             ShowInTaskbar = false;
             await ShowDialog(owner).ConfigureAwait(true);

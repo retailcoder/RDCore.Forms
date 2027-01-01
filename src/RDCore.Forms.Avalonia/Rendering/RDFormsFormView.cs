@@ -125,7 +125,7 @@ public sealed class RDFormsFormView : Canvas
         form.ControlAdded += Added;
         form.ControlRemoved += Removed;
         form.ContainerChanged += Moved;
-        SetValue(ThemeVariantScope.ActualThemeVariantProperty, ThemeVariant.Light);
+        ShowTheme();
         ComponentBinding.Bind(this, form.Root, form.Root.Class, Apply);
         AddHandler(KeyDownEvent, OnKeyDown);
     }
@@ -144,7 +144,9 @@ public sealed class RDFormsFormView : Canvas
     /// Whether the view keeps the theme variant of what it is in.
     /// </summary>
     /// <remarks>
-    /// <see langword="false"/>, the default, shows the form in the light theme variant, whatever the variant around it.
+    /// A form that has a <c>Theme</c> ignores it: every form in the format 2026.1, and any other form whose <c>Theme</c> is set. Its view is in the
+    /// variant its <c>Theme</c> names, and for <see cref="FormTheme.System"/> in the variant of what it is in. For any other form,
+    /// <see langword="false"/>, the default, shows it in the light theme variant, whatever the variant around it.
     /// <see langword="true"/> shows it in the variant of what it is in: its window's, or the application's where nothing between them sets one.
     /// The form's system colours are drawn in the view's variant, with <see cref="FormPalette"/>'s palette for it, and drawn again as
     /// it changes. A form's window sets it from its own <see cref="RDFormsFormWindow.KeepSystemTheme"/>, and a UserControl's view is
@@ -156,11 +158,37 @@ public sealed class RDFormsFormView : Canvas
         set
         {
             keepSystemTheme = value;
-            if (value)
-                ClearValue(ThemeVariantScope.ActualThemeVariantProperty);
-            else
-                SetValue(ThemeVariantScope.ActualThemeVariantProperty, ThemeVariant.Light);
+            ShowTheme();
         }
+    }
+
+    // The variant the form asks for, or null where it takes the one of what it is in.
+    internal ThemeVariant? Variant
+    {
+        get
+        {
+            var root = Form.Root;
+            if (root.Class.Has(P.Theme) && (Form.Format == FormFormat.V2026_1 || root.IsSet(P.Theme)))
+            {
+                return root.Get(P.Theme) switch
+                {
+                    FormTheme.Light => ThemeVariant.Light,
+                    FormTheme.Dark => ThemeVariant.Dark,
+                    _ => null,
+                };
+            }
+
+            return keepSystemTheme ? null : ThemeVariant.Light;
+        }
+    }
+
+    // Puts the view in its variant: its controls then draw their system colours again.
+    internal void ShowTheme()
+    {
+        if (Variant is { } variant)
+            SetValue(ThemeVariantScope.ActualThemeVariantProperty, variant);
+        else
+            ClearValue(ThemeVariantScope.ActualThemeVariantProperty);
     }
 
     /// <summary>
@@ -384,6 +412,9 @@ public sealed class RDFormsFormView : Canvas
                 Background = Form.Root.Class.Has(P.BackStyle) && Form.Root.Get(P.BackStyle) == BackStyle.Transparent
                     ? null
                     : ComponentBinding.Brush(this, Form.Root.Get(P.BackColor));
+                break;
+            case nameof(P.Theme):
+                ShowTheme();
                 break;
             case nameof(P.Picture):
                 if (picture.Take((byte[]?)e.After))

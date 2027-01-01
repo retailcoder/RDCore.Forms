@@ -34,6 +34,8 @@ Une lecture retourne un [`VB6FormImport`](../api/RDCore.Forms.Import.VB6.VB6Form
 |`UnmodelledRoot`|Un bloc racine qui n'est pas celui d'un formulaire, conservé sous forme de texte.|
 |`Diagnostics`|Ce que l'importation signale, dans l'ordre des lignes concernées.|
 
+`FormXaml.Write` et `WritePorted` écrivent le formulaire avec `Theme="Light"`, pour qu'il ait la même apparence qu'en VB6. Un formulaire VB6 qui n'est pas porté n'a pas de `Theme` et est clair. Voir [Theme](../controls/index.md#theme).
+
 ## Ce qui est conservé, signalé ou omis
 
 Une lecture ne lève pas d'exception à cause du contenu d'un fichier. Elle conserve sous forme de texte ce que le modèle ne peut pas contenir, et le signale :

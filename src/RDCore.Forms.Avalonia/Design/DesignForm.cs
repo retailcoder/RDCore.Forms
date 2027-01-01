@@ -63,6 +63,8 @@ public sealed partial class DesignForm : IDisposable
     // The picture of the form as it is now, once it was drawn.
     private DesignPicture? drawn;
     private bool disposed;
+    // Whether the editor is in a dark theme.
+    private bool isDark;
 
     /// <summary>
     /// Creates a design form that shows nothing yet.
@@ -90,6 +92,27 @@ public sealed partial class DesignForm : IDisposable
     /// container before what it holds, a panel without a name included. Empty before a first form.
     /// </summary>
     public IReadOnlyList<DesignPlace> Places { get; private set; } = [];
+
+    /// <summary>
+    /// Whether the editor that shows the picture is in a dark theme: <see langword="false"/> by default.
+    /// </summary>
+    /// <remarks>
+    /// A form whose <c>Theme</c> is <see cref="FormTheme.System"/> is drawn in the editor's theme. Any other form is drawn as a running program shows
+    /// it. Setting it draws the form again.
+    /// </remarks>
+    public bool IsDark
+    {
+        get => isDark;
+        set
+        {
+            Check();
+            if (value == isDark)
+                return;
+            isDark = value;
+            if (view is not null)
+                Layout();
+        }
+    }
 
     /// <summary>
     /// Shows a document. Where it holds no form, the last one stays.
@@ -404,10 +427,12 @@ public sealed partial class DesignForm : IDisposable
     private void Layout()
     {
         drawn = null;
+        // The window has the form's variant, which its menu bar takes too; where the form follows the desktop, the editor's.
+        window.RequestedThemeVariant = view!.Variant ?? (isDark ? ThemeVariant.Dark : ThemeVariant.Light);
         Pump();
         foreach (var (container, under, over) in lines)
             ShowLines(container, under, over);
-        var component = view!.Form.Root;
+        var component = view.Form.Root;
         // the scroller is the client area; the view in it moves as it scrolls.
         var scroller = root!.Children[1];
         var client = new Rect(scroller.TranslatePoint(default, root) ?? default, new Size(component.Get(P.Width), component.Get(P.Height)));

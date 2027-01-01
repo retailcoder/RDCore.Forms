@@ -23,6 +23,8 @@ A read returns an `MSFormsFormImport`:
 |`ModuleText`, `ModuleLine`|The code after the designer block (its `Attribute` lines included), and the line it starts on.|
 |`Diagnostics`|What the import reports: the form's own, then its controls' in the order the form stores them.|
 
+`FormXaml.Write` and `WritePorted` write the form with `Theme="Light"`, so that it looks as it did as a UserForm. See [Theme](../controls/index.md#theme).
+
 ## Classes
 
 Each MSForms class reads as the RDForms class the MSForms port map gives it: a `TextBox` is an `RDForms.TextBox`, and a `UserForm` an `RDForms.Form`. A `ScrollBar` is an `RDForms.ScrollBar` with its `Orientation`; with `fmOrientationAuto`, a scroll bar wider than it is tall is horizontal. The controls a Frame or a page holds are placed in it.
