@@ -20,6 +20,10 @@ namespace RDCore.Forms.Xaml;
 /// does not have. Only the elements of the format are read: no other XAML element, markup extension or code-behind.
 /// </para>
 /// <para>
+/// In the format 2026.1, a picture is its bytes in base64, or the path of its file where the text has a <c>.</c>, such as <c>assets/app.ico</c>. The path
+/// is kept and written back, and the picture is read only through the <see cref="FormPictureOpener"/> that a read is given.
+/// </para>
+/// <para>
 /// A read never throws on what a document holds. It keeps what the model cannot hold as text, as an <see cref="UnmodelledProperty"/>
 /// or an <see cref="UnmodelledComponent"/>, and reports it in <see cref="FormXamlRead.Diagnostics"/>. A DTD is refused, nothing
 /// outside the document is read, and a document is read up to <see cref="MaxDocumentCharacters"/> characters and
@@ -106,7 +110,8 @@ public static class FormXaml
     };
 
     /// <summary>
-    /// Reads a document's text.
+    /// Reads a document's text. A picture that is a file's path has the path alone (<see cref="ComponentInstance.PicturePath"/>), and nothing is reported
+    /// of it: <see cref="Read(string, FormPictureOpener)"/> reads the pictures too.
     /// </summary>
     /// <param name="document">The document's text.</param>
     /// <returns>The form, and what the read reports.</returns>
@@ -115,6 +120,24 @@ public static class FormXaml
     {
         ArgumentNullException.ThrowIfNull(document);
         return ReadNamed(document, named: null);
+    }
+
+    /// <summary>
+    /// Reads a document's text, with the pictures of the files it names.
+    /// </summary>
+    /// <param name="document">The document's text.</param>
+    /// <param name="pictures">Gives the picture of each file that the document names by its path. The reader opens none itself.</param>
+    /// <returns>
+    /// The form, and what the read reports. Where a file gives no picture, the form has none there, and the read says so once for each property that names
+    /// it (<see cref="FormXamlDiagnosticKind.PictureNotRead"/>).
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="document"/> or <paramref name="pictures"/> is <see langword="null"/>.</exception>
+    public static FormXamlRead Read(string document, FormPictureOpener pictures)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(pictures);
+        using var reader = XmlReader.Create(new StringReader(document), ReaderSettings);
+        return ReadDocument(reader, pictures: pictures);
     }
 
     // The same, with what FormXamlReader calls with the Name attribute of each component.
@@ -148,7 +171,7 @@ public static class FormXaml
         return XDocument.Load(reader, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
     }
 
-    private static FormXamlRead ReadDocument(XmlReader reader, Action<XAttribute, ComponentInstance>? named = null)
+    private static FormXamlRead ReadDocument(XmlReader reader, Action<XAttribute, ComponentInstance>? named = null, FormPictureOpener? pictures = null)
     {
         var diagnostics = new FormXamlDiagnosticBag();
         XDocument document;
@@ -162,7 +185,7 @@ public static class FormXaml
             return new FormXamlRead(null, 0, diagnostics.Items);
         }
 
-        var read = new FormXamlReader(diagnostics, named);
+        var read = new FormXamlReader(diagnostics, named, pictures: pictures);
         var form = read.Read(document.Root!);
         return new FormXamlRead(form, read.Version, diagnostics.Items) { Refusal = read.Refusal };
     }
@@ -175,7 +198,7 @@ public static class FormXaml
     /// <param name="document">The document's text.</param>
     /// <param name="name">The component's name, matched ignoring case.</param>
     /// <returns>
-    /// The ranges, in the document's order: one for the <c>Name</c> of each component of the form that <see cref="Read"/> reads with
+    /// The ranges, in the document's order: one for the <c>Name</c> of each component of the form that <see cref="Read(string)"/> reads with
     /// that name, the root and menu items included, and each element of a control array, which all have the array's name; and, where a
     /// menu item of the form has the name, one for each <c>ContextMenu</c> attribute, on the form or on a control, that has it; and,
     /// where a button of the form has the name, one for each of <c>DefaultButtonName</c> and <c>CancelButtonName</c> that names it,
@@ -274,7 +297,7 @@ public static class FormXaml
     /// </para>
     /// <para>
     /// A string that holds a character XML 1.0 does not allow, such as a NUL, is written with that character as a character
-    /// reference, which <see cref="Read"/> reads back; another XML reader may refuse it.
+    /// reference, which <see cref="Read(string)"/> reads back; another XML reader may refuse it.
     /// </para>
     /// </remarks>
     public static string Write(FormDefinition form) => Written(form, wholePixels: false);
@@ -337,7 +360,7 @@ public static class FormXaml
 }
 
 /// <summary>
-/// What <see cref="FormXaml.Read"/> or <see cref="FormXaml.ReadFile"/> read from a document.
+/// What <see cref="FormXaml.Read(string)"/> or <see cref="FormXaml.ReadFile"/> read from a document.
 /// </summary>
 public sealed class FormXamlRead
 {

@@ -177,6 +177,7 @@ public sealed class FormDefinition
             copy.Index = component.Index;
             foreach (var (property, value) in component.SetValues)
                 copy.TryRead(property, ItemCollection.ForCopy(value));
+            copy.TakePicturePaths(component);
             copy.UnmodelledProperties.AddRange(component.UnmodelledProperties);
             copy.UnmodelledContents.AddRange(component.UnmodelledContents);
             copies.Add(component, copy);
@@ -316,6 +317,8 @@ public sealed class FormDefinition
             if (property != Properties.Visible && property != Properties.TabIndex)
                 element.TryRead(property, ItemCollection.ForCopy(value));
         }
+
+        element.TakePicturePaths(source);
 
         if (element.Class.Has(Properties.Visible))
             element.Set(Properties.Visible, false);

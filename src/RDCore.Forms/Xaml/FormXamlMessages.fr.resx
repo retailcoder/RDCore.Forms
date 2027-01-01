@@ -42,4 +42,13 @@
   <data name="UnplaceableComponent" xml:space="preserve">
     <value>{0} ne peut être placé dans aucun des composants où il est écrit; il est donc conservé sous forme de texte.</value>
   </data>
+  <data name="PictureNotRead" xml:space="preserve">
+    <value>{0}.{1} n'a pas d'image. {2}</value>
+  </data>
+  <data name="PictureRefused" xml:space="preserve">
+    <value>« {0} » est endommagé, dépasse {1} Mo ou n'est pas une image.</value>
+  </data>
+  <data name="IconRefused" xml:space="preserve">
+    <value>« {0} » n'est ni une icône ni un curseur (.ico ou .cur).</value>
+  </data>
 </root>

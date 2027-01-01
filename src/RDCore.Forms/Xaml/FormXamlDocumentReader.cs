@@ -40,7 +40,7 @@ public sealed class FormXamlDocumentReader : IFormDocumentReader
     public FormDescriptor Read(ReadOnlyMemory<byte> document) => DescriptorOf(ProjectModuleKinds.ReadText(document.ToArray()));
 
     /// <summary>
-    /// What the form whose document's text is <paramref name="document"/> declares, as <see cref="FormXaml.Read"/> reads it.
+    /// What the form whose document's text is <paramref name="document"/> declares, as <see cref="FormXaml.Read(string)"/> reads it.
     /// </summary>
     /// <param name="document">The document's text.</param>
     /// <returns>
@@ -98,7 +98,7 @@ public sealed class FormXamlDocumentReader : IFormDocumentReader
         var properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var property in component.Class.Properties)
         {
-            if (!property.RunTimeOnly && component.IsSet(property) && FormXamlValues.Format(property.ValueType, component.GetBoxed(property)) is { } text)
+            if (FormXamlValues.AttributeOf(component, property) is { } text)
                 properties[property.Name] = text;
         }
 

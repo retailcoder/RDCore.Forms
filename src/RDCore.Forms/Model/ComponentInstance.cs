@@ -501,6 +501,37 @@ public sealed class ComponentInstance
     /// </remarks>
     public IReadOnlyDictionary<PropertyDefinition, object?> SetValues => values;
 
+    private Dictionary<PropertyDefinition, string>? picturePaths;
+
+    /// <summary>
+    /// The path of the file that the form's document names for a picture property, such as <c>assets/app.ico</c>, as the document writes it.
+    /// </summary>
+    /// <remarks>
+    /// It is the document's, and not a value that code reads: the property itself has the picture's bytes, or is not set where the file was not read
+    /// (<see cref="FormPictureOpener"/>). Setting or resetting the property forgets the path.
+    /// </remarks>
+    /// <param name="property">The property, such as <see cref="Properties.Picture"/>.</param>
+    /// <returns>The path, or <see langword="null"/> where the document names no file for the property.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>.</exception>
+    public string? PicturePath(PropertyDefinition property)
+    {
+        ArgumentNullException.ThrowIfNull(property);
+        return picturePaths?.GetValueOrDefault(property);
+    }
+
+    // Gives a picture property the file its document names, with the picture read from it, or with no value where none was.
+    internal void ReadPicture(PropertyDefinition property, string path, byte[]? picture)
+    {
+        if (picture is null)
+            Reset(property);
+        else
+            TryRead(property, picture);
+        (picturePaths ??= [])[property] = path;
+    }
+
+    // Takes the paths of the pictures of another component, whose values this one was given.
+    internal void TakePicturePaths(ComponentInstance source) => picturePaths = source.picturePaths is { } paths ? new(paths) : null;
+
     /// <summary>
     /// Sets <paramref name="property"/> to <paramref name="value"/>.
     /// </summary>
@@ -575,6 +606,7 @@ public sealed class ComponentInstance
     /// <returns><see langword="true"/> when the property was set.</returns>
     public bool Reset(PropertyDefinition property)
     {
+        picturePaths?.Remove(property);
         if (!values.TryGetValue(property, out var before))
             return false;
         var inherited = Followed(property);
@@ -614,7 +646,11 @@ public sealed class ComponentInstance
             inherited ??= Followed(step[i].Property);
         }
         foreach (var (property, value) in step)
+        {
             values[property] = value;
+            picturePaths?.Remove(property);
+        }
+
         FormLayout.Changed(this, step, before);
         for (var i = 0; i < step.Count; i++)
             PropertyChanged?.Invoke(this, new ComponentPropertyChangedEventArgs(step[i].Property, before[i],

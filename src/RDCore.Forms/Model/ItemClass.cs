@@ -48,7 +48,7 @@ public sealed class ItemClass
                 EnsureVisible)),
         new(nameof(ListImage), "A picture of an ImageList.", nameof(ListImages), "The pictures of an ImageList.",
             Properties.ListImages, ListImages.Of, new("Picture", "Picture", IsOptional: true),
-            OfEveryItem(Property<ListImage>("Picture", "Picture", item => FormValue.FromObject(item.Picture),
+            OfEveryItem(Property<ListImage>("Picture", "Picture", item => FormValue.FromObject(item.Picture is { Length: > 0 } picture ? picture : null),
                 (item, value) => item with { Picture = MethodArguments.Picture(value) ?? [] }))),
         new(nameof(Tab), "A tab of a TabStrip.", nameof(Tabs), "The tabs of a TabStrip.",
             Properties.Tabs, Tabs.Of, new("Caption", "String", IsOptional: true),

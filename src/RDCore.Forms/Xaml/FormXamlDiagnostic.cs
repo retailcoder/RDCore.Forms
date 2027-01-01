@@ -68,6 +68,11 @@ public enum FormXamlDiagnosticKind
     /// <c>ViewModel</c> or a <c>BindingContext</c>, or a value that starts with <c>{</c>. It is the read's only diagnostic, and about the first one.
     /// </summary>
     ReservedForLaterVersion,
+    /// <summary>
+    /// A file that a picture's path names was not opened, or holds no picture that the property can show, so the form has none there. The path is kept
+    /// (<see cref="Model.ComponentInstance.PicturePath"/>).
+    /// </summary>
+    PictureNotRead,
 }
 
 /// <summary>
@@ -114,6 +119,10 @@ internal sealed class FormXamlDiagnosticBag
     private bool isRefused;
 
     public IReadOnlyList<FormXamlDiagnostic> Items => diagnostics;
+
+    // A sentence that is an argument of a message.
+    public static string Text(string name, params object?[] arguments) =>
+        string.Format(CultureInfo.CurrentCulture, Messages.GetString(name, CultureInfo.CurrentUICulture) ?? name, arguments);
 
     public void Add(FormXamlDiagnosticKind kind, int line, params object?[] arguments) => Add(kind, SeverityOf(kind), line, arguments);
 

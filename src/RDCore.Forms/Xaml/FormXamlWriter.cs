@@ -137,7 +137,7 @@ internal sealed class FormXamlWriter
             WriteValue("Index", index.ToString(CultureInfo.InvariantCulture));
         foreach (var property in component.Class.Properties)
         {
-            if (!property.RunTimeOnly && component.IsSet(property) && FormXamlValues.Format(property.ValueType, component.GetBoxed(property)) is { } text)
+            if (FormXamlValues.AttributeOf(component, property) is { } text)
                 WriteValue(property.Name, text);
         }
     }
@@ -217,8 +217,8 @@ internal sealed class FormXamlWriter
         {
             writer.WriteStartElement("ListItem", ns);
             WriteTextItem(item);
-            if (item.Icon is { } icon)
-                WriteValue("Icon", Convert.ToBase64String(icon));
+            if (FormXamlValues.FormatPicture(item.IconPath, item.Icon) is { } icon)
+                WriteValue("Icon", icon);
             writer.WriteEndElement();
         }
 
@@ -269,8 +269,8 @@ internal sealed class FormXamlWriter
             WriteMember("AutoSize", item.AutoSize, false);
             WriteMember("Spring", item.Spring, false);
             WriteMember("Alignment", item.Alignment, TextAlignment.LeftJustify);
-            if (item.Icon is { } icon)
-                WriteValue("Icon", Convert.ToBase64String(icon));
+            if (FormXamlValues.FormatPicture(item.IconPath, item.Icon) is { } icon)
+                WriteValue("Icon", icon);
             writer.WriteEndElement();
         }
 
@@ -303,7 +303,7 @@ internal sealed class FormXamlWriter
         foreach (var image in component.Get(P.ListImages))
         {
             writer.WriteStartElement("ListImage", ns);
-            WriteValue("Picture", Convert.ToBase64String(image.Picture));
+            WriteValue("Picture", FormXamlValues.FormatPicture(image.PicturePath, image.Picture));
             WriteMember("Name", image.Name, "");
             WriteMember("Tag", image.Tag, "");
             writer.WriteEndElement();
