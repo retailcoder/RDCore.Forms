@@ -433,6 +433,23 @@ public sealed class PanelLayoutTests
         Assert.AreEqual("108,130 96x32", PlaceOf(button));
     }
 
+    // The room that the docked neighbours leave starts at 30, 20.
+    [TestMethod]
+    public void AMarginSetAfterAnAnchor_MovesEverySideOfAControlThatCodeAdded()
+    {
+        var form = Laid("""
+            <DockPanel Name="pnl" Width="200" Height="100">
+              <PictureBox Name="picSide" Width="30" Dock="Left" />
+              <PictureBox Name="picTop" Height="20" Dock="Top" />
+            </DockPanel>
+            """);
+
+        var added = ContainerControls.Of(form, form.Find("pnl")!).Add("RDForms.CommandButton", "cmd");
+        added.Set(P.Anchor, AnchorSides.Left | AnchorSides.Top | AnchorSides.Right | AnchorSides.Bottom).Set(P.Margin, new ControlMargin(2, 2, 2, 2));
+
+        Assert.AreEqual(("32,22 166x76", "2"), (PlaceOf(added), added.Get(P.Margin).ToString()));
+    }
+
     // Code takes a control out of a stack that never showed it.
     [TestMethod]
     public void AHiddenControlTakenOutOfAStack_KeepsItsPlace()

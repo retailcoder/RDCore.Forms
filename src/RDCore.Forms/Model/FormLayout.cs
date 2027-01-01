@@ -52,18 +52,20 @@ internal sealed class LayoutPlace
 // One direction of a control's place: left to right, or top to bottom.
 internal struct LayoutAxis()
 {
-    // Whether the control's Left, or its Top, says where it is; if not, its margin does.
+    // Whether the document or code gave the control's Left, or its Top, which then says where it is; if not, its distance from the near side does.
     public bool Counts;
-    // Whether Distance is to be measured from where the control is.
+    // Whether Distance is to be measured from where the control is, and whether Near is, where the control has no Left that counts.
     public bool IsToMeasure;
+    public bool IsNearToMeasure;
     // From the control to the far side of the room, where it is held to that side; from the middle of the room to the control's, where it is held to neither.
     // Not rounded, so that a size that comes back brings everything back.
     public double Distance;
     // What the layout gave last. A control can take another size than it was given, as a list that shows whole rows: it is not given the same one again.
     public double At = double.NaN;
     public double Size = double.NaN;
-    // The size that the document, a program or a user gave it, which a stretched one asks for and takes back; and where its Left, or its Top, was put.
+    // The size that the document, a program or a user gave it, which a stretched one asks for and takes back.
     public double Own = double.NaN;
+    // Where its Left, or its Top, was put, if that counts; if not, its distance from the near side of the room: its margin's, or what was measured since.
     public double Near;
     // Whether a StackPanel or a WrapPanel stretches it across.
     public bool IsStretched;
@@ -237,7 +239,7 @@ internal sealed class FormLayout
             ? component.Stored(P.Dock) : value;
     }
 
-    // The margin a program reads: on the right and at the bottom, how far a control held to that side is from it.
+    // The margin a program reads: how far a control is from the sides it is held to. Where its Left counts, the margin's left is what was set.
     public static ControlMargin MarginOf(ComponentInstance component)
     {
         var margin = component.Stored(P.Margin);
@@ -246,6 +248,8 @@ internal sealed class FormLayout
         var anchor = AnchorOf(component);
         return margin with
         {
+            Left = anchor.HasFlag(AnchorSides.Left) && !held.X.Counts ? held.X.Near : margin.Left,
+            Top = anchor.HasFlag(AnchorSides.Top) && !held.Y.Counts ? held.Y.Near : margin.Top,
             Right = anchor.HasFlag(AnchorSides.Right) ? held.X.Distance : margin.Right,
             Bottom = anchor.HasFlag(AnchorSides.Bottom) ? held.Y.Distance : margin.Bottom,
         };
@@ -348,7 +352,7 @@ internal sealed class FormLayout
             if (CodeUnits.IsExtent(property) && Equals(before[i], step[i].Value))
             {
                 // A Left or a Top that code sets counts from then on, also where its margin had put the control there already.
-                if (!isMine && !IsInLine(component) && component.Held is { IsLoaded: true } held)
+                if (!isMine && !IsInLine(component) && EdgeOf(component) == DockSide.None && component.Held is { IsLoaded: true } held)
                 {
                     if (ReferenceEquals(property, P.Left))
                         (held.X.Counts, held.X.Near) = (true, component.Get(P.Left));
@@ -418,6 +422,10 @@ internal sealed class FormLayout
         else if (ReferenceEquals(property, P.Margin))
         {
             var margin = component.Stored(P.Margin);
+            if (!held.X.Counts)
+                held.X.Near = margin.Left;
+            if (!held.Y.Counts)
+                held.Y.Near = margin.Top;
             if (SidesOf(component, across: true).Far)
                 held.X.Distance = margin.Right;
             if (SidesOf(component, across: false).Far)
@@ -456,7 +464,10 @@ internal sealed class FormLayout
         else if (ReferenceEquals(property, P.Height))
             held.Y.IsToMeasure |= !ReferenceEquals(placed, component);
         else if (ReferenceEquals(property, P.Margin))
-            (held.X.Distance, held.Y.Distance) = (component.Stored(P.Margin).Right, component.Stored(P.Margin).Bottom);
+        {
+            var margin = component.Stored(P.Margin);
+            (held.X.Near, held.Y.Near, held.X.Distance, held.Y.Distance) = (margin.Left, margin.Top, margin.Right, margin.Bottom);
+        }
     }
 
     private void Changed(ComponentInstance container)
@@ -471,7 +482,7 @@ internal sealed class FormLayout
         // It is where it was, on top.
         if (ReferenceEquals(previous, container))
             return;
-        if (control.Held is { } held)
+        if (control.Held is { IsLoaded: true } held)
             Measure(held);
         Mark(previous);
         Mark(container);
@@ -482,10 +493,14 @@ internal sealed class FormLayout
         Run();
     }
 
+    // The control stays where it is, and its distances are measured there. That gives it no Left and no Top of its own: a margin set later still moves it.
     private static void Measure(LayoutPlace held)
     {
-        held.X = new LayoutAxis { Counts = true, IsToMeasure = true, Own = held.X.Own };
-        held.Y = new LayoutAxis { Counts = true, IsToMeasure = true, Own = held.Y.Own };
+        held.X = Measured(held.X);
+        held.Y = Measured(held.Y);
+
+        static LayoutAxis Measured(in LayoutAxis axis) =>
+            new() { Counts = axis.Counts, IsToMeasure = true, IsNearToMeasure = true, Own = axis.Own, Near = axis.Near };
     }
 
     private static LayoutPlace HeldOf(ComponentInstance component) => component.Held ??= new LayoutPlace();
@@ -610,10 +625,15 @@ internal sealed class FormLayout
             Math.Max(0, area.Width - padding.Left - padding.Right), Math.Max(0, area.Height - padding.Top - padding.Bottom));
     }
 
-    // The first time the layout meets a control, it has the size of its document.
+    // The first time the layout meets a control, it has the size of its document, and the Left and the Top if they are written.
     private static void Meet(ComponentInstance control)
     {
         var held = HeldOf(control);
+        if (!held.IsLoaded)
+        {
+            (held.X.Counts, held.Y.Counts) = (control.IsSet(P.Left), control.IsSet(P.Top));
+            (held.X.Near, held.Y.Near) = (MarginsOf(control).Left, MarginsOf(control).Top);
+        }
         if (double.IsNaN(held.X.Own))
             held.X.Own = control.Get(P.Width);
         if (double.IsNaN(held.Y.Own))
@@ -740,9 +760,9 @@ internal sealed class FormLayout
             }
             var room = RoomOf(control, held);
             var (x, width) = Place(ref place.X, place.IsLoaded, SidesOf(control, across: true), room.Left, room.Right, margin.Left, margin.Right,
-                control.Get(P.Left), control.Get(P.Width), control.IsSet(P.Left), control.IsSet(P.Width));
+                control.Get(P.Left), control.Get(P.Width), control.IsSet(P.Width));
             var (y, height) = Place(ref place.Y, place.IsLoaded, SidesOf(control, across: false), room.Top, room.Bottom, margin.Top, margin.Bottom,
-                control.Get(P.Top), control.Get(P.Height), control.IsSet(P.Top), control.IsSet(P.Height));
+                control.Get(P.Top), control.Get(P.Height), control.IsSet(P.Height));
             place.IsLoaded = true;
             Give(control, x, y, width, height);
             if (IsInterrupted(held, pass))
@@ -797,22 +817,19 @@ internal sealed class FormLayout
                 var place = HeldOf(control);
                 var margin = MarginsOf(control);
                 var (row, column) = CellOf(control, rows, columns);
-                columns.Ask(column, AskOf(place.X, place.IsLoaded, SidesOf(control, across: true), margin.Left, margin.Right, control.Get(P.Left),
-                    control.Get(P.Width), control.IsSet(P.Left)));
-                rows.Ask(row, AskOf(place.Y, place.IsLoaded, SidesOf(control, across: false), margin.Top, margin.Bottom, control.Get(P.Top),
-                    control.Get(P.Height), control.IsSet(P.Top)));
+                columns.Ask(column, AskOf(place.X, place.IsLoaded, SidesOf(control, across: true), margin.Right, control.Get(P.Left), control.Get(P.Width)));
+                rows.Ask(row, AskOf(place.Y, place.IsLoaded, SidesOf(control, across: false), margin.Bottom, control.Get(P.Top), control.Get(P.Height)));
             }
         }
         columns.Share(area.Width);
         rows.Share(area.Height);
     }
 
-    // What a control asks of an Auto column, or row: its size and its margins, with its Left in place of the left one where it was put there. The
-    // distance measured to the other side isn't asked for, nor a size it is stretched to.
-    private static double AskOf(in LayoutAxis axis, bool isLoaded, (bool Near, bool Far) sides, double nearMargin, double farMargin, double at, double size,
-        bool isAtWritten)
+    // What a control asks of an Auto column, or row: its size and its margins, with its Left in place of the left one where it was put there, or its
+    // distance from there where that was measured. The distance measured to the other side isn't asked for, nor a size it is stretched to.
+    private static double AskOf(in LayoutAxis axis, bool isLoaded, (bool Near, bool Far) sides, double farMargin, double at, double size)
     {
-        var near = isLoaded ? !axis.Counts ? nearMargin : axis.IsToMeasure ? at : axis.Near : isAtWritten ? at : nearMargin;
+        var near = axis.IsNearToMeasure || axis.Counts && (axis.IsToMeasure || !isLoaded) ? at : axis.Near;
         return near + (sides is (true, true) ? axis.Own : size) + farMargin;
     }
 
@@ -889,7 +906,7 @@ internal sealed class FormLayout
 
     private static double PlaceAlong(ref LayoutAxis axis, ref double at, double nearMargin, double farMargin, double size)
     {
-        axis = new LayoutAxis { Own = axis.Own, Distance = farMargin };
+        axis = new LayoutAxis { Counts = axis.Counts, Own = axis.Own, Near = nearMargin, Distance = farMargin };
         var place = Whole(at + nearMargin);
         at += nearMargin + size + farMargin;
         return place;
@@ -907,48 +924,57 @@ internal sealed class FormLayout
                 size = axis.Own;
             (axis.IsToMeasure, axis.Distance) = (false, sides.Far ? farMargin : 0);
         }
-        (axis.IsStretched, axis.Counts) = (isStretched, false);
-        return Place(ref axis, isLoaded: true, sides, start, end, nearMargin, farMargin, at, size, isAtWritten: false, isSizeWritten: false);
+        var counts = axis.Counts;
+        (axis.IsStretched, axis.Counts, axis.IsNearToMeasure, axis.Near) = (isStretched, false, false, nearMargin);
+        var place = Place(ref axis, isLoaded: true, sides, start, end, nearMargin, farMargin, at, size, isSizeWritten: false);
+        // Once it is out of the line, whether it was ever given a Left matters again.
+        axis.Counts = counts;
+        return place;
     }
 
     // One direction of a control's place in the room, from start to end: where it goes and how long it is, which is what it has where nothing changed.
     private static (double At, double Size) Place(ref LayoutAxis axis, bool isLoaded, (bool Near, bool Far) sides, double start, double end,
-        double nearMargin, double farMargin, double at, double size, bool isAtWritten, bool isSizeWritten)
+        double nearMargin, double farMargin, double at, double size, bool isSizeWritten)
     {
         var middle = (start + nearMargin + end - farMargin) / 2;
-        var isMeasured = axis.IsToMeasure;
-        axis.IsToMeasure = false;
+        var (isMeasured, isNearMeasured) = (axis.IsToMeasure, axis.IsNearToMeasure);
+        axis.IsToMeasure = axis.IsNearToMeasure = false;
         if (!isLoaded)
         {
-            axis.Counts = isAtWritten;
             axis.Distance = sides.Far ? farMargin : 0;
             // A document that says where the control ends wins over its margin.
             isMeasured = sides switch
             {
                 (true, true) => isSizeWritten,
                 (true, false) => false,
-                _ => isAtWritten,
+                _ => axis.Counts,
             };
         }
-        if (!isLoaded || isMeasured)
-            axis.Near = at;
+        if (axis.Counts)
+        {
+            if (!isLoaded || isMeasured)
+                axis.Near = at;
+        }
+        // A distance that the control already keeps isn't measured again: its place was rounded.
+        else if (isNearMeasured && at != Whole(start + axis.Near))
+            axis.Near = at - start;
         if (isMeasured)
         {
-            var from = axis.Counts || !sides.Near ? at : start + nearMargin;
+            var from = axis.Counts || !sides.Near ? at : start + axis.Near;
             axis.Distance = sides.Far ? end - from - size : from + size / 2 - middle;
         }
         var (newAt, newSize) = (at, size);
         if (sides.Near)
         {
             if (!axis.Counts)
-                newAt = Whole(start + nearMargin);
+                newAt = Whole(start + axis.Near);
             if (sides.Far)
                 newSize = Math.Max(0, Whole(end - axis.Distance - newAt));
         }
         else
             newAt = Whole(sides.Far ? end - axis.Distance - size : middle + axis.Distance - size / 2);
         // What was measured is where the control is, to the fraction of a pixel.
-        var result = (axis.At == newAt || isMeasured && axis.Counts ? at : newAt, axis.Size == newSize || isMeasured ? size : newSize);
+        var result = (axis.At == newAt || isNearMeasured || isMeasured && axis.Counts ? at : newAt, axis.Size == newSize || isMeasured ? size : newSize);
         (axis.At, axis.Size) = (newAt, newSize);
         return result;
     }
