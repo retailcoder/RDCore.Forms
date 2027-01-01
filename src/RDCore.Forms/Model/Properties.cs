@@ -48,21 +48,65 @@ public static class Properties
 
     /// <summary>
     /// A control's width, in pixels whatever its container's scale; a form's client area's width, in pixels, where code reads the whole
-    /// window's. A program's code reads it in its own unit: see <see cref="CodeUnits"/>. A PictureBox aligned to the top or the bottom keeps the form's.
+    /// window's. A program's code reads it in its own unit: see <see cref="CodeUnits"/>. A PictureBox aligned to the top or the bottom keeps the form's, and a
+    /// form stays within its <see cref="MinWidth"/> and its <see cref="MaxWidth"/>.
     /// </summary>
     public static readonly PropertyDefinition<double> Width = new("Width", PropertyCategory.Position)
     {
-        Coerce = (component, width) => AlignLayout.Kept(component, Width!, width),
+        Coerce = (component, width) => AlignLayout.Kept(component, Width!, FormLimits.Within(component, Width!, width)),
     };
 
     /// <summary>
     /// A control's height, in pixels whatever its container's scale; a form's client area's height, in pixels, where code reads the whole
     /// window's. A program's code reads it in its own unit: see <see cref="CodeUnits"/>. A PictureBox aligned to the left or the right keeps the one its
-    /// <see cref="AlignLayout"/> gives it.
+    /// <see cref="AlignLayout"/> gives it, and a form stays within its <see cref="MinHeight"/> and its <see cref="MaxHeight"/>.
     /// </summary>
     public static readonly PropertyDefinition<double> Height = new("Height", PropertyCategory.Position)
     {
-        Coerce = (component, height) => AlignLayout.Kept(component, Height!, height),
+        Coerce = (component, height) => AlignLayout.Kept(component, Height!, FormLimits.Within(component, Height!, height)),
+    };
+
+    /// <summary>
+    /// The smallest width of a form, as its <see cref="Width"/> is measured: the inside's in the model and in a document, and the whole window's for a
+    /// program's code. 0, the default, is no limit.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A <see cref="Width"/> set below it is this one, without an error, and raising it above the form's width widens the form. It wins over a smaller
+    /// <see cref="MaxWidth"/>. A minimised form ignores it.
+    /// </para>
+    /// <para>
+    /// A form in a format before 2026.1 has no limits, and any value but 0 is refused there.
+    /// </para>
+    /// </remarks>
+    public static readonly PropertyDefinition<double> MinWidth = Limit("MinWidth");
+
+    /// <summary>
+    /// The smallest height of a form, as its <see cref="Height"/> is measured. 0, the default, is no limit. It bounds the height as
+    /// <see cref="MinWidth"/> bounds the width.
+    /// </summary>
+    public static readonly PropertyDefinition<double> MinHeight = Limit("MinHeight");
+
+    /// <summary>
+    /// The largest width of a form, as its <see cref="Width"/> is measured. 0, the default, is no limit. A <see cref="Width"/> set above it is this one,
+    /// without an error, and lowering it below the form's width narrows the form.
+    /// </summary>
+    /// <remarks>
+    /// A larger <see cref="MinWidth"/> wins over it. A form in a format before 2026.1 has no limits, and any value but 0 is refused there.
+    /// </remarks>
+    public static readonly PropertyDefinition<double> MaxWidth = Limit("MaxWidth");
+
+    /// <summary>
+    /// The largest height of a form, as its <see cref="Height"/> is measured. 0, the default, is no limit. It bounds the height as
+    /// <see cref="MaxWidth"/> bounds the width.
+    /// </summary>
+    public static readonly PropertyDefinition<double> MaxHeight = Limit("MaxHeight");
+
+    private static PropertyDefinition<double> Limit(string name) => new(name, PropertyCategory.Position)
+    {
+        Valid = static limit => limit >= 0 && double.IsFinite(limit),
+        ValidOn = static (component, limit) => component.Format == FormFormat.V2026_1 || limit == 0,
+        Takes = new("NumberAtLeast", 0),
     };
 
     /// <summary>

@@ -426,7 +426,10 @@ public sealed class RDFormsLibrariesTests
             Assert.AreEqual(hasPlace ? "PropertyGet AnchorConstants, PropertyLet AnchorConstants" : "", Declared(Own(name), "Anchor"), name);
             Assert.AreEqual(hasPlace ? "PropertyGet Margin, PropertyLet Variant" : "", Declared(Own(name), "Margin"), name);
             Assert.AreEqual(hasPlace ? "PropertyGet DockConstants, PropertyLet DockConstants" : "", Declared(Own(name), "Dock"), name);
+            foreach (var limit in Limits)
+                Assert.AreEqual(name == "Form" ? "PropertyGet Double, PropertyLet Double" : "", Declared(Own(name), limit), $"{name}.{limit}");
         }
+        Assert.IsFalse(VB().Classes.Single(declared => declared.Name == "Form").Members.Any(member => Limits.Contains(member.Name)));
         Assert.IsFalse(RDForms().Classes.Any(declared => declared.Members.Any(member => member.Name == "Align")));
         Assert.IsFalse(VB().Classes.Any(declared => declared.Members.Any(member => Layout.Contains(member.Name))));
         Assert.AreEqual("AnchorNone 0, AnchorLeft 1, AnchorTop 2, AnchorRight 4, AnchorBottom 8", Constants("AnchorConstants"));
@@ -439,6 +442,7 @@ public sealed class RDFormsLibrariesTests
     }
 
     private static readonly string[] Layout = ["Anchor", "Margin", "Dock"];
+    private static readonly string[] Limits = ["MinWidth", "MinHeight", "MaxWidth", "MaxHeight"];
 
     // The step test: a member a running program reaches on a modelled class is in the description, an addition where VB6.OLB lacks it.
     // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name. Nor is what lays out a form of RDForms.
@@ -461,7 +465,7 @@ public sealed class RDFormsLibrariesTests
             var reached = modelled.Properties.Where(property => !modelled.IsNotAvailableAtRunTime(property)).Select(property => property.Name)
                 .Concat(modelled.Methods.Select(method => method.Name));
             foreach (var member in reached.Where(member => !DesignerSettings.Contains($"{name}.{member}") && !RDFormsNames.Contains($"{name}.{member}")
-                && !Layout.Contains(member)))
+                && !Layout.Contains(member) && !Limits.Contains(member)))
             {
                 var found = described.Members.Where(candidate => string.Equals(candidate.Name, member, StringComparison.OrdinalIgnoreCase)).ToList();
                 Assert.IsNotEmpty(found, $"{name}.{member}");

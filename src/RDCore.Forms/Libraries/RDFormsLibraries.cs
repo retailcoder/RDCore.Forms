@@ -362,8 +362,8 @@ public sealed class RDFormsLibraries : ILibrarySource
     // The members whose values are lengths in pixels, which the model holds as Doubles; Move's are its arguments.
     internal static readonly HashSet<string> PixelLengths = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Left", "Top", "Width", "Height", "Move", "ScrollLeft", "ScrollTop", "ScrollWidth", "ScrollHeight", "TabFixedWidth", "TabFixedHeight",
-        "ListWidth", "ClientLeft", "ClientTop", "ClientWidth", "ClientHeight",
+        "Left", "Top", "Width", "Height", "MinWidth", "MinHeight", "MaxWidth", "MaxHeight", "Move", "ScrollLeft", "ScrollTop",
+        "ScrollWidth", "ScrollHeight", "TabFixedWidth", "TabFixedHeight", "ListWidth", "ClientLeft", "ClientTop", "ClientWidth", "ClientHeight",
     };
 
     private static MemberDescription WithDoubleLengths(MemberDescription member)
@@ -660,7 +660,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         bool Declared(string name) => members.Any(member => string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase));
         // A method the window answers for comes first: a running program reaches it where a model property has its name. What a list's Items,
         // SelectedItem and SelectedValue give is RDForms' own, which VB does not declare, and so are its ValueMember and DisplayMember, and any control's
-        // Anchor, Margin and Dock; a Frame's Controls and ActiveControl are MSForms'.
+        // Anchor, Margin and Dock, and a form's limits; a Frame's Controls and ActiveControl are MSForms'.
         foreach (var modelledClass in modelled)
         {
             foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name) && !IsRDFormsNewName(declared.Name, method.Name)
