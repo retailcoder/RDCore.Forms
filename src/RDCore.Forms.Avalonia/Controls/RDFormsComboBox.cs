@@ -619,19 +619,22 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     /// <summary>
     /// Removes every item, as VB's <c>Clear</c> does.
     /// </summary>
-    public new void Clear() => SetItems([]);
-
-    // Gives the combo other items in place of its own, each as the combo shows it. None of them is selected.
-    private void SetItems(IReadOnlyList<ListItem> items) => Report(() =>
+    public new void Clear() => Report(() =>
     {
         Items.Clear();
-        foreach (var item in items)
-            Items.Add(item.Text);
-        Write(items);
+        Write([]);
         newIndex = -1;
     });
 
-    void IRDFormsList.SetItems(IReadOnlyList<ListItem> items) => SetItems(items);
+    // As MS-VBA's List = array: the selected row stays, by its index, and the combo raises nothing where its text is the same.
+    void IRDFormsList.SetItems(IReadOnlyList<ListItem> items)
+    {
+        newIndex = -1;
+        if (items.Count == 0)
+            Clear();
+        else
+            Show(items);
+    }
 
     /// <summary>
     /// The index of the item the last <see cref="AddItem"/> added; -1 where none was added, and after a <see cref="RemoveItem"/>, a
@@ -675,17 +678,22 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
             Drop();
     }
 
-    // As many items as there are, in their places: the selected one stays selected, and the combo raises Changed where that changes its text.
+    // Other items in the places of its own: the selected place stays selected while it has an item, and the combo raises Changed where that
+    // changes its text.
     private void Show(IReadOnlyList<ListItem> items) =>
         Report(() =>
         {
-            var selected = SelectedIndex;
+            var selected = SelectedIndex < items.Count ? SelectedIndex : -1;
             // Selecting the item again is a choice of it: the edit box and the component take its new text quietly (see OnPropertyChanged).
             textFromComponent = true;
             try
             {
+                while (Items.Count > items.Count)
+                    Items.RemoveAt(Items.Count - 1);
                 for (var index = 0; index < items.Count; index++)
-                    if (Items[index] as string != items[index].Text)
+                    if (index == Items.Count)
+                        Items.Add(items[index].Text);
+                    else if (Items[index] as string != items[index].Text)
                         Items[index] = items[index].Text;
                 if (SelectedIndex != selected)
                     SelectedIndex = selected;
