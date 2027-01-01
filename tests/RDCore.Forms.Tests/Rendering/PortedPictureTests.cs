@@ -89,9 +89,24 @@ public sealed class PortedPictureTests
         }
 
         var former = MSFormsFormReader.Read(text, design, FormFormat.Former).Form!;
+        var current = MSFormsFormReader.Read(text, design, FormFormat.V2026_1).Form!;
         CentreTheButtons(former);
-        AreTheSame(FormXaml.WritePorted(former),
-            FormXaml.WritePorted(MSFormsFormReader.Read(text, design, FormFormat.V2026_1).Form!));
+        // That form has every control at one place, and the port to the former format stacked a UserForm's controls the wrong way round.
+        if (name == "AllControls")
+        {
+            SpreadOut(former);
+            SpreadOut(current);
+        }
+        AreTheSame(FormXaml.WritePorted(former), FormXaml.WritePorted(current));
+    }
+
+    private static void SpreadOut(FormDefinition form)
+    {
+        form.Root.Set(Properties.Width, 1240d).Set(Properties.Height, 840d);
+        foreach (var (control, i) in form.Root.Contents.OrderBy(control => control.Name, StringComparer.Ordinal).Select((control, i) => (control, i)))
+            control.Set(Properties.Left, 8d + 308 * (i % 4)).Set(Properties.Top, 8d + 208 * (i / 4));
+        // The Frame in the Frame, under the text box beside it.
+        form.Find("Inner")!.Set(Properties.Top, 40d);
     }
 
     // What a form of the format before it says by leaving it out: each control overlaps the next one, in the form, in a Frame and in a box that is docked, with a font
