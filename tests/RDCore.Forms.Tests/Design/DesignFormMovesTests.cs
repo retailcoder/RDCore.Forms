@@ -470,6 +470,40 @@ public sealed class DesignFormMovesTests
         Assert.AreEqual(text.Replace("Left=\"8\" Top=\"8\" Width=\"90\"", "Left=\"12\" Top=\"13\" Width=\"100\""), sized);
     }
 
+    // The size that a control takes is not the one of its document, and its place is measured from another side than the left or the top one with it.
+    [TestMethod]
+    [DataRow("<Label Name='c' Caption='Some text' AutoSize='True' Top='20' Anchor='Top, Right' Margin='0, 0, 200, 0' />", null, DisplayName = "a label held to the right")]
+    [DataRow("<Label Name='c' Caption='Some text' AutoSize='True' Left='120' Top='20' Anchor='Top, Right' />", null, DisplayName = "the same, with a Left")]
+    [DataRow("<Label Name='c' Caption='Some text' AutoSize='True' Left='120' Top='20' Anchor='Top' />", null, DisplayName = "a label held to neither side")]
+    [DataRow("<Label Name='c' Caption='Some text' AutoSize='True' Left='120' Top='150' Anchor='Left, Bottom' />", null, DisplayName = "a label held to the bottom")]
+    [DataRow("<ListBox Name='c' Left='8' Width='90' Height='96' Anchor='Left, Bottom' Margin='0, 0, 0, 60' />", null, DisplayName = "a list held to the bottom")]
+    [DataRow("<ListBox Name='c' Left='8' Top='90' Width='90' Height='96' Anchor='Left, Bottom' />", null, DisplayName = "the same, with a Top")]
+    [DataRow("<GridPanel Name='grid' Width='300' Height='200' ColumnWidths='Auto, *'><Label Name='w' Top='90' Width='200' /><Label Name='c' Caption='Some text' AutoSize='True' Top='20' Anchor='Top, Right' Margin='0, 0, 30, 0' /></GridPanel>",
+        "grid", DisplayName = "a label held to the right of an Auto column")]
+    public void AControlWithASizeThatFits_GoesWhereItIsAsked(string inner, string? into)
+    {
+        var text = Form(inner);
+
+        var (size, asked, placed, moved) = UI.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(text);
+            Rect At() => design.Places.Single(p => p.Name == "c").Bounds;
+            var to = At().Translate(new Vector(2, 1));
+            var (byKey, byDrag) = (Applied(text, design.Place(text, [new(Of("c"), to.X, to.Y, to.Width, to.Height)], English)),
+                Applied(text, design.Move(text, [Of("c")!], Of(into), null, 0, to.X, to.Y, English)));
+            design.Read(byKey);
+            var keyed = At();
+            design.Read(byDrag);
+            var written = FormXaml.Read(text).Form!.Find("c")!;
+            return ((written.Get(Properties.Width), written.Get(Properties.Height)), to, keyed, At());
+        });
+
+        Assert.AreNotEqual(size, (asked.Width, asked.Height));
+        Assert.AreEqual(asked, placed);
+        Assert.AreEqual(asked, moved);
+    }
+
     private const string Held = """
         <TextBox Name="wide" Left="10" Top="10" Height="24" Anchor="Left, Top, Right" Margin="0, 0, 190, 0" />
         <StackPanel Left="10" Top="40" Anchor="Left, Top, Right, Bottom" Margin="0, 0, 230, 200"><Label Name="inner" Height="20" /></StackPanel>

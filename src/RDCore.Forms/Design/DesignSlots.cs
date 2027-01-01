@@ -314,11 +314,14 @@ internal sealed class DesignSlots
             if (far && (isAuto || isByMargin && distance < 0))
             {
                 Set(place, at);
-                if (near && !control.IsSet(size))
+                if (near ? !control.IsSet(size) : control.Get(size) != length)
                     Set(size, length);
                 return (nearMargin, isAuto && (stays || !wasFree) ? farMargin : 0);
             }
             Set(place, isByMargin && !near ? null : at);
+            // Its place is measured with its size there: that of a label that fits its text can be another one than the document's.
+            if (!near && !isByMargin && control.Get(size) != length)
+                Set(size, length);
             return (nearMargin, distance);
         }
 
