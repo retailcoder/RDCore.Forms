@@ -65,8 +65,7 @@ public enum FormXamlDiagnosticKind
     LaterFormat,
     /// <summary>
     /// A document in the format 2026.1 uses something reserved for a later version of RDForms, so it holds no form this version can show: a
-    /// <c>StackPanel</c>, a <c>WrapPanel</c>, a <c>DockPanel</c> or a <c>GridPanel</c>, a <c>ViewModel</c> or a <c>BindingContext</c>, or a value that
-    /// starts with <c>{</c>. It is the read's only diagnostic, and about the first one.
+    /// <c>ViewModel</c> or a <c>BindingContext</c>, or a value that starts with <c>{</c>. It is the read's only diagnostic, and about the first one.
     /// </summary>
     ReservedForLaterVersion,
 }

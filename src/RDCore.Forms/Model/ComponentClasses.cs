@@ -449,12 +449,36 @@ public static class ComponentClasses
         methods: [M.TreeItems, M.SelectedTreeItem, M.SelectedValue, M.FindItem], defaultEvent: SelectionChanged);
 
     /// <summary>
+    /// <c>RDForms.StackPanel</c>, a container that places its controls one after the other, in their order: from top to bottom, or from left to right, by
+    /// its <c>Orientation</c>. It reads a control's <c>Anchor</c> across that direction alone, and no <c>Left</c>, <c>Top</c> or <c>Dock</c>.
+    /// </summary>
+    public static readonly ComponentClass StackPanel = Panel("RDForms.StackPanel", "StackPanel", [P.PanelOrientation, P.Spacing, P.Padding]);
+
+    /// <summary>
+    /// <c>RDForms.WrapPanel</c>, a container that places its controls as a <see cref="StackPanel"/> does, from left to right by default, and starts a new line
+    /// where one is full.
+    /// </summary>
+    public static readonly ComponentClass WrapPanel = Panel("RDForms.WrapPanel", "WrapPanel", [P.PanelOrientation, P.Spacing, P.Padding],
+        Defaults((P.PanelOrientation, PanelOrientation.Horizontal)));
+
+    /// <summary>
+    /// <c>RDForms.DockPanel</c>, a container whose controls take its edges by their <c>Dock</c>. The others are placed in what is left, as on a form.
+    /// </summary>
+    public static readonly ComponentClass DockPanel = Panel("RDForms.DockPanel", "DockPanel", [P.Padding]);
+
+    /// <summary>
+    /// <c>RDForms.GridPanel</c>, a container with rows and columns, whose controls are each in the cell that their <c>Row</c> and <c>Column</c> name. A
+    /// control's <c>Left</c> and <c>Top</c> count from its cell's corner.
+    /// </summary>
+    public static readonly ComponentClass GridPanel = Panel("RDForms.GridPanel", "GridPanel", [P.RowHeights, P.ColumnWidths, P.Padding]);
+
+    /// <summary>
     /// Every class of the catalog.
     /// </summary>
     public static IReadOnlyList<ComponentClass> All { get; } =
         [Form, MDIForm, UserControl, PropertyPage, CommandButton, TextBox, Label, CheckBox, OptionButton, Frame, ListBox, ComboBox, PictureBox, Image,
          Timer, ScrollBar, ProgressBar, Shape, Line, Menu, DriveListBox, DirListBox, FileListBox, Data, ToggleButton, SpinButton, MultiPage, Page, TabStrip,
-         ImageList, StatusBar, TreeView, CommonDialog, DataGrid];
+         ImageList, StatusBar, TreeView, CommonDialog, DataGrid, StackPanel, WrapPanel, DockPanel, GridPanel];
 
     private static readonly Dictionary<string, ComponentClass> byTypeName =
         All.ToDictionary(c => c.TypeName, StringComparer.OrdinalIgnoreCase);
@@ -468,21 +492,31 @@ public static class ComponentClasses
 
     /// <summary>
     /// Whether a container of class <paramref name="container"/> holds a control of class <paramref name="control"/>, as far as their
-    /// classes go: a <see cref="Page"/> goes in a <see cref="MultiPage"/> only, and a MultiPage holds pages only. A class that holds no
+    /// classes go: a <see cref="Page"/> goes in a <see cref="MultiPage"/> only, a MultiPage holds pages only, and a <see cref="Line"/>, which has its
+    /// ends for a place, goes in no <see cref="StackPanel"/> or <see cref="WrapPanel"/>. A class that holds no
     /// controls (<see cref="ComponentClass.IsContainer"/>) holds none of any class.
     /// </summary>
     /// <param name="container">The container's class.</param>
     /// <param name="control">The control's class.</param>
     /// <returns><see langword="true"/> when the container's class holds the control's.</returns>
     public static bool CanHold(ComponentClass container, ComponentClass control) =>
-        container.IsContainer && ReferenceEquals(control, Page) == ReferenceEquals(container, MultiPage);
+        container.IsContainer && ReferenceEquals(control, Page) == ReferenceEquals(container, MultiPage)
+        && !(ReferenceEquals(control, Line) && IsStackOrWrap(container));
+
+    // One of the four classes that only place what they hold, and can do without a name.
+    internal static bool IsPanel(ComponentClass componentClass) =>
+        IsStackOrWrap(componentClass) || ReferenceEquals(componentClass, DockPanel) || ReferenceEquals(componentClass, GridPanel);
+
+    // A panel that places its children one after the other, in their order.
+    internal static bool IsStackOrWrap(ComponentClass componentClass) =>
+        ReferenceEquals(componentClass, StackPanel) || ReferenceEquals(componentClass, WrapPanel);
 
     /// <summary>
     /// The controls a designer can add to a container, in the order of <see cref="All"/>: the classes of <see cref="All"/> whose
     /// <see cref="ComponentClass.Kind"/> is <see cref="ComponentKind.Control"/> and that <see cref="CanHold"/> lets the container hold.
     /// </summary>
     /// <remarks>
-    /// <see cref="Data"/> is not among them. A form's file can hold one.
+    /// <see cref="Data"/> and the four panels are not among them. A form's file can hold each.
     /// </remarks>
     /// <param name="container">The container's class.</param>
     /// <returns>The classes; none for a class that holds no controls.</returns>
@@ -491,7 +525,7 @@ public static class ComponentClasses
     {
         ArgumentNullException.ThrowIfNull(container);
         // A Data control opens no database, so a designer does not offer one.
-        return [.. All.Where(control => control.Kind == ComponentKind.Control && control != Data && CanHold(container, control))];
+        return [.. All.Where(control => control.Kind == ComponentKind.Control && control != Data && !IsPanel(control) && CanHold(container, control))];
     }
 
     // A form's and a Frame's scroll bars and the area they scroll.
@@ -523,13 +557,18 @@ public static class ComponentClasses
         IReadOnlyDictionary<PropertyDefinition, object?>? defaults = null, bool isContainer = false, bool isWindowless = false,
         MethodDefinition[]? methods = null, PropertyDefinition[]? writableOnAnRDFormsForm = null, EventDefinition? defaultEvent = null) =>
         new(typeName, defaultName, ComponentKind.Control,
-            [.. properties, P.Left, P.Top, P.Width, P.Height, P.Anchor, P.Margin, P.Dock, P.Visible, P.Opacity, P.Tag,
+            [.. properties, P.Left, P.Top, P.Width, P.Height, P.Anchor, P.Margin, P.Dock, P.Row, P.Column, P.Visible, P.Opacity, P.Tag,
              .. events.Any(IsMouseUp) ? [P.ContextMenu] : Array.Empty<PropertyDefinition>()],
             events, defaults, isContainer, isWindowless,
             methods: [M.Move, M.Refresh, .. events.Contains(LostFocus) ? [M.SetFocus] : Array.Empty<MethodDefinition>(),
                       M.ZOrder, M.Parent, .. events.Contains(Validated) ? [M.Modified] : Array.Empty<MethodDefinition>(), .. methods ?? []],
             defaultMember: DefaultMembers.GetValueOrDefault(typeName), writableAtRunTimeOnAnRDFormsForm: writableOnAnRDFormsForm,
             defaultEvent: defaultEvent);
+
+    // A container that only places what it holds: it has its container's font and colours, takes no focus, and raises no events.
+    private static ComponentClass Panel(string typeName, string defaultName, PropertyDefinition[] properties,
+        IReadOnlyDictionary<PropertyDefinition, object?>? defaults = null) =>
+        Control(typeName, defaultName, [.. properties, P.Enabled, P.BackColor, P.ForeColor, P.Font], [], defaults, isContainer: true, methods: [M.Controls]);
 
     private static Dictionary<PropertyDefinition, object?> Defaults(params (PropertyDefinition Property, object? Value)[] defaults) =>
         defaults.ToDictionary(d => d.Property, d => d.Value);

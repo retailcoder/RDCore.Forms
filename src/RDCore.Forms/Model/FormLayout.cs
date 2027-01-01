@@ -14,7 +14,17 @@ internal sealed class LayoutPlace
     public bool IsLoaded;
     public LayoutAxis X = new();
     public LayoutAxis Y = new();
+    // The corner that the control's Left and Top count from, in the coordinates its container's controls are drawn in.
+    public double OriginX;
+    public double OriginY;
     public LayoutArea Area;
+    // The corner that the children count from, where no cell says otherwise, and the area less its padding, from that corner.
+    public double CornerX;
+    public double CornerY;
+    public LayoutArea Inside;
+    // The cells, where the container has rows or columns.
+    public GridTracks? Rows;
+    public GridTracks? Columns;
     // Whether the component's children are to be placed, and how many times it was begun.
     public bool IsDirty;
     public int Passes;
@@ -33,6 +43,11 @@ internal struct LayoutAxis()
     // What the layout gave last. A control can take another size than it was given, as a list that shows whole rows: it is not given the same one again.
     public double At = double.NaN;
     public double Size = double.NaN;
+    // The size that the document, a program or a user gave it, which a stretched one asks for and takes back; and where its Left, or its Top, was put.
+    public double Own = double.NaN;
+    public double Near;
+    // Whether a StackPanel or a WrapPanel stretches it across.
+    public bool IsStretched;
 }
 
 // The layout of a form in the format 2026.1. In each container, docked children take the edges in the order of the document, the first one outermost, and
@@ -44,7 +59,9 @@ internal struct LayoutAxis()
 // that is placed after it, or one inside it, where it was. A handler that changes the form meanwhile is laid out too, and the pass it interrupts starts again.
 // It goes from the form in: a container is sized, its inside is asked, and what it holds is placed.
 //
-// A container that places its children itself does so in PlaceChildren, in the room its docked children leave: it is the one place that differs by container.
+// It goes over the layout's tree (ComponentInstance.Arranged), which has the panels without a name. A StackPanel and a WrapPanel place their children in
+// PlaceInLines; every other container docks them first, and PlaceChildren places the others in the room that is left, or in the part of it in their cell.
+// A Left and a Top count from the corner of what directly holds the control, and OriginOf says where that corner is for what draws it.
 internal sealed class FormLayout
 {
     private const AnchorSides Default = AnchorSides.Left | AnchorSides.Top;
@@ -53,14 +70,15 @@ internal sealed class FormLayout
     private static readonly HashSet<PropertyDefinition> InsideProperties =
     [
         P.Caption, P.Font, P.BorderStyle, P.Appearance, P.ScrollWidth, P.ScrollHeight, P.TabStyle, P.TabOrientation, P.MultiRow, P.TabFixedWidth,
-        P.TabFixedHeight, P.SelectedIndex,
+        P.TabFixedHeight, P.SelectedIndex, P.Padding, P.Spacing, P.PanelOrientation, P.RowHeights, P.ColumnWidths,
     ];
 
     private static readonly HashSet<PropertyDefinition> Followed =
-        [P.Left, P.Top, P.Width, P.Height, P.Anchor, P.Margin, P.Dock, P.Visible, .. InsideProperties];
+        [P.Left, P.Top, P.Width, P.Height, P.Anchor, P.Margin, P.Dock, P.Row, P.Column, P.Visible, .. InsideProperties];
 
     private readonly ComponentInstance root;
     private readonly Func<ComponentInstance, LayoutArea?>? inside;
+    private readonly bool showsHidden;
     private readonly List<ComponentInstance> dirty = [];
     private int holds;
     private int runs;
@@ -68,37 +86,74 @@ internal sealed class FormLayout
     private bool isPlacing;
     private ComponentInstance? placed;
 
-    private FormLayout(FormDefinition form, Func<ComponentInstance, LayoutArea?>? inside)
+    private FormLayout(FormDefinition form, Func<ComponentInstance, LayoutArea?>? inside, bool showsHidden)
     {
         root = form.Root;
         this.inside = inside;
+        this.showsHidden = showsHidden;
         root.Layout = this;
         if (ReferenceEquals(root.Class, ComponentClasses.MDIForm))
         {
-            foreach (var box in root.Contents.Where(control => control.Class.Has(P.Align) && EdgeOf(control) == DockSide.None).ToList())
+            foreach (var box in root.Arranged.Where(control => control.Class.Has(P.Align) && EdgeOf(control) == DockSide.None).ToList())
                 box.Place(P.Dock, DockSide.Top);
         }
-        form.ControlAdded += (_, e) => Changed(e.Container);
-        form.ControlRemoved += (_, e) => Changed(e.Container);
-        form.ContainerChanged += (_, e) => Moved(e.Control, e.Previous, e.Container);
-        foreach (var container in form.Components.Where(component => component.Class.IsContainer).ToList())
+        form.ControlAdded += (_, e) => Changed(e.Holder ?? e.Container);
+        form.ControlRemoved += (_, e) => Changed(e.Holder ?? e.Container);
+        form.ContainerChanged += (_, e) => Moved(e.Control, e.PreviousHolder);
+        foreach (var container in root.ArrangedDescendants().Prepend(root).Where(component => component.Class.IsContainer).ToList())
             Mark(container);
         Run();
     }
 
     // The layout of a form in the format 2026.1, made and laid out the first time it is asked for; null for any other form. inside gives the area of a container
-    // whose edges the drawing decides, such as a Frame's caption or a MultiPage's tabs, in its children's coordinates: null where the model knows it.
-    public static FormLayout? Of(FormDefinition form, Func<ComponentInstance, LayoutArea?>? inside = null) =>
-        form.Format == FormFormat.V2026_1 ? form.Root.Layout ?? new FormLayout(form, inside) : null;
+    // whose edges the drawing decides, such as a Frame's caption or a MultiPage's tabs, in its children's coordinates:
+    // null where the model knows it. A designer shows hidden controls, which take their room there.
+    public static FormLayout? Of(FormDefinition form, Func<ComponentInstance, LayoutArea?>? inside = null, bool showsHidden = false) =>
+        form.Format == FormFormat.V2026_1 ? form.Root.Layout ?? new FormLayout(form, inside, showsHidden) : null;
 
     // Whether forms of a format have a property. A document of another format does not take it, and no designer shows it there.
     public static bool Has(FormFormat format, PropertyDefinition property) =>
         ReferenceEquals(property, P.Align) ? format != FormFormat.V2026_1
         : format == FormFormat.V2026_1 || !ReferenceEquals(property, P.Anchor) && !ReferenceEquals(property, P.Margin) && !ReferenceEquals(property, P.Dock)
-            && !FormLimits.IsLimit(property);
+            && !ReferenceEquals(property, P.Row) && !ReferenceEquals(property, P.Column) && !FormLimits.IsLimit(property);
 
-    // The edge a control is docked to: its Dock, or its Align on a form in another format.
-    public static DockSide EdgeOf(ComponentInstance component)
+    // Whether a StackPanel or a WrapPanel places a control, after the one before it.
+    public static bool IsInLine(ComponentInstance component) => component.Holder is { } holder && ComponentClasses.IsStackOrWrap(holder.Class);
+
+    // The corner that a component's Left and Top, or the ends of a Line, count from, in the coordinates its container's controls are drawn in.
+    public static (double X, double Y) OriginOf(ComponentInstance component) => component.Held is { } held ? (held.OriginX, held.OriginY) : default;
+
+    // The size that a control has of its own, whatever stretches it now: what it takes along to another place.
+    public static (double Width, double Height) OwnSizeOf(ComponentInstance component) =>
+        (Own(component.Held?.X.Own, component.Get(P.Width)), Own(component.Held?.Y.Own, component.Get(P.Height)));
+
+    private static double Own(double? own, double now) => own is { } size && !double.IsNaN(size) ? size : now;
+
+    // The cells of a container that has rows or columns, row by row, in the coordinates the container's controls are drawn in; none for any other.
+    public static IReadOnlyList<LayoutArea> CellsOf(ComponentInstance container)
+    {
+        if (container.Held is not { Rows: { } rows, Columns: { } columns } held)
+            return [];
+        var (x, y) = CornerOf(container, held);
+        var cells = new List<LayoutArea>(rows.Count * columns.Count);
+        for (var row = 0; row < rows.Count; row++)
+        {
+            for (var column = 0; column < columns.Count; column++)
+                cells.Add(new(x + columns.Starts[column], y + rows.Starts[row], columns.Sizes[column], rows.Sizes[row]));
+        }
+        return cells;
+    }
+
+    // Where a container's corner is drawn: what a panel without a name holds is drawn on the container around it.
+    private static (double X, double Y) CornerOf(ComponentInstance container, LayoutPlace held) => container.IsUnnamed
+        ? (held.OriginX + container.Get(P.Left) + held.CornerX, held.OriginY + container.Get(P.Top) + held.CornerY)
+        : (held.CornerX, held.CornerY);
+
+    // The edge a control is docked to, which it is not where its container reads no Dock.
+    public static DockSide EdgeOf(ComponentInstance component) => IsInLine(component) ? DockSide.None : DockOf(component);
+
+    // A control's Dock, or its Align on a form in another format.
+    public static DockSide DockOf(ComponentInstance component)
     {
         if (component.Format != FormFormat.V2026_1)
             return component.Class.Has(P.Align) ? (DockSide)component.Get(P.Align) : DockSide.None;
@@ -110,7 +165,7 @@ internal sealed class FormLayout
     {
         if (component.Format != FormFormat.V2026_1)
             return component.Class.Has(P.Align) ? (DockSide)AlignLayout.Taken(component, (Align)value) : value;
-        return value == DockSide.None && component.Class.Has(P.Align) && ReferenceEquals(component.Container?.Class, ComponentClasses.MDIForm)
+        return value == DockSide.None && component.Class.Has(P.Align) && ReferenceEquals(component.Holder?.Class, ComponentClasses.MDIForm)
             ? component.Stored(P.Dock) : value;
     }
 
@@ -128,10 +183,11 @@ internal sealed class FormLayout
         };
     }
 
-    // Whether the layout decides a control's Left, or its Top, as its size changes: it is held to another side than the left one, or than the top one.
+    // Whether the layout decides a control's Left, or its Top, as its size changes: it is held to another side than the left one, or than the top one, or a
+    // panel places it.
     public static bool Decides(ComponentInstance component, PropertyDefinition<double> place) =>
-        component.LayoutOfForm is not null && EdgeOf(component) == DockSide.None
-        && SidesOf(component, ReferenceEquals(place, P.Left)) is not (true, false);
+        component.LayoutOfForm is not null && (IsInLine(component) || EdgeOf(component) == DockSide.None
+            && SidesOf(component, ReferenceEquals(place, P.Left)) is not (true, false));
 
     // The size a control takes of the one it was given, as a list that shows whole rows does: its distances are still those it was given.
     public static void Settle(ComponentInstance component, PropertyDefinition<double> size, double value)
@@ -200,7 +256,7 @@ internal sealed class FormLayout
     {
         change();
         component.Held = null;
-        Mark(component.Container ?? component);
+        Mark(component.Holder ?? component);
     });
 
     private void Follow(ComponentInstance component, IReadOnlyList<(PropertyDefinition Property, object? Value)> step, object?[] before)
@@ -215,12 +271,12 @@ internal sealed class FormLayout
             if (CodeUnits.IsExtent(property) && Equals(before[i], step[i].Value))
             {
                 // A Left or a Top that code sets counts from then on, also where its margin had put the control there already.
-                if (!isMine && component.Held is { IsLoaded: true } held)
+                if (!isMine && !IsInLine(component) && component.Held is { IsLoaded: true } held)
                 {
                     if (ReferenceEquals(property, P.Left))
-                        held.X.Counts = true;
+                        (held.X.Counts, held.X.Near) = (true, component.Get(P.Left));
                     else if (ReferenceEquals(property, P.Top))
-                        held.Y.Counts = true;
+                        (held.Y.Counts, held.Y.Near) = (true, component.Get(P.Top));
                 }
                 continue;
             }
@@ -228,7 +284,9 @@ internal sealed class FormLayout
                 Take(component, property);
             // The inside of what has a size, and of what shows a caption or tabs around it.
             if (component.Class.IsContainer
-                && (ReferenceEquals(property, P.Width) || ReferenceEquals(property, P.Height) || InsideProperties.Contains(property)))
+                && (ReferenceEquals(property, P.Width) || ReferenceEquals(property, P.Height) || InsideProperties.Contains(property)
+                    // What a panel without a name holds is drawn from its place.
+                    || component.IsUnnamed && (ReferenceEquals(property, P.Left) || ReferenceEquals(property, P.Top))))
                 Mark(component);
             if (ReferenceEquals(property, P.Font))
                 MarkContainersIn(component);
@@ -240,7 +298,7 @@ internal sealed class FormLayout
     // A control's change that a program, a user or the control itself makes.
     private void Take(ComponentInstance component, PropertyDefinition property)
     {
-        var container = component.Container!;
+        var container = component.Holder!;
         // A page's tab.
         if (ReferenceEquals(component.Class, ComponentClasses.Page))
         {
@@ -252,6 +310,20 @@ internal sealed class FormLayout
             return;
         if (component.Held is not { IsLoaded: true } held)
         {
+            Mark(container);
+            return;
+        }
+        // A size that a control takes in place of the one it was given isn't its own.
+        if (!ReferenceEquals(placed, component))
+        {
+            if (ReferenceEquals(property, P.Width))
+                held.X.Own = component.Get(P.Width);
+            else if (ReferenceEquals(property, P.Height))
+                held.Y.Own = component.Get(P.Height);
+        }
+        if (IsInLine(component))
+        {
+            TakeInLine(component, property, held);
             Mark(container);
             return;
         }
@@ -275,7 +347,10 @@ internal sealed class FormLayout
                 held.Y.Distance = margin.Bottom;
             Mark(container);
         }
-        else if (ReferenceEquals(property, P.Visible) && isDocked)
+        else if (ReferenceEquals(property, P.Visible) && isDocked || ReferenceEquals(property, P.Row) || ReferenceEquals(property, P.Column))
+            Mark(container);
+        // An Auto row or column is as large as its controls ask for.
+        if (container.Held is { } around && (around.Rows is { HasAuto: true } || around.Columns is { HasAuto: true }))
             Mark(container);
 
         void TakeExtent(ref LayoutAxis axis, (bool Near, bool Far) sides, bool isPlace)
@@ -296,14 +371,29 @@ internal sealed class FormLayout
         }
     }
 
+    // In a StackPanel or a WrapPanel, a size measures how far a stretched control is from the other side, and a margin says it.
+    private void TakeInLine(ComponentInstance component, PropertyDefinition property, LayoutPlace held)
+    {
+        if (ReferenceEquals(property, P.Width))
+            held.X.IsToMeasure |= !ReferenceEquals(placed, component);
+        else if (ReferenceEquals(property, P.Height))
+            held.Y.IsToMeasure |= !ReferenceEquals(placed, component);
+        else if (ReferenceEquals(property, P.Margin))
+            (held.X.Distance, held.Y.Distance) = (component.Stored(P.Margin).Right, component.Stored(P.Margin).Bottom);
+    }
+
     private void Changed(ComponentInstance container)
     {
         Mark(container);
         Run();
     }
 
-    private void Moved(ComponentInstance control, ComponentInstance previous, ComponentInstance container)
+    private void Moved(ComponentInstance control, ComponentInstance previous)
     {
+        var container = control.Holder!;
+        // It is where it was, on top.
+        if (ReferenceEquals(previous, container))
+            return;
         if (control.Held is { } held)
             Measure(held);
         Mark(previous);
@@ -315,7 +405,11 @@ internal sealed class FormLayout
         Run();
     }
 
-    private static void Measure(LayoutPlace held) => held.X = held.Y = new LayoutAxis { Counts = true, IsToMeasure = true };
+    private static void Measure(LayoutPlace held)
+    {
+        held.X = new LayoutAxis { Counts = true, IsToMeasure = true, Own = held.X.Own };
+        held.Y = new LayoutAxis { Counts = true, IsToMeasure = true, Own = held.Y.Own };
+    }
 
     private static LayoutPlace HeldOf(ComponentInstance component) => component.Held ??= new LayoutPlace();
 
@@ -390,9 +484,81 @@ internal sealed class FormLayout
             return;
         }
         held.Area = AreaOf(container, held.Area);
-        if (Dock(container, held, pass) is { } room)
+        Pad(container, held);
+        var (x, y) = CornerOf(container, held);
+        for (var i = 0; i < container.Arranged.Count; i++)
+        {
+            var control = container.Arranged[i];
+            if (IsPlaceable(control))
+                Meet(control);
+            // What is in a cell counts from it: PlaceChildren says where that is.
+            if (held.Columns is null || !IsPlaceable(control) || EdgeOf(control) != DockSide.None)
+                CountFrom(control, x, y);
+        }
+        if (IsInterrupted(held, pass))
+            return;
+        if (ComponentClasses.IsStackOrWrap(container.Class))
+            PlaceInLines(container, held, pass);
+        else if (Dock(container, held, pass) is { } room)
             PlaceChildren(container, held, pass, room);
     }
+
+    // Takes the padding off a container's area, and finds its cells and the corner that what it holds counts from: that of the area inside the padding, or, for
+    // a form, a Frame, a PictureBox or a page with no rows, columns or padding, the container's own.
+    private static void Pad(ComponentInstance container, LayoutPlace held)
+    {
+        var area = held.Area;
+        var panel = ComponentClasses.IsPanel(container.Class) ? container : container.OwnArea;
+        if (panel is null)
+        {
+            held.Inside = area;
+            return;
+        }
+        var padding = panel.Get(P.Padding);
+        var hasCells = panel.Class.Has(P.RowHeights) && (panel.Get(P.RowHeights).Length > 0 || panel.Get(P.ColumnWidths).Length > 0);
+        if (hasCells)
+        {
+            (held.Rows ??= new()).Read(panel.Get(P.RowHeights));
+            (held.Columns ??= new()).Read(panel.Get(P.ColumnWidths));
+        }
+        else
+            held.Rows = held.Columns = null;
+        var isPlain = ReferenceEquals(panel, container.OwnArea) && !hasCells && padding == default;
+        (held.CornerX, held.CornerY) = isPlain ? (0, 0) : (area.X + padding.Left, area.Y + padding.Top);
+        held.Inside = new(area.X + padding.Left - held.CornerX, area.Y + padding.Top - held.CornerY,
+            Math.Max(0, area.Width - padding.Left - padding.Right), Math.Max(0, area.Height - padding.Top - padding.Bottom));
+    }
+
+    // The first time the layout meets a control, it has the size of its document.
+    private static void Meet(ComponentInstance control)
+    {
+        var held = HeldOf(control);
+        if (double.IsNaN(held.X.Own))
+            held.X.Own = control.Get(P.Width);
+        if (double.IsNaN(held.Y.Own))
+            held.Y.Own = control.Get(P.Height);
+    }
+
+    // Says which corner a control's Left and Top count from.
+    private void CountFrom(ComponentInstance control, double x, double y)
+    {
+        var held = HeldOf(control);
+        var (isAcross, isDown) = (held.OriginX != x, held.OriginY != y);
+        if (!isAcross && !isDown)
+            return;
+        (held.OriginX, held.OriginY) = (x, y);
+        if (control.IsUnnamed)
+        {
+            Mark(control);
+            return;
+        }
+        if (isAcross)
+            control.RaiseMoved(across: true);
+        if (isDown)
+            control.RaiseMoved(across: false);
+    }
+
+    private bool IsShown(ComponentInstance control) => showsHidden || control.IsUnnamed || control.Get(P.Visible);
 
     // Whether the children of a container have been placed again since a pass began, or are to be: a handler changed something meanwhile.
     private static bool IsInterrupted(LayoutPlace held, int pass) => held.IsDirty || held.Passes != pass;
@@ -407,7 +573,7 @@ internal sealed class FormLayout
         // A minimised window has no size, and what is on it keeps its place.
         if (width == 0 && height == 0 && container.Class.Has(P.WindowState) && container.Get(P.WindowState) == WindowState.Minimized)
             return last;
-        if (inside?.Invoke(container) is not { } area)
+        if (ComponentClasses.IsPanel(container.Class) || inside?.Invoke(container) is not { } area)
         {
             if (ReferenceEquals(container.Class, ComponentClasses.PictureBox))
             {
@@ -428,17 +594,17 @@ internal sealed class FormLayout
     // room.
     private Room? Dock(ComponentInstance container, LayoutPlace held, int pass)
     {
-        var area = held.Area;
+        var area = held.Inside;
         double left = area.X, top = area.Y, right = area.X + area.Width, bottom = area.Y + area.Height;
-        for (var i = 0; i < container.Contents.Count; i++)
+        for (var i = 0; i < container.Arranged.Count; i++)
         {
-            var control = container.Contents[i];
+            var control = container.Arranged[i];
             var edge = EdgeOf(control);
             if (edge == DockSide.None)
                 continue;
             // Code that undocks it finds it placed: nothing its document says places it then.
             HeldOf(control).IsLoaded = true;
-            if (!control.Get(P.Visible))
+            if (!IsShown(control))
                 continue;
             double across = Math.Max(0, right - left), down = Math.Max(0, bottom - top);
             double width = control.Get(P.Width), height = control.Get(P.Height);
@@ -469,16 +635,30 @@ internal sealed class FormLayout
 
     private readonly record struct Room(double Left, double Top, double Right, double Bottom);
 
-    // Places what is not docked in the room, each control by its Anchor.
-    private void PlaceChildren(ComponentInstance container, LayoutPlace held, int pass, Room room)
+    // Places what is not docked in the room, each control by its Anchor: in a container with cells, in the part of the room that is in the control's.
+    private void PlaceChildren(ComponentInstance container, LayoutPlace held, int pass, Room whole)
     {
-        for (var i = 0; i < container.Contents.Count; i++)
+        if (held is { Rows: { } rows, Columns: { } columns })
+            Share(container, held.Inside, rows, columns);
+        else
+            (rows, columns) = (null, null);
+        var (cornerX, cornerY) = CornerOf(container, held);
+        for (var i = 0; i < container.Arranged.Count; i++)
         {
-            var control = container.Contents[i];
+            var control = container.Arranged[i];
             if (!IsPlaceable(control) || EdgeOf(control) != DockSide.None)
                 continue;
             var place = HeldOf(control);
-            var margin = control.Class.Has(P.Margin) ? control.Stored(P.Margin) : default;
+            var margin = MarginsOf(control);
+            var room = whole;
+            if (rows is not null && columns is not null)
+            {
+                var (row, column) = CellOf(control, rows, columns);
+                var (left, top) = (columns.Starts[column], rows.Starts[row]);
+                CountFrom(control, cornerX + left, cornerY + top);
+                room = new(Math.Max(0, whole.Left - left), Math.Max(0, whole.Top - top),
+                    Math.Min(columns.Sizes[column], whole.Right - left), Math.Min(rows.Sizes[row], whole.Bottom - top));
+            }
             var (x, width) = Place(ref place.X, place.IsLoaded, SidesOf(control, across: true), room.Left, room.Right, margin.Left, margin.Right,
                 control.Get(P.Left), control.Get(P.Width), control.IsSet(P.Left), control.IsSet(P.Width));
             var (y, height) = Place(ref place.Y, place.IsLoaded, SidesOf(control, across: false), room.Top, room.Bottom, margin.Top, margin.Bottom,
@@ -488,6 +668,140 @@ internal sealed class FormLayout
             if (IsInterrupted(held, pass))
                 return;
         }
+    }
+
+    private static ControlMargin MarginsOf(ComponentInstance control) => control.Class.Has(P.Margin) ? control.Stored(P.Margin) : default;
+
+    private static (int Row, int Column) CellOf(ComponentInstance control, GridTracks rows, GridTracks columns) =>
+        (rows.IndexOf(control.Class.Has(P.Row) ? control.Get(P.Row) : 0), columns.IndexOf(control.Class.Has(P.Column) ? control.Get(P.Column) : 0));
+
+    // Shares the area of a container out to its rows and columns. An Auto one is as large as its largest control asks for.
+    private void Share(ComponentInstance container, LayoutArea area, GridTracks rows, GridTracks columns)
+    {
+        rows.Clear();
+        columns.Clear();
+        if (rows.HasAuto || columns.HasAuto)
+        {
+            for (var i = 0; i < container.Arranged.Count; i++)
+            {
+                var control = container.Arranged[i];
+                if (!IsPlaceable(control) || EdgeOf(control) != DockSide.None || !IsShown(control))
+                    continue;
+                var place = HeldOf(control);
+                var margin = MarginsOf(control);
+                var (row, column) = CellOf(control, rows, columns);
+                columns.Ask(column, AskOf(place.X, place.IsLoaded, SidesOf(control, across: true), margin.Left, margin.Right, control.Get(P.Left),
+                    control.Get(P.Width), control.IsSet(P.Left)));
+                rows.Ask(row, AskOf(place.Y, place.IsLoaded, SidesOf(control, across: false), margin.Top, margin.Bottom, control.Get(P.Top),
+                    control.Get(P.Height), control.IsSet(P.Top)));
+            }
+        }
+        columns.Share(area.Width);
+        rows.Share(area.Height);
+    }
+
+    // What a control asks of an Auto column, or row: its size and its margins, with its Left in place of the left one where it was put there. The
+    // distance measured to the other side isn't asked for, nor a size it is stretched to.
+    private static double AskOf(in LayoutAxis axis, bool isLoaded, (bool Near, bool Far) sides, double nearMargin, double farMargin, double at, double size,
+        bool isAtWritten)
+    {
+        var near = isLoaded ? !axis.Counts ? nearMargin : axis.IsToMeasure ? at : axis.Near : isAtWritten ? at : nearMargin;
+        return near + (sides is (true, true) ? axis.Own : size) + farMargin;
+    }
+
+    // Places the children of a StackPanel or a WrapPanel one after the other, in their order. A StackPanel has one line, as wide as it is; a WrapPanel starts
+    // another where one is full, and each is as high as its highest control. A hidden one has no place in them.
+    private void PlaceInLines(ComponentInstance container, LayoutPlace held, int pass)
+    {
+        var isDown = container.Get(P.PanelOrientation) == PanelOrientation.Vertical;
+        var wraps = ReferenceEquals(container.Class, ComponentClasses.WrapPanel);
+        var spacing = container.Get(P.Spacing);
+        var (along, across) = isDown ? (held.Inside.Height, held.Inside.Width) : (held.Inside.Width, held.Inside.Height);
+        var start = 0d;
+        for (var first = 0; first < container.Arranged.Count;)
+        {
+            var (end, high) = LineFrom(container, first, isDown, spacing, wraps ? along : double.PositiveInfinity);
+            var lineEnd = wraps ? start + high : across;
+            var at = 0d;
+            for (var i = first; i < end; i++)
+            {
+                var control = container.Arranged[i];
+                if (!IsPlaceable(control))
+                    continue;
+                var place = HeldOf(control);
+                // Code can take it elsewhere before it is ever shown here.
+                place.IsLoaded = true;
+                if (!IsShown(control))
+                    continue;
+                var margin = MarginsOf(control);
+                var sides = SidesOf(control, across: isDown);
+                double x, y, width = control.Get(P.Width), height = control.Get(P.Height);
+                if (isDown)
+                {
+                    (x, width) = PlaceAcross(ref place.X, sides, start, lineEnd, margin.Left, margin.Right, control.Get(P.Left), width);
+                    y = PlaceAlong(ref place.Y, ref at, margin.Top, margin.Bottom, height);
+                }
+                else
+                {
+                    (y, height) = PlaceAcross(ref place.Y, sides, start, lineEnd, margin.Top, margin.Bottom, control.Get(P.Top), height);
+                    x = PlaceAlong(ref place.X, ref at, margin.Left, margin.Right, width);
+                }
+                at += spacing;
+                Give(control, x, y, width, height);
+                if (IsInterrupted(held, pass))
+                    return;
+            }
+            first = end;
+            start = lineEnd + spacing;
+        }
+    }
+
+    // Where the line that starts at a child ends, before a child or after the last one, and how high it is.
+    private (int End, double High) LineFrom(ComponentInstance container, int first, bool isDown, double spacing, double room)
+    {
+        double at = 0, high = 0;
+        var isEmpty = true;
+        for (var i = first; i < container.Arranged.Count; i++)
+        {
+            var control = container.Arranged[i];
+            if (!IsPlaceable(control) || !IsShown(control))
+                continue;
+            var margin = MarginsOf(control);
+            var place = HeldOf(control);
+            // One that is stretched across asks for its own size.
+            var wide = margin.Left + (isDown && place.X.IsStretched ? place.X.Own : control.Get(P.Width)) + margin.Right;
+            var tall = margin.Top + (!isDown && place.Y.IsStretched ? place.Y.Own : control.Get(P.Height)) + margin.Bottom;
+            at += (isEmpty ? 0 : spacing) + (isDown ? tall : wide);
+            if (!isEmpty && at > room)
+                return (i, high);
+            isEmpty = false;
+            high = Math.Max(high, isDown ? wide : tall);
+        }
+        return (container.Arranged.Count, high);
+    }
+
+    private static double PlaceAlong(ref LayoutAxis axis, ref double at, double nearMargin, double farMargin, double size)
+    {
+        axis = new LayoutAxis { Own = axis.Own, Distance = farMargin };
+        var place = Whole(at + nearMargin);
+        at += nearMargin + size + farMargin;
+        return place;
+    }
+
+    // Across the line, a control is where its Anchor and its margins say. Nothing else does: its own place is not read, and only a size set while it is
+    // stretched measures how far it is from the other side.
+    private static (double At, double Size) PlaceAcross(ref LayoutAxis axis, (bool Near, bool Far) sides, double start, double end, double nearMargin,
+        double farMargin, double at, double size)
+    {
+        var isStretched = sides is (true, true);
+        if (!isStretched || !axis.IsStretched)
+        {
+            if (axis.IsStretched)
+                size = axis.Own;
+            (axis.IsToMeasure, axis.Distance) = (false, sides.Far ? farMargin : 0);
+        }
+        (axis.IsStretched, axis.Counts) = (isStretched, false);
+        return Place(ref axis, isLoaded: true, sides, start, end, nearMargin, farMargin, at, size, isAtWritten: false, isSizeWritten: false);
     }
 
     // One direction of a control's place in the room, from start to end: where it goes and how long it is, which is what it has where nothing changed.
@@ -509,6 +823,8 @@ internal sealed class FormLayout
                 _ => isAtWritten,
             };
         }
+        if (!isLoaded || isMeasured)
+            axis.Near = at;
         if (isMeasured)
         {
             var from = axis.Counts || !sides.Near ? at : start + nearMargin;
@@ -564,7 +880,7 @@ internal sealed class FormLayout
 
     // An MDI form's controls are docked, or stay where they are.
     private static AnchorSides AnchorOf(ComponentInstance component) =>
-        !component.Class.Has(P.Anchor) || ReferenceEquals(component.Container?.Class, ComponentClasses.MDIForm) ? Default : component.Get(P.Anchor);
+        !component.Class.Has(P.Anchor) || ReferenceEquals(component.Holder?.Class, ComponentClasses.MDIForm) ? Default : component.Get(P.Anchor);
 
     // Whether a control is held to its left and its right side, or to its top and its bottom one.
     private static (bool Near, bool Far) SidesOf(ComponentInstance component, bool across)

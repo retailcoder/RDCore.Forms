@@ -24,6 +24,24 @@
   <data name="Dock" xml:space="preserve">
     <value>Le bord de son conteneur qu'il occupe en entier. None le laisse où vous le placez.</value>
   </data>
+  <data name="Row" xml:space="preserve">
+    <value>La rangée de la grille où il se trouve, à partir de 0.</value>
+  </data>
+  <data name="Column" xml:space="preserve">
+    <value>La colonne de la grille où il se trouve, à partir de 0.</value>
+  </data>
+  <data name="Padding" xml:space="preserve">
+    <value>Les distances entre ses côtés et ce qu'il contient, en pixels : 8 pour les quatre, ou gauche, haut, droite, bas.</value>
+  </data>
+  <data name="Spacing" xml:space="preserve">
+    <value>La distance entre deux des contrôles qu'il contient, en pixels.</value>
+  </data>
+  <data name="RowHeights" xml:space="preserve">
+    <value>Les hauteurs de ses rangées : des pixels, Auto, ou * pour une part du reste, séparés par des virgules.</value>
+  </data>
+  <data name="ColumnWidths" xml:space="preserve">
+    <value>Les largeurs de ses colonnes : des pixels, Auto, ou * pour une part du reste, séparés par des virgules.</value>
+  </data>
   <data name="AutoSize" xml:space="preserve">
     <value>Ajuste le contrôle à sa légende, à son texte ou à son image.</value>
   </data>
@@ -196,7 +214,7 @@
     <value>L'opacité du contrôle, de 0 (invisible) à 1 (opaque). À 0, il reçoit encore la souris.</value>
   </data>
   <data name="Orientation" xml:space="preserve">
-    <value>Horizontale ou verticale. Auto suit la forme du contrôle.</value>
+    <value>Horizontale ou verticale. Là où Auto est offert, il suit la forme du contrôle.</value>
   </data>
   <data name="Picture" xml:space="preserve">
     <value>L'image affichée. CommandButton, CheckBox et OptionButton : style Graphical seulement. Une Page ne la dessine pas.</value>

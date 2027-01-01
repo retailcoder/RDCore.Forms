@@ -155,15 +155,12 @@ public sealed class FormDefinition
         var copies = new Dictionary<ComponentInstance, ComponentInstance>(ReferenceEqualityComparer.Instance);
         foreach (var component in Components)
         {
-            var copy = new ComponentInstance(component.Class, component.Name, component.Index);
-            foreach (var (property, value) in component.SetValues)
-                copy.TryRead(property, ItemCollection.ForCopy(value));
-            copy.UnmodelledProperties.AddRange(component.UnmodelledProperties);
-            copy.UnmodelledContents.AddRange(component.UnmodelledContents);
+            var copy = CopyOf(component);
             if (component.Container is { } container)
                 copy.SetContainer(copies[container]);
-            copies.Add(component, copy);
         }
+        foreach (var component in Components)
+            copies[component].ArrangeAs(component, CopyOf);
         copies[Root].Format = Root.Format;
         copies[Root].Ansi = Root.Ansi;
         var form = new FormDefinition(copies[Root]);
@@ -171,6 +168,20 @@ public sealed class FormDefinition
         form.ControlLibraries.AddRange(ControlLibraries);
         form.added.AddRange(added.Select(control => copies[control]));
         return form;
+
+        ComponentInstance CopyOf(ComponentInstance component)
+        {
+            if (copies.TryGetValue(component, out var made))
+                return made;
+            var copy = component.IsUnnamed ? ComponentInstance.Unnamed(component.Class) : new ComponentInstance(component.Class, component.Name);
+            copy.Index = component.Index;
+            foreach (var (property, value) in component.SetValues)
+                copy.TryRead(property, ItemCollection.ForCopy(value));
+            copy.UnmodelledProperties.AddRange(component.UnmodelledProperties);
+            copy.UnmodelledContents.AddRange(component.UnmodelledContents);
+            copies.Add(component, copy);
+            return copy;
+        }
     }
 
     /// <summary>
@@ -237,7 +248,8 @@ public sealed class FormDefinition
         container ??= Root;
         if (!ReferenceEquals(container, Root) && !Root.Descendants().Contains(container))
             throw new ArgumentException($"{container.Name} is not a component of {Name}.", nameof(container));
-        if (type.Kind != ComponentKind.Control)
+        // A form in another format than 2026.1 has no layout that a panel could be.
+        if (type.Kind != ComponentKind.Control || ComponentClasses.IsPanel(type) && Format != FormFormat.V2026_1)
             throw new FormErrorException(FormError.NotAValidControlType(type.ClassName));
         if (string.IsNullOrWhiteSpace(name))
             throw new FormErrorException(FormError.NotALegalControlName(name));
@@ -293,7 +305,8 @@ public sealed class FormDefinition
     }
 
     // A new element of a control array, of an index, copied from another (FormControlArray.Load): hidden, with the next TabIndex, last in
-    // the other's container, and added at run time, so that Unload can take it out.
+    // the other's container, and added at run time, so that Unload can take it out. It is in the panel that the other is in, and where that panel places its
+    // controls one after the other, right after the array's last one there.
     internal ComponentInstance LoadElement(ComponentInstance source, int index)
     {
         var container = source.Container!;
@@ -309,9 +322,20 @@ public sealed class FormDefinition
         if (element.Class.Has(Properties.TabIndex))
             element.Set(Properties.TabIndex, (short)Root.Descendants().Count(c => c.Class.Has(Properties.TabIndex)));
         element.SetContainer(container);
+        var holder = source.Holder!;
+        if (holder.IsUnnamed || FormLayout.IsInLine(source))
+            element.ArrangeIn(holder, FormLayout.IsInLine(source) ? 1 + LastOf(holder.Arranged) : -1);
         added.Add(element);
         ControlAdded?.Invoke(this, new FormControlEventArgs(element, container));
         return element;
+
+        int LastOf(IReadOnlyList<ComponentInstance> arranged)
+        {
+            var last = arranged.Count - 1;
+            while (ReferenceEquals(arranged[last], element) || !FormControlArray.IsElement(arranged[last], source.Name))
+                last--;
+            return last;
+        }
     }
 
     /// <summary>
@@ -389,7 +413,7 @@ public sealed class FormDefinition
         var removed = control.Descendants().Prepend(control).ToList();
         if (removed.FirstOrDefault(c => !added.Contains(c)) is { } placed)
             throw new FormErrorException(FormError.ContainerHoldsADesignTimeControl(placed.Name));
-        var container = control.Container!;
+        var (container, holder) = (control.Container!, control.Holder);
         control.SetContainer(null);
         foreach (var component in removed)
             added.Remove(component);
@@ -402,7 +426,7 @@ public sealed class FormDefinition
                 other.Set(Properties.TabIndex, (short)(tabIndex - below));
         }
         taken?.Invoke();
-        ControlRemoved?.Invoke(this, new FormControlEventArgs(control, container));
+        ControlRemoved?.Invoke(this, new FormControlEventArgs(control, container) { Holder = holder });
     }
 
     // Takes a page out of its MultiPage, with the controls on it, as Pages.Remove does: unlike Controls.Remove, a page placed at design
@@ -439,7 +463,8 @@ public sealed class FormDefinition
     /// The control keeps its place in pixels in its container's client area, which the code of an RDForms form reads as its <c>Left</c> and
     /// <c>Top</c>; a VB6 form that is not ported reads them in the new container's scale. The ends of a Line are given again in the new
     /// container's scale. The control is last of the new container's controls in <see cref="Controls"/>, even where that is the
-    /// container it was in, unless it was added at run time. Its <c>Visible</c> and every <c>TabIndex</c> are as they were, and a control added at run time can still be removed.
+    /// container it was in, unless it was added at run time. A panel places it last too, unless it is there already: its place doesn't change then. Its
+    /// <c>Visible</c> and every <c>TabIndex</c> are as they were, and a control added at run time can still be removed.
     /// </remarks>
     public void SetContainer(ComponentInstance control, ComponentInstance? container)
     {
@@ -452,15 +477,23 @@ public sealed class FormDefinition
             || (!ReferenceEquals(container, Root) && !Root.Descendants().Contains(container))
             || ReferenceEquals(container, control) || control.Descendants().Contains(container))
             throw new FormErrorException(FormError.InvalidObjectUse);
-        var previous = control.Container!;
+        var (previous, holder) = (control.Container!, control.Holder!);
         (double X1, double Y1, double X2, double Y2)? line = ReferenceEquals(control.Class, ComponentClasses.Line) && !ReferenceEquals(previous, container)
             ? LineEnds(control, DrawingScale.Of(previous), DrawingScale.Of(container))
             : null;
-        // last of its new container's controls in Controls, whichever way that goes.
-        control.SetContainer(container, ListsFrontToBack && IsStacked(control) ? 0 : -1);
+        // last of its new container's controls in Controls, whichever way that goes, and last in its layout.
+        var index = ListsFrontToBack && IsStacked(control) ? 0 : -1;
+        if (ReferenceEquals(previous, container))
+            control.Restack(index);
+        else
+        {
+            control.SetContainer(container, index);
+            if (index == 0)
+                control.ArrangeIn(container);
+        }
         if (line is { } ends)
             control.Set(Properties.X1, ends.X1).Set(Properties.Y1, ends.Y1).Set(Properties.X2, ends.X2).Set(Properties.Y2, ends.Y2);
-        ContainerChanged?.Invoke(this, new FormContainerChangedEventArgs(control, previous, container));
+        ContainerChanged?.Invoke(this, new FormContainerChangedEventArgs(control, previous, container) { PreviousHolder = holder });
     }
 
     // Gives the ends of each Line whose container has no ScaleMode, such as a Frame, in pixels, from twips.
@@ -502,6 +535,9 @@ public sealed class FormContainerChangedEventArgs(ComponentInstance control, Com
     /// </summary>
     public ComponentInstance Previous { get; } = previous;
 
+    // The container, or the panel without a name, that directly held the control.
+    internal ComponentInstance PreviousHolder { get; init; } = previous;
+
     /// <summary>
     /// The container the control is placed in.
     /// </summary>
@@ -524,6 +560,9 @@ public sealed class FormControlEventArgs(ComponentInstance control, ComponentIns
     /// The component the control was placed in, or taken out of.
     /// </summary>
     public ComponentInstance Container { get; } = container;
+
+    // The container, or the panel without a name, that directly holds the control, or held it.
+    internal ComponentInstance? Holder { get; init; } = control.Holder;
 }
 
 /// <summary>

@@ -61,6 +61,8 @@ public static class RDFormsControls
             return new RDFormsLabel(instance);
         if (ReferenceEquals(type, ComponentClasses.Frame))
             return new RDFormsFrame(instance);
+        if (ComponentClasses.IsPanel(type))
+            return new RDFormsPanel(instance);
         if (ReferenceEquals(type, ComponentClasses.CheckBox))
             return new RDFormsCheckBox(instance);
         if (ReferenceEquals(type, ComponentClasses.OptionButton))

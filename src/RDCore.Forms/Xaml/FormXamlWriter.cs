@@ -68,13 +68,29 @@ internal sealed class FormXamlWriter
         WriteContents(root);
     }
 
-    // A component whose start tag is written: the components it holds, and the kept ones among them, each at the place it was read at.
-    private sealed class Open(ComponentInstance component)
+    // A component whose start tag is written: the components and the panels it holds, and the kept ones among them, each at the place it was read at.
+    private sealed class Open(IReadOnlyList<ComponentInstance> contents, IEnumerable<UnmodelledComponent> kept)
     {
-        public ComponentInstance Component { get; } = component;
-        public List<UnmodelledComponent> Kept { get; } = [.. component.UnmodelledContents.OrderBy(c => c.Position)];
+        public IReadOnlyList<ComponentInstance> Contents { get; } = contents;
+        public List<UnmodelledComponent> Kept { get; } = [.. kept.OrderBy(c => c.Position)];
         public int NextContent { get; set; }
         public int NextKept { get; set; }
+
+        public static Open Of(ComponentInstance component)
+        {
+            if (component.IsOwnArea)
+            {
+                // It has all that its holder holds but the menu items, which no panel holds.
+                var held = component.Container!.Arranged;
+                return new([.. held.Where(child => !IsMenu(child))], component.Container.UnmodelledContents
+                    .Select(kept => kept with { Position = held.Take(kept.Position).Count(child => !IsMenu(child)) }));
+            }
+            if (component.OwnArea is { } area)
+                return new([.. component.Arranged.TakeWhile(IsMenu), area, .. component.Arranged.SkipWhile(IsMenu).Where(IsMenu)], []);
+            return new(component.Arranged, component.UnmodelledContents);
+        }
+
+        private static bool IsMenu(ComponentInstance component) => component.Class.Kind == ComponentKind.Menu;
     }
 
     // The property elements and the contents of a component whose start tag is written, and its end tag: depth first, on an explicit
@@ -83,10 +99,10 @@ internal sealed class FormXamlWriter
     {
         var pending = new Stack<Open>();
         WritePropertyElements(top);
-        pending.Push(new Open(top));
+        pending.Push(Open.Of(top));
         while (pending.TryPeek(out var open))
         {
-            var contents = open.Component.Contents;
+            var contents = open.Contents;
             if (open.NextKept < open.Kept.Count && (open.NextContent >= contents.Count || open.Kept[open.NextKept].Position <= open.NextContent))
             {
                 WriteKept(open.Kept[open.NextKept++]);
@@ -97,7 +113,7 @@ internal sealed class FormXamlWriter
                 writer.WriteStartElement(component.Class.ClassName, ns);
                 WriteAttributes(component);
                 WritePropertyElements(component);
-                pending.Push(new Open(component));
+                pending.Push(Open.Of(component));
             }
             else
             {
@@ -111,7 +127,8 @@ internal sealed class FormXamlWriter
     // running program sets is not the form's.
     private void WriteAttributes(ComponentInstance component)
     {
-        WriteValue("Name", component.Name);
+        if (!component.IsUnnamed)
+            WriteValue("Name", component.Name);
         if (component.Index is { } index)
             WriteValue("Index", index.ToString(CultureInfo.InvariantCulture));
         foreach (var property in component.Class.Properties)

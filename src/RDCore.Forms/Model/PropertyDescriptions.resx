@@ -24,6 +24,24 @@
   <data name="Dock" xml:space="preserve">
     <value>The edge of its container it takes whole. None leaves it where you put it.</value>
   </data>
+  <data name="Row" xml:space="preserve">
+    <value>The row of the grid it is in, from 0.</value>
+  </data>
+  <data name="Column" xml:space="preserve">
+    <value>The column of the grid it is in, from 0.</value>
+  </data>
+  <data name="Padding" xml:space="preserve">
+    <value>The distances between its sides and what it holds, in pixels: 8 for all four, or left, top, right, bottom.</value>
+  </data>
+  <data name="Spacing" xml:space="preserve">
+    <value>The distance between two of the controls it holds, in pixels.</value>
+  </data>
+  <data name="RowHeights" xml:space="preserve">
+    <value>The heights of its rows, with commas between them: pixels, Auto, or * for a share of the rest, such as 32, Auto, *.</value>
+  </data>
+  <data name="ColumnWidths" xml:space="preserve">
+    <value>The widths of its columns, with commas between them: pixels, Auto, or * for a share of the rest, such as 96, Auto, *.</value>
+  </data>
   <data name="AutoSize" xml:space="preserve">
     <value>Resizes the control to fit its caption, its text or its picture.</value>
   </data>
@@ -196,7 +214,7 @@
     <value>How solid the control is, from 0 (not seen) to 1 (solid). It still takes the mouse at 0.</value>
   </data>
   <data name="Orientation" xml:space="preserve">
-    <value>Horizontal or vertical. Auto follows the control's shape.</value>
+    <value>Horizontal or vertical. Where there is an Auto, it follows the control's shape.</value>
   </data>
   <data name="Picture" xml:space="preserve">
     <value>The picture shown. A CommandButton, CheckBox or OptionButton shows it only when Graphical. A Page does not draw it.</value>

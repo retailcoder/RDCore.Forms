@@ -291,11 +291,7 @@ public sealed class Format2026Tests
 
     // Each document has its reserved thing on line 4, and another one after it.
     [TestMethod]
-    [DataRow("<GridPanel />", "GridPanel")]
-    [DataRow("<StackPanel Name=\"pnl\"><Label Name=\"L\" /></StackPanel>", "StackPanel")]
-    [DataRow("<Frame Name=\"F\"><WrapPanel /></Frame>", "WrapPanel")]
-    [DataRow("<MultiPage Name=\"M\"><Page Name=\"P\"><DockPanel /></Page></MultiPage>", "DockPanel")]
-    [DataRow("<Label Name=\"L\"><GridPanel /></Label>", "GridPanel", DisplayName = "in a control that holds none")]
+    [DataRow("<GridPanel><Label Name=\"L\" ViewModel=\"Customer\" /></GridPanel>", "ViewModel", DisplayName = "in a panel")]
     [DataRow("<Label Name=\"L\" ViewModel=\"Customer\" />", "ViewModel")]
     [DataRow("<Label Name=\"L\" bindingcontext=\"\" />", "bindingcontext")]
     [DataRow("<Label Name=\"L\"><Label.ViewModel>Customer</Label.ViewModel></Label>", "ViewModel")]
@@ -315,7 +311,7 @@ public sealed class Format2026Tests
     {
         foreach (var newLine in new[] { "\n", "\r\n" })
         {
-            var document = Form(string.Join(newLine, "", "<!-- GridPanel -->", "<Label Name=\"Before\" Colour=\"Red\" />", body, "<GridPanel /><Label Name=\"After\" Colour=\"Red\" />", ""));
+            var document = Form(string.Join(newLine, "", "<!-- {Binding} -->", "<Label Name=\"Before\" Colour=\"Red\" />", body, "<Label Name=\"After\" ViewModel=\"b\" Colour=\"Red\" />", ""));
             var read = InCulture("en-US", () => FormXaml.Read(document));
 
             Assert.IsNull(read.Form);
@@ -328,11 +324,11 @@ public sealed class Format2026Tests
     [TestMethod]
     public void SomethingReserved_IsSaidInFrench_AndToTheDesigner_WhichChangesNothing()
     {
-        var document = Form("\n<Label Name=\"L\" /><GridPanel />");
+        var document = Form("\n<Label Name=\"L\" /><Label Name=\"M\" ViewModel=\"a\" />");
 
-        StringAssert.Contains(Said(document, "fr-CA"), "GridPanel exige une version plus récente de RDForms.");
+        StringAssert.Contains(Said(document, "fr-CA"), "ViewModel exige une version plus récente de RDForms.");
         var edit = FormDesign.Set(document, [new("L", null)], "Caption", "Oak", English);
-        Assert.AreEqual("GridPanel needs a later version of RDForms.", edit.Problem);
+        Assert.AreEqual("ViewModel needs a later version of RDForms.", edit.Problem);
         Assert.IsEmpty(edit.Edits);
         Assert.IsEmpty(FormXaml.NameRangesOf(document, "L"));
     }
@@ -350,10 +346,10 @@ public sealed class Format2026Tests
 
     // What only looks reserved: a form with one opens.
     [TestMethod]
-    [DataRow("<!-- <GridPanel /> -->")]
+    [DataRow("<!-- <Label ViewModel=\"a\" /> -->")]
     [DataRow("<Slider><GridPanel ViewModel=\"a\" /></Slider>", DisplayName = "in an element that is not known")]
     [DataRow("<Slider Value=\"{Binding V}\" />", DisplayName = "on an element that is not known")]
-    [DataRow("<x:GridPanel xmlns:x=\"urn:x\" />", DisplayName = "an element of another namespace")]
+    [DataRow("<x:Label xmlns:x=\"urn:x\" ViewModel=\"a\" />", DisplayName = "an element of another namespace")]
     [DataRow("<Label Name=\"L\" xmlns:x=\"urn:x\" x:ViewModel=\"{a}\" />", DisplayName = "an attribute of another namespace")]
     [DataRow("<Form.ControlLibraries><ControlLibrary Id=\"{831FDD16-0C5C-11D2-A9FC-0000F8754DA1}\" Version=\"2.0\" FileName=\"MSCOMCTL.OCX\" /></Form.ControlLibraries>")]
     [DataRow("<Label Name=\"L\"><Label.UnmodelledProperties><UnmodelledProperty Name=\"Object\" Text=\"{831FDD16}\" /></Label.UnmodelledProperties></Label>")]

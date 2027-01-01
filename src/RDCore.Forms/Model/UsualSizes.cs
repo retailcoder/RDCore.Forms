@@ -30,6 +30,10 @@ internal static class UsualSizes
         [C.Shape] = (96, 64),
         [C.StatusBar] = (240, 24),
         [C.Data] = (160, 24),
+        [C.StackPanel] = (288, 192),
+        [C.WrapPanel] = (288, 192),
+        [C.DockPanel] = (288, 192),
+        [C.GridPanel] = (288, 192),
         // As their Orientation is Auto; the other way turns them.
         [C.ScrollBar] = (17, 85),
         [C.SpinButton] = (17, 34),

@@ -140,6 +140,10 @@ public sealed class RDFormsLine : Control
         var scale = RDFormsDrawingLayer.ScaleOf(instance.Container);
         (twips[0], twips[1]) = RDFormsDrawingLayer.WholeTwips(scale, instance.Get(P.X1), instance.Get(P.Y1));
         (twips[2], twips[3]) = RDFormsDrawingLayer.WholeTwips(scale, instance.Get(P.X2), instance.Get(P.Y2));
+        // They count from the corner of the panel the Line is in.
+        var origin = FormLayout.OriginOf(instance);
+        var (x, y) = ((int)Math.Round(origin.X * ScaleModeExtensions.TwipsPerPixel), (int)Math.Round(origin.Y * ScaleModeExtensions.TwipsPerPixel));
+        (twips[0], twips[1], twips[2], twips[3]) = (twips[0] + x, twips[1] + y, twips[2] + x, twips[3] + y);
         var bounds = LineBounds();
         Canvas.SetLeft(this, bounds.X);
         Canvas.SetTop(this, bounds.Y);

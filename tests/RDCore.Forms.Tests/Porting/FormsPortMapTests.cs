@@ -37,12 +37,13 @@ public sealed class FormsPortMapTests
     private static readonly ComponentClass[] MSFormsOnly =
         [ComponentClasses.ToggleButton, ComponentClasses.SpinButton, ComponentClasses.MultiPage, ComponentClasses.Page, ComponentClasses.TabStrip];
 
-    // MSComctlLib's ImageList, ProgressBar, StatusBar and TreeView (MSCOMCTL.OCX), and RDForms' own CommonDialog and DataGrid: VB's library
-    // has none of them.
+    // MSComctlLib's ImageList, ProgressBar, StatusBar and TreeView (MSCOMCTL.OCX), and RDForms' own CommonDialog, DataGrid and panels: VB's
+    // library has none of them.
     private static readonly ComponentClass[] NotOfVB =
     [
         ComponentClasses.ImageList, ComponentClasses.ProgressBar, ComponentClasses.StatusBar, ComponentClasses.TreeView,
         ComponentClasses.CommonDialog, ComponentClasses.DataGrid,
+        ComponentClasses.StackPanel, ComponentClasses.WrapPanel, ComponentClasses.DockPanel, ComponentClasses.GridPanel,
     ];
 
     // A ScrollBar is VB's HScrollBar and VScrollBar: see VBsTwoScrollBars_AreOneScrollBar_EachWithItsOrientation.

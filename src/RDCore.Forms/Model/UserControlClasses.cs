@@ -46,7 +46,7 @@ public static class UserControlClasses
     /// <param name="events">The events the UserControl's code declares, which a placed control raises; none when <see langword="null"/>.</param>
     /// <param name="members">
     /// The names of the properties and methods the UserControl's code declares; none when <see langword="null"/>. The UserControl's own <c>Anchor</c>,
-    /// <c>Margin</c> or <c>Dock</c> wins: a placed control then has that member, and not the one that places it.
+    /// <c>Margin</c>, <c>Dock</c>, <c>Row</c> or <c>Column</c> wins: a placed control then has that member, and not the one that places it.
     /// </param>
     /// <returns>The class, which has no default member and no method but <c>SetFocus</c>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="userControl"/> or <paramref name="projectName"/> is <see langword="null"/>.</exception>
@@ -72,7 +72,7 @@ public static class UserControlClasses
         if (!invisible)
         {
             properties.AddRange([P.Width, P.Height, P.Visible, P.Opacity, P.DragMode, P.ToolTipText, P.WhatsThisHelpID, P.Tag]);
-            properties.AddRange(new PropertyDefinition[] { P.Anchor, P.Margin, P.Dock }
+            properties.AddRange(new PropertyDefinition[] { P.Anchor, P.Margin, P.Dock, P.Row, P.Column }
                 .Where(property => members?.Contains(property.Name, StringComparer.OrdinalIgnoreCase) != true));
         }
         if (!invisible && (canGetFocus || forwardFocus))

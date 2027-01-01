@@ -58,7 +58,7 @@ public sealed partial class DesignForm
         if (before.Format != form.Format)
             return false;
         var (was, now, live) = (before.Components.ToList(), form.Components.ToList(), shown.Form.Components.ToList());
-        if (was.Count != now.Count || was.Count != live.Count)
+        if (was.Count != now.Count || was.Count != live.Count || !HasSamePanels(before, form))
             return false;
         var changes = new List<(ComponentInstance Live, ComponentInstance Next, List<PropertyDefinition> Changed)>();
         for (var i = 0; i < was.Count; i++)
@@ -108,6 +108,22 @@ public sealed partial class DesignForm
         return true;
     }
 
+    // Whether two forms have the same panels without a name, at the same places in their layouts.
+    private static bool HasSamePanels(FormDefinition one, FormDefinition other)
+    {
+        var (panels, others) = (Panels(one), Panels(other));
+        return panels.Count == others.Count && panels.Zip(others).All(pair => pair.First.At == pair.Second.At
+            && ReferenceEquals(pair.First.Panel.Class, pair.Second.Panel.Class) && pair.First.Panel.Arranged.Count == pair.Second.Panel.Arranged.Count
+            && pair.First.Panel.UnmodelledContents.SequenceEqual(pair.Second.Panel.UnmodelledContents)
+            && pair.First.Panel.SetValues.Keys.Union(pair.Second.Panel.SetValues.Keys)
+                .All(property => SameValue(pair.First.Panel, pair.Second.Panel, property)));
+
+        static List<(int At, ComponentInstance Panel)> Panels(FormDefinition form) =>
+            [.. form.Root.ArrangedDescendants().Prepend(form.Root)
+                .SelectMany((component, at) => new[] { component.IsUnnamed ? component : null, component.OwnArea }
+                    .OfType<ComponentInstance>().Select(panel => (at, panel)))];
+    }
+
     private bool CanFollow(RDFormsFormView shown, ComponentInstance component, ComponentInstance next, List<PropertyDefinition> changed,
         FormDefinition before)
     {
@@ -116,6 +132,10 @@ public sealed partial class DesignForm
             return false;
         // a docked box is placed with the others.
         if (component.Class.Has(P.Align) && (component.Get(P.Align) != Align.None || next.Get(P.Align) != Align.None))
+            return false;
+        // so is one in a panel, or in the rows and columns of its container.
+        if (component.Holder is { } holder && (holder.OwnArea is not null || ComponentClasses.IsPanel(holder.Class))
+            || ComponentClasses.IsPanel(component.Class))
             return false;
         // so is one that is held to other sides of its container than the left and the top.
         if (before.Format == FormFormat.V2026_1 && component.Class.Kind != ComponentKind.Root && !(IsPlacedByItself(component) && IsPlacedByItself(next)))
