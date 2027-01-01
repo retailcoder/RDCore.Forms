@@ -16,7 +16,7 @@
     <value>Le bord du formulaire auquel il est ancré. None le laisse où vous le placez.</value>
   </data>
   <data name="Anchor" xml:space="preserve">
-    <value>Les côtés de son conteneur auxquels il est tenu, par exemple Left, Bottom. Tenu à deux côtés opposés, il s'étire avec lui.</value>
+    <value>Les côtés de son conteneur auxquels il est tenu, comme Left, Bottom. Tenu à deux côtés opposés, il s'étire avec lui.</value>
   </data>
   <data name="Margin" xml:space="preserve">
     <value>Ses distances aux côtés de son conteneur, en pixels : 8 pour les quatre, ou gauche, haut, droite, bas.</value>
