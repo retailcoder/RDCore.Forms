@@ -6,7 +6,8 @@ namespace RDCore.Forms.Porting;
 // How the controls of a form that is read from a legacy file are stacked.
 internal enum LegacyStack
 {
-    // In each container, the windowless controls are under the others, and of each kind the file's first is on top. Code lists the controls in the file's order.
+    // In each container, the windowless controls are under the others, and of each kind the file's first is on top. Code lists the controls in the
+    // file's order, which each one says where the stack can't.
     FirstOnTopInTwoPlanes,
 
     // In each container, the ListBoxes are over the Frames and the MultiPages, and those over every other control; in each layer the file's last is on top.
@@ -29,7 +30,11 @@ internal static class FormUpgrade
         var had = form.Components.Select(component => (Component: component, Look: Look.Of(component))).ToList();
         NameTheDialogButtons(root);
         if (stack == LegacyStack.FirstOnTopInTwoPlanes)
+        {
+            var listed = form.Controls;
             Reverse(form, InDockOrder(form, aligned ?? []));
+            ListAs(form, listed);
+        }
         else
             Layer(form);
         var edges = root.Contents.Where(AlignLayout.IsBox).ToDictionary(box => box, box => EdgeOf(root, box));
@@ -48,6 +53,20 @@ internal static class FormUpgrade
             }
 
             look.GiveTo(component);
+        }
+    }
+
+    // Keeps the order code lists the controls in, whatever the stack says: where the form's own order is another one, each control says its place. A null
+    // stands for a control that is kept as text.
+    public static void ListAs(FormDefinition form, IEnumerable<ComponentInstance?> controls)
+    {
+        var listed = controls.Where(control => control is null || FormDefinition.IsStacked(control)).ToList();
+        if (listed.OfType<ComponentInstance>().SequenceEqual(form.Controls.Where(FormDefinition.IsStacked)))
+            return;
+        for (var i = 0; i < listed.Count; i++)
+        {
+            if (listed[i] is { } control)
+                control.ControlsIndex = i;
         }
     }
 
