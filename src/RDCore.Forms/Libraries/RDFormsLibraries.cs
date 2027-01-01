@@ -417,11 +417,15 @@ public sealed class RDFormsLibraries : ILibrarySource
                 if (FormsPortMap.VB6.MemberOf(fromVB.Name, members[at].Name) is var port && IsPortedToAnotherProperty(port, members[at].Name, modelled))
                     members[at] = members[at] with { Name = port.RDFormsName };
             // A member whose values the port converts is typed as the model types it: a CheckBox's Value is a Variant, True, False or Null, not VB's Integer.
+            // VB's hidden default member is the same value, and has the same type.
             for (var at = 0; at < members.Count; at++)
-                if (FormsPortMap.VB6.MemberOf(fromVB.Name, members[at].Name) is { Value: not null } port
-                    && string.Equals(port.RDFormsName, members[at].Name, StringComparison.OrdinalIgnoreCase)
-                    && modelled.Property(members[at].Name) is { } property)
+            {
+                var valued = members[at] is { DispId: 0, IsHidden: true } && modelled.DefaultMember is { } itself ? itself : members[at].Name;
+                if (FormsPortMap.VB6.MemberOf(fromVB.Name, valued) is { Value: not null } port
+                    && string.Equals(port.RDFormsName, valued, StringComparison.OrdinalIgnoreCase)
+                    && modelled.Property(valued) is { } property)
                     members[at] = Typed(members[at], TypeOf(property.ValueType));
+            }
         }
         // The legacy events RDForms replaced: Change by Changed, BeforeUpdate and AfterUpdate by Validated, and a Click or a TabClick the model's
         // class has none of, where its value is the one concept (RDForms.Changed).

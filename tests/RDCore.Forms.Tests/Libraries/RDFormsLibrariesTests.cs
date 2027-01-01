@@ -699,6 +699,20 @@ public sealed class RDFormsLibrariesTests
         Assert.AreEqual("Boolean", own.Members.Single(candidate => candidate.Name == "TripleState" && candidate.Kind == MemberKind.PropertyGet).Type);
     }
 
+    // A control named alone is its Value: If Check1 = True compares the same value as If Check1.Value = True. VB hides its default member under another name.
+    [TestMethod]
+    [DataRow("CheckBox", "Variant Variant")]
+    [DataRow("OptionButton", "Boolean Boolean")]
+    [DataRow("ToggleButton", "Variant Variant")]
+    public void TheDefaultMember_OfAControlWithACheckedState_HasTheTypeOfItsValue(string className, string expected)
+    {
+        string TypesOf(Func<MemberDescription, bool> isIt) =>
+            string.Join(" ", Own(className).Members.Where(isIt).Select(member => member.Type ?? member.Parameters.Single().Type));
+
+        Assert.AreEqual(expected, TypesOf(member => member.Name == "Value"));
+        Assert.AreEqual(expected, TypesOf(member => member.DispId == 0));
+    }
+
     [TestMethod]
     public void AVBCheckBoxsValue_StaysAnInteger()
     {
