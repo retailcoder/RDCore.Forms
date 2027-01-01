@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using RDCore.Forms.Model;
@@ -109,16 +110,32 @@ internal sealed class DesignTextEditor(DesignDocument document)
         edits.Add(new(range.Offset, range.Length, Escaped(value, text[range.Offset - 1])));
     }
 
-    // Adds attributes after an element's last one, which it has, spaced and quoted as that one is.
+    // Adds attributes after an element's last one, spaced and quoted as that one is; in a panel that has none, after its class.
     private void AddAttributes(XElement owner, IReadOnlyList<(string Name, string Value)> added)
     {
         if (added.Count == 0)
             return;
         var end = EndOfAttributes(SpanOf(owner));
-        var quote = text[end - 1];
-        var name = FormXamlText.OffsetOf(lines, owner.Attributes().Last());
-        var space = text[StartOfSpace(name)..name];
+        var quote = QuoteOf(owner);
+        var space = " ";
+        if (owner.LastAttribute is { } last)
+        {
+            var name = FormXamlText.OffsetOf(lines, last);
+            space = text[StartOfSpace(name)..name];
+        }
         edits.Add(new(end, 0, string.Concat(added.Select(a => $"{space}{a.Name}={quote}{Escaped(a.Value, quote)}{quote}"))));
+    }
+
+    // Gives a panel a name, before its other attributes.
+    public void WriteName(XElement panel, string name)
+    {
+        if (panel.Attribute("Name") is { } empty)
+            Replace(empty, name);
+        else
+        {
+            var quote = QuoteOf(panel);
+            edits.Add(new(FormXamlText.OffsetOf(lines, panel) + TagName(panel).Length, 0, $" Name={quote}{Escaped(name, quote)}{quote}"));
+        }
     }
 
     // Writes a component's font. The Font element it has changes only in the attributes that say something else; a component with none gets
@@ -213,7 +230,11 @@ internal sealed class DesignTextEditor(DesignDocument document)
     public void Remove(XElement element)
     {
         var span = SpanOf(element);
-        var (start, end) = (span.Start, span.End);
+        Remove(span.Start, span.End);
+    }
+
+    private void Remove(int start, int end)
+    {
         var line = StartOfLine(start);
         var lineEnd = EndOfLine(end);
         if (IsSpace(line, start) && IsSpace(end, lineEnd))
@@ -221,14 +242,72 @@ internal sealed class DesignTextEditor(DesignDocument document)
         edits.Add(new(start, end - start, ""));
     }
 
-    // Adds a component's element: a page after the others, and anything else before the container's first component, as the first is the
-    // one on top.
-    public void Add(ComponentInstance container, bool last, Func<string?, string, string> child)
+    // Moves elements to one place: after a child of another element, or before all of its components. Each keeps its text, with what `write` changes in it, the
+    // comment beside it and the indentation of its new place.
+    public void Move(IReadOnlyList<(ComponentInstance Component, Action Write)> moved, XElement owner, XElement? after)
     {
-        var owner = document.ElementOf(container);
+        after ??= LastProperty(owner);
+        var texts = new List<(string Text, string Indent)>();
+        foreach (var (component, write) in moved)
+        {
+            var element = document.ElementOf(component);
+            var (start, end) = (SpanOf(element).Start, SpanOf(element).End);
+            if (IsFirstOnItsLine(element))
+                end = StartOfSpace(PastComment(end));
+            var others = edits.Count;
+            write();
+            var own = edits[others..];
+            edits.RemoveRange(others, own.Count);
+            var changed = new StringBuilder(text, start, end - start, end - start);
+            foreach (var edit in own.OrderByDescending(edit => edit.Offset).ThenByDescending(edit => edit.Length))
+                changed.Remove(edit.Offset - start, edit.Length).Insert(edit.Offset - start, edit.Text);
+            texts.Add((changed.ToString(), IndentAt(start)));
+            Remove(start, end);
+        }
+
+        Insert(owner, after, indent => string.Join(indent is null ? "" : NewLine + indent, texts.Select(t => indent is null ? t.Text : Indented(t.Text, t.Indent, indent))));
+        foreach (var (component, _) in moved)
+        {
+            var element = document.ElementOf(component);
+            document.Put(component, element, owner, after);
+            after = element;
+        }
+    }
+
+    // An element's text with the indentation of its lines replaced. A line that is part of a value, in quotes or between tags, stays as it is.
+    private static string Indented(string element, string from, string to) => from == to ? element : Regex.Replace(element,
+        $"""<!\[CDATA\[[\s\S]*?\]\]>|=\s*(?:"[^"]*"|'[^']*')|>\s*[^<\s][^<]*|(\r\n|\r|\n){Regex.Escape(from)}(?![\r\n])""",
+        line => line.Groups[1].Success ? line.Groups[1].Value + to : line.Value);
+
+    // The last of the property elements that an element's components come after.
+    private static XElement? LastProperty(XElement owner) => owner.Elements().TakeWhile(e => e.Name.LocalName.Contains('.')).LastOrDefault();
+
+    // Adds the element of a new component after a child of another element, or before all of its components.
+    public void Add(ComponentInstance added, XElement owner, XElement? after, Func<string?, string, string> child)
+    {
+        after ??= LastProperty(owner);
         var name = TagName(owner);
-        var before = last ? owner.Elements() : owner.Elements().TakeWhile(e => e.Name.LocalName.Contains('.'));
-        Insert(owner, before.LastOrDefault(), indent => child(indent, name[..(name.IndexOf(':') + 1)]));
+        Insert(owner, after, indent => child(indent, name[..(name.IndexOf(':') + 1)]));
+        document.Put(added, new XElement(owner.Name.Namespace + added.Class.ClassName), owner, after);
+    }
+
+    // Adds a component's element: a page after the others, and so anything else in the format 2026.1, where the last one is on top; in a former document,
+    // before the container's first component, as the first is the one on top.
+    public void Add(ComponentInstance added, ComponentInstance container, bool last, Func<string?, string, string> child)
+    {
+        var (owner, after) = EndOf(container, last);
+        Add(added, owner, after, child);
+    }
+
+    // Where a container's next component goes: in the container's own area, where it has one and nothing is written beside it.
+    public (XElement Owner, XElement? After) EndOf(ComponentInstance container, bool last)
+    {
+        if (last && document.Form.Format == FormFormat.V2026_1 && container.Arranged.LastOrDefault(IsStacked) is { } top)
+            return (document.ElementOf(top).Parent!, document.ElementOf(top));
+        var owner = document.ElementOf(container.OwnArea ?? container);
+        return (owner, last ? owner.Elements().LastOrDefault() : null);
+
+        static bool IsStacked(ComponentInstance held) => held.Class.Kind != ComponentKind.Menu;
     }
 
     // Inserts a child in an element, after one of its children or before all of them. The child is made from its lines' indentation, or
@@ -265,7 +344,10 @@ internal sealed class DesignTextEditor(DesignDocument document)
     }
 
     // The quote of an element's last attribute, which a new element beside or in it takes.
-    public char QuoteOf(ComponentInstance component) => text[EndOfAttributes(SpanOf(document.ElementOf(component))) - 1];
+    public char QuoteOf(ComponentInstance component) => QuoteOf(document.ElementOf(component));
+
+    // A panel can have no attributes: it then has the quotes of what it is in.
+    private char QuoteOf(XElement element) => text[EndOfAttributes(SpanOf(element.AncestorsAndSelf().First(e => e.HasAttributes))) - 1];
 
     // The end of the line, where the rest of it is space or a comment, which stays with what it follows.
     private int PastComment(int index)
@@ -277,7 +359,7 @@ internal sealed class DesignTextEditor(DesignDocument document)
             : index;
     }
 
-    // Past the last attribute's closing quote. A component always has its Name.
+    // Past the last attribute's closing quote, or the element's name where it has none.
     private int EndOfAttributes(ElementSpan span) =>
         StartOfSpace(span.TagEnd - (text[span.TagEnd - 2] == '/' ? 2 : 1));
 

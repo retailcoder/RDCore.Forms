@@ -11,11 +11,12 @@ namespace RDCore.Forms.Xaml;
 
 // Reads a loaded document into the model, reporting what it keeps as text. `named` is called with the Name attribute of each component
 // the model holds, in the document's order, and with the component; `referred` with each ContextMenu attribute a component sets, which
-// names a menu of the form; `written` with each attribute or property element that writes a property of the model as text, or its font, and the
+// names a menu of the form; `read` with the element of each
+// component, a panel without a name included, as `named`; `written` with each attribute or property element that writes a property of the model as text, or its font, and the
 // component, also where its value is refused.
 internal sealed class FormXamlReader(
     FormXamlDiagnosticBag diagnostics, Action<XAttribute, ComponentInstance>? named = null, Action<XAttribute>? referred = null,
-    Action<ComponentInstance, PropertyDefinition, XObject>? written = null)
+    Action<ComponentInstance, PropertyDefinition, XObject>? written = null, Action<XElement, ComponentInstance>? read = null)
 {
     // The attributes of the format 2026.1 that this version cannot show.
     private static readonly HashSet<string> ReservedAttributes = new(StringComparer.OrdinalIgnoreCase) { "ViewModel", "BindingContext" };
@@ -108,6 +109,7 @@ internal sealed class FormXamlReader(
 
         var instance = new ComponentInstance(rootClass, name) { Format = format };
         named?.Invoke(root.Attribute("Name")!, instance);
+        read?.Invoke(root, instance);
         form = new FormDefinition(instance);
         if (format == FormFormat.Former)
             ReadVersion(root, instance);
@@ -392,6 +394,7 @@ internal sealed class FormXamlReader(
             component.ArrangeIn(container);
         if (!isUnnamed)
             named?.Invoke(child.Attribute("Name")!, component);
+        read?.Invoke(child, component);
         return component;
     }
 

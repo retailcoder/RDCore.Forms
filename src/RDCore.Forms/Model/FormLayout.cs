@@ -5,6 +5,9 @@ namespace RDCore.Forms.Model;
 // An area in the coordinates that a container's children have their Left and Top in, in pixels.
 internal readonly record struct LayoutArea(double X, double Y, double Width, double Height);
 
+// The sides of what a control is held in, from the corner that its Left and Top count from.
+internal readonly record struct LayoutRoom(double Left, double Top, double Right, double Bottom);
+
 // What the layout of a form knows of one of its components: how far a control is from the sides of its container that it is held to, and for a container
 // the area its children were last placed in.
 internal sealed class LayoutPlace
@@ -22,6 +25,8 @@ internal sealed class LayoutPlace
     public double CornerX;
     public double CornerY;
     public LayoutArea Inside;
+    // What the docked children leave of it, from that corner.
+    public LayoutRoom Room;
     // The cells, where the container has rows or columns.
     public GridTracks? Rows;
     public GridTracks? Columns;
@@ -144,6 +149,9 @@ internal sealed class FormLayout
         return cells;
     }
 
+    // The corner that what a container holds counts from, where no cell says otherwise, in the coordinates the container's controls are drawn in.
+    public static (double X, double Y) CornerOf(ComponentInstance container) => container.Held is { } held ? CornerOf(container, held) : default;
+
     // Where a container's corner is drawn: what a panel without a name holds is drawn on the container around it.
     private static (double X, double Y) CornerOf(ComponentInstance container, LayoutPlace held) => container.IsUnnamed
         ? (held.OriginX + container.Get(P.Left) + held.CornerX, held.OriginY + container.Get(P.Top) + held.CornerY)
@@ -250,6 +258,13 @@ internal sealed class FormLayout
             Run();
         }
     }
+
+    // Lays a container out again after a change to what it holds.
+    public void Rearrange(ComponentInstance container, Action change) => Together(() =>
+    {
+        change();
+        Mark(container);
+    });
 
     // Gives a component other values, which are then read as a document's: what they do not say follows from the rest.
     public void Reload(ComponentInstance component, Action change) => Together(() =>
@@ -500,7 +515,10 @@ internal sealed class FormLayout
         if (ComponentClasses.IsStackOrWrap(container.Class))
             PlaceInLines(container, held, pass);
         else if (Dock(container, held, pass) is { } room)
-            PlaceChildren(container, held, pass, room);
+        {
+            held.Room = room;
+            PlaceChildren(container, held, pass);
+        }
     }
 
     // Takes the padding off a container's area, and finds its cells and the corner that what it holds counts from: that of the area inside the padding, or, for
@@ -592,7 +610,7 @@ internal sealed class FormLayout
 
     // Places the docked children of a container, and gives the room they leave; null where the pass was interrupted. A hidden one keeps its place and takes no
     // room.
-    private Room? Dock(ComponentInstance container, LayoutPlace held, int pass)
+    private LayoutRoom? Dock(ComponentInstance container, LayoutPlace held, int pass)
     {
         var area = held.Inside;
         double left = area.X, top = area.Y, right = area.X + area.Width, bottom = area.Y + area.Height;
@@ -630,13 +648,11 @@ internal sealed class FormLayout
             if (IsInterrupted(held, pass))
                 return null;
         }
-        return new Room(left, top, right, bottom);
+        return new LayoutRoom(left, top, right, bottom);
     }
 
-    private readonly record struct Room(double Left, double Top, double Right, double Bottom);
-
     // Places what is not docked in the room, each control by its Anchor: in a container with cells, in the part of the room that is in the control's.
-    private void PlaceChildren(ComponentInstance container, LayoutPlace held, int pass, Room whole)
+    private void PlaceChildren(ComponentInstance container, LayoutPlace held, int pass)
     {
         if (held is { Rows: { } rows, Columns: { } columns })
             Share(container, held.Inside, rows, columns);
@@ -650,15 +666,12 @@ internal sealed class FormLayout
                 continue;
             var place = HeldOf(control);
             var margin = MarginsOf(control);
-            var room = whole;
             if (rows is not null && columns is not null)
             {
                 var (row, column) = CellOf(control, rows, columns);
-                var (left, top) = (columns.Starts[column], rows.Starts[row]);
-                CountFrom(control, cornerX + left, cornerY + top);
-                room = new(Math.Max(0, whole.Left - left), Math.Max(0, whole.Top - top),
-                    Math.Min(columns.Sizes[column], whole.Right - left), Math.Min(rows.Sizes[row], whole.Bottom - top));
+                CountFrom(control, cornerX + columns.Starts[column], cornerY + rows.Starts[row]);
             }
+            var room = RoomOf(control, held);
             var (x, width) = Place(ref place.X, place.IsLoaded, SidesOf(control, across: true), room.Left, room.Right, margin.Left, margin.Right,
                 control.Get(P.Left), control.Get(P.Width), control.IsSet(P.Left), control.IsSet(P.Width));
             var (y, height) = Place(ref place.Y, place.IsLoaded, SidesOf(control, across: false), room.Top, room.Bottom, margin.Top, margin.Bottom,
@@ -668,6 +681,29 @@ internal sealed class FormLayout
             if (IsInterrupted(held, pass))
                 return;
         }
+    }
+
+    // The room that a control which is not docked is held in: its container's, or the part of it that is in its cell.
+    public static LayoutRoom RoomOf(ComponentInstance control) => control.Holder?.Held is { } held ? RoomOf(control, held) : default;
+
+    private static LayoutRoom RoomOf(ComponentInstance control, LayoutPlace held)
+    {
+        var whole = held.Room;
+        if (held is not { Rows: { } rows, Columns: { } columns })
+            return whole;
+        var (row, column) = CellOf(control, rows, columns);
+        var (left, top) = (columns.Starts[column], rows.Starts[row]);
+        return new(Math.Max(0, whole.Left - left), Math.Max(0, whole.Top - top),
+            Math.Min(columns.Sizes[column], whole.Right - left), Math.Min(rows.Sizes[row], whole.Bottom - top));
+    }
+
+    // The row and the column of a container's cells that a control is in; null outside cells.
+    public static (int Row, int Column, int Columns)? CellOf(ComponentInstance control)
+    {
+        if (!IsPlaceable(control) || EdgeOf(control) != DockSide.None || control.Holder?.Held is not { Rows: { } rows, Columns: { } columns })
+            return null;
+        var (row, column) = CellOf(control, rows, columns);
+        return (row, column, columns.Count);
     }
 
     private static ControlMargin MarginsOf(ComponentInstance control) => control.Class.Has(P.Margin) ? control.Stored(P.Margin) : default;
@@ -875,11 +911,11 @@ internal sealed class FormLayout
     }
 
     // A control with a place and a size of its own: not a Line, a page or a component a form does not show.
-    private static bool IsPlaceable(ComponentInstance component) =>
+    public static bool IsPlaceable(ComponentInstance component) =>
         component.Class is { Kind: ComponentKind.Control, HasExtent: true } type && type.Has(P.Left) && type.Has(P.Width);
 
     // An MDI form's controls are docked, or stay where they are.
-    private static AnchorSides AnchorOf(ComponentInstance component) =>
+    public static AnchorSides AnchorOf(ComponentInstance component) =>
         !component.Class.Has(P.Anchor) || ReferenceEquals(component.Holder?.Class, ComponentClasses.MDIForm) ? Default : component.Get(P.Anchor);
 
     // Whether a control is held to its left and its right side, or to its top and its bottom one.

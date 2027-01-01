@@ -69,6 +69,18 @@
   <data name="Class.TabStrip" xml:space="preserve">
     <value>Tab strip</value>
   </data>
+  <data name="Class.StackPanel" xml:space="preserve">
+    <value>Stack panel</value>
+  </data>
+  <data name="Class.WrapPanel" xml:space="preserve">
+    <value>Wrap panel</value>
+  </data>
+  <data name="Class.DockPanel" xml:space="preserve">
+    <value>Dock panel</value>
+  </data>
+  <data name="Class.GridPanel" xml:space="preserve">
+    <value>Grid panel</value>
+  </data>
   <data name="Class.ScrollBar" xml:space="preserve">
     <value>Scroll bar</value>
   </data>
@@ -116,6 +128,21 @@
   </data>
   <data name="NoControl" xml:space="preserve">
     <value>The form has no control {0}.</value>
+  </data>
+  <data name="NoPanel" xml:space="preserve">
+    <value>The form has no such panel.</value>
+  </data>
+  <data name="NameTaken" xml:space="preserve">
+    <value>The form already has a control {0}.</value>
+  </data>
+  <data name="NoSlot" xml:space="preserve">
+    <value>The container has no such place for the control.</value>
+  </data>
+  <data name="IntoItself" xml:space="preserve">
+    <value>A control cannot go in itself, or in what it holds.</value>
+  </data>
+  <data name="Stale" xml:space="preserve">
+    <value>The form has changed since its picture was drawn.</value>
   </data>
   <data name="NoClass" xml:space="preserve">
     <value>{0} is not a control the designer can add.</value>

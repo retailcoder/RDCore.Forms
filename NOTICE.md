@@ -33,7 +33,7 @@ La palette sombre de `FormPalette` (`src/RDCore.Forms.Avalonia/Controls/FormPale
 
 ## Icônes de la boîte à outils
 
-Les icônes de la boîte à outils du concepteur (`src/RDCore.Forms/Design/FormDesign.Icons.cs`), sauf celle de ProgressBar, qui est la nôtre, et celle d'Image, qui est le dessin de HexIDE, sous sa licence, sont des [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons), © 2020 Microsoft Corporation, au _commit_ `acc9fdaa5aa2`, certaines reprises de HexIDE au _commit_ `aac00a0f7`.
+Les icônes de la boîte à outils du concepteur (`src/RDCore.Forms/Design/FormDesign.Icons.cs`), sauf celles de ProgressBar et des quatre panneaux, qui sont les nôtres, et celle d'Image, qui est le dessin de HexIDE, sous sa licence, sont des [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons), © 2020 Microsoft Corporation, au _commit_ `acc9fdaa5aa2`, certaines reprises de HexIDE au _commit_ `aac00a0f7`.
 
 - Fluent UI System Icons est distribué sous la licence MIT.
 - La licence de Fluent UI System Icons est reproduite à la fin de ce fichier, dans sa version anglaise originale, comme elle l'exige : voir [Licence de Fluent UI System Icons](#fluent-ui-system-icons-licence).
@@ -94,7 +94,7 @@ The dark palette of `FormPalette` (`src/RDCore.Forms.Avalonia/Controls/FormPalet
 
 ## Toolbox icons
 
-The icons of the designer's toolbox (`src/RDCore.Forms/Design/FormDesign.Icons.cs`), except the one of ProgressBar, which is ours, and the one of Image, which is HexIDE's own drawing, under its licence, are [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons), © 2020 Microsoft Corporation, at commit `acc9fdaa5aa2`, some of them by way of HexIDE at commit `aac00a0f7`.
+The icons of the designer's toolbox (`src/RDCore.Forms/Design/FormDesign.Icons.cs`), except those of ProgressBar and the four panels, which are ours, and the one of Image, which is HexIDE's own drawing, under its licence, are [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons), © 2020 Microsoft Corporation, at commit `acc9fdaa5aa2`, some of them by way of HexIDE at commit `aac00a0f7`.
 
 - Fluent UI System Icons is licensed under the MIT licence.
 - The licence of Fluent UI System Icons is reproduced at the end of this file, as it requires: see [Fluent UI System Icons licence](#fluent-ui-system-icons-licence).

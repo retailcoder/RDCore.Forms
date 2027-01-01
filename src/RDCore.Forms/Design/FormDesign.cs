@@ -51,7 +51,8 @@ public static partial class FormDesign
                 return null;
             var properties = new List<DesignProperty>
             {
-                Identity("Name", ComponentInstance.NameDescription, DesignEditor.Text, components.Select(c => c.Name)),
+                Identity("Name", ComponentInstance.NameDescription, DesignEditor.Text, components.Select(c => c.Name),
+                    isReadOnly: components is not [{ IsUnnamed: true }]),
             };
             if (components.All(c => c.Index is not null))
                 properties.Add(Identity("Index", ComponentInstance.IndexDescription, DesignEditor.Number, components.Select(c => FormXamlValues.Format(c.Index))));
@@ -66,14 +67,45 @@ public static partial class FormDesign
 
     // One definition is one meaning: a TextBox's Value and a CheckBox's are two properties of one name.
     private static IEnumerable<PropertyDefinition> Shared(IReadOnlyList<ComponentInstance> components) =>
-        components[0].Class.Properties.Where(p => IsListed(p, components[0].Format) && components.All(c => c.Class.Property(p.Name) == p));
+        components[0].Class.Properties.Concat(components[0].OwnArea is null ? [] : AreaProperties)
+            .Where(p => IsListed(p, components[0].Format) && components.All(c => SourceOf(c, p.Name).Class.Property(p.Name) == p && IsRead(c, p)));
+
+    // What a panel without a name gives the component whose own area it is.
+    private static readonly PropertyDefinition[] AreaProperties = [P.RowHeights, P.ColumnWidths, P.Padding];
+
+    // All that a panel without a name has: the other properties of its class stay in the text and have no effect.
+    private static readonly HashSet<PropertyDefinition> PanelProperties =
+    [
+        P.Left, P.Top, P.Width, P.Height, P.Anchor, P.Margin, P.Dock, P.Row, P.Column, P.Padding, P.Spacing, P.PanelOrientation, P.RowHeights, P.ColumnWidths,
+    ];
+
+    // What has a property of a component: its own area has the rows, the columns and the padding.
+    private static ComponentInstance SourceOf(ComponentInstance component, string property) =>
+        component.OwnArea is { } area && AreaProperties.Any(p => p.Name.Equals(property, StringComparison.OrdinalIgnoreCase)) ? area : component;
+
+    // Whether a property does something where the component is: the container of a control reads its place, its cell and its edge, or does not.
+    private static bool IsRead(ComponentInstance component, PropertyDefinition property)
+    {
+        if (component.Format != FormFormat.V2026_1)
+            return true;
+        if (component.IsOwnArea)
+            return AreaProperties.Contains(property);
+        if (component.IsUnnamed && !PanelProperties.Contains(property))
+            return false;
+        if (property == P.Row || property == P.Column)
+            return component.Holder is { } holder && (holder.Class == ComponentClasses.GridPanel || holder.OwnArea is not null);
+        if (property == P.Dock)
+            return !FormLayout.IsInLine(component);
+        return property != P.Left && property != P.Top || !FormLayout.IsInLine(component) && FormLayout.EdgeOf(component) == DockSide.None;
+    }
 
     // The language server renames a control, and a control's index is not a property the model sets.
-    private static DesignProperty Identity(string name, string description, DesignEditor editor, IEnumerable<string?> values) =>
-        new(name, PropertyCategory.Misc.Title(), description, Common(values), false, editor, [], IsReadOnly: true);
+    private static DesignProperty Identity(string name, string description, DesignEditor editor, IEnumerable<string?> values, bool isReadOnly = true) =>
+        new(name, PropertyCategory.Misc.Title(), description, Common(values), false, editor, [], isReadOnly);
 
-    private static DesignProperty Describe(PropertyDefinition property, IReadOnlyList<ComponentInstance> components)
+    private static DesignProperty Describe(PropertyDefinition property, IReadOnlyList<ComponentInstance> selected)
     {
+        ComponentInstance[] components = [.. selected.Select(c => SourceOf(c, property.Name))];
         var editor = EditorOf(property);
         var fonts = property == P.Font ? components.Select(c => c.Get(P.Font)).Distinct().Take(2).ToArray() : [];
         return new(property.Name, property.Category.Title(), property.Description,

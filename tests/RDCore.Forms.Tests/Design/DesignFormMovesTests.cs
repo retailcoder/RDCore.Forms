@@ -1,0 +1,523 @@
+using System.Globalization;
+using Avalonia;
+using RDCore.Forms.Avalonia.Design;
+using RDCore.Forms.Design;
+using RDCore.Forms.Model;
+using RDCore.Forms.Xaml;
+using UI = RDCore.Forms.Tests.Headless.Headless;
+
+namespace RDCore.Forms.Tests.Design;
+
+[TestClass]
+public sealed class DesignFormMovesTests
+{
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
+
+    // Each way that a container places a control, and each way that a control is held: a stack (panel 0), a wrap of two lines, cells, a dock (panel 1), a form with
+    // cells of its own in a Frame, and a stack in a stack in a Frame (panels 2 and 3).
+    private const string Document = $"""
+        <Form xmlns="{FormXaml.Namespace2026_1}" Name="Form1" Width="700" Height="600">
+          <CommandButton Name="cmdFree" Left="16" Top="152" Width="96" Height="32" />
+          <TextBox Name="txtWide" Left="16" Top="560" Height="24" Anchor="Left, Top, Right" Margin="0,0,40,0" />
+          <CheckBox Name="chkRight" Top="500" Width="96" Height="24" Anchor="Top, Right" Margin="0,0,12,0" />
+          <StackPanel Left="176" Top="16" Width="136" Height="184" Padding="8" Spacing="8">
+            <CommandButton Name="cmdOK" Width="96" Height="32" />
+            <CommandButton Name="cmdCancel" Height="32" Anchor="Left, Right" />
+            <ListBox Name="lstHelp" Width="96" Height="40" Margin="4,0,0,2" />
+          </StackPanel>
+          <WrapPanel Name="wrap" Left="328" Top="16" Width="296" Height="120" Padding="8" Spacing="8">
+            <CommandButton Name="cmdRed" Width="72" Height="24" />
+            <CommandButton Name="cmdOrange" Width="96" Height="24" />
+            <CommandButton Name="cmdBlue" Width="72" Height="30" />
+            <CommandButton Name="cmdGreen" Width="80" Height="24" />
+            <CommandButton Name="cmdYellow" Width="104" Height="24" />
+          </WrapPanel>
+          <GridPanel Name="grid" Left="16" Top="240" Width="296" Height="176" Padding="8" RowHeights="*, *" ColumnWidths="96, *">
+            <Label Name="lblName" Left="8" Top="8" Width="72" Height="16" />
+            <TextBox Name="txtName" Column="1" Left="8" Top="8" Width="120" Height="24" />
+            <Label Name="lblCity" Row="1" Left="8" Top="8" Width="72" Height="16" />
+          </GridPanel>
+          <DockPanel Left="328" Top="152" Width="296" Height="264">
+            <Label Name="lblTitle" Dock="Top" Width="120" Height="32" />
+            <ListBox Name="lstPlaces" Dock="Left" Width="88" Height="96" IntegralHeight="False" />
+            <CommandButton Name="cmdMiddle" Left="120" Top="64" Width="96" Height="32" />
+          </DockPanel>
+          <Frame Name="fraNested" Caption="Nested" Left="16" Top="430" Width="660" Height="60">
+            <StackPanel Orientation="Horizontal" Left="4" Top="4" Width="584" Height="50" Spacing="8">
+              <StackPanel Width="240" Height="46" Spacing="2">
+                <CommandButton Name="cmdInner" Width="96" Height="20" />
+              </StackPanel>
+              <CommandButton Name="cmdOuter" Width="96" Height="32" />
+            </StackPanel>
+          </Frame>
+          <StatusBar Name="bar" Height="20" />
+        </Form>
+        """;
+
+    private static readonly string[] Dragged =
+        ["cmdFree", "txtWide", "chkRight", "cmdOK", "cmdCancel", "lstHelp", "cmdBlue", "txtName", "lblTitle", "lstPlaces", "cmdMiddle", "cmdInner", "wrap", "fraNested", "#0", "#3"];
+
+    private static readonly string?[] Containers = [null, "wrap", "grid", "fraNested", "#0", "#1", "#2", "#3"];
+
+    private static DesignControl? Of(string? name) =>
+        name is null ? null : name[0] == '#' ? DesignControl.OfPanel(int.Parse(name[1..], CultureInfo.InvariantCulture)) : new(name, null);
+
+    private static string Applied(string text, DesignEdit edit)
+    {
+        Assert.IsNull(edit.Problem);
+        foreach (var change in edit.Edits.Reverse())
+            text = text.Remove(change.Offset, change.Length).Insert(change.Offset, change.Text);
+        return text;
+    }
+
+    private static T With<T>(string document, Func<DesignForm, T> ask) => UI.Run(() =>
+    {
+        using var design = new DesignForm();
+        design.Read(document);
+        return ask(design);
+    });
+
+    // A panel without a name is found again by what it holds, as its number can be another one after an edit.
+    private static string KeyOf(DesignPlace place) => place.Name is null ? "" : place.Name.Length > 0 ? place.Name : place.Label!;
+
+    private static bool IsNear(Rect one, Rect other) => Math.Abs(one.X - other.X) < 0.01 && Math.Abs(one.Y - other.Y) < 0.01
+        && Math.Abs(one.Width - other.Width) < 0.01 && Math.Abs(one.Height - other.Height) < 0.01;
+
+    [TestMethod]
+    public void EverySlot_ShowsWhatItsEditGives()
+    {
+        var wrong = new List<string>();
+        var seen = new HashSet<(string?, bool)>();
+        UI.Run(() =>
+        {
+            using var design = new DesignForm();
+            using var after = new DesignForm();
+            foreach (var name in Dragged)
+            {
+                foreach (var into in Containers)
+                {
+                    design.Read(Document);
+                    IReadOnlyList<DesignControl> controls = [Of(name)!];
+                    var drop = design.Drop(Document, Of(into), null, controls, null, English);
+                    var client = design.Places.Single(p => p.Control == Of(into)).Client ?? design.Places[0].Bounds;
+                    foreach (var slot in drop.Slots)
+                    {
+                        // The rows that a list shows of a height it has not had yet are known once it is drawn.
+                        if (name == "lstHelp" && into == "#1" && slot.Number is (2 or 3))
+                            continue;
+                        // Somewhere that no control is now.
+                        var at = slot.Zone.Position + new Point(3, 2);
+                        var edit = design.Move(Document, controls, Of(into), null, slot.Number, at.X, at.Y, English);
+                        var text = Applied(Document, edit);
+                        after.Read(text);
+                        var lands = after.Places.Single(p => p.Control == edit.Select[0]);
+                        var expected = slot.IsFree ? new Rect(at, slot.Place[0].Bounds.Size) : slot.Place[0].Bounds;
+                        if (!IsNear(expected, lands.Bounds))
+                            wrong.Add($"{name} to {into ?? "form"} {slot.Number}: {expected} and not {lands.Bounds}");
+                        if (KeyOf(lands) != KeyOf(design.Places.Single(p => p.Control == controls[0])))
+                            wrong.Add($"{name} to {into ?? "form"} {slot.Number}: selects {lands}");
+                        if (!client.Inflate(0.01).Contains(slot.Zone))
+                            wrong.Add($"{name} to {into ?? "form"} {slot.Number}: {slot.Zone} is not in {client}");
+                        if (!slot.IsFree)
+                        {
+                            foreach (var other in design.Places.Where(p => p.Parent == Of(into) && p.Control is not null && p.Control != controls[0]))
+                            {
+                                var goes = slot.Moves.FirstOrDefault(m => m.Control == other.Control)?.Bounds ?? other.Bounds;
+                                var key = KeyOf(other);
+                                // A panel whose first controls change has another label.
+                                if (key.Length > 0 && key[0] != '(' && after.Places.Single(p => KeyOf(p) == key).Bounds is var now && !IsNear(goes, now))
+                                    wrong.Add($"{name} to {into ?? "form"} {slot.Number}: {key} at {goes} and not {now}");
+                            }
+                        }
+                        seen.Add((into, slot.IsFree));
+                    }
+                }
+            }
+        });
+
+        Assert.AreEqual("", string.Join(Environment.NewLine, wrong));
+        // Every container has a slot, and the ones that place their controls one that is not free.
+        Assert.IsTrue(Containers.All(into => seen.Any(s => s.Item1 == into)));
+        Assert.IsTrue(new[] { "wrap", "#0", "#1", "#2", "#3" }.All(into => seen.Contains((into, false))));
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("wrap")]
+    [DataRow("grid")]
+    [DataRow("fraNested")]
+    [DataRow("#0")]
+    [DataRow("#1")]
+    public void TheZones_CoverTheContainer(string? into)
+    {
+        var (slots, place) = With(Document, design => (design.Drop(Document, Of(into), null, [], "TextBox", English).Slots, design.Places.Single(p => p.Control == Of(into))));
+        var client = place.Client ?? place.Bounds;
+
+        for (var x = client.X + 0.5; x < client.Right; x += 4)
+        {
+            for (var y = client.Y + 0.5; y < client.Bottom; y += 4)
+                Assert.IsTrue(slots.Any(slot => slot.Zone.Contains(new Point(x, y))), $"{x}, {y}");
+        }
+    }
+
+    [TestMethod]
+    public void AToolDraggedIn_IsAChildInTheSlot()
+    {
+        var wrong = new List<string>();
+        UI.Run(() =>
+        {
+            using var design = new DesignForm();
+            using var after = new DesignForm();
+            foreach (var into in Containers)
+            {
+                foreach (var tool in new[] { "TextBox", "StackPanel", "MultiPage" })
+                {
+                    design.Read(Document);
+                    foreach (var slot in design.Drop(Document, Of(into), null, [], tool, English).Slots)
+                    {
+                        var at = slot.Zone.Position + new Point(3, 2);
+                        var edit = design.Add(Document, tool, Of(into), null, slot.Number, at.X, at.Y, null, null, English);
+                        after.Read(Applied(Document, edit));
+                        var lands = after.Places.Single(p => p.Control == edit.Select[0]);
+                        if (lands.ClassName != tool || !IsNear(slot.IsFree ? new(at, lands.Bounds.Size) : slot.Place[0].Bounds, lands.Bounds))
+                            wrong.Add($"{tool} to {into ?? "form"} {slot.Number}: {lands.ClassName} {lands.Bounds}");
+                    }
+                }
+            }
+        });
+
+        Assert.AreEqual("", string.Join(Environment.NewLine, wrong));
+    }
+
+    // Drawn as a rectangle, or added with no mouse: no slot is asked for.
+    [TestMethod]
+    [DataRow(null, null, "bar", 340d, 170d, 61d, 33d, DisplayName = "on the form, over a panel")]
+    [DataRow("fraNested", "fraNested", null, 340d, 450d, 61d, 33d, DisplayName = "in a Frame")]
+    [DataRow("grid", "grid", "lblCity", 130d, 340d, 61d, 33d, DisplayName = "in the cell it is over")]
+    [DataRow("#1", "#1", "cmdMiddle", 430d, 300d, 61d, 33d, DisplayName = "in a dock, undocked")]
+    [DataRow("#0", "#0", "lstHelp", 184d, 144d, 61d, 33d, DisplayName = "last in a stack")]
+    public void AToolWithNoSlot_IsWhereItIsDrawn_OnTop(string? into, string? parent, string? after, double left, double top, double width, double height)
+    {
+        var (place, before) = UI.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(Document);
+            var edit = design.Add(Document, "TextBox", Of(into), null, null, left, top, width, height, English);
+            design.Read(Applied(Document, edit));
+            var at = design.Places.Select(p => p.Control).ToList().IndexOf(edit.Select[0]);
+            return (design.Places[at], design.Places.Take(at).Last(p => p.Parent == design.Places[at].Parent && p.Name is not null));
+        });
+
+        Assert.AreEqual((new Rect(left, top, width, height), Of(parent)), (place.Bounds, place.Parent));
+        if (after is not null)
+            Assert.AreEqual(after, before.Name);
+    }
+
+    private static string Form(string inner) => $"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"f\" Width=\"400\" Height=\"300\">\n{inner}\n</Form>\n";
+
+    private const string Two = """
+          <!-- above -->
+          <TextBox
+              TabIndex="3" Name="a"
+              Left="8" Top="200" Width="50"
+              Height="20">
+            <TextBox.Text>one
+          two</TextBox.Text>
+          </TextBox>   <!-- beside -->
+          <StackPanel Height="90" Width="100">
+            <Label Name="b" Height="20" /> <!-- b's -->
+            <Label Name="c" Height="20" />
+          </StackPanel>
+        """;
+
+    // The text around a control is the user's: only its lines move, with the comment beside them, and only what places it changes.
+    [TestMethod]
+    [DataRow("\n")]
+    [DataRow("\r\n")]
+    public void AMove_KeepsTheTextOfTheControl(string newLine)
+    {
+        const string into = """
+              <!-- above -->
+              <StackPanel Height="90" Width="100">
+                <Label Name="b" Height="20" /> <!-- b's -->
+                <TextBox
+                    TabIndex="3" Name="a" Width="50"
+                    Height="20">
+                  <TextBox.Text>one
+              two</TextBox.Text>
+                </TextBox>   <!-- beside -->
+                <Label Name="c" Height="20" />
+              </StackPanel>
+            """;
+        var text = Form(Lf(Two)).Replace("\n", newLine);
+
+        var moved = Applied(text, With(text, design => design.Move(text, [new("A", null)], Of("#0"), null, 1, 0, 0, English)));
+
+        Assert.AreEqual(Form(Lf(into)).Replace("\n", newLine), moved);
+    }
+
+    private static string Lf(string text) => text.Replace("\r\n", "\n");
+
+    [TestMethod]
+    // Out of a stack: its place, and no size that the stack gave it.
+    [DataRow("<StackPanel><Label Name='a' Height='20' Anchor='Left, Right' /></StackPanel>", "a", null, 0,
+        "<StackPanel></StackPanel><Label Name='a' Height='20' Anchor='Left, Right' Left='30' Top='40' Margin='0, 0, 274, 0' />", DisplayName = "out of a stack, held to both sides")]
+    [DataRow("<StackPanel><Label Name='a' Height='20' Width='30' /></StackPanel>", "a", null, 0,
+        "<StackPanel></StackPanel><Label Name='a' Height='20' Width='30' Left='30' Top='40' />", DisplayName = "out of a stack")]
+    // Into a panel that is one tag, or has no attributes: one more line each.
+    [DataRow("<Label Name='a' Left='1' Top='2' /><StackPanel/>", "a", "#0", 0, "<StackPanel>\n  <Label Name='a' />\n</StackPanel>", DisplayName = "into a single tag")]
+    // Within a container, what is above what stays.
+    [DataRow("<Label Name='a' Left='1' Top='2' /><Label Name='b' />", "a", null, 0, "<Label Name='a' Left='30' Top='40' /><Label Name='b' />", DisplayName = "on the form")]
+    [DataRow("<Label Name='a' /><DockPanel Width='100' Height='80'><Label Name='b' Dock='Top' /><Label Name='c' /></DockPanel>", "a", "#0", 0,
+        "<DockPanel Width='100' Height='80'><Label Name='b' Dock='Top' /><Label Name='a' Dock='Top' /><Label Name='c' /></DockPanel>", DisplayName = "after those of its edge")]
+    [DataRow("<Label Name='a' Dock='Bottom' /><GridPanel Width='100' Height='80' RowHeights='*, *'><Label Name='b' /></GridPanel>", "a", "#0", 1,
+        "<GridPanel Width='100' Height='80' RowHeights='*, *'><Label Name='b' /><Label Name='a' Row='1' Left='30' Top='0' /></GridPanel>", DisplayName = "into a cell")]
+    public void AMove_WritesWhatPlacesTheControl(string inner, string name, string? into, int slot, string moved)
+    {
+        string Line(string line) => $"<Form xmlns='{FormXaml.Namespace2026_1}' Name='f' Width='400' Height='300'>{line}</Form>";
+        var text = Line(inner);
+
+        var result = Applied(text, With(text, design => design.Move(text, [Of(name)!], Of(into), null, slot, 30, 40, English)));
+
+        Assert.AreEqual(Line(moved), result);
+    }
+
+    [TestMethod]
+    [DataRow("b", DockSide.Top, "bacd")]
+    [DataRow("b", DockSide.Left, "abcd")]
+    [DataRow("a", DockSide.Top, "abcd")]
+    [DataRow("a", DockSide.Bottom, "bacd")]
+    [DataRow("c", DockSide.Top, "acbd")]
+    [DataRow("a,c", DockSide.Bottom, "bacd")]
+    public void AnArrowKey_MovesAlongAStack(string names, DockSide side, string order)
+    {
+        var text = Form("<StackPanel Width='100' Height='200'>" + string.Concat("abcd".Select(n => $"<Label Name='{n}' Height='20' />")) + "</StackPanel>");
+
+        Assert.AreEqual(order, Order(text, names, side));
+    }
+
+    // Two lines of two: a b, c d.
+    [TestMethod]
+    [DataRow("a", DockSide.Right, "bacd")]
+    [DataRow("a", DockSide.Bottom, "bacd")]
+    [DataRow("b", DockSide.Bottom, "acbd")]
+    [DataRow("d", DockSide.Top, "adbc")]
+    [DataRow("a", DockSide.Top, "abcd")]
+    public void AnArrowKey_MovesToTheNextLineOfAWrap(string names, DockSide side, string order)
+    {
+        var text = Form("<WrapPanel Width='100' Height='200'>" + string.Concat("abcd".Select(n => $"<Label Name='{n}' Width='40' Height='20' />")) + "</WrapPanel>");
+
+        Assert.AreEqual(order, Order(text, names, side));
+    }
+
+    private static string Order(string text, string names, DockSide side) => string.Concat(FormXaml.Read(
+        Applied(text, With(text, design => design.Step(text, [.. names.Split(',').Select(n => Of(n)!)], side, English)))).Form!.Root.Descendants().Select(c => c.Name));
+
+    [TestMethod]
+    public void AnArrowKey_DocksADockedControl_AndLeavesAFreeOne()
+    {
+        var (docked, free) = With(Document, design => (design.Step(Document, [new("lstPlaces", null)], DockSide.Right, English),
+            design.Step(Document, [new("cmdFree", null)], DockSide.Right, English)));
+
+        Assert.AreEqual(Document.Replace("Dock=\"Left\"", "Dock=\"Right\""), Applied(Document, docked));
+        Assert.IsEmpty(free.Edits);
+        Assert.IsNull(free.Problem);
+    }
+
+    // The numbers are those of the text after the edit, for what is moved and for what is added.
+    [TestMethod]
+    public void APanel_HasItsNewNumberOnceItMoved()
+    {
+        var text = Form("<StackPanel Width='90'></StackPanel><WrapPanel Top='100'></WrapPanel><Frame Name='fra' Left='100'><GridPanel /></Frame>");
+
+        var (labels, moved, added) = With(text, design => (design.Places.Where(p => p.Control?.Panel is not null).Select(p => (p.Control!.Panel, p.Label)).ToArray(),
+            design.Move(text, [Of("#0")!], new("FRA", null), null, 0, 110, 50, English), design.Add(text, "DockPanel", null, null, 0, 9, 9, null, null, English)));
+
+        CollectionAssert.AreEqual(new (int?, string?)[] { (0, "(StackPanel)"), (1, "(WrapPanel)"), (2, "(GridPanel)") }, labels);
+        Assert.AreEqual(Of("#2"), moved.Select.Single());
+        Assert.AreEqual(Of("#3"), added.Select.Single());
+        StringAssert.Contains(Applied(text, added), "<DockPanel Left=\"9\" Top=\"9\" Width=\"288\" Height=\"192\" Padding=\"8\" />");
+    }
+
+    [TestMethod]
+    public void WhatCannotGoThere_IsRefused()
+    {
+        var problems = With(Document, design => new[]
+        {
+            design.Move(Document, [Of("#2")!], Of("#3"), null, 0, 0, 0, English),
+            design.Move(Document, [Of("cmdOK")!], Of("#0"), null, 9, 0, 0, English),
+            design.Move(Document, [Of("cmdOK")!], Of("#0"), null, null, 0, 0, English),
+            design.Move(Document, [Of("cmdOK")!], Of("cmdFree"), null, 0, 0, 0, English),
+            design.Move(Document, [Of("#9")!], null, null, 0, 0, 0, English),
+            design.Move(Document, [], null, null, 0, 0, 0, English),
+            design.Add(Document, "Line", Of("#0"), null, 0, 0, 0, null, null, English),
+            design.Add(Document, "Timer", Of("wrap"), null, 0, 0, 0, null, null, English),
+        });
+
+        foreach (var (at, edit) in problems.Index())
+        {
+            Assert.IsNotNull(edit.Problem, $"{at}");
+            Assert.IsEmpty(edit.Edits);
+        }
+    }
+
+    // A number of a slot, or of a panel, and a place in the picture are good for the text that the picture shows alone.
+    [TestMethod]
+    public void AnotherTextThanTheOneShown_IsRefused_AndTheSameOneIsNotReadAgain()
+    {
+        var other = Document.Replace("cmdOK", "cmdYes");
+
+        var (rebuilds, isSame, problems, later) = UI.Run(() =>
+        {
+            using var design = new DesignForm();
+            var read = design.Read(Document);
+            design.Drop(Document, null, null, [new("cmdOK", null)], null, English);
+            var same = ReferenceEquals(read, design.Read(Document));
+            IReadOnlyList<DesignControl> controls = [new("cmdFree", null)];
+            string?[] refused =
+            [
+                design.Drop(other, null, null, controls, null, English).Problem,
+                design.Move(other, controls, null, null, 0, 1, 1, English).Problem,
+                design.Step(other, controls, DockSide.Top, English).Problem,
+                design.Add(other, "Label", null, null, 0, 1, 1, null, null, English).Problem,
+                design.Place(other, [new(controls[0], 1, 1, 10, 10)], English).Problem,
+            ];
+            var made = design.Rebuilds;
+            design.Read(other);
+            return (made, same, refused, design.Drop(Document, null, null, controls, null, English).Problem);
+        });
+
+        Assert.AreEqual(1, rebuilds);
+        Assert.IsTrue(isSame);
+        Assert.IsTrue(problems.All(problem => problem is not null));
+        Assert.IsNotNull(later);
+    }
+
+    [TestMethod]
+    public void APlacedControl_IsGivenItsSizeAlone_AndAFreeOneItsPlace()
+    {
+        var edited = With(Document, design =>
+        {
+            DesignMove By(string name, double across, double down, double wider, double higher)
+            {
+                var bounds = design.Places.Single(p => p.Control == Of(name)).Bounds;
+                return new(Of(name), bounds.X + across, bounds.Y + down, bounds.Width + wider, bounds.Height + higher);
+            }
+
+            return Applied(Document, design.Place(Document, [By("cmdCancel", 0, 0, 0, 8), By("lstPlaces", 5, 5, 12, 0), By("cmdMiddle", 4, -4, 0, 0),
+                By("lblCity", 1, 2, 0, 0), By("#3", 0, 0, 0, -6)], English));
+        });
+
+        Assert.AreEqual(Document
+            .Replace("\"cmdCancel\" Height=\"32\"", "\"cmdCancel\" Height=\"40\"")
+            .Replace("Dock=\"Left\" Width=\"88\"", "Dock=\"Left\" Width=\"100\"")
+            .Replace("Left=\"120\" Top=\"64\"", "Left=\"124\" Top=\"60\"")
+            .Replace("Row=\"1\" Left=\"8\" Top=\"8\"", "Row=\"1\" Left=\"9\" Top=\"10\"")
+            .Replace("Height=\"46\"", "Height=\"40\""), edited);
+    }
+
+    // A container takes what it holds along: what is dragged with it stays where it is in it.
+    [TestMethod]
+    [DataRow("fra,lbl", "fra", DisplayName = "a Frame and its control")]
+    [DataRow("lbl,fra", "fra", DisplayName = "its control first")]
+    [DataRow("fra,inner,cmd", "fra", DisplayName = "a Frame in a Frame")]
+    [DataRow("cmd,inner,fra", "fra", DisplayName = "the innermost first")]
+    [DataRow("fra,cmd", "fra", DisplayName = "the Frame between them not dragged")]
+    [DataRow("#1,txt", "#1", DisplayName = "a panel without a name, and the control in its cell")]
+    [DataRow("txt,#1", "#1", DisplayName = "the control in its cell first")]
+    [DataRow("#0,held,chk", "#0", DisplayName = "a stack, a Frame it places, and the control in that")]
+    [DataRow("chk,held,#0", "#0", DisplayName = "the same, the innermost first")]
+    public void WhatIsDraggedWithItsContainer_StaysWhereItIsInIt(string names, string outermost)
+    {
+        const string text = $"""
+            <Form xmlns="{FormXaml.Namespace2026_1}" Name="f" Width="600" Height="500">
+              <Frame Name="fra" Left="10" Top="20" Width="200" Height="160">
+                <Label Name="lbl" Left="5" Top="6" Width="40" Height="17" />
+                <Frame Name="inner" Left="20" Top="30" Width="120" Height="90"><CommandButton Name="cmd" Left="7" Top="8" Width="50" Height="24" /></Frame>
+              </Frame>
+              <StackPanel Left="300" Top="20" Width="150" Height="160">
+                <Frame Name="held" Height="90"><CheckBox Name="chk" Left="9" Top="10" Width="60" Height="17" /></Frame>
+              </StackPanel>
+              <GridPanel Left="10" Top="250" Width="200" Height="100" ColumnWidths="80, *"><TextBox Name="txt" Column="1" Left="3" Top="4" Width="60" Height="22" /></GridPanel>
+            </Form>
+            """;
+        IReadOnlyList<DesignControl> dragged = [.. names.Split(',').Select(name => Of(name)!)];
+
+        var (placed, moved, alone) = With(text, design =>
+        {
+            DesignMove By(DesignControl control)
+            {
+                var at = design.Places.Single(p => p.Control == control).Bounds;
+                return new(control, at.X + 30, at.Y + 5, at.Width, at.Height);
+            }
+
+            var all = design.Places.Where(p => p.Control is not null && dragged.Contains(p.Control)).Select(p => p.Bounds).ToList();
+            return (Applied(text, design.Place(text, [.. dragged.Select(By)], English)),
+                Applied(text, design.Move(text, dragged, null, null, 0, all.Min(b => b.X) + 30, all.Min(b => b.Y) + 5, English)),
+                Applied(text, design.Place(text, [By(Of(outermost)!)], English)));
+        });
+
+        Assert.AreNotEqual(text, alone);
+        Assert.AreEqual(alone, placed);
+        Assert.AreEqual(alone, moved);
+    }
+
+    [TestMethod]
+    public void AControl_GoesWhereItIsAsked_ThoughItsContainerGoesElsewhere()
+    {
+        var text = Form("""<Frame Name="fra" Left="10" Top="20" Width="200" Height="160"><Label Name="lbl" Left="5" Top="6" Width="40" Height="17" /></Frame>""");
+
+        var edited = With(text, design =>
+        {
+            Rect At(string name) => design.Places.Single(p => p.Name == name).Bounds;
+            return Applied(text, design.Place(text, [new(Of("lbl"), At("lbl").X + 1, At("lbl").Y, 40, 17), new(Of("fra"), At("fra").X - 4, At("fra").Y + 2, 200, 160)], English));
+        });
+
+        Assert.AreEqual(text.Replace("Left=\"10\" Top=\"20\"", "Left=\"6\" Top=\"22\"").Replace("Left=\"5\" Top=\"6\"", "Left=\"10\" Top=\"4\""), edited);
+    }
+
+    [TestMethod]
+    public void APlace_SaysWhatItsContainerMakesOfIt()
+    {
+        var places = With(Document, design => design.Places);
+
+        DesignPlace Named(string name) => places.Single(p => p.Control == Of(name));
+        Assert.AreEqual("(StackPanel: cmdOK, cmdCancel, …)", Named("#0").Label);
+        Assert.AreEqual("(StackPanel: StackPanel, cmdOuter)", Named("#2").Label);
+        Assert.AreEqual((Of("#0"), true, DockSide.None), (Named("cmdOK").Parent, Named("cmdOK").IsPlaced, Named("cmdOK").Dock));
+        Assert.AreEqual((Of("#1"), true, DockSide.Left), (Named("lstPlaces").Parent, Named("lstPlaces").IsPlaced, Named("lstPlaces").Dock));
+        Assert.AreEqual((Of("#3"), Of("#2"), Of("fraNested")), (Named("cmdInner").Parent, Named("#3").Parent, Named("#2").Parent));
+        Assert.AreEqual((4, 2, false), (Named("grid").Cells.Count, Named("lblCity").Cell, Named("lblCity").IsPlaced));
+        Assert.IsTrue(Named("#0").IsPanel && Named("#0").PlacesControls && Named("grid").IsPanel && !Named("grid").PlacesControls && !Named("fraNested").IsPanel);
+        var order = places.Select(p => p.Control).ToList();
+        Assert.IsTrue(order.IndexOf(Of("#2")) < order.IndexOf(Of("#3")) && order.IndexOf(Of("#3")) < order.IndexOf(Of("cmdInner")));
+    }
+
+    [TestMethod]
+    public void AnOwnAreaOfAPage_IsMarked_AndStaysThere()
+    {
+        var text = Form("""
+            <MultiPage Name="mlt" Left="8" Top="8" Width="300" Height="200">
+              <Page Name="pag" Caption="One"><GridPanel Anchor="Left, Top, Right, Bottom" RowHeights="*, *"><StackPanel Left="4" Top="4" Width="80" Height="60" /><GridPanel Name="grd" /></GridPanel></Page>
+            </MultiPage>
+            """);
+
+        var (places, moved, resized) = With(text, design => (design.Places, design.Move(text, [Of("#0")!], null, null, null, 20, 20, English),
+            design.Place(text, [new(Of("#0"), 20, 20, 100, 100)], English)));
+
+        Assert.AreEqual(Of("#0"), places.Single(p => p.IsOwnArea).Control);
+        Assert.IsTrue(places.Any(p => p.Control == Of("#1")));
+        Assert.IsNotNull(moved.Problem);
+        Assert.AreEqual(moved.Problem, resized.Problem);
+    }
+
+    [TestMethod]
+    public void APanelWithoutAName_TakesOne()
+    {
+        string Named(string name) => Applied(Document, FormDesign.Set(Document, [Of("#1")!], "name", name, English));
+
+        Assert.AreEqual(Document.Replace("<DockPanel Left", "<DockPanel Name=\"dock\" Left"), Named("dock"));
+        Assert.IsNotNull(FormDesign.Set(Document, [Of("#1")!], "Name", "CMDOK", English).Problem);
+        Assert.IsNotNull(FormDesign.Set(Document, [new("wrap", null)], "Name", "other", English).Problem);
+    }
+}

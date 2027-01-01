@@ -69,6 +69,18 @@
   <data name="Class.TabStrip" xml:space="preserve">
     <value>Onglets</value>
   </data>
+  <data name="Class.StackPanel" xml:space="preserve">
+    <value>Panneau en pile</value>
+  </data>
+  <data name="Class.WrapPanel" xml:space="preserve">
+    <value>Panneau à la ligne</value>
+  </data>
+  <data name="Class.DockPanel" xml:space="preserve">
+    <value>Panneau à bords</value>
+  </data>
+  <data name="Class.GridPanel" xml:space="preserve">
+    <value>Panneau en grille</value>
+  </data>
   <data name="Class.ScrollBar" xml:space="preserve">
     <value>Barre de défilement</value>
   </data>
@@ -116,6 +128,21 @@
   </data>
   <data name="NoControl" xml:space="preserve">
     <value>Le formulaire n'a pas de contrôle {0}.</value>
+  </data>
+  <data name="NoPanel" xml:space="preserve">
+    <value>Le formulaire n'a pas ce panneau.</value>
+  </data>
+  <data name="NameTaken" xml:space="preserve">
+    <value>Le formulaire a déjà un contrôle {0}.</value>
+  </data>
+  <data name="NoSlot" xml:space="preserve">
+    <value>Le conteneur n'a pas cette place pour le contrôle.</value>
+  </data>
+  <data name="IntoItself" xml:space="preserve">
+    <value>Un contrôle ne peut pas aller dans lui-même ni dans ce qu'il contient.</value>
+  </data>
+  <data name="Stale" xml:space="preserve">
+    <value>Le formulaire a changé depuis que son image a été dessinée.</value>
   </data>
   <data name="NoClass" xml:space="preserve">
     <value>{0} n'est pas un contrôle que le concepteur peut ajouter.</value>
