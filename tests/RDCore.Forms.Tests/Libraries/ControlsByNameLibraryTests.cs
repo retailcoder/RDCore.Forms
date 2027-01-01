@@ -18,7 +18,8 @@ public sealed class ControlsByNameLibraryTests
         "UserForm.Controls Frame.Controls Page.Controls UserForm2.Controls Frame2.Controls")]
     [DataRow("RDForms",
         "Form._Default Form.Controls MDIForm._Default MDIForm.Controls UserControl._Default UserControl.Controls "
-        + "PropertyPage._Default PropertyPage.Controls Frame.Controls MultiPage.Pages Page.Controls")]
+        + "PropertyPage._Default PropertyPage.Controls Frame.Controls MultiPage.Pages Page.Controls "
+        + "StackPanel.Controls WrapPanel.Controls DockPanel.Controls GridPanel.Controls")]
     public void TheMembersThatGiveControlsByName_AreTheseAndNoOthers(string name, string expected)
     {
         Assert.IsTrue(RDFormsLibraries.Instance.TryGet(name, out var library));
