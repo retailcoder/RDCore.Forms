@@ -84,10 +84,11 @@ internal sealed class DesignSlots
     {
         var columns = shown[into].Held!.Columns!.Count;
         var used = into.Arranged.Select(control => FormLayout.CellOf(shown[control])).OfType<(int Row, int Column, int)>().Select(cell => (cell.Row, cell.Column)).ToHashSet();
+        var inside = FormLayout.InsideOf(shown[into]);
         var slots = cells.Select((cell, number) =>
         {
             var (row, column) = (number / columns, number % columns);
-            var seen = Seen(cell, isEmpty: !used.Contains((row, column)));
+            var seen = Seen(cell, isEmpty: !used.Contains((row, column)), inside);
             // What is beside the outer cells is theirs.
             var left = column == 0 ? Math.Min(client.X, seen.X) : seen.X;
             var top = row == 0 ? Math.Min(client.Y, seen.Y) : seen.Y;
@@ -106,9 +107,18 @@ internal sealed class DesignSlots
         return [.. slots.OrderByDescending(slot => slot.IsSmall).Select(slot => slot.Slot)];
     }
 
-    // An empty panel or cell takes the mouse, however small it is.
-    public static LayoutArea Seen(LayoutArea area, bool isEmpty) =>
-        isEmpty ? area with { Width = Math.Max(area.Width, 16), Height = Math.Max(area.Height, 16) } : area;
+    // An empty panel or cell is drawn and takes the mouse, however small it is. At the far side of what it is in, it grows the other way.
+    public static LayoutArea Seen(LayoutArea area, bool isEmpty, LayoutArea? within = null)
+    {
+        const double smallest = 16;
+        if (!isEmpty)
+            return area;
+        if (area.Width < smallest)
+            area = area with { X = within is { } across ? Math.Max(across.X, Math.Min(area.X, across.X + across.Width - smallest)) : area.X, Width = smallest };
+        if (area.Height < smallest)
+            area = area with { Y = within is { } down ? Math.Max(down.Y, Math.Min(area.Y, down.Y + down.Height - smallest)) : area.Y, Height = smallest };
+        return area;
+    }
 
     // A StackPanel and a WrapPanel have a slot before each child, and one after the last: a zone ends at the middle of a child, as it is now.
     private List<PanelSlot> InLines(ComponentInstance into, IReadOnlyList<ComponentInstance> dragged, LayoutArea client)

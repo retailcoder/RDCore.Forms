@@ -40,8 +40,6 @@ public sealed partial class DesignForm : IDisposable
 {
     private const double BoxWidth = 80;
     private const double BoxHeight = 32;
-    // An empty cell, and a panel, that is smaller than this is drawn as large as this, over the controls.
-    private const double SmallestPanel = 16;
 
     private readonly Func<ComponentInstance, IFileSystem, Control?> make;
     private readonly EmptyFileSystem fileSystem = new();
@@ -356,12 +354,14 @@ public sealed partial class DesignForm : IDisposable
         {
             foreach (var panel in holder.Arranged.Where(held => ComponentClasses.IsPanel(held.Class)))
             {
-                var area = ToRect(FormLayout.AreaDrawn(panel));
+                var area = FormLayout.AreaDrawn(panel);
+                var seen = DesignSlots.Seen(area, isEmpty: panel.Arranged.Count == 0);
                 Rect? shown = FormLayout.ShownOf(panel) is { } around ? ToRect(around) : null;
-                if (area.Width < SmallestPanel || area.Height < SmallestPanel)
-                    above.Add(new(Enlarged(area, null), shown));
+                // What is drawn larger than it is goes over the controls.
+                if (seen != area)
+                    above.Add(new(ToRect(seen), shown));
                 else if (panel.IsUnnamed)
-                    below.Add(new(area, shown));
+                    below.Add(new(ToRect(area), shown));
                 if (!panel.IsUnnamed)
                     continue;
                 AddInside(panel, ToRect(FormLayout.ShownIn(panel)));
@@ -372,11 +372,11 @@ public sealed partial class DesignForm : IDisposable
         void AddInside(ComponentInstance holder, Rect? shown)
         {
             var arranger = ComponentClasses.IsPanel(holder.Class) ? holder : holder.OwnArea;
-            var inside = ToRect(FormLayout.InsideOf(holder));
+            var inside = FormLayout.InsideOf(holder);
             if (arranger is not null && arranger.Get(P.Padding) != default)
-                below.Add(new(inside, shown));
+                below.Add(new(ToRect(inside), shown));
             var cells = FormLayout.CellsOf(holder);
-            var taken = cells.Count == 0 ? [] : holder.Arranged.Select(FormLayout.CellOf).OfType<(int Row, int Column, int Columns)>().Select(cell => cell.Row * cell.Columns + cell.Column).ToHashSet();
+            var used = UsedCellsOf(holder);
             for (var i = 0; i < cells.Count; i++)
             {
                 var cell = ToRect(cells[i]);
@@ -385,20 +385,9 @@ public sealed partial class DesignForm : IDisposable
                     below.Add(new(new Rect(cell.X - 1, cell.Y, 1, cell.Height), shown));
                 if (cell.Y > inside.Y)
                     below.Add(new(new Rect(cell.X, cell.Y - 1, cell.Width, 1), shown));
-                if ((cell.Width < SmallestPanel || cell.Height < SmallestPanel) && !taken.Contains(i))
-                    above.Add(new(Enlarged(cell, inside), shown));
+                if (DesignSlots.Seen(cells[i], !used.Contains(i), inside) is var seen && seen != cells[i])
+                    above.Add(new(ToRect(seen), shown));
             }
-        }
-
-        static Rect ToRect(LayoutArea area) => new(area.X, area.Y, area.Width, area.Height);
-
-        // At the far side of what it is in, it grows the other way.
-        static Rect Enlarged(Rect area, Rect? within)
-        {
-            var (width, height) = (Math.Max(area.Width, SmallestPanel), Math.Max(area.Height, SmallestPanel));
-            return within is { } around
-                ? new Rect(Math.Max(around.X, Math.Min(area.X, around.Right - width)), Math.Max(around.Y, Math.Min(area.Y, around.Bottom - height)), width, height)
-                : new Rect(area.X, area.Y, width, height);
         }
     }
 
@@ -471,13 +460,19 @@ public sealed partial class DesignForm : IDisposable
     // Where the children of a container count from, on the canvas they are drawn on.
     private static Point InsideOf(ComponentInstance container) => FormLayout.CornerOf(container) is var (x, y) ? new(x, y) : default;
 
-    private static Rect Seen(Rect area, bool isEmpty) => DesignSlots.Seen(AreaOf(area), isEmpty) is var seen ? new(seen.X, seen.Y, seen.Width, seen.Height) : area;
+    private static Rect Seen(Rect area, bool isEmpty) => ToRect(DesignSlots.Seen(AreaOf(area), isEmpty));
 
     private static IReadOnlyList<Rect> CellsOf(ComponentInstance container, Point corner)
     {
-        var used = container.Arranged.Select(FormLayout.CellOf).OfType<(int Row, int Column, int Columns)>().Select(cell => cell.Row * cell.Columns + cell.Column).ToHashSet();
-        return [.. FormLayout.CellsOf(container).Select((cell, at) => Seen(new Rect(corner.X + cell.X, corner.Y + cell.Y, cell.Width, cell.Height), !used.Contains(at)))];
+        var (used, inside) = (UsedCellsOf(container), FormLayout.InsideOf(container));
+        return [.. FormLayout.CellsOf(container).Select((cell, at) => ToRect(DesignSlots.Seen(cell, !used.Contains(at), inside)).Translate(corner))];
     }
+
+    // The cells of a container that hold a control, by their place among its CellsOf.
+    private static HashSet<int> UsedCellsOf(ComponentInstance container) =>
+        [.. container.Arranged.Select(FormLayout.CellOf).OfType<(int Row, int Column, int Columns)>().Select(cell => cell.Row * cell.Columns + cell.Column)];
+
+    private static Rect ToRect(LayoutArea area) => new(area.X, area.Y, area.Width, area.Height);
 
     // What the layout says of a control, a panel without a name included.
     private static DesignPlace WithLayout(DesignPlace place, ComponentInstance component)

@@ -80,6 +80,17 @@ public sealed class DesignFormMovesTests
     // A panel without a name is found again by what it holds, as its number can be another one after an edit.
     private static string KeyOf(DesignPlace place) => place.Name is null ? "" : place.Name.Length > 0 ? place.Name : place.Label!;
 
+    // The picture draws the same box: DesignFormPanelTests.
+    [TestMethod]
+    public void AnEmptyLastRow_TakesTheMouse_WhereItIsDrawn()
+    {
+        var document = $"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"F\" Width=\"300\" Height=\"200\"><GridPanel Anchor=\"Left, Top, Right, Bottom\" RowHeights=\"*, Auto\" /></Form>";
+        var (form, zone) = With(document, design => (design.Places[0], design.Drop(document, null, null, [], "TextBox", English).Slots.Single(slot => slot.Number == 1).Zone));
+        var expected = new Rect(form.Bounds.X, form.Bounds.Y + 184, 300, 16);
+
+        Assert.AreEqual((expected, expected), (form.Cells[1], zone));
+    }
+
     private static bool IsNear(Rect one, Rect other) => Math.Abs(one.X - other.X) < 0.01 && Math.Abs(one.Y - other.Y) < 0.01
         && Math.Abs(one.Width - other.Width) < 0.01 && Math.Abs(one.Height - other.Height) < 0.01;
 
