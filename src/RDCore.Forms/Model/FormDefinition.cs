@@ -244,8 +244,9 @@ public sealed class FormDefinition
     /// <exception cref="FormErrorException">
     /// <paramref name="type"/> is a menu's or a root's class: 720, not a valid control type. <paramref name="name"/> is empty or
     /// white space: 728, not a legal control name. A component of the form other than its root and the pages has the name, compared without
-    /// regard to case, or, for a page, another page of its MultiPage has it: 727. <paramref name="container"/> holds no controls, or none of the class: 721, not a valid control container. A page goes in
-    /// a MultiPage only, and a MultiPage holds pages only (<see cref="ComponentClasses.CanHold"/>).
+    /// regard to case, or, for a page, another page of its MultiPage has it: 727. <paramref name="container"/> holds no controls, or none of the
+    /// class: 721, not a valid control container. A page goes in a MultiPage only, and a MultiPage holds pages only
+    /// (<see cref="ComponentClasses.CanHold"/>).
     /// </exception>
     /// <exception cref="ArgumentException"><paramref name="container"/> is not a component of this form.</exception>
     /// <remarks>

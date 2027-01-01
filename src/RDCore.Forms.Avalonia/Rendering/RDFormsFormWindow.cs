@@ -641,7 +641,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// The assignment is refused with VB's error, and changes nothing: the errors of <see cref="Invoke"/> for the arguments and for the
     /// value, 380 for a <c>WindowState</c> outside 0 to 2, then 383 for a read-only property, and those of the list members,
     /// a DataGrid's, a TreeView's and a file system list's (see <see cref="Invoke"/>). <c>Items</c>, <c>ListImages</c>, a list's
-    /// <c>SelectedItem</c>, a MultiPage's <c>Pages</c> and <c>SelectedItem</c>, <c>Controls</c>, <c>ActiveControl</c>, <c>Parent</c> and <c>FileTitle</c> are 383 whatever the value.
+    /// <c>SelectedItem</c>, a MultiPage's <c>Pages</c> and <c>SelectedItem</c>, <c>Controls</c>, <c>ActiveControl</c>, <c>Parent</c> and
+    /// <c>FileTitle</c> are 383 whatever the value.
     /// </exception>
     public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value) =>
         inside.Assign(component, property, arguments, value);

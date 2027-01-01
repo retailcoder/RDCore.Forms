@@ -42,10 +42,11 @@ public static class RunTime
     /// </param>
     /// <exception cref="ArgumentException">The component's class does not have <paramref name="property"/>.</exception>
     /// <exception cref="FormErrorException">
-    /// 438 for a property that the component's form does not have (<see cref="PropertyOf"/>); 382 for a property a program cannot set (<see cref="ComponentClass.IsReadOnlyAtRunTime"/>, and on a Visual Basic 6.0 form
-    /// <see cref="ComponentClass.IsReadOnlyAtRunTimeOnAVisualBasic6Form"/>); 380 for a value the property cannot
-    /// hold; 387 for an extent of an aligned or a docked control that its edge fixes (<see cref="AlignLayout.Refusal"/>); a menu item's
-    /// errors for its <c>Caption</c>, <c>Checked</c>, <c>Enabled</c> and <c>Visible</c> (<see cref="FormMenuItem"/>).
+    /// 438 for a property that the component's form does not have (<see cref="PropertyOf"/>); 382 for a property a program cannot set
+    /// (<see cref="ComponentClass.IsReadOnlyAtRunTime"/>, and on a Visual Basic 6.0 form
+    /// <see cref="ComponentClass.IsReadOnlyAtRunTimeOnAVisualBasic6Form"/>); 380 for a value the property cannot hold; 387 for an extent of an
+    /// aligned or a docked control that its edge fixes (<see cref="AlignLayout.Refusal"/>); a menu item's errors for its <c>Caption</c>,
+    /// <c>Checked</c>, <c>Enabled</c> and <c>Visible</c> (<see cref="FormMenuItem"/>).
     /// </exception>
     public static void Assign(ComponentInstance component, PropertyDefinition property, object? value, bool onAVisualBasic6Form = true)
     {
