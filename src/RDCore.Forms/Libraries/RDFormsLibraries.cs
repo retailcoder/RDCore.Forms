@@ -56,8 +56,9 @@ namespace RDCore.Forms.Libraries;
 /// <para>
 /// A member of <c>VB</c> or <c>MSForms</c> that no object of the class answers is not declared: a TextBox of RDForms has no <c>LinkTopic</c>.
 /// The class is not extensible either (<see cref="ClassDescription.IsExtensible"/>), so a name it does not declare is an error where the code is
-/// compiled. A form, a UserControl and a PropertyPage are extensible, as their controls are members of them by their names, and so is
-/// <c>RDForms.Control</c>, whose object is a control of any class.
+/// compiled. A Form, an MDIForm, a UserControl and a PropertyPage are extensible, as their controls are members of them by their names, and so is
+/// <c>RDForms.Control</c>, whose object is a control of any class. No program can have an object of an MDIForm, a UserControl, a PropertyPage or a
+/// ReturnEffect: these keep every member that the legacy libraries and the model describe for them.
 /// </para>
 /// <para>
 /// A class that no legacy class ports to takes the model's default member as its own. <c>RDForms</c> declares MSForms' enumerations by

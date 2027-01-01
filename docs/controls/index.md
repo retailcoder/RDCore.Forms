@@ -150,14 +150,17 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 
 ## The RDForms library
 
-The `RDForms` library declares the members that an object of each class answers, and no others. In code that names the class, as `Dim Box As RDForms.TextBox` does, any other name is an error where the code is compiled. Through an `Object`, it is error 438 when the line runs.
+The `RDForms` library declares, for each class, the members that an object of it answers. In code that names the class, as `Dim Box As RDForms.TextBox` does, any other name is an error where the code is compiled. Through an `Object` or a `Control`, it is an error when the line runs, 438 for most names. In a form's own code without `Option Explicit`, a bare name that the form does not have is a new variable, as any unknown name is.
 
-Some classes take names that they do not declare:
+A few names are taken through an `Object` or a `Control` though the class does not declare them: `Default` and `Cancel` of a CommandButton, and `Align` of a PictureBox, a ProgressBar, a Data control and a StatusBar. RDForms names them `DefaultButtonName`, `CancelButtonName` and `Dock`.
 
-- A `Form`, an `MDIForm`, a `UserControl` and a `PropertyPage`, as their controls are members of them by their names.
-- `Control`, which holds a control of any class.
+Some classes differ:
 
-The `VB` and `MSForms` libraries describe forms that are not ported, and declare every member that VB6 and Microsoft Forms 2.0 do.
+- A `Form`, an `MDIForm`, a `UserControl` and a `PropertyPage` take names that they do not declare, as their controls are members of them by their names.
+- `Control` holds a control of any class, and takes a name that it does not declare.
+- No program can have an object of an `MDIForm`, a `UserControl`, a `PropertyPage` or a `ReturnEffect`: these classes declare all that the legacy libraries and RDForms' model describe for them.
+
+The `VB`, `MSForms` and `MSComctlLib` libraries describe what is not ported, and declare every member that VB6, Microsoft Forms 2.0 and the Windows Common Controls 6.0 do.
 
 ## RDForms.Units
 

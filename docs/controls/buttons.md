@@ -12,7 +12,7 @@ The behaviour of the CommandButton, the CheckBox and the OptionButton was measur
 - An arrow key moves the focus to the previous or next control in its container, and raises no key event.
 - Space raises KeyDown, KeyPress and KeyUp, then Click: see [A control's key events](form-events.md#a-controls-key-events).
 - Enter on the button raises its Click and no key event.
-- The form's `DefaultButtonName` names the button Enter clicks, and its `CancelButtonName` the button Esc clicks, from any control of the form: see [Enter and Esc](form-events.md#enter-and-esc). On a form in the former format, `Default` True and `Cancel` True do the same.
+- The form's `DefaultButtonName` names the button Enter clicks, and its `CancelButtonName` the button Esc clicks, from any control of the form: see [Enter and Esc](form-events.md#enter-and-esc). A form file in the former format can say the same with `Default` True and `Cancel` True on the buttons. Code that names the class of a CommandButton sets the form's two names.
 - The button Enter clicks has the default look: the default button while no CommandButton has the focus, and the focused CommandButton otherwise.
 - `Value` True from code raises Click before the statement returns, with no focus or mouse event, even where the button is disabled or hidden, or its form is disabled, hidden, or loaded and never shown. Click reads `Value` True, and it is False again after. `Value` False does nothing. Setting `Value` True in Click raises Click again, inside the first.
 
@@ -178,7 +178,7 @@ The names an MSForms button takes in RDForms (see [Converting from MSForms](inde
 |`Alignment` of a ToggleButton|None: a ToggleButton has no box.|
 |`TextAlign` of a CheckBox, an OptionButton or a ToggleButton|`Alignment`, with VB's values: left 0, right 1, centre 2.|
 |`WordWrap` of a CheckBox or an OptionButton|`WordWrap`, which is True where the form's file stores none.|
-|`Value`, `TripleState`, `Locked`, `Picture`, `PicturePosition` and the other members of the same name|The same.|
+|`Value`, `Locked`, `Picture` and the other members of the same name|The same. An OptionButton has no `TripleState`, and a CheckBox and an OptionButton have no `PicturePosition`.|
 |A CommandButton's `PicturePosition`|Always set: the file's value, or 7 (`AboveCenter`) where the file stores none, so the button keeps MSForms' layout (see [PicturePosition](#pictureposition)).|
 
 > [!NOTE]
