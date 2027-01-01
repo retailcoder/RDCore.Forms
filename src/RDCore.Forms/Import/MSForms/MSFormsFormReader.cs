@@ -168,7 +168,7 @@ public static class MSFormsFormReader
             }
 
             var rootClass = ComponentClasses.ByTypeName(Map.TypeOf("UserForm")!.RDFormsName)!;
-            var root = new ComponentInstance(rootClass, rootBlock.Name) { IsOnUserForm = true };
+            var root = new ComponentInstance(rootClass, rootBlock.Name);
             ReadDesignerBlock(root, rootBlock);
             var form = new FormDefinition(root);
 
@@ -506,8 +506,7 @@ public static class MSFormsFormReader
         }
 
         // A list's columns, from the four properties that say them. A number that RDForms has no equivalent of is kept as text and reported: a
-        // BoundColumn or a TextColumn of 0, the row's index, and a ColumnCount of -1, as many columns as the rows have. The list keeps the
-        // four as the file has them too, for a form that is not ported.
+        // BoundColumn or a TextColumn of 0, the row's index, and a ColumnCount of -1, as many columns as the rows have.
         private void PortColumns(ComponentInstance instance, string legacyClass, MSFormsProperties properties)
         {
             if (!instance.Class.Has(P.ValueMember))
@@ -522,7 +521,6 @@ public static class MSFormsFormReader
                 Widths = [.. widths.Select(width => width < 0 ? (double?)null : width)],
                 Bound = Math.Max(0, NumberOf("BoundColumn", 1)),
                 Text = Math.Max(-1, NumberOf("TextColumn", -1)),
-                HasHeads = properties.TryGet("ColumnHeads", out var heads) && heads is true,
             };
             columns.ApplyTo(instance);
             if (columns.Count == -1)

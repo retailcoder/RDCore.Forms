@@ -133,7 +133,6 @@ public sealed class FormDefinition
         }
         copies[Root].CodeUnit = Root.CodeUnit;
         copies[Root].Ansi = Root.Ansi;
-        copies[Root].IsOnUserForm = Root.IsOnUserForm;
         var form = new FormDefinition(copies[Root]);
         form.ControlLibraries.AddRange(ControlLibraries);
         form.added.AddRange(added.Select(control => copies[control]));
@@ -190,9 +189,6 @@ public sealed class FormDefinition
     /// <para>
     /// Any other name is accepted, even one that starts with a digit, holds a space, is a keyword, or is the form's own name.
     /// </para>
-    /// <para>
-    /// A UserForm that is not ported takes any name, one taken and an empty one too.
-    /// </para>
     /// </remarks>
     public ComponentInstance AddControl(ComponentClass type, string name, ComponentInstance? container = null) =>
         AddControl(type, name, container, -1);
@@ -209,15 +205,10 @@ public sealed class FormDefinition
             throw new ArgumentException($"{container.Name} is not a component of {Name}.", nameof(container));
         if (type.Kind != ComponentKind.Control)
             throw new FormErrorException(FormError.NotAValidControlType(type.ClassName));
-        // Microsoft Forms takes any name, one taken and an empty one too: a name taken finds the first control that has it.
-        if (!Root.IsOnUserForm)
-        {
-            if (string.IsNullOrWhiteSpace(name))
-                throw new FormErrorException(FormError.NotALegalControlName(name));
-            if (IsNameTaken(name))
-                throw new FormErrorException(FormError.ControlNameTaken(name));
-        }
-
+        if (string.IsNullOrWhiteSpace(name))
+            throw new FormErrorException(FormError.NotALegalControlName(name));
+        if (IsNameTaken(name))
+            throw new FormErrorException(FormError.ControlNameTaken(name));
         if (!ComponentClasses.CanHold(container.Class, type))
             throw new FormErrorException(FormError.NotAValidControlContainer(container.Class.ClassName));
         var control = New(type, name);
@@ -322,9 +313,6 @@ public sealed class FormDefinition
     /// The form has no control of that name: 730, Control not found. The name is a control array's: -2147467262 (&amp;H80004002), No such
     /// interface supported. Otherwise as <see cref="RemoveControl(ComponentInstance)"/>.
     /// </exception>
-    /// <remarks>
-    /// On a UserForm that is not ported, a name no control has is -2147024809, and a control of the form's file is 444.
-    /// </remarks>
     public void RemoveControl(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -332,7 +320,7 @@ public sealed class FormDefinition
         if (ArrayOf(name) is not null)
             throw new FormErrorException(FormError.NoSuchInterface);
         var control = Controls.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))
-                      ?? throw new FormErrorException(Root.IsOnUserForm ? FormError.UserFormInvalidArgument : FormError.ControlNotFound(name));
+                      ?? throw new FormErrorException(FormError.ControlNotFound(name));
         RemoveControl(control);
     }
 
@@ -355,7 +343,7 @@ public sealed class FormDefinition
             throw new FormErrorException(FormError.ControlNotFound(control.Name));
         // an element a program loaded is the Unload statement's to take out (FormControlArray.Unload).
         if (!added.Contains(control) || control.Index is not null)
-            throw new FormErrorException(Root.IsOnUserForm ? FormError.UserFormDesignTimeControls : FormError.CanOnlyRemoveAddedControls);
+            throw new FormErrorException(FormError.CanOnlyRemoveAddedControls);
         RemoveAdded(control);
     }
 

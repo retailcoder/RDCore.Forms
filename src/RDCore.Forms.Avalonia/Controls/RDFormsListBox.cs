@@ -267,49 +267,21 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         Show(ListMembers.With(instance, index, item.Cells.Count > 0 ? item.WithCell(0, FormValue.FromString(text)) : item with { Text = text }));
     }
 
-    void IRDFormsList.SetItem(int index, ListItem item, bool chosen)
-    {
-        Show(ListMembers.With(instance, index, item));
-        if (chosen)
-            Selected(click: true);
-    }
-
-    void IRDFormsList.SetItems(IReadOnlyList<ListItem> items)
-    {
-        ListItem[] rows = [.. items.Select(item => item.In(instance))];
-        if (multi is null && SelectedIndex >= 0 && SelectedIndex < rows.Length)
-        {
-            Show(rows);
-            newIndex = -1;
-            Selected(click: true);
-            return;
-        }
-
-        Clear();
-        instance.Set(P.Items, rows);
-    }
-
-    // Puts items in the places of its own: each place keeps its selection, and the list raises nothing. A multi-select list is given as many as it has.
+    // As many items as there are, in their places: each keeps its selection, and the list raises nothing.
     private void Show(IReadOnlyList<ListItem> items)
     {
         var focus = multi?.Focus;
         Quietly(() =>
         {
-            if (multi is null)
-            {
-                var place = SelectedIndex;
-                ListMembers.Show(items, Items);
-                SelectedIndex = place;
-                return;
-            }
-
             for (var index = 0; index < items.Count; index++)
             {
                 if (Items[index] as string == items[index].Text)
                     continue;
-                var selected = multi.IsSelected(index);
+                var selected = multi?.IsSelected(index) ?? index == SelectedIndex;
                 Items[index] = items[index].Text;
-                if (selected)
+                if (multi is null && selected)
+                    SelectedIndex = index;
+                else if (selected)
                     Selection.Select(index);
             }
         });
