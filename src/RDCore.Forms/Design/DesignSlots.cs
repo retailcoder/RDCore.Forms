@@ -103,7 +103,7 @@ internal sealed class DesignSlots
                 Column = column,
             });
         });
-        // A cell that shows larger than it is lies over those beside it.
+        // A cell that shows larger than it is lies over those beside it: at the far side, over those before it.
         return [.. slots.OrderByDescending(slot => slot.IsSmall).Select(slot => slot.Slot)];
     }
 

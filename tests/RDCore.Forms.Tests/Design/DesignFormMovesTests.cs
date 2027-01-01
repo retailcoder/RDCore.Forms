@@ -220,6 +220,7 @@ public sealed class DesignFormMovesTests
         });
 
         Assert.AreEqual((new Rect(left, top, width, height), Of(parent)), (place.Bounds, place.Parent));
+        Assert.AreEqual(into == "grid" ? 3 : (int?)null, place.Cell);
         if (after is not null)
             Assert.AreEqual(after, before.Name);
     }
@@ -283,12 +284,21 @@ public sealed class DesignFormMovesTests
         "<DockPanel Width='100' Height='80'><Label Name='b' Dock='Top' /><Label Name='a' Dock='Top' /><Label Name='c' /></DockPanel>", DisplayName = "after those of its edge")]
     [DataRow("<Label Name='a' Dock='Bottom' /><GridPanel Width='100' Height='80' RowHeights='*, *'><Label Name='b' /></GridPanel>", "a", "#0", 1,
         "<GridPanel Width='100' Height='80' RowHeights='*, *'><Label Name='b' /><Label Name='a' Row='1' Left='30' Top='0' /></GridPanel>", DisplayName = "into a cell")]
-    public void AMove_WritesWhatPlacesTheControl(string inner, string name, string? into, int slot, string moved)
+    // A margin says where a control is in a free place, and how far it is from the others in a stack.
+    [DataRow("<Label Name='a' Height='20' Anchor='Left, Right' Left='10' Margin='0, 0, 50, 0' /><StackPanel Width='100' Height='80'><Label Name='b' /></StackPanel>", "a", "#0", 0,
+        "<StackPanel Width='100' Height='80'><Label Name='a' Height='20' Anchor='Left, Right' /><Label Name='b' /></StackPanel>", DisplayName = "into a stack, held to both sides")]
+    // The Frame is 100 wider in its stack than it says, and so is the label.
+    [DataRow("<StackPanel Width='200' Height='100'><Frame Name='f1' Width='100' Height='60' Anchor='Left, Right'><Label Name='a' Left='10' Width='50' Height='20' Anchor='Left, Right' /></Frame></StackPanel>",
+        "a", null, 0,
+        "<StackPanel Width='200' Height='100'><Frame Name='f1' Width='100' Height='60' Anchor='Left, Right'></Frame></StackPanel><Label Name='a' Left='30' Width='150' Height='20' Anchor='Left, Right' Top='40' />",
+        DisplayName = "stretched by its anchors")]
+    [DataRow("<Label Name='a' Left='1' />", "a", null, 0, "<Label Name='a' Left='30' />", 0, DisplayName = "along one side only")]
+    public void AMove_WritesWhatPlacesTheControl(string inner, string name, string? into, int slot, string moved, double top = 40)
     {
         string Line(string line) => $"<Form xmlns='{FormXaml.Namespace2026_1}' Name='f' Width='400' Height='300'>{line}</Form>";
         var text = Line(inner);
 
-        var result = Applied(text, With(text, design => design.Move(text, [Of(name)!], Of(into), null, slot, 30, 40, English)));
+        var result = Applied(text, With(text, design => design.Move(text, [Of(name)!], Of(into), null, slot, 30, top, English)));
 
         Assert.AreEqual(Line(moved), result);
     }
@@ -471,6 +481,57 @@ public sealed class DesignFormMovesTests
         Assert.AreNotEqual(text, alone);
         Assert.AreEqual(alone, placed);
         Assert.AreEqual(alone, moved);
+    }
+
+    [TestMethod]
+    public void AContainerThatItsStackPlaces_TakesNothingAlong()
+    {
+        var text = Form("""<StackPanel Left="8" Top="8" Width="200" Height="200"><Frame Name="fra" Width="120" Height="90"><Label Name="lbl" Left="5" Top="6" Width="40" Height="17" /></Frame></StackPanel>""");
+
+        var edited = With(text, design => Applied(text, design.Place(text, [.. new[] { "fra", "lbl" }.Select(name =>
+        {
+            var at = design.Places.Single(p => p.Name == name).Bounds;
+            return new DesignMove(Of(name), at.X + 30, at.Y + 5, at.Width, at.Height);
+        })], English)));
+
+        Assert.AreEqual(text.Replace("Left=\"5\" Top=\"6\"", "Left=\"35\" Top=\"11\""), edited);
+    }
+
+    // The Frame below goes up as the control above it leaves, and the stack in it goes with it.
+    [TestMethod]
+    public void ASlot_CountsThatItsContainerMoves()
+    {
+        var text = Form("""
+            <StackPanel Left="8" Top="8" Width="200" Height="280">
+              <Label Name="above" Height="40" />
+              <Frame Name="fra" Height="150"><StackPanel Left="4" Top="4" Width="100" Height="100"><Label Name="in" Height="20" /></StackPanel></Frame>
+            </StackPanel>
+            """);
+
+        var (before, previewed, landed) = UI.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(text);
+            Rect Above() => design.Places.Single(p => p.Name == "above").Bounds;
+            var was = design.Places.Single(p => p.Name == "in").Bounds;
+            var slot = design.Drop(text, Of("#1"), null, [Of("above")!], null, English).Slots[^1];
+            design.Read(Applied(text, design.Move(text, [Of("above")!], Of("#1"), null, slot.Number, 0, 0, English)));
+            return (was, slot.Place[0].Bounds, Above());
+        });
+
+        Assert.AreEqual(landed, previewed);
+        Assert.IsTrue(landed.Y < before.Bottom);
+    }
+
+    [TestMethod]
+    [DataRow("Line")]
+    [DataRow("Timer")]
+    public void WhatHasNoEdge_GoesAnywhereInADock(string tool)
+    {
+        var (slots, client) = With(Document, design => (design.Drop(Document, Of("#1"), null, [], tool, English).Slots, design.Places.Single(p => p.Control == Of("#1")).Client));
+
+        Assert.HasCount(1, slots);
+        Assert.AreEqual((true, client!.Value), (slots[0].IsFree, slots[0].Zone));
     }
 
     [TestMethod]
