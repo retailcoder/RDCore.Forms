@@ -54,8 +54,8 @@ public abstract class ItemCollection
     /// Adds an item, as a program's <c>Add</c> does.
     /// </summary>
     /// <param name="arguments">
-    /// The arguments, one for each parameter of the class's <see cref="ItemClass.Add"/> in order, of its type; <see langword="null"/> for one the
-    /// program leaves out, wherever it is, and nothing for those left out at the end.
+    /// The arguments, one for each parameter of the class's <see cref="ItemClass.Add"/> in order, each converted to its type by the program
+    /// the form runs for; <see langword="null"/> for one the program leaves out, wherever it is, and nothing for those left out at the end.
     /// </param>
     /// <returns>The item added.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="arguments"/> is <see langword="null"/>.</exception>
@@ -64,6 +64,9 @@ public abstract class ItemCollection
     /// without regard to case: 5, Invalid procedure call or argument. An argument is of another type: 13, Type mismatch, or 94 for <c>Null</c>.
     /// There are too many: 450, Wrong number of arguments. A picture is refused, or a picture of <see cref="ListImages"/> is given none: 481,
     /// Invalid picture. The items are a list's (<see cref="ListItems"/>): 438, Object doesn't support this property or method. Nothing changes.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// An argument is to be converted to its parameter's type, and no <c>RDFormsFormWindow</c> was made for the component's form.
     /// </exception>
     public abstract ComponentItem Add(IReadOnlyList<FormValue?> arguments);
 

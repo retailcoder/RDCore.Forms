@@ -213,7 +213,7 @@ public sealed class ItemMember
     /// </summary>
     /// <param name="component">The component that has the item.</param>
     /// <param name="item">The item, as it is or as it was before it was changed or moved.</param>
-    /// <param name="value">The value, of the property's type. A number is rounded to it.</param>
+    /// <param name="value">The value, which the program the form runs for converts to the property's type.</param>
     /// <returns>
     /// The item as assigned, with the same <see cref="ComponentItem.Identity"/>, whatever a handler of an event that the assignment raises does to
     /// the items.
@@ -229,6 +229,9 @@ public sealed class ItemMember
     /// <item><description>5 for a name another item has;</description></item>
     /// <item><description>380 for a value the property cannot hold, and 481 for a picture that is refused.</description></item>
     /// </list>
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="value"/> is to be converted to the property's type, and no <c>RDFormsFormWindow</c> was made for the component's form.
     /// </exception>
     public ComponentItem Assign(ComponentInstance component, ComponentItem item, FormValue value)
     {
