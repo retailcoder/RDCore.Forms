@@ -148,6 +148,8 @@ A control with no `Width` or no `Height` has its class's usual one. In a former 
 |`ScrollBar`|17 x 85, or 85 x 17 when `Horizontal`|`SpinButton`|17 x 34, or 34 x 17 when `Horizontal`|
 |`ProgressBar`|160 x 24, or 24 x 160 when `Vertical`|`Form`, `MDIForm`, `UserControl`, `PropertyPage`|480 x 320|
 
+The root names the buttons that Enter and Esc click in `DefaultButtonName` and `CancelButtonName` (see [Enter and Esc](../controls/form-events.md#enter-and-esc)), such as `DefaultButtonName="cmdOK"`. A CommandButton has no `Default` or `Cancel` attribute in this format.
+
 These are reserved for a later version of RDForms, and a form that uses one is not shown:
 
 - the elements `StackPanel`, `WrapPanel`, `DockPanel` and `GridPanel`;

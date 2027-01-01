@@ -20,8 +20,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// It raises Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove and MouseUp. Click comes before MouseUp, as in
 /// VB, and Space raises KeyDown, KeyPress and KeyUp, then Click. An arrow key moves the focus to the previous or next control in its
-/// container, and raises no key event. Enter on the button clicks it, with no key event, and its <c>Default</c> and <c>Cancel</c> make it
-/// the button that Enter and Esc click from the form's other controls (<see cref="Rendering.RDFormsFormWindow"/>). On a form's window, the button
+/// container, and raises no key event. Enter on the button clicks it, with no key event, and the form's <c>DefaultButtonName</c> and
+/// <c>CancelButtonName</c> make it the button that Enter and Esc click from the form's other controls
+/// (<see cref="Rendering.RDFormsFormWindow"/>). On a form's window, the button
 /// that Enter clicks has the default look: a border two pixels wide in the system's <c>Highlight</c> colour, and the <c>:default</c>
 /// pseudo-class. Its <c>Value</c> set to True clicks it, shown or not, enabled or not (<see cref="Properties.CommandButtonValue"/>).
 /// </para>

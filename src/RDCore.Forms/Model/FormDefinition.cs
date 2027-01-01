@@ -336,7 +336,9 @@ public sealed class FormDefinition
             throw new FormErrorException(FormError.ControlNotFound(control.Name));
         if (!added.Contains(control) || control.Index is not null)
             throw new FormErrorException(FormError.PropertyNotSetAtRuntime("Name"));
+        var before = control.ToString();
         control.Rename(name);
+        DialogButtons.Renamed(Root, before, name);
     }
 
     /// <summary>

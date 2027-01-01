@@ -3,6 +3,7 @@ using System.Xml;
 using System.Xml.Linq;
 using RDCore.Forms.Model;
 using RDCore.SDK.Workspace.Forms;
+using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Xaml;
 
@@ -168,14 +169,17 @@ public static class FormXaml
 
     /// <summary>
     /// Finds where a document's text names a component: the value of the <c>Name</c> attribute of each component of that name, and,
-    /// where the name is a menu item's, of each <c>ContextMenu</c> attribute that names it. A rename of a control replaces these ranges.
+    /// where the name is a menu item's, of each <c>ContextMenu</c> attribute that names it, and, where it is a button's, of the root's
+    /// <c>DefaultButtonName</c> and <c>CancelButtonName</c> that name it. A rename of a control replaces these ranges.
     /// </summary>
     /// <param name="document">The document's text.</param>
     /// <param name="name">The component's name, matched ignoring case.</param>
     /// <returns>
     /// The ranges, in the document's order: one for the <c>Name</c> of each component of the form that <see cref="Read"/> reads with
     /// that name, the root and menu items included, and each element of a control array, which all have the array's name; and, where a
-    /// menu item of the form has the name, one for each <c>ContextMenu</c> attribute, on the form or on a control, that has it. The
+    /// menu item of the form has the name, one for each <c>ContextMenu</c> attribute, on the form or on a control, that has it; and,
+    /// where a button of the form has the name, one for each of <c>DefaultButtonName</c> and <c>CancelButtonName</c> that names it,
+    /// without the index of an element of a control array. The
     /// root's <c>Name</c>, where the root has the name, is first, even where the root writes its <c>ContextMenu</c> before it. None where
     /// the document holds no form.
     /// </returns>
@@ -203,6 +207,8 @@ public static class FormXaml
 
         var lines = FormXamlText.LineStarts(document);
         var references = new List<FormXamlNameRange>();
+        var buttonReferences = new List<FormXamlNameRange>();
+        var isButton = false;
         var isMenu = false;
         var isRoot = false;
         var form = new FormXamlReader(new FormXamlDiagnosticBag(),
@@ -213,12 +219,22 @@ public static class FormXaml
                     ranges.Add(range);
                     isMenu |= component.Class.Kind == ComponentKind.Menu;
                     isRoot |= component.Class.Kind == ComponentKind.Root;
+                    isButton |= component.Class.Has(P.Default);
                 }
             },
             referred: attribute =>
             {
-                if (IsNamed(attribute) && FormXamlText.ValueRange(document, lines, attribute) is { } range)
-                    references.Add(range);
+                if (attribute.Name.LocalName == P.ContextMenu.Name)
+                {
+                    if (IsNamed(attribute) && FormXamlText.ValueRange(document, lines, attribute) is { } range)
+                        references.Add(range);
+                }
+                else if (NamesButton(attribute) && FormXamlText.ValueRange(document, lines, attribute) is { } value)
+                {
+                    // The name alone, without the index of an element of a control array.
+                    var index = document.IndexOf('(', value.Offset, value.Length);
+                    buttonReferences.Add(index < 0 ? value : value with { Length = index - value.Offset });
+                }
             }).Read(loaded.Root!);
         if (form is null)
             return [];
@@ -227,11 +243,19 @@ public static class FormXaml
         // The root's Name, which is read first, stays first: the root can write its ContextMenu before its Name.
         if (isMenu)
             ranges.AddRange(references);
+        if (isButton)
+            ranges.AddRange(buttonReferences);
         var first = isRoot ? 1 : 0;
         ranges.Sort(first, ranges.Count - first, Comparer<FormXamlNameRange>.Create((left, right) => left.Offset.CompareTo(right.Offset)));
         return ranges;
 
         bool IsNamed(XAttribute attribute) => string.Equals(attribute.Value, name, StringComparison.OrdinalIgnoreCase);
+
+        bool NamesButton(XAttribute attribute)
+        {
+            var index = attribute.Value.IndexOf('(');
+            return string.Equals(index < 0 ? attribute.Value : attribute.Value[..index], name, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     /// <summary>

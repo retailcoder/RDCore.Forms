@@ -10,8 +10,8 @@ using P = RDCore.Forms.Model.Properties;
 namespace RDCore.Forms.Xaml;
 
 // Reads a loaded document into the model, reporting what it keeps as text. `named` is called with the Name attribute of each component
-// the model holds, in the document's order, and with the component; `referred` with each ContextMenu attribute a component sets, which
-// names a menu of the form; `written` with each attribute or property element that writes a property of the model as text, or its font, and the
+// the model holds, in the document's order, and with the component; `referred` with each ContextMenu, DefaultButtonName and CancelButtonName
+// attribute a component sets, which names a component of the form; `written` with each attribute or property element that writes a property of the model as text, or its font, and the
 // component, also where its value is refused.
 internal sealed class FormXamlReader(
     FormXamlDiagnosticBag diagnostics, Action<XAttribute, ComponentInstance>? named = null, Action<XAttribute>? referred = null,
@@ -27,6 +27,9 @@ internal sealed class FormXamlReader(
     private XNamespace ns = FormXaml.Namespace;
     private FormFormat format;
     private FormDefinition? form;
+
+    // Where the root names its default and cancel buttons, checked once every button is read.
+    private readonly List<(PropertyDefinition<string> Property, XObject At)> buttonNames = [];
 
     // A former document's FormatVersion, or 0 where it has none that can be read.
     public int Version { get; private set; }
@@ -115,6 +118,7 @@ internal sealed class FormXamlReader(
         ReadComponent(root, instance, depth: 1);
         if (Refusal is not null)
             return null;
+        CheckButtonNames(instance);
         if (Version == 1)
             StateTwips(form);
         return form;
@@ -286,6 +290,25 @@ internal sealed class FormXamlReader(
             Invalid(instance, kept, text, at);
         else if (property == P.ContextMenu && at is XAttribute reference)
             referred?.Invoke(reference);
+        else if (property == P.DefaultButtonName || property == P.CancelButtonName)
+        {
+            buttonNames.Add(((PropertyDefinition<string>)property, at));
+            if (at is XAttribute button)
+                referred?.Invoke(button);
+        }
+    }
+
+    // A name no button of the form has is reported and kept as text, as any value a property cannot take.
+    private void CheckButtonNames(ComponentInstance root)
+    {
+        foreach (var (property, at) in buttonNames)
+        {
+            var name = root.Stored(property);
+            if (name.Length == 0 || DialogButtons.Named(root, name) is not null)
+                continue;
+            root.Reset(property);
+            Invalid(root, property.Name, name, at);
+        }
     }
 
     private void Invalid(ComponentInstance instance, string property, string text, XObject at)

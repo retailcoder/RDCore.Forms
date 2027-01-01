@@ -90,7 +90,8 @@ internal sealed class FormLayout
 
     // Whether forms of a format have a property. A document of another format does not take it, and no designer shows it there.
     public static bool Has(FormFormat format, PropertyDefinition property) =>
-        ReferenceEquals(property, P.Align) ? format != FormFormat.V2026_1
+        ReferenceEquals(property, P.Align) || ReferenceEquals(property, P.Default) || ReferenceEquals(property, P.Cancel) ? format != FormFormat.V2026_1
+        : ReferenceEquals(property, P.DefaultButtonName) || ReferenceEquals(property, P.CancelButtonName) ? format != FormFormat.VB6
         : format == FormFormat.V2026_1 || !ReferenceEquals(property, P.Anchor) && !ReferenceEquals(property, P.Margin) && !ReferenceEquals(property, P.Dock);
 
     // The edge a control is docked to: its Dock, or its Align on a form in another format.

@@ -106,8 +106,7 @@ public sealed record FormXamlDiagnostic(FormXamlDiagnosticKind Kind, FormXamlSev
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Line}: {Severity}: {Message}");
 }
 
-// The diagnostics of one read, each message taken from the resources in the current UI culture, in the order they were found: the
-// document's order.
+// The diagnostics of one read, each message taken from the resources in the current UI culture, in the document's order.
 internal sealed class FormXamlDiagnosticBag
 {
     private static readonly ResourceManager Messages = new("RDCore.Forms.Xaml.FormXamlMessages", typeof(FormXamlDiagnosticBag).Assembly);
@@ -124,7 +123,9 @@ internal sealed class FormXamlDiagnosticBag
         if (isRefused)
             return;
         var format = Messages.GetString(kind.ToString(), CultureInfo.CurrentUICulture) ?? kind.ToString();
-        diagnostics.Add(new FormXamlDiagnostic(kind, severity, line, string.Format(CultureInfo.CurrentCulture, format, arguments)));
+        // In the document's order: what is checked once the whole form is read goes before what is further down.
+        var at = diagnostics.FindLastIndex(known => known.Line <= line) + 1;
+        diagnostics.Insert(at, new FormXamlDiagnostic(kind, severity, line, string.Format(CultureInfo.CurrentCulture, format, arguments)));
     }
 
     // What a later version of RDForms is needed for, in the SDK's words: the one thing the read says.
