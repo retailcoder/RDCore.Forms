@@ -120,6 +120,27 @@ public sealed class FormDesignCopyTests
     }
 
     [TestMethod]
+    [DataRow("<TextBox Name=\"a\" Top=\"5\" Width=\"40\" Anchor=\"Top, Right\" Margin=\"0, 0, 20, 0\" TabIndex=\"0\" />",
+        "<TextBox Name=\"a1\" Top=\"13\" Width=\"40\" Anchor=\"Top, Right\" Margin=\"0, 0, 12, 0\" TabIndex=\"1\" />", DisplayName = "held to the right")]
+    [DataRow("<Line Name=\"a\" X1=\"1\" Y1=\"2\" X2=\"30\" Y2=\"40\" />", "<Line Name=\"a1\" X1=\"9\" Y1=\"10\" X2=\"38\" Y2=\"48\" />", DisplayName = "a line has ends")]
+    [DataRow("<TextBox Name=\"a\" Dock=\"Top\" TabIndex=\"0\" />", "<TextBox Name=\"a1\" Dock=\"Top\" TabIndex=\"1\" />", DisplayName = "docked")]
+    public void Paste_BesideTheOneCopied_GoesRightAndDown(string control, string expected)
+    {
+        var text = Form("  " + control);
+        Assert.AreEqual(Form($"  {control}\n  {expected}"), Applied(text, FormDesign.Paste(text, Copied(text, "a"), null, null, English)));
+    }
+
+    [TestMethod]
+    public void Paste_KeepsAContextMenu_OnlyWhereTheFormHasIt()
+    {
+        var text = Form("  <Menu Name=\"mnuEdit\" />\n  <TextBox Name=\"a\" ContextMenu=\"mnuEdit\" />");
+        var other = Form("  <Label Name=\"b\" />");
+        var copy = Copied(text, "a");
+        Assert.Contains("Name=\"a1\" ContextMenu=\"mnuEdit\"", Applied(text, FormDesign.Paste(text, copy, null, null, English)));
+        Assert.DoesNotContain("ContextMenu", Applied(other, FormDesign.Paste(other, copy, null, null, English)));
+    }
+
+    [TestMethod]
     public void Paste_InAStack_WritesNoPlace_AndAPanelWithoutANameIsSelectedByItsNumber()
     {
         var text = Form("  <StackPanel>\n    <Label Name=\"a\" />\n  </StackPanel>\n  <WrapPanel Left=\"9\" Top=\"9\" Row=\"1\">\n    <Label Name=\"b\" />\n  </WrapPanel>");
