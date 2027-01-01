@@ -101,6 +101,9 @@ public static class Properties
     /// The largest height of a form, as its <see cref="Height"/> is measured. 0, the default, sets no limit. It bounds the height as
     /// <see cref="MaxWidth"/> bounds the width.
     /// </summary>
+    /// <remarks>
+    /// A maximised form gets no higher than it.
+    /// </remarks>
     public static readonly PropertyDefinition<double> MaxHeight = Limit("MaxHeight");
 
     private static PropertyDefinition<double> Limit(string name) => new(name, PropertyCategory.Position)
