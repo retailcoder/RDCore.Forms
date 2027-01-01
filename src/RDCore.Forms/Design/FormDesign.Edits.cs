@@ -151,8 +151,7 @@ public static partial class FormDesign
         var added = new ComponentInstance(entry.Class, FreeName(read, entry.Class, 1));
         if (entry.Class.Has(P.TabIndex))
         {
-            var last = read.Form.Components.Where(c => c.Class.Has(P.TabIndex)).Select(c => (int)c.Get(P.TabIndex)).DefaultIfEmpty(-1).Max();
-            added.Set(P.TabIndex, (short)Math.Min(last + 1, short.MaxValue));
+            added.Set(P.TabIndex, (short)Math.Min(LastTab(read) + 1, short.MaxValue));
         }
 
         return added;

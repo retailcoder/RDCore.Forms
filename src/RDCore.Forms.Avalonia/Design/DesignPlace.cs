@@ -32,6 +32,12 @@ public sealed record DesignPlace(string? Name, int? Index, string ClassName, Rec
     public Rect? Client { get; init; }
 
     /// <summary>
+    /// For a MultiPage, where the tab of each of its <see cref="Pages"/> is, in the same order; empty for a tab the picture does not show. None for any other
+    /// control.
+    /// </summary>
+    public IReadOnlyList<Rect> Tabs { get; init; } = [];
+
+    /// <summary>
     /// The control, as the other functions of a designer name it; <see langword="null"/> for the form.
     /// </summary>
     public DesignControl? Control { get; init; }

@@ -9,7 +9,13 @@ namespace RDCore.Forms.Design;
 /// </summary>
 /// <param name="Value">The value, as a document writes it.</param>
 /// <param name="Label">The text to show for it.</param>
-public sealed record DesignChoice(string Value, string Label);
+public sealed record DesignChoice(string Value, string Label)
+{
+    /// <summary>
+    /// For a system color, the color a form draws it in, as <c>#RRGGBB</c>; <see langword="null"/> for any other value.
+    /// </summary>
+    public string? Color { get; init; }
+}
 
 /// <summary>
 /// How a property list edits a property.
@@ -49,6 +55,10 @@ public enum DesignEditor
     /// The items of a ListBox or a ComboBox, as the rows of a table (<see cref="DesignProperty.Items"/>). <see cref="FormDesign.SetItems"/> sets them.
     /// </summary>
     Items,
+    /// <summary>
+    /// The sides a control holds on to, each on or off: <c>Left, Top</c>, or <c>None</c>.
+    /// </summary>
+    Sides,
 }
 
 /// <summary>
@@ -85,6 +95,12 @@ public sealed record DesignProperty(
     /// Its size is in points, and is the one it is drawn at (<see cref="FormFont.AtDrawnSize"/>).
     /// </remarks>
     public FormFont? Font { get; init; }
+
+    /// <summary>
+    /// Whether the value is that of what holds the control, such as the form's background color, for every selected control. <see cref="IsDefault"/> is
+    /// <see langword="true"/> too.
+    /// </summary>
+    public bool IsInherited { get; init; }
 
     /// <summary>
     /// The items, where <see cref="Editor"/> is <see cref="DesignEditor.Items"/>; <see langword="null"/> where the controls' items differ, and for any
@@ -165,6 +181,61 @@ public sealed record DesignClass(
 public sealed record DesignMove(DesignControl? Control, double Left, double Top, double Width, double Height);
 
 /// <summary>
+/// A way to arrange controls: all but the last two follow one of them.
+/// </summary>
+public enum DesignArrangement
+{
+    /// <summary>
+    /// None, which is refused.
+    /// </summary>
+    None,
+    /// <summary>
+    /// The left edges in line.
+    /// </summary>
+    Lefts,
+    /// <summary>
+    /// The centres in line, one above the other.
+    /// </summary>
+    Centers,
+    /// <summary>
+    /// The right edges in line.
+    /// </summary>
+    Rights,
+    /// <summary>
+    /// The top edges in line.
+    /// </summary>
+    Tops,
+    /// <summary>
+    /// The middles in line, side by side.
+    /// </summary>
+    Middles,
+    /// <summary>
+    /// The bottom edges in line.
+    /// </summary>
+    Bottoms,
+    /// <summary>
+    /// One width.
+    /// </summary>
+    Widths,
+    /// <summary>
+    /// One height.
+    /// </summary>
+    Heights,
+    /// <summary>
+    /// One width and one height.
+    /// </summary>
+    Sizes,
+    /// <summary>
+    /// Equal gaps from left to right, in whole pixels, between the two at the ends, which stay.
+    /// </summary>
+    SpaceAcross,
+    /// <summary>
+    /// Equal gaps from top to bottom, in whole pixels, between the two at the ends, which stay.
+    /// </summary>
+    SpaceDown,
+}
+
+/// <summary>
 /// A replacement of a part of a document's text.
 /// </summary>
 /// <param name="Offset">Where the part starts, in UTF-16 code units.</param>
@@ -181,6 +252,13 @@ public sealed record DesignTextEdit(int Offset, int Length, string Text);
 /// <param name="Select">The controls to select afterwards; none for the form.</param>
 /// <param name="Problem">Why the action is refused, in a sentence; <see langword="null"/> where it is not.</param>
 public sealed record DesignEdit(IReadOnlyList<DesignTextEdit> Edits, IReadOnlyList<DesignControl> Select, string? Problem);
+
+/// <summary>
+/// The text that copies controls.
+/// </summary>
+/// <param name="Elements">The elements of the controls; empty where there is a problem.</param>
+/// <param name="Problem">Why the controls cannot be copied, in a sentence; <see langword="null"/> where they can.</param>
+public sealed record DesignCopy(string Elements, string? Problem);
 
 /// <summary>
 /// Where a control's element is in a document's text, from its start tag to its end tag, and the control's place in the tab order.

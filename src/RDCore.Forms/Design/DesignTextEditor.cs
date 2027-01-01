@@ -254,14 +254,7 @@ internal sealed partial class DesignTextEditor(DesignDocument document)
             var (start, end) = (SpanOf(element).Start, SpanOf(element).End);
             if (IsFirstOnItsLine(element))
                 end = StartOfSpace(PastComment(end));
-            var others = edits.Count;
-            write();
-            var own = edits[others..];
-            edits.RemoveRange(others, own.Count);
-            var changed = new StringBuilder(text, start, end - start, end - start);
-            foreach (var edit in own.OrderByDescending(edit => edit.Offset).ThenByDescending(edit => edit.Length))
-                changed.Remove(edit.Offset - start, edit.Length).Insert(edit.Offset - start, edit.Text);
-            texts.Add((changed.ToString(), IndentAt(start)));
+            texts.Add((Changed(start, end, write), IndentAt(start)));
             Remove(start, end);
         }
 
@@ -272,6 +265,66 @@ internal sealed partial class DesignTextEditor(DesignDocument document)
             document.Put(component, element, owner, after);
             after = element;
         }
+    }
+
+    // A part of the text with what `write` changes in it, which is then no edit of the document.
+    private string Changed(int start, int end, Action write)
+    {
+        var others = edits.Count;
+        write();
+        var own = edits[others..];
+        edits.RemoveRange(others, own.Count);
+        var changed = new StringBuilder(text, start, end - start, end - start);
+        foreach (var edit in own.OrderByDescending(edit => edit.Offset).ThenByDescending(edit => edit.Length))
+            changed.Remove(edit.Offset - start, edit.Length).Insert(edit.Offset - start, edit.Text);
+        return changed.ToString();
+    }
+
+    // An element's text by itself, its lines from the margin, with what `write` changes in it.
+    public string TextOf(XElement element, Action write)
+    {
+        var span = SpanOf(element);
+        return Indented(Changed(span.Start, span.End, write), IndentAt(span.Start), "");
+    }
+
+    // Says the namespaces that an element's names are in and that what it is in says.
+    public void WriteNamespaces(XElement element)
+    {
+        var said = element.Attributes().Where(a => a.IsNamespaceDeclaration).Select(a => a.Name).ToHashSet();
+        var used = element.DescendantsAndSelf().SelectMany(e => e.Attributes().Select(a => a.Name.Namespace).Append(e.Name.Namespace)).ToHashSet();
+        var added = element.Ancestors().SelectMany(e => e.Attributes()).Where(a => a.IsNamespaceDeclaration && said.Add(a.Name) && used.Contains(a.Value))
+            .Select(a => $" {(a.Name.Namespace == XNamespace.None ? "xmlns" : $"xmlns:{a.Name.LocalName}")}=\"{Escaped(a.Value, '"')}\"");
+        edits.Add(new(FormXamlText.OffsetOf(lines, element) + TagName(element).Length, 0, string.Concat(added)));
+    }
+
+    public void RemoveAttributes(XElement element, Func<XAttribute, bool> which)
+    {
+        foreach (var attribute in element.Attributes().Where(which).ToList())
+        {
+            if (attribute.IsNamespaceDeclaration)
+                RemoveNamespace(attribute);
+            else
+                Remove(attribute);
+        }
+    }
+
+    // The value of a declaration has no place of its own in the reader: it is between the quotes after its name.
+    private void RemoveNamespace(XAttribute attribute)
+    {
+        var name = FormXamlText.OffsetOf(lines, attribute);
+        var open = text.AsSpan(name).IndexOfAny('"', '\'') + name;
+        var start = StartOfSpace(name);
+        edits.Add(new(start, text.IndexOf(text[open], open + 1) + 1 - start, ""));
+    }
+
+    // Adds the elements of another text, each with its lines from the margin, after a child of an element, or before all of its components.
+    public void Paste(DesignDocument from, IReadOnlyList<(ComponentInstance Component, string Text)> pasted, XElement owner, XElement? after)
+    {
+        after ??= LastProperty(owner);
+        Insert(owner, after, indent => string.Join(indent is null ? "" : NewLine + indent,
+            pasted.Select(each => Indented(each.Text.ReplaceLineEndings(NewLine), "", indent ?? ""))));
+        foreach (var (component, _) in pasted)
+            after = document.Take(from, component, owner, after);
     }
 
     // An element's text with the indentation of its lines replaced. A line that is part of a value, in quotes or between tags, stays as it is.
@@ -372,7 +425,7 @@ internal sealed partial class DesignTextEditor(DesignDocument document)
     private string? newLine;
 
     // The document's own line end, its first.
-    private string NewLine => newLine ??= lines.Length == 1 ? "\n" : text[lines[1] - 1] == '\r' ? "\r" : lines[1] > 1 && text[lines[1] - 2] == '\r' ? "\r\n" : "\n";
+    public string NewLine => newLine ??= lines.Length == 1 ? "\n" : text[lines[1] - 1] == '\r' ? "\r" : lines[1] > 1 && text[lines[1] - 2] == '\r' ? "\r\n" : "\n";
 
     private string? indentUnit;
 

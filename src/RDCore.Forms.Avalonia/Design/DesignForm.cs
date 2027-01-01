@@ -545,6 +545,20 @@ public sealed partial class DesignForm : IDisposable
         places.Add(placeOf[panel]);
     }
 
+    // Where the tab of each page is in the part of the picture that its control shows in. A tab at a side is turned.
+    private Rect[] TabsOf(RDFormsMultiPage control, int pages, Rect within)
+    {
+        var tabs = new Rect[pages];
+        foreach (var (tab, header) in control.Headers)
+        {
+            if (tab < pages && header.TranslatePoint(default, root!) is { } one
+                && header.TranslatePoint(new(header.Bounds.Width, header.Bounds.Height), root!) is { } other)
+                tabs[tab] = new Rect(new Point(Math.Min(one.X, other.X), Math.Min(one.Y, other.Y)), new Point(Math.Max(one.X, other.X), Math.Max(one.Y, other.Y)))
+                    .Intersect(within);
+        }
+        return tabs;
+    }
+
     // Where the layout puts a control, or a panel, whose container's canvas has its corner there.
     private static Rect LaidOut(ComponentInstance component, Point corner)
     {
@@ -615,6 +629,7 @@ public sealed partial class DesignForm : IDisposable
                 Control = self,
                 Client = held,
                 Cells = container is null ? [] : CellsOf(component, canvas),
+                Tabs = control is RDFormsMultiPage tabbed ? TabsOf(tabbed, pages.Count, isShown ? bounds.Intersect(shown) : default) : [],
             }, component);
             places.Add(placeOf[component]);
             if (container is null)
