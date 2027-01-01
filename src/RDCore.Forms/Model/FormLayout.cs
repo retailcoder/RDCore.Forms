@@ -39,8 +39,9 @@ internal struct LayoutAxis()
 // form that is not ported, has none: AlignLayout places its aligned controls.
 //
 // It follows the form from the moment it is made: a change is laid out before the assignment that makes it returns, and before the PropertyChanged of that
-// change, so what handles one reads final places. A handler that changes the form meanwhile is laid out too, and the pass it interrupts starts again. It goes
-// from the form in: a container is sized, its inside is asked, and what it holds is placed.
+// change, so what handles one reads final places. The changes it makes itself are told as each control is placed: what handles one of those can read a control
+// that is placed after it, or one inside it, where it was. A handler that changes the form meanwhile is laid out too, and the pass it interrupts starts again.
+// It goes from the form in: a container is sized, its inside is asked, and what it holds is placed.
 //
 // A container that places its children itself does so in PlaceChildren, in the room its docked children leave: it is the one place that differs by container.
 internal sealed class FormLayout
@@ -208,9 +209,20 @@ internal sealed class FormLayout
         for (var i = 0; i < step.Count; i++)
         {
             var property = step[i].Property;
-            var isExtent = CodeUnits.IsExtent(property);
-            if (!Followed.Contains(property) || isExtent && Equals(before[i], step[i].Value))
+            if (!Followed.Contains(property))
                 continue;
+            if (CodeUnits.IsExtent(property) && Equals(before[i], step[i].Value))
+            {
+                // A Left or a Top that code sets counts from then on, also where its margin had put the control there already.
+                if (!isMine && component.Held is { IsLoaded: true } held)
+                {
+                    if (ReferenceEquals(property, P.Left))
+                        held.X.Counts = true;
+                    else if (ReferenceEquals(property, P.Top))
+                        held.Y.Counts = true;
+                }
+                continue;
+            }
             if (!isMine && component.Container is not null)
                 Take(component, property);
             // The inside of what has a size, and of what shows a caption or tabs around it.
@@ -275,7 +287,7 @@ internal sealed class FormLayout
             if (isPlace)
                 axis.Counts = axis.IsToMeasure = true;
             else if (sides is (true, true))
-                // The size it takes of the one it was given is no size of its own.
+                // A size it takes in place of the one it was given is not measured.
                 axis.IsToMeasure |= !ReferenceEquals(placed, component);
             // What is held to the left and the top alone moves nothing but itself.
             if (sides is not (true, false))
@@ -421,7 +433,11 @@ internal sealed class FormLayout
         {
             var control = container.Contents[i];
             var edge = EdgeOf(control);
-            if (edge == DockSide.None || !control.Get(P.Visible))
+            if (edge == DockSide.None)
+                continue;
+            // Code that undocks it finds it placed: nothing its document says places it then.
+            HeldOf(control).IsLoaded = true;
+            if (!control.Get(P.Visible))
                 continue;
             double across = Math.Max(0, right - left), down = Math.Max(0, bottom - top);
             double width = control.Get(P.Width), height = control.Get(P.Height);
