@@ -385,8 +385,8 @@ public static class Properties
     /// controls that have an <see cref="Align"/> are always docked on an MDI form.
     /// </para>
     /// <para>
-    /// On a form in a format before 2026.1, and on a VB6 form that is not ported, it is the control's <see cref="Align"/>, and a control that has none can be
-    /// docked to nothing.
+    /// On a form in a format before 2026.1, and on a VB6 form that is not ported, it is the control's <see cref="Align"/>, and a control that has none
+    /// takes <see cref="DockSide.None"/> alone.
     /// </para>
     /// </remarks>
     public static readonly PropertyDefinition<DockSide> Dock = new("Dock", PropertyCategory.Position)

@@ -33,7 +33,7 @@ Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de 
 
 Le formulaire est dans le format [2026.1](../format/index.md#20261), avec l'image que MS-VBA donne au UserForm :
 
-- Dans chaque conteneur, les ListBox sont au-dessus des Frame et des MultiPage, et ceux-ci au-dessus des autres contrôles. Dans chacun de ces trois groupes, le dernier contrôle que le UserForm contient est au-dessus.
+- Dans chaque conteneur, les ListBox sont au-dessus des Frame et des MultiPage, et ceux-ci au-dessus des autres contrôles. Dans chacun de ces trois groupes, le dernier contrôle que le UserForm enregistre est au-dessus.
 - Les `Controls` du formulaire sont dans l'ordre de création des contrôles, comme dans MS-VBA. Si le document les donne dans un autre ordre, chaque contrôle a un `ControlsIndex`.
 - `DefaultButtonName` et `CancelButtonName` nomment le premier bouton dont `Default` ou `Cancel` est True.
 - Un contrôle ne définit sa police, ses couleurs et son `RightToLeft` que s'ils diffèrent de ceux de son conteneur. Une police a la taille à laquelle elle est dessinée.

@@ -286,6 +286,6 @@
     <value>The text to paste is not controls of a form.</value>
   </data>
   <data name="OtherFormat" xml:space="preserve">
-    <value>The controls and the form are in different formats. Bring the older form to the current format first.</value>
+    <value>The controls come from a form in another format, so this form cannot take them.</value>
   </data>
 </root>

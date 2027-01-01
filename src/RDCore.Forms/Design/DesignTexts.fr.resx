@@ -286,6 +286,6 @@
     <value>Le texte à coller ne contient pas de contrôles de formulaire.</value>
   </data>
   <data name="OtherFormat" xml:space="preserve">
-    <value>Les contrôles et le formulaire sont dans des formats différents. Mettez d'abord le formulaire le plus ancien au format actuel.</value>
+    <value>Les contrôles viennent d'un formulaire dans un autre format : ce formulaire ne peut pas les recevoir.</value>
   </data>
 </root>

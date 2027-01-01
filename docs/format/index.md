@@ -41,9 +41,9 @@ A component that its parent cannot hold, such as a control written in a CommandB
 |Attribute|Value|
 |---|---|
 |`FormatVersion`|In a former document, the format's version, on the root: 2. See [Version 1](#version-1).|
-|`Name`|The component's name. Every component has one.|
+|`Name`|The component's name. Every component has one, but for a [panel](#panels), which can do without.|
 |`Index`|The component's index in its control array, from 0 to 32767.|
-|A property, such as `Caption`|The value of a property the component's class has, compared without regard to case. A property the component does not set is left out, and has its class's default.|
+|A property, such as `Caption`|The value of a property the component's class has, compared without regard to case. A property the component does not set is left out, and has its class's default, or in [2026.1](#20261) its container's value or its class's usual size.|
 
 |Value type|Written as|Example|
 |---|---|---|
@@ -89,6 +89,7 @@ A document is read as data. It holds no code and names no handlers, and only the
 |`NamelessComponent`|Warning (Error for the root)|The component is kept as an `UnmodelledComponent`.|
 |`NestingTooDeep`|Warning|A component nested deeper than 2,500 (the root included) is kept as an `UnmodelledComponent`, with its contents.|
 |`MisplacedComponent`|Warning|The component is placed in the nearest enclosing component that can hold it.|
+|`UnplaceableComponent`|Warning|The component is kept as an `UnmodelledComponent`, with its contents: nothing it is written in can hold it, as with a Page outside a MultiPage.|
 |`UnknownProperty`|Warning|The value is kept as an `UnmodelledProperty`.|
 |`InvalidValue`|Warning|The value is kept as an `UnmodelledProperty`: one its property's type cannot hold, a picture that is neither base64 nor a path or is larger than 16 MiB, or an `Index` outside 0 to 32767.|
 |`PictureNotRead`|Warning|The form has no picture there, and the document keeps its path: see [Pictures by path](#pictures-by-path).|
@@ -101,7 +102,7 @@ A document's own XML is read safely: a DTD is refused, and nothing outside the d
 
 ## Writing
 
-`FormXaml.Write` returns a form's document, indented; `WriteFile` writes it to a file as UTF-8 with an XML declaration. `WritePorted` is `Write` for a form a port has read: each place and size in pixels is rounded to the nearest whole one, a half down, and a size above 0 is at least 1. A `ScaleWidth`, the ends of a Line in another scale than pixels and the size of a font keep their fractions. A document written and read again holds the same form, except for the type of the `Value` of a list's or a tree's item: it is written as text, and read back as a Long where that text is exactly a Long's, and as a String otherwise. Line breaks and tabs in a string are written so that they are read back as they were. A character XML 1.0 does not allow, such as a NUL, is written as a character reference, which `Read` reads back and another XML reader may refuse.
+`FormXaml.Write` returns a form's document, indented; `WriteFile` writes it to a file as UTF-8 with an XML declaration. `WritePorted` is `Write` for a form a port has read: each place and size in pixels is rounded to the nearest whole one, a half down, and a size above 0 is at least 1. A `ScaleWidth`, the ends of a Line in another scale than pixels and the size of a font keep their fractions. Given a [`PortedFormCode`](../api/RDCore.Forms.Porting.PortedFormCode.yml), it allows for what the form's code does: the controls whose `Align` the code sets, and the font, the colours and the `RightToLeft` it sets on the form or on another container, which the controls in it would otherwise follow. A document written and read again holds the same form, except for the type of the `Value` of a list's or a tree's item: it is written as text, and read back as a Long where that text is exactly a Long's, and as a String otherwise. Line breaks and tabs in a string are written so that they are read back as they were. A character XML 1.0 does not allow, such as a NUL, is written as a character reference, which `Read` reads back and another XML reader may refuse.
 
 ## Versions
 
@@ -112,7 +113,7 @@ The namespace of the root is the document's format. A document with a later year
 |`https://rubberduckvba.ca/schemas/2026.1/rdforms`|2026.1. It has no `FormatVersion`.|
 |`https://rubberduckvba.ca/schemas/rdforms`|The former one, version 1 or 2.|
 
-A form is written in the format it was read in. New forms and ported ones are written in the format 2026.1. A ported form is written with `Theme="Light"`.
+A form is written in the format it was read in, and one that a program makes in code in the former one. A designer's new form and a ported form are in the format 2026.1. A ported form is written with `Theme="Light"`.
 
 ### 2026.1
 

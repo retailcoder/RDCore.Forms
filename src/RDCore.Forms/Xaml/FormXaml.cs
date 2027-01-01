@@ -292,7 +292,8 @@ public static class FormXaml
     /// <exception cref="ArgumentNullException"><paramref name="form"/> is <see langword="null"/>.</exception>
     /// <remarks>
     /// <para>
-    /// Only the properties a component sets are written; the others keep their class's default when the document is read.
+    /// Only the properties a component sets are written. When the document is read, the others have their class's default, or, in the format 2026.1, their
+    /// container's value or their class's usual size.
     /// </para>
     /// <para>
     /// A form is written in its own format (<see cref="FormDefinition.Format"/>): a former document is not upgraded by being written. A VB6 form that is

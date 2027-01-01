@@ -70,10 +70,13 @@ Un contrôle qui n'écrit aucune `Font`, sur un formulaire qui en écrit une, re
 
 `FormXaml.WritePorted` écrit le formulaire dans le format [2026.1](../format/index.md#20261), avec l'image du formulaire VB6 :
 
-- Les contrôles de chaque conteneur vont de celui du dessous à celui du dessus, ceux qui n'ont pas de fenêtre en premier. `ControlsOrder="FrontToBack"` garde les `Controls` du formulaire dans l'ordre du fichier VB6.
-- Une PictureBox alignée sur un bord du formulaire y est ancrée avec `Dock`, à la même place.
+- Les contrôles de chaque conteneur vont de celui du dessous à celui du dessus, ceux qui n'ont pas de fenêtre en premier. Avec `ControlsOrder="FrontToBack"`, les `Controls` du formulaire sont dans l'ordre du fichier VB6, sauf lorsqu'une boîte alignée, ou un contrôle sans fenêtre que le fichier place avant un contrôle qui en a une, oblige le portage à écrire les contrôles dans un autre ordre : une barre d'outils et une boîte de côté peuvent être inversées.
+- Une PictureBox alignée sur un bord du formulaire occupe ce bord avec `Dock`, à la même place.
 - `DefaultButtonName` et `CancelButtonName` nomment le premier bouton dont `Default` ou `Cancel` est True.
 - Un contrôle n'écrit sa police, ses couleurs et son `RightToLeft` que s'ils diffèrent de ceux de son conteneur.
+- Un contrôle qui est au-dessus d'une boîte alignée et au-dessous d'une autre peut être dessiné au-dessus ou au-dessous des deux, car aucun ordre du document ne garde les deux.
+
+Lorsque le code du formulaire change l'`Align` d'un contrôle, ou la police, les couleurs ou le `RightToLeft` du formulaire ou d'un autre conteneur, donnez à `WritePorted` un [`PortedFormCode`](../api/RDCore.Forms.Porting.PortedFormCode.yml) qui le dit.
 
 ## Gestionnaires de Change et de Click
 
