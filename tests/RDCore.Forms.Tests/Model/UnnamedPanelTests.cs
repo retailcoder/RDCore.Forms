@@ -73,7 +73,7 @@ public sealed class UnnamedPanelTests
     {
         var form = Laid("""
             <GridPanel Name="grdA" Width="480" Height="200" Padding="8" ColumnWidths="104, *" RowHeights="32, *">
-              <StackPanel Row="1" Column="1"><TextBox Name="txtA" Width="96" Height="24" /><TextBox Name="txtB" Width="96" Height="24" /></StackPanel>
+              <StackPanel GridRow="1" GridColumn="1"><TextBox Name="txtA" Width="96" Height="24" /><TextBox Name="txtB" Width="96" Height="24" /></StackPanel>
             </GridPanel>
             """);
         var (a, b, grid) = (form.Find("txtA")!, form.Find("txtB")!, form.Find("grdA")!);
@@ -146,8 +146,8 @@ public sealed class UnnamedPanelTests
     [TestMethod]
     public void AnOwnArea_GivesAFormItsRowsAndItsPadding_AndHoldsWhatIsBesideIt()
     {
-        var form = Laid("<Label Name=\"before\" />" + Area("<Label Name=\"inside\" Column=\"1\" />", " Padding=\"10\" ColumnWidths=\"100, *\"")
-            + "<Label Name=\"after\" Column=\"1\" />");
+        var form = Laid("<Label Name=\"before\" />" + Area("<Label Name=\"inside\" GridColumn=\"1\" />", " Padding=\"10\" ColumnWidths=\"100, *\"")
+            + "<Label Name=\"after\" GridColumn=\"1\" />");
 
         Assert.AreEqual("10,10 110,10 110,10", string.Join(" ", new[] { "before", "inside", "after" }.Select(name => DrawnAt(form.Find(name)!))));
         CollectionAssert.AreEqual(new[] { "before", "inside", "after" }, form.Controls.Select(control => control.Name).ToArray());

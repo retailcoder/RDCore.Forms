@@ -20,7 +20,7 @@ public sealed class PanelViewTests
     private const string Body = """
         <StackPanel Left="200" Top="40" Width="200" Height="160" Padding="8" Spacing="8"><CommandButton Name="cmdA" /><CommandButton Name="cmdB" /></StackPanel>
         <GridPanel Name="grd" Left="10" Top="20" Width="150" Height="100" ColumnWidths="50, *">
-          <StackPanel Column="1" Top="5"><CommandButton Name="cmdC" Width="60" /></StackPanel>
+          <StackPanel GridColumn="1" Top="5"><CommandButton Name="cmdC" Width="60" /></StackPanel>
           <Line Name="lin" X1="2" Y1="3" X2="2" Y2="30" />
         </GridPanel>
         """;
@@ -176,7 +176,7 @@ public sealed class PanelViewTests
               <Page Name="pag" Caption="One">
                 <GridPanel Anchor="Left, Top, Right, Bottom" ColumnWidths="*, 100" />
                 <CommandButton Name="cmd" Anchor="Left, Bottom" />
-                <StackPanel Name="stk" Column="1" Anchor="Left, Top, Right, Bottom"><CommandButton Name="cmdIn" /></StackPanel>
+                <StackPanel Name="stk" GridColumn="1" Anchor="Left, Top, Right, Bottom"><CommandButton Name="cmdIn" /></StackPanel>
               </Page>
             </MultiPage>
             """, (boundsOf, insideOf) => (boundsOf("mlt"), insideOf("mlt"), boundsOf("cmd").Bottom, boundsOf("stk")));

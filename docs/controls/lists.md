@@ -68,7 +68,7 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |`Value`|The default member. A ListBox's and a Dropdown List's is the selected item's text, and setting it selects the first item whose whole text it is (383 on a Dropdown List where none has it). Another combo's is its edit box's: see [ComboBox](#combobox). A Visual Basic 6.0 form that is not ported keeps VB6's `Text`.|
 |`ItemData`|The item's value as a Long: 0 for an item that was given none, error 13 for a value that is not a number and error 94 for `Null`.|
 |`ItemIcon`|An object (`FormValue.FromObject`): the bytes of the item's picture file, or `Nothing` for none. Assigning anything else is error 13, and a picture that is refused error 481 (see [Item icons](#item-icons)).|
-|`Column`|Error 438 on a Visual Basic 6.0 form: VB6's ListBox has no `Column`, which is an MSForms ListBox's. On a form in the format [2026.1](../format/index.md#20261), it is the column of the `GridPanel` cell that the control is in.|
+|`Column`|Error 438: neither VB6's ListBox nor RDForms' has a `Column`, which is an MSForms ListBox's. The cell of a `GridPanel` that a control is in is its `GridRow` and its `GridColumn`.|
 |`TopIndex`|Error 380 outside 0 to `ItemCount` - 1: see [TopIndex](#topindex).|
 |`DropDown`|Opens the list and raises DropDown. It does nothing where the list is open, on a Simple Combo, on a combo that is locked, and while its form is not shown. As in MS-VBA, a combo that is disabled opens its list, and one that is hidden, by the DropDown handler too, raises DropDown once and shows no list.|
 |`TextLength`, `LineCount`|The number of characters of the combo's text, and 1.|

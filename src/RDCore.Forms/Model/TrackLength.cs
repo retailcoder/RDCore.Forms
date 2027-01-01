@@ -72,7 +72,7 @@ internal sealed class GridTracks
         (Starts, Sizes) = (new double[Math.Max(1, lengths.Length)], new double[Math.Max(1, lengths.Length)]);
     }
 
-    // The one that a control's Row, or its Column, names.
+    // The one that a control's GridRow, or its GridColumn, names.
     public int IndexOf(int written) => Math.Min(written, Count - 1);
 
     // Before the controls of the Auto ones ask.

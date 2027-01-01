@@ -413,7 +413,7 @@ public sealed class RDFormsLibrariesTests
             Assert.IsFalse(Has(VB().Classes.Single(declared => declared.Name == name), "Orientation"), name);
     }
 
-    // A control of RDForms has Anchor, Margin, Dock, Row and Column where it has a place, and no Align. VB's controls have none of them.
+    // A control of RDForms has Anchor, Margin, Dock, GridRow and GridColumn where it has a place, and no Align. VB's controls have none of them.
     [TestMethod]
     public void AControlThatHasAPlace_HasWhatLaysItOut_InRDFormsAlone()
     {
@@ -428,7 +428,7 @@ public sealed class RDFormsLibrariesTests
             Assert.AreEqual(hasPlace ? "PropertyGet DockConstants, PropertyLet DockConstants" : "", Declared(Own(name), "Dock"), name);
             foreach (var limit in Limits)
                 Assert.AreEqual(name == "Form" ? "PropertyGet Double, PropertyLet Double" : "", Declared(Own(name), limit), $"{name}.{limit}");
-            foreach (var cell in new[] { "Row", "Column" })
+            foreach (var cell in new[] { "GridRow", "GridColumn" })
                 Assert.AreEqual(hasPlace ? "PropertyGet Integer, PropertyLet Integer" : "", Declared(Own(name), cell), name);
         }
         Assert.IsFalse(VB().Classes.Single(declared => declared.Name == "Form").Members.Any(member => Limits.Contains(member.Name)));
@@ -446,7 +446,7 @@ public sealed class RDFormsLibrariesTests
             string.Join(", ", RDForms().Enums.Single(declared => declared.Name == name).Members.Select(member => $"{member.Name} {member.Value}"));
     }
 
-    private static readonly string[] Layout = ["Anchor", "Margin", "Dock", "Row", "Column", "DefaultButtonName", "CancelButtonName"];
+    private static readonly string[] Layout = ["Anchor", "Margin", "Dock", "GridRow", "GridColumn", "DefaultButtonName", "CancelButtonName"];
     private static readonly string[] Limits = ["MinWidth", "MinHeight", "MaxWidth", "MaxHeight"];
 
     // RDForms names a form's two buttons on the form, and its CommandButton has neither of VB's two members. VB keeps them.

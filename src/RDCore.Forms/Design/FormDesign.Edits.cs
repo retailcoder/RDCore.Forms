@@ -401,7 +401,7 @@ public static partial class FormDesign
         if (component.Class.Has(P.Caption) && component.Class != C.StatusBar && component.Class != C.CommonDialog)
             attributes.Add(("Caption", component.Name));
         PropertyDefinition[] places = component.Class == C.Line ? [P.X1, P.Y1, P.X2, P.Y2]
-            : [P.Dock, P.Row, P.Column, P.Left, P.Top, P.Width, P.Height, P.Padding, P.Spacing, P.TabIndex];
+            : [P.Dock, P.GridRow, P.GridColumn, P.Left, P.Top, P.Width, P.Height, P.Padding, P.Spacing, P.TabIndex];
         foreach (var property in places.Where(component.IsSet))
             attributes.Add((property.Name, property is PropertyDefinition<double> number ? Number(property, component.Get(number)) : FormXamlValues.Format(property.ValueType, component.GetBoxed(property))!));
         return string.Concat(attributes.Select(a => $" {a.Name}={quote}{DesignTextEditor.Escaped(a.Value, quote)}{quote}"));

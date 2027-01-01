@@ -48,13 +48,13 @@ public sealed class StretchedAutoSizeTests
     [DataRow($"<Form.Font><Font Name=\"Arial\" Size=\"18\" /></Form.Font>{Label}", DisplayName = "in the form's font")]
     [DataRow($"<Label Name=\"x\" {Caption} Dock=\"Top\" />", DisplayName = "docked")]
     [DataRow($"<StackPanel Anchor=\"Left, Top, Right, Bottom\">{Label}<CommandButton /></StackPanel>", DisplayName = "in a StackPanel")]
-    [DataRow($"<GridPanel Anchor=\"Left, Top, Right, Bottom\" ColumnWidths=\"20, *\" RowHeights=\"Auto, *\"><DockPanel Column=\"1\" Anchor=\"Left, Top, Right\" Height=\"200\">{Label}</DockPanel></GridPanel>",
+    [DataRow($"<GridPanel Anchor=\"Left, Top, Right, Bottom\" ColumnWidths=\"20, *\" RowHeights=\"Auto, *\"><DockPanel GridColumn=\"1\" Anchor=\"Left, Top, Right\" Height=\"200\">{Label}</DockPanel></GridPanel>",
         DisplayName = "in a DockPanel in a cell")]
     [DataRow($"<GridPanel Anchor=\"Left, Top, Right, Bottom\" RowHeights=\"Auto, *\">{Label}</GridPanel>", DisplayName = "in an Auto row")]
     [DataRow($"<Frame Name=\"fra\" Anchor=\"Left, Top, Right\" Height=\"200\"><StackPanel Anchor=\"Left, Top, Right, Bottom\">{Label}</StackPanel></Frame>", DisplayName = "in a Frame")]
     // The button that is fitted after the box widens its column, and narrows the box's.
     [DataRow($"<GridPanel Anchor=\"Left, Top, Right, Bottom\" ColumnWidths=\"*, Auto\"><CheckBox Name=\"x\" {Caption} Anchor=\"Left, Top, Right\" />"
-        + "<CommandButton Name=\"b\" Column=\"1\" Caption=\"A button with a long caption\" AutoSize=\"True\" WordWrap=\"False\" /></GridPanel>", DisplayName = "a CheckBox whose column narrows")]
+        + "<CommandButton Name=\"b\" GridColumn=\"1\" Caption=\"A button with a long caption\" AutoSize=\"True\" WordWrap=\"False\" /></GridPanel>", DisplayName = "a CheckBox whose column narrows")]
     public void ItOpensAsHighAsItsTextWrapsThere(string body)
     {
         var (opened, narrowed, back, openedNarrow) = HeightsOf(body);
@@ -138,7 +138,7 @@ public sealed class StretchedAutoSizeTests
         var (none, one) = UI.Run(() =>
         {
             var form = FormXaml.Read(Document($"<GridPanel Anchor=\"Left, Top, Right, Bottom\" RowHeights=\"Auto\" ColumnWidths=\"*, 300\"><CheckBox Name=\"x\" {Caption} Anchor=\"Left, Top, Right\" />"
-                + "<CheckBox Name=\"one\" Column=\"1\" Caption=\"a\" AutoSize=\"True\" /></GridPanel>", 300)).Form!;
+                + "<CheckBox Name=\"one\" GridColumn=\"1\" Caption=\"a\" AutoSize=\"True\" /></GridPanel>", 300)).Form!;
             _ = new RDFormsFormWindow(form);
             return (Height(form), form.Find("one")!.Get(P.Height));
         });

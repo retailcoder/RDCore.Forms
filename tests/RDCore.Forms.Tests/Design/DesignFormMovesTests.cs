@@ -34,8 +34,8 @@ public sealed class DesignFormMovesTests
           </WrapPanel>
           <GridPanel Name="grid" Left="16" Top="240" Width="296" Height="176" Padding="8" RowHeights="*, *" ColumnWidths="96, *">
             <Label Name="lblName" Left="8" Top="8" Width="72" Height="16" />
-            <TextBox Name="txtName" Column="1" Left="8" Top="8" Width="120" Height="24" />
-            <Label Name="lblCity" Row="1" Left="8" Top="8" Width="72" Height="16" />
+            <TextBox Name="txtName" GridColumn="1" Left="8" Top="8" Width="120" Height="24" />
+            <Label Name="lblCity" GridRow="1" Left="8" Top="8" Width="72" Height="16" />
           </GridPanel>
           <DockPanel Left="328" Top="152" Width="296" Height="264">
             <Label Name="lblTitle" Dock="Top" Width="120" Height="32" />
@@ -285,7 +285,7 @@ public sealed class DesignFormMovesTests
     [DataRow("<Label Name='a' /><DockPanel Width='100' Height='80'><Label Name='b' Dock='Top' /><Label Name='c' /></DockPanel>", "a", "#0", 0,
         "<DockPanel Width='100' Height='80'><Label Name='b' Dock='Top' /><Label Name='a' Dock='Top' /><Label Name='c' /></DockPanel>", DisplayName = "after those of its edge")]
     [DataRow("<Label Name='a' Dock='Bottom' /><GridPanel Width='100' Height='80' RowHeights='*, *'><Label Name='b' /></GridPanel>", "a", "#0", 1,
-        "<GridPanel Width='100' Height='80' RowHeights='*, *'><Label Name='b' /><Label Name='a' Row='1' Left='30' Top='0' /></GridPanel>", DisplayName = "into a cell")]
+        "<GridPanel Width='100' Height='80' RowHeights='*, *'><Label Name='b' /><Label Name='a' GridRow='1' Left='30' Top='0' /></GridPanel>", DisplayName = "into a cell")]
     // A margin says where a control is in a free place, and how far it is from the others in a stack.
     [DataRow("<Label Name='a' Height='20' Anchor='Left, Right' Left='10' Margin='0, 0, 50, 0' /><StackPanel Width='100' Height='80'><Label Name='b' /></StackPanel>", "a", "#0", 0,
         "<StackPanel Width='100' Height='80'><Label Name='a' Height='20' Anchor='Left, Right' /><Label Name='b' /></StackPanel>", DisplayName = "into a stack, held to both sides")]
@@ -433,7 +433,7 @@ public sealed class DesignFormMovesTests
             .Replace("\"cmdCancel\" Height=\"32\"", "\"cmdCancel\" Height=\"40\"")
             .Replace("Dock=\"Left\" Width=\"88\"", "Dock=\"Left\" Width=\"100\"")
             .Replace("Left=\"120\" Top=\"64\"", "Left=\"124\" Top=\"60\"")
-            .Replace("Row=\"1\" Left=\"8\" Top=\"8\"", "Row=\"1\" Left=\"9\" Top=\"10\"")
+            .Replace("GridRow=\"1\" Left=\"8\" Top=\"8\"", "GridRow=\"1\" Left=\"9\" Top=\"10\"")
             .Replace("Height=\"46\"", "Height=\"40\""), edited);
     }
 
@@ -459,7 +459,7 @@ public sealed class DesignFormMovesTests
               <StackPanel Left="300" Top="20" Width="150" Height="160">
                 <Frame Name="held" Height="90"><CheckBox Name="chk" Left="9" Top="10" Width="60" Height="17" /></Frame>
               </StackPanel>
-              <GridPanel Left="10" Top="250" Width="200" Height="100" ColumnWidths="80, *"><TextBox Name="txt" Column="1" Left="3" Top="4" Width="60" Height="22" /></GridPanel>
+              <GridPanel Left="10" Top="250" Width="200" Height="100" ColumnWidths="80, *"><TextBox Name="txt" GridColumn="1" Left="3" Top="4" Width="60" Height="22" /></GridPanel>
             </Form>
             """;
         IReadOnlyList<DesignControl> dragged = [.. names.Split(',').Select(name => Of(name)!)];

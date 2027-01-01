@@ -91,7 +91,7 @@ internal sealed class FormLayout
     ];
 
     private static readonly HashSet<PropertyDefinition> Followed =
-        [P.Left, P.Top, P.Width, P.Height, P.Anchor, P.Margin, P.Dock, P.Row, P.Column, P.Visible, .. InsideProperties];
+        [P.Left, P.Top, P.Width, P.Height, P.Anchor, P.Margin, P.Dock, P.GridRow, P.GridColumn, P.Visible, .. InsideProperties];
 
     private readonly ComponentInstance root;
     private readonly Func<ComponentInstance, LayoutArea?>? inside;
@@ -133,7 +133,7 @@ internal sealed class FormLayout
         ReferenceEquals(property, P.Align) || ReferenceEquals(property, P.Default) || ReferenceEquals(property, P.Cancel) ? format != FormFormat.V2026_1
         : ReferenceEquals(property, P.DefaultButtonName) || ReferenceEquals(property, P.CancelButtonName) ? format != FormFormat.VB6
         : format == FormFormat.V2026_1 || !ReferenceEquals(property, P.Anchor) && !ReferenceEquals(property, P.Margin) && !ReferenceEquals(property, P.Dock)
-            && !ReferenceEquals(property, P.Row) && !ReferenceEquals(property, P.Column) && !FormLimits.IsLimit(property);
+            && !ReferenceEquals(property, P.GridRow) && !ReferenceEquals(property, P.GridColumn) && !FormLimits.IsLimit(property);
 
     // Whether a StackPanel or a WrapPanel places a control, after the one before it.
     public static bool IsInLine(ComponentInstance component) => component.Holder is { } holder && ComponentClasses.IsStackOrWrap(holder.Class);
@@ -418,7 +418,7 @@ internal sealed class FormLayout
                 held.Y.Distance = margin.Bottom;
             Mark(container);
         }
-        else if (ReferenceEquals(property, P.Visible) && isDocked || ReferenceEquals(property, P.Row) || ReferenceEquals(property, P.Column))
+        else if (ReferenceEquals(property, P.Visible) && isDocked || ReferenceEquals(property, P.GridRow) || ReferenceEquals(property, P.GridColumn))
             Mark(container);
         // An Auto row or column is as large as its controls ask for.
         if (container.Held is { } around && (around.Rows is { HasAuto: true } || around.Columns is { HasAuto: true }))
@@ -767,7 +767,7 @@ internal sealed class FormLayout
     private static ControlMargin MarginsOf(ComponentInstance control) => control.Class.Has(P.Margin) ? control.Stored(P.Margin) : default;
 
     private static (int Row, int Column) CellOf(ComponentInstance control, GridTracks rows, GridTracks columns) =>
-        (rows.IndexOf(control.Class.Has(P.Row) ? control.Get(P.Row) : 0), columns.IndexOf(control.Class.Has(P.Column) ? control.Get(P.Column) : 0));
+        (rows.IndexOf(control.Class.Has(P.GridRow) ? control.Get(P.GridRow) : 0), columns.IndexOf(control.Class.Has(P.GridColumn) ? control.Get(P.GridColumn) : 0));
 
     // Shares the area of a container out to its rows and columns. An Auto one is as large as its largest control asks for.
     private void Share(ComponentInstance container, LayoutArea area, GridTracks rows, GridTracks columns)

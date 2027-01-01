@@ -169,9 +169,9 @@ A panel places the controls it holds.
 |`StackPanel`|One after the other, in the document's order|`Orientation` (`Vertical`), `Spacing`, `Padding`|
 |`WrapPanel`|The same, starting a new line where one is full. A line is as high as its highest control|`Orientation` (`Horizontal`), `Spacing`, `Padding`|
 |`DockPanel`|On its edges, by their `Dock`, and the others as on a form|`Padding`|
-|`GridPanel`|In cells, by their `Row` and `Column`, from 0|`RowHeights`, `ColumnWidths`, `Padding`|
+|`GridPanel`|In cells, by their `GridRow` and `GridColumn`, from 0|`RowHeights`, `ColumnWidths`, `Padding`|
 
-- `RowHeights` and `ColumnWidths` are numbers of pixels, `Auto` and `*`, with commas between them: `ColumnWidths="96, Auto, 2*, *"`. An `Auto` one is as large as its largest control asks for, and `*` is a share of the rest. A `Row` or a `Column` past the last one is the last one.
+- `RowHeights` and `ColumnWidths` are numbers of pixels, `Auto` and `*`, with commas between them: `ColumnWidths="96, Auto, 2*, *"`. An `Auto` one is as large as its largest control asks for, and `*` is a share of the rest. A `GridRow` or a `GridColumn` past the last one is the last one.
 - `Left` and `Top` count from the corner of the cell, or of the panel that has no cells, inside its `Padding`.
 - A `StackPanel` and a `WrapPanel` read a control's `Anchor` across the line only, and no `Left`, `Top` or `Dock`. Code that sets `Left` or `Top` there gets error 387. They hold no `Line`.
 - A hidden control takes no room.

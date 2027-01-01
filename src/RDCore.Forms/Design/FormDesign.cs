@@ -76,7 +76,7 @@ public static partial class FormDesign
     // All that a panel without a name has: the other properties of its class stay in the text and have no effect.
     private static readonly HashSet<PropertyDefinition> PanelProperties =
     [
-        P.Left, P.Top, P.Width, P.Height, P.Anchor, P.Margin, P.Dock, P.Row, P.Column, P.Padding, P.Spacing, P.PanelOrientation, P.RowHeights, P.ColumnWidths,
+        P.Left, P.Top, P.Width, P.Height, P.Anchor, P.Margin, P.Dock, P.GridRow, P.GridColumn, P.Padding, P.Spacing, P.PanelOrientation, P.RowHeights, P.ColumnWidths,
     ];
 
     // What has a property of a component: its own area has the rows, the columns and the padding.
@@ -92,7 +92,7 @@ public static partial class FormDesign
             return AreaProperties.Contains(property);
         if (component.IsUnnamed && !PanelProperties.Contains(property))
             return false;
-        if (property == P.Row || property == P.Column)
+        if (property == P.GridRow || property == P.GridColumn)
             return component.Holder is { } holder && (holder.Class == ComponentClasses.GridPanel || holder.OwnArea is not null);
         if (property == P.Dock)
             return !FormLayout.IsInLine(component);

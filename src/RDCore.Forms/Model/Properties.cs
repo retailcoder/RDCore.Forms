@@ -391,7 +391,7 @@ public static class Properties
     /// <remarks>
     /// A form in a format before 2026.1, and a VB6 form that is not ported, have no cells, and any value but 0 is refused there.
     /// </remarks>
-    public static readonly PropertyDefinition<short> Row = new("Row", PropertyCategory.Position)
+    public static readonly PropertyDefinition<short> GridRow = new("GridRow", PropertyCategory.Position)
     {
         Valid = row => row >= 0,
         ValidOn = (component, row) => component.Format == FormFormat.V2026_1 || row == 0,
@@ -404,7 +404,7 @@ public static class Properties
     /// <remarks>
     /// A form in a format before 2026.1, and a VB6 form that is not ported, have no cells, and any value but 0 is refused there.
     /// </remarks>
-    public static readonly PropertyDefinition<short> Column = new("Column", PropertyCategory.Position)
+    public static readonly PropertyDefinition<short> GridColumn = new("GridColumn", PropertyCategory.Position)
     {
         Valid = column => column >= 0,
         ValidOn = (component, column) => component.Format == FormFormat.V2026_1 || column == 0,

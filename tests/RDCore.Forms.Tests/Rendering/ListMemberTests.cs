@@ -456,15 +456,16 @@ public sealed class ListMemberTests
     }
 
     [TestMethod]
-    public void AComboBox_HasNoSelectedAndNoSelCount_AndAListBoxOfAVB6FormNoColumn_AsVB6sHaveNone()
+    public void AComboBox_HasNoSelectedAndNoSelCount_AndAListHasNoColumn()
     {
         Assert.IsNull(ComponentClasses.ComboBox.Method("Selected"));
         Assert.IsNull(ComponentClasses.ComboBox.Method("SelCount"));
-        // Column is an MSForms ListBox's, and the cell of a control in RDForms' format 2026.1: VB6's ListBox has no member of that name, and a program's
-        // call is 438.
-        Assert.IsNull(ComponentClasses.ListBox.Method("Column"));
-        Assert.AreSame(P.Column, ComponentClasses.ListBox.Property("Column"));
-        Assert.IsFalse(FormLayout.Has(FormFormat.VB6, P.Column));
+        // Column is an MSForms list's. VB6's lists and RDForms' have no member of that name, and a program's call is 438.
+        foreach (var list in new[] { ComponentClasses.ListBox, ComponentClasses.ComboBox })
+        {
+            Assert.IsNull(list.Method("Column"));
+            Assert.IsNull(list.Property("Column"));
+        }
     }
 
     // As measured with VB6: TopIndex takes 0 to ItemCount - 1, an Integer.

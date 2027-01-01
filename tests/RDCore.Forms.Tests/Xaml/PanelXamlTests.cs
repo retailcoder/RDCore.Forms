@@ -21,8 +21,8 @@ public sealed class PanelXamlTests
 
     [TestMethod]
     [DataRow("<StackPanel Name=\"s\" Orientation=\"Horizontal\" Spacing=\"8\" Padding=\"1, 2, 3, 4\"><Label Name=\"a\" Anchor=\"Left, Right\" /></StackPanel>")]
-    [DataRow("<WrapPanel Orientation=\"Vertical\" Width=\"200\" Anchor=\"Right, Bottom\" Row=\"1\" Column=\"2\"><Label Name=\"a\" /></WrapPanel>")]
-    [DataRow("<DockPanel><StackPanel Dock=\"Top\" Height=\"40\" /><GridPanel><Label Name=\"a\" Row=\"1\" /></GridPanel></DockPanel>")]
+    [DataRow("<WrapPanel Orientation=\"Vertical\" Width=\"200\" Anchor=\"Right, Bottom\" GridRow=\"1\" GridColumn=\"2\"><Label Name=\"a\" /></WrapPanel>")]
+    [DataRow("<DockPanel><StackPanel Dock=\"Top\" Height=\"40\" /><GridPanel><Label Name=\"a\" GridRow=\"1\" /></GridPanel></DockPanel>")]
     [DataRow("<GridPanel Anchor=\"Left, Top, Right, Bottom\" />", DisplayName = "an empty own area")]
     [DataRow("<GridPanel RowHeights=\"32, *\" ColumnWidths=\"Auto, 2*\" Padding=\"8\" Anchor=\"Left, Top, Right, Bottom\"><Label Name=\"a\" /><StackPanel><Label Name=\"b\" /></StackPanel><Label Name=\"c\" /></GridPanel>")]
     [DataRow("<Label Name=\"a\" /><StackPanel><Label Name=\"b\" /></StackPanel><Label Name=\"c\" /><StackPanel />", DisplayName = "no own area")]
@@ -100,6 +100,19 @@ public sealed class PanelXamlTests
         StringAssert.Contains(FormXaml.Write(read.Form!), "Text=\"Big\"");
     }
 
+    // A cell is named by GridRow and GridColumn alone.
+    [TestMethod]
+    [DataRow("GridRow=\"1\" GridColumn=\"2\"", 0)]
+    [DataRow("Row=\"1\" Column=\"2\"", 2)]
+    public void ACellsNames_AreTheGrids(string attributes, int unknown)
+    {
+        var read = FormXaml.Read(Form($"<GridPanel><Label Name=\"a\" {attributes} /></GridPanel>"));
+
+        Assert.AreEqual(unknown, read.Diagnostics.Count(d => d.Kind == K.UnknownProperty));
+        Assert.HasCount(unknown, read.Diagnostics);
+        Assert.AreEqual(unknown == 0 ? (1, 2) : (0, 0), (read.Form!.Find("a")!.Get(P.GridRow), read.Form.Find("a")!.Get(P.GridColumn)));
+    }
+
     // A document gives a program the names it can use.
     [TestMethod]
     public void TheNamesOfAForm_LeaveOutThePanelsWithoutOne()
@@ -113,7 +126,7 @@ public sealed class PanelXamlTests
     [TestMethod]
     public void AFormerDocument_HasNoPanels()
     {
-        var read = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"2\" Name=\"Form1\"><StackPanel Name=\"a\" /><Label Name=\"b\" Row=\"1\" /></Form>");
+        var read = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"2\" Name=\"Form1\"><StackPanel Name=\"a\" /><Label Name=\"b\" GridRow=\"1\" /></Form>");
 
         CollectionAssert.AreEqual(new[] { K.UnmodelledElement, K.UnknownProperty }, read.Diagnostics.Select(d => d.Kind).ToArray());
         Assert.IsNull(read.Form!.Find("a"));

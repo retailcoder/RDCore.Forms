@@ -24,10 +24,10 @@
   <data name="Dock" xml:space="preserve">
     <value>Le bord de son conteneur qu'il occupe en entier. None le laisse où vous le placez.</value>
   </data>
-  <data name="Row" xml:space="preserve">
+  <data name="GridRow" xml:space="preserve">
     <value>La rangée de la grille où il se trouve, à partir de 0.</value>
   </data>
-  <data name="Column" xml:space="preserve">
+  <data name="GridColumn" xml:space="preserve">
     <value>La colonne de la grille où il se trouve, à partir de 0.</value>
   </data>
   <data name="Padding" xml:space="preserve">

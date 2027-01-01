@@ -467,7 +467,7 @@ public static class ComponentClasses
     public static readonly ComponentClass DockPanel = Panel("RDForms.DockPanel", "DockPanel", [P.Padding]);
 
     /// <summary>
-    /// <c>RDForms.GridPanel</c>, a container with rows and columns, whose controls are each in the cell that their <c>Row</c> and <c>Column</c> name. A
+    /// <c>RDForms.GridPanel</c>, a container with rows and columns, whose controls are each in the cell that their <c>GridRow</c> and <c>GridColumn</c> name. A
     /// control's <c>Left</c> and <c>Top</c> count from its cell's corner.
     /// </summary>
     public static readonly ComponentClass GridPanel = Panel("RDForms.GridPanel", "GridPanel", [P.RowHeights, P.ColumnWidths, P.Padding]);
@@ -557,7 +557,7 @@ public static class ComponentClasses
         IReadOnlyDictionary<PropertyDefinition, object?>? defaults = null, bool isContainer = false, bool isWindowless = false,
         MethodDefinition[]? methods = null, PropertyDefinition[]? writableOnAnRDFormsForm = null, EventDefinition? defaultEvent = null) =>
         new(typeName, defaultName, ComponentKind.Control,
-            [.. properties, P.Left, P.Top, P.Width, P.Height, P.Anchor, P.Margin, P.Dock, P.Row, P.Column, P.Visible, P.Opacity, P.Tag,
+            [.. properties, P.Left, P.Top, P.Width, P.Height, P.Anchor, P.Margin, P.Dock, P.GridRow, P.GridColumn, P.Visible, P.Opacity, P.Tag,
              .. events.Any(IsMouseUp) ? [P.ContextMenu] : Array.Empty<PropertyDefinition>()],
             events, defaults, isContainer, isWindowless,
             methods: [M.Move, M.Refresh, .. events.Contains(LostFocus) ? [M.SetFocus] : Array.Empty<MethodDefinition>(),

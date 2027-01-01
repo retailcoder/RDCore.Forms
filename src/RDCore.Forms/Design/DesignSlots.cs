@@ -269,10 +269,10 @@ internal sealed class DesignSlots
 
         if (control.Class.Has(P.Dock))
             Set(P.Dock, edge == unset ? null : edge);
-        if (control.Class.Has(P.Row))
+        if (control.Class.Has(P.GridRow))
         {
-            Set(P.Row, isFree && slot.Row > 0 ? (short)slot.Row : null);
-            Set(P.Column, isFree && slot.Column > 0 ? (short)slot.Column : null);
+            Set(P.GridRow, isFree && slot.Row > 0 ? (short)slot.Row : null);
+            Set(P.GridColumn, isFree && slot.Column > 0 ? (short)slot.Column : null);
         }
 
         var anchor = control.Class.Has(P.Anchor) ? control.Get(P.Anchor) : AnchorSides.Left | AnchorSides.Top;

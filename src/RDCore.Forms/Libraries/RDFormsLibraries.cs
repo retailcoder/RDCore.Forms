@@ -664,7 +664,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         bool Declared(string name) => members.Any(member => string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase));
         // A method the window answers for comes first: a running program reaches it where a model property has its name. What a list's Items,
         // SelectedItem and SelectedValue give is RDForms' own, which VB does not declare, and so are its ValueMember and DisplayMember, and any control's
-        // Anchor, Margin, Dock, Row and Column, and a form's limits; a Frame's Controls and ActiveControl are MSForms'.
+        // Anchor, Margin, Dock, GridRow and GridColumn, and a form's limits; a Frame's Controls and ActiveControl are MSForms'.
         foreach (var modelledClass in modelled)
         {
             foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name) && !IsRDFormsNewName(declared.Name, method.Name)

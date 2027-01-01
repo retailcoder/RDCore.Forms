@@ -47,10 +47,10 @@ public sealed class PanelLayoutTests
 
     private const string Fields = """
         <GridPanel Name="grdFields" Anchor="Left, Top, Right" Height="80" ColumnWidths="Auto, *" RowHeights="Auto, Auto" Padding="8">
-          <Label Name="lblName" Caption="Name" Row="0" Column="0" Margin="0, 0, 8, 8" />
-          <TextBox Name="txtName" Row="0" Column="1" Anchor="Left, Top, Right" Margin="0, 0, 0, 8" />
-          <Label Name="lblCity" Caption="City" Row="1" Column="0" />
-          <TextBox Name="txtCity" Row="1" Column="1" Anchor="Left, Top, Right" />
+          <Label Name="lblName" Caption="Name" GridRow="0" GridColumn="0" Margin="0, 0, 8, 8" />
+          <TextBox Name="txtName" GridRow="0" GridColumn="1" Anchor="Left, Top, Right" Margin="0, 0, 0, 8" />
+          <Label Name="lblCity" Caption="City" GridRow="1" GridColumn="0" />
+          <TextBox Name="txtCity" GridRow="1" GridColumn="1" Anchor="Left, Top, Right" />
         </GridPanel>
         """;
 
@@ -108,14 +108,14 @@ public sealed class PanelLayoutTests
     {
         var form = Laid("""
             <GridPanel Name="grd" Width="200" Height="100" ColumnWidths="80, *" RowHeights="40, *">
-              <CommandButton Name="cmd" Width="40" Row="7" Column="9" Anchor="Right, Top" Margin="0, 0, 10, 0" />
+              <CommandButton Name="cmd" Width="40" GridRow="7" GridColumn="9" Anchor="Right, Top" Margin="0, 0, 10, 0" />
             </GridPanel>
             """);
         var command = form.Find("cmd")!;
         Assert.AreEqual(("70,0 40x32", (150d, 40d)), (PlaceOf(command), Drawn(command)));
 
-        command.Set(P.Column, (short)0);
-        command.Set(P.Row, (short)0);
+        command.Set(P.GridColumn, (short)0);
+        command.Set(P.GridRow, (short)0);
         Assert.AreEqual(("30,0 40x32", (30d, 0d)), (PlaceOf(command), Drawn(command)));
     }
 
@@ -126,8 +126,8 @@ public sealed class PanelLayoutTests
         var form = Laid("""
             <GridPanel Name="grd" Width="200" Height="100" ColumnWidths="*, *" RowHeights="*" Padding="10">
               <Label Name="lblPlaced" Left="5" Top="5" />
-              <CommandButton Name="cmd" Column="1" Width="40" Anchor="Right, Bottom" />
-              <StatusBar Name="sta" Height="20" Row="1" Column="1" />
+              <CommandButton Name="cmd" GridColumn="1" Width="40" Anchor="Right, Bottom" />
+              <StatusBar Name="sta" Height="20" GridRow="1" GridColumn="1" />
               <PictureBox Name="pic" Dock="Top" Height="30" />
               <Label Name="lbl" Margin="0, 4, 0, 0" />
             </GridPanel>
@@ -316,7 +316,7 @@ public sealed class PanelLayoutTests
             <DockPanel Name="dck" {AllSides}>
               <StackPanel Name="bar" Dock="Top" Height="40" Orientation="Horizontal" Padding="4"><CommandButton Name="cmd" /></StackPanel>
               <GridPanel Name="grd" {AllSides} ColumnWidths="*, *">
-                <StackPanel Name="stk" Column="1" {AllSides}><TextBox Name="txt" Anchor="Left, Right" /></StackPanel>
+                <StackPanel Name="stk" GridColumn="1" {AllSides}><TextBox Name="txt" Anchor="Left, Right" /></StackPanel>
               </GridPanel>
             </DockPanel>
             """);
@@ -334,7 +334,7 @@ public sealed class PanelLayoutTests
         var form = Laid("""
             <GridPanel Name="grd" Width="200" Height="200" RowHeights="Auto, *">
               <StackPanel Name="stk" Height="50" Anchor="Left, Top, Right" />
-              <CommandButton Name="cmd" Row="1" />
+              <CommandButton Name="cmd" GridRow="1" />
             </GridPanel>
             """);
 
@@ -447,7 +447,7 @@ public sealed class PanelLayoutTests
         var form = new FormDefinition(new ComponentInstance(ComponentClasses.Form, "Form1"));
 
         Assert.ThrowsExactly<FormErrorException>(() => form.AddControl("RDForms.StackPanel", "stk"));
-        Assert.IsFalse(form.AddControl("RDForms.Label", "lbl").TrySet(P.Row, (short)1));
+        Assert.IsFalse(form.AddControl("RDForms.Label", "lbl").TrySet(P.GridRow, (short)1));
     }
 
     [TestMethod]
@@ -470,13 +470,13 @@ public sealed class PanelLayoutTests
     public void AUserControlsOwnRow_IsNotTheLayouts()
     {
         var control = new FormDefinition(new ComponentInstance(ComponentClasses.UserControl, "UserControl1"));
-        var placed = UserControlClasses.Of(control, "Project1", members: ["row", "Dock"]);
+        var placed = UserControlClasses.Of(control, "Project1", members: ["gridrow", "Dock"]);
 
-        Assert.IsNull(placed.Property("Row"));
-        Assert.IsNotNull(placed.Property("Column"));
+        Assert.IsNull(placed.Property("GridRow"));
+        Assert.IsNotNull(placed.Property("GridColumn"));
         var form = Laid("<GridPanel Name=\"grd\" RowHeights=\"40, *\" ColumnWidths=\"50, *\" />");
         var added = form.AddControl(placed, "ctl", form.Find("grd"));
-        added.Set(P.Column, (short)1);
+        added.Set(P.GridColumn, (short)1);
         Assert.AreEqual((50d, 0d), FormLayout.OriginOf(added));
     }
 }
