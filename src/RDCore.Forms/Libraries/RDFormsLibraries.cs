@@ -536,7 +536,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             ? ["Circle", "Cls", "CurrentX", "CurrentY", "Line", "PaintPicture", "Point", "PSet", "Scale"] : Array.Empty<string>(),
     ];
 
-    // What the objects of a class that is no component answer, where MSForms describes more: the rest is its designer's, or a drag's.
+    // What the objects of a class that is not a component answer, where MSForms describes more: the rest is its designer's, or a drag's.
     private static readonly Dictionary<string, string[]> AnsweredMembers = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Controls"] = ["Add", "Clear", "Count", "Item", "Remove", "_NewEnum"],
