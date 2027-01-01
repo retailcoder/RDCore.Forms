@@ -67,6 +67,8 @@ public sealed partial class DesignForm : IDisposable
     // The picture of the form as it is now, once it was drawn.
     private DesignPicture? drawn;
     private bool disposed;
+    // Whether the text shown names picture files, or was read without them, so that it is not known.
+    private bool mayNamePictureFiles;
     // Whether the editor is in a dark theme.
     private bool isDark;
 
@@ -130,6 +132,7 @@ public sealed partial class DesignForm : IDisposable
     /// </summary>
     /// <remarks>
     /// The files are asked for when the text is not the one shown, and not for a drag, a drop or a picture drawn at another scale.
+    /// <see cref="ForgetPictureFiles"/> has them asked for again for the same text.
     /// </remarks>
     /// <param name="document">The document's text.</param>
     /// <param name="pictures">Gives the picture of each file that the document names by its path; <see langword="null"/> leaves them out.</param>
@@ -139,7 +142,8 @@ public sealed partial class DesignForm : IDisposable
         Check();
         if (shownRead is not null && document == text)
             return shownRead;
-        var read = pictures is null ? FormXaml.Read(document) : FormXaml.Read(document, pictures);
+        var mayNameFiles = pictures is null;
+        var read = pictures is null ? FormXaml.Read(document) : FormXaml.Read(document, Open);
         if (read.Form is not { } form)
         {
             shownRead = null;
@@ -154,6 +158,7 @@ public sealed partial class DesignForm : IDisposable
         }
 
         (text, shownRead, source, slots) = (document, null, null, null);
+        mayNamePictureFiles = mayNameFiles;
         try
         {
             if (!TryFollow(form))
@@ -171,6 +176,27 @@ public sealed partial class DesignForm : IDisposable
             throw;
         }
         return shownRead = read;
+
+        byte[]? Open(string path, out string? problem)
+        {
+            mayNameFiles = true;
+            return pictures!(path, out problem);
+        }
+    }
+
+    /// <summary>
+    /// Has the next <see cref="Read(string, FormPictureOpener)"/> ask for the picture files again, where its document is the one shown.
+    /// </summary>
+    /// <remarks>
+    /// A host calls it when a picture file was changed, added or deleted, then reads the document and draws the form. Until that reading, the form stays as it
+    /// is and its edits are answered. The reading returns the diagnostics of the files as they are then. The pages that <see cref="ShowPage"/> chose stay, and
+    /// where every picture is the same, so does the picture that <see cref="Draw"/> gave. It has no effect where the document names no picture file.
+    /// </remarks>
+    public void ForgetPictureFiles()
+    {
+        Check();
+        if (mayNamePictureFiles)
+            shownRead = null;
     }
 
     /// <summary>
