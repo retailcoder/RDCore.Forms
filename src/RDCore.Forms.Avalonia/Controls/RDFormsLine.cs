@@ -147,6 +147,7 @@ public sealed class RDFormsLine : Control
         var bounds = LineBounds();
         Canvas.SetLeft(this, bounds.X);
         Canvas.SetTop(this, bounds.Y);
+        ComponentBinding.CutOff(this, instance, bounds.X, bounds.Y);
         Width = bounds.Width;
         Height = bounds.Height;
         InvalidateVisual();

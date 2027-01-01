@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Rendering;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
 
@@ -13,9 +14,10 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </summary>
 /// <remarks>
 /// The form's layout gives the controls their places, so this control only draws them there, and cuts off what doesn't fit. It is transparent unless the
-/// panel's <c>BackColor</c> is set. It takes no focus and raises no events.
+/// panel's <c>BackColor</c> is set. It takes no focus and raises no events: where it shows none of its controls, the mouse is over what is under it,
+/// whatever its <c>BackColor</c>. The option buttons and the arrow keys go by the container around it, as if its controls were directly there.
 /// </remarks>
-public sealed class RDFormsPanel : Control, IRDFormsContainer
+public sealed class RDFormsPanel : Control, IRDFormsContainer, ICustomHitTest
 {
     private readonly ComponentInstance instance;
     private IBrush? background;
@@ -40,6 +42,22 @@ public sealed class RDFormsPanel : Control, IRDFormsContainer
 
     /// <inheritdoc/>
     public Canvas ChildHost { get; } = new();
+
+    /// <inheritdoc/>
+    public bool HitTest(Point point) => false;
+
+    // The canvas of the nearest container around a control that is not a panel: the controls that it and its panels hold are one group.
+    internal static Panel? CanvasAround(Control control)
+    {
+        var canvas = control.Parent as Panel;
+        while (canvas?.Parent is RDFormsPanel { Parent: Panel around })
+            canvas = around;
+        return canvas;
+    }
+
+    // The controls on a canvas and those in its panels, at any depth: each panel's are in its place.
+    internal static IEnumerable<Control> ControlsOn(Panel canvas) =>
+        canvas.Children.SelectMany(child => child is RDFormsPanel panel ? ControlsOn(panel.ChildHost) : [child]);
 
     /// <inheritdoc/>
     protected override AutomationPeer OnCreateAutomationPeer() => new RDFormsControlAutomationPeer(this, AutomationControlType.Pane);
