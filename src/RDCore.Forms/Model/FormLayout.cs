@@ -39,8 +39,9 @@ internal struct LayoutAxis()
 // form that is not ported, has none: AlignLayout places its aligned controls.
 //
 // It follows the form from the moment it is made: a change is laid out before the assignment that makes it returns, and before the PropertyChanged of that
-// change, so what handles one reads final places. A handler that changes the form meanwhile is laid out too, and the pass it interrupts starts again. It goes
-// from the form in: a container is sized, its inside is asked, and what it holds is placed.
+// change, so what handles one reads final places. The changes it makes itself are told as each control is placed: what handles one of those can read a control
+// that is placed after it, or one inside it, where it was. A handler that changes the form meanwhile is laid out too, and the pass it interrupts starts again.
+// It goes from the form in: a container is sized, its inside is asked, and what it holds is placed.
 //
 // A container that places its children itself does so in PlaceChildren, in the room its docked children leave: it is the one place that differs by container.
 internal sealed class FormLayout
@@ -258,7 +259,7 @@ internal sealed class FormLayout
             if (isPlace)
                 axis.Counts = axis.IsToMeasure = true;
             else if (sides is (true, true))
-                // The size it takes of the one it was given is no size of its own.
+                // A size it takes in place of the one it was given is not measured.
                 axis.IsToMeasure |= !ReferenceEquals(placed, component);
             // What is held to the left and the top alone moves nothing but itself.
             if (sides is not (true, false))
