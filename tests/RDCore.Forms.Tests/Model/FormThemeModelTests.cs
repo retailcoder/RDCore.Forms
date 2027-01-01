@@ -30,7 +30,7 @@ public sealed class FormThemeModelTests
     {
         var root = Read(latest: true, "Theme=\"7\"").Root;
 
-        Assert.AreEqual((FormTheme.System, "7"), (root.Get(P.Theme), root.UnmodelledProperties.Single(p => p.Name == "Theme").Value));
+        Assert.AreEqual((FormTheme.System, "7"), (root.Get(P.Theme), root.UnmodelledProperties.Single(p => p.Name == "Theme").Text));
     }
 
     [TestMethod]
