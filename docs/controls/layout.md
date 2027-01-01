@@ -66,7 +66,7 @@ Any control that has a place and a size can be docked, in any container but a [S
 
 ## The size of the form
 
-`MinWidth`, `MinHeight`, `MaxWidth` and `MaxHeight` of a form stop the user and the code alike. 0, the default, is no limit. Code that asks for a size past a limit gets the limit, without an error.
+`MinWidth`, `MinHeight`, `MaxWidth` and `MaxHeight` of a form stop the user and the code alike. With 0, the default, there is no limit. Code that asks for a size past a limit gets the limit, without an error.
 
 In the document, they measure the inside of the form, as its `Width` and `Height` do there. In code, all of them measure the whole window. This keeps a form from getting smaller than it opens:
 
