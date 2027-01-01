@@ -196,7 +196,7 @@ public sealed class Format2026Tests
         static string Members(string document)
         {
             var form = FormXaml.Read(document).Form!;
-            return $"{form.Find("L")!.Get(P.Items)[0].Value.ToText(CultureInfo.InvariantCulture)} {form.Find("I")!.Get(P.ListImages)[0].Name}";
+            return $"{FormXamlValues.FormatItemValue(form.Find("L")!.Get(P.Items)[0].Value)} {form.Find("I")!.Get(P.ListImages)[0].Name}";
         }
     }
 

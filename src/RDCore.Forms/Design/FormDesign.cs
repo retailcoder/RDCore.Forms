@@ -45,10 +45,27 @@ public static partial class FormDesign
     /// </returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     public static IReadOnlyList<DesignProperty>? PropertiesOf(string document, IReadOnlyList<DesignControl> controls, CultureInfo culture) =>
+        PropertiesOf(document, controls, isDark: false, culture);
+
+    /// <summary>
+    /// The properties a designer lists for some controls, with the system colors of a theme.
+    /// </summary>
+    /// <param name="document">The document's text.</param>
+    /// <param name="controls">The controls; none for the form.</param>
+    /// <param name="isDark">Whether the designer is in a dark theme, which a form whose <c>Theme</c> is <see cref="FormTheme.System"/> follows.</param>
+    /// <param name="culture">The culture of the texts.</param>
+    /// <returns>
+    /// The controls' name and index first, then the properties by name; <see langword="null"/> where the text holds no form, or the form
+    /// does not have one of the controls.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public static IReadOnlyList<DesignProperty>? PropertiesOf(string document, IReadOnlyList<DesignControl> controls, bool isDark, CultureInfo culture) =>
         DesignTexts.In(culture, () =>
         {
             if (DesignDocument.Read(document, out _) is not { } read || !read.TryFind(controls, out var components, out _))
                 return null;
+            var theme = read.Form.Root.Class.Has(P.Theme) ? read.Form.Root.Get(P.Theme) : FormTheme.Light;
+            isDark = theme == FormTheme.Dark || theme == FormTheme.System && isDark;
             var properties = new List<DesignProperty>
             {
                 Identity("Name", ComponentInstance.NameDescription, DesignEditor.Text, components.Select(c => c.Name),
@@ -56,7 +73,8 @@ public static partial class FormDesign
             };
             if (components.All(c => c.Index is not null))
                 properties.Add(Identity("Index", ComponentInstance.IndexDescription, DesignEditor.Number, components.Select(c => FormXamlValues.Format(c.Index))));
-            properties.AddRange(Shared(components).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(p => Describe(p, components)));
+            properties.AddRange(Shared(components).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(p => p == P.Items ? DescribeItems(read, components) : Describe(p, components, isDark)));
             return (IReadOnlyList<DesignProperty>)properties;
         });
 
@@ -103,7 +121,7 @@ public static partial class FormDesign
     private static DesignProperty Identity(string name, string description, DesignEditor editor, IEnumerable<string?> values, bool isReadOnly = true) =>
         new(name, PropertyCategory.Misc.Title(), description, Common(values), false, editor, [], isReadOnly);
 
-    private static DesignProperty Describe(PropertyDefinition property, IReadOnlyList<ComponentInstance> selected)
+    private static DesignProperty Describe(PropertyDefinition property, IReadOnlyList<ComponentInstance> selected, bool isDark)
     {
         ComponentInstance[] components = [.. selected.Select(c => SourceOf(c, property.Name))];
         var editor = EditorOf(property);
@@ -113,7 +131,12 @@ public static partial class FormDesign
             !components.Any(c => c.IsSet(property)), editor,
             editor switch
             {
-                DesignEditor.Choice or DesignEditor.Color => [.. property.Choices.Select(choice => new DesignChoice(choice, choice))],
+                DesignEditor.Choice => [.. property.Choices.Select(choice => new DesignChoice(choice, choice))],
+                DesignEditor.Color => [.. property.Choices.Select(choice => new DesignChoice(choice, choice)
+                {
+                    Color = Enum.TryParse<SystemColor>(choice, out var system) ? $"#{SystemPalette.Of(system, isDark):X6}" : null,
+                })],
+                DesignEditor.Sides => [.. Sides.Select(side => new DesignChoice(side.ToString(), DesignTexts.Get($"Side.{side}")))],
                 DesignEditor.YesNo => [.. new[] { true, false }.Select(value => new DesignChoice(TextOf(property, value), DesignTexts.Get(value ? "True" : "False")))],
                 _ => [],
             },
@@ -121,6 +144,7 @@ public static partial class FormDesign
             Display: fonts is [var shown] ? FontDisplay(shown) : null)
         {
             Font = fonts is [var font] ? font : null,
+            IsInherited = components.All(c => !c.IsSet(property) && InheritedProperties.HolderOf(c, property) is not null),
         };
     }
 
@@ -130,7 +154,7 @@ public static partial class FormDesign
         return distinct.Length == 1 ? distinct[0] : null;
     }
 
-    private static DesignEditor EditorOf(PropertyDefinition property) => property.Editor switch
+    private static DesignEditor EditorOf(PropertyDefinition property) => property == P.Items ? DesignEditor.Items : property == P.Anchor ? DesignEditor.Sides : property.Editor switch
     {
         PropertyEditor.Text => DesignEditor.Text,
         PropertyEditor.Number => DesignEditor.Number,
@@ -140,6 +164,8 @@ public static partial class FormDesign
         PropertyEditor.Font => DesignEditor.Font,
         _ => DesignEditor.None,
     };
+
+    private static readonly AnchorSides[] Sides = [AnchorSides.Left, AnchorSides.Top, AnchorSides.Right, AnchorSides.Bottom];
 
     // A value as a document writes it, a font as its element. A menu item with no shortcut has none to write.
     private static string TextOf(PropertyDefinition property, object? value) =>

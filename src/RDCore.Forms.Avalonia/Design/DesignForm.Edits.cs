@@ -90,6 +90,43 @@ public sealed partial class DesignForm
     }
 
     /// <summary>
+    /// Aligns controls, gives them one size, or makes the gaps between them equal.
+    /// </summary>
+    /// <param name="document">The document's text, which is the one shown.</param>
+    /// <param name="controls">
+    /// The controls; the others follow the last one. Only those directly in the same container as it are aligned or spaced; the size of every one is changed.
+    /// </param>
+    /// <param name="arrangement">What to do.</param>
+    /// <param name="culture">The culture of the sentence that refuses the action.</param>
+    /// <returns>The replacements; a problem, and none, where no control can follow, and where the text is not the one shown.</returns>
+    /// <remarks>
+    /// A control that cannot follow stays as it is, such as one in another column of a GridPanel than the one it is to align its left edge with.
+    /// </remarks>
+    public DesignEdit Arrange(string document, IReadOnlyList<DesignControl> controls, DesignArrangement arrangement, CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(controls);
+        return Ask(document, culture, () => FormDesign.Arrange(document, view!.Form, controls, arrangement,
+            live => AreaOf(placeOf[live].Bounds.Translate(-(Vector)CanvasOf(live.Holder!).Corner)), culture))!;
+    }
+
+    /// <summary>
+    /// Sets the sides that controls hold on to, where they are: none of them moves, and each keeps its size.
+    /// </summary>
+    /// <param name="document">The document's text, which is the one shown.</param>
+    /// <param name="controls">The controls.</param>
+    /// <param name="value">The sides, as a document writes an <c>Anchor</c>; <see langword="null"/> for the class's default.</param>
+    /// <param name="culture">The culture of the sentence that refuses the action.</param>
+    /// <returns>The replacements; a problem, and none, where a control has no <c>Anchor</c> or the value is none, and where the text is not the one shown.</returns>
+    /// <remarks>
+    /// The distance from the right or the bottom is written in the <c>Margin</c>. <see cref="FormDesign.SetsWithPicture"/> says which property is set here.
+    /// </remarks>
+    public DesignEdit SetAnchor(string document, IReadOnlyList<DesignControl> controls, string? value, CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(controls);
+        return Ask(document, culture, () => FormDesign.SetAnchor(document, view!.Form, controls, value, culture))!;
+    }
+
+    /// <summary>
     /// Adds a control to a container, as <see cref="FormDesign.Add"/> does.
     /// </summary>
     /// <param name="document">The document's text, which is the one shown.</param>

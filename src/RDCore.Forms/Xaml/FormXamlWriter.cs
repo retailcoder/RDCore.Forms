@@ -29,11 +29,13 @@ internal sealed class FormXamlWriter
         if (isVB6 || wholePixels)
         {
             form = form.Copy();
-            // A ported form looks as before: it is light, whatever the desktop's theme. A UserForm's is set where it is read (MSFormsFormReader).
-            if (isVB6 && form.Root.Class.Has(Properties.Theme) && !form.Root.IsSet(Properties.Theme))
-                form.Root.Set(Properties.Theme, FormTheme.Light);
             if (isVB6)
+            {
+                // A ported form looks as before: it is light, whatever the desktop's theme.
+                if (form.Root.Class.Has(Properties.Theme) && !form.Root.IsSet(Properties.Theme))
+                    form.Root.Set(Properties.Theme, FormTheme.Light);
                 form.LinesFromTwips();
+            }
             if (wholePixels)
                 WholePixels.Round(form);
         }

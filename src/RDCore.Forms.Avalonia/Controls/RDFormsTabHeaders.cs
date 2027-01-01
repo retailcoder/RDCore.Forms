@@ -99,6 +99,8 @@ internal sealed class RDFormsTabHeaders : Control
     }
 
     // The captions as the shown tabs show them, their access key markers taken out, in their order.
+    internal IEnumerable<(int Tab, Control Header)> Headers => shown.Select(h => ((int)h.Tag!, (Control)h));
+
     public IReadOnlyList<string> Captions => [.. shown.Select(h => RDFormsCaption.AsShown(Tabs[(int)h.Tag!].Caption))];
 
     protected override Size MeasureOverride(Size availableSize)

@@ -13,8 +13,9 @@ namespace RDCore.Forms.Xaml;
 // Reads a loaded document into the model, reporting what it keeps as text. `named` is called with the Name attribute of each component
 // the model holds, in the document's order, and with the component; `referred` with each ContextMenu, DefaultButtonName and CancelButtonName
 // attribute a component sets, which names a component of the form; `read` with the element of each
-// component, a panel without a name included, as `named`; `written` with each attribute or property element that writes a property of the model as text, or its font, and the
-// component, also where its value is refused. `pictures` gives the picture of a file that the document names; without it, only the path is read.
+// component, a panel without a name included, as `named`; `written` with each attribute or property element that writes a property of the model as text, its font or its
+// list items, and the component, also where its value is refused. `pictures` gives the picture of a file that the document names; without it,
+// only the path is read.
 internal sealed class FormXamlReader(
     FormXamlDiagnosticBag diagnostics, Action<XAttribute, ComponentInstance>? named = null, Action<XAttribute>? referred = null,
     Action<ComponentInstance, PropertyDefinition, XObject>? written = null, Action<XElement, ComponentInstance>? read = null,
@@ -563,6 +564,7 @@ internal sealed class FormXamlReader(
     // the items as a List of Item elements, with an ItemData and an ItemIcon.
     private void ReadItems(XElement element, ComponentInstance instance, bool former)
     {
+        written?.Invoke(instance, P.Items, element);
         // Where the file has both, the new name wins, whichever is first.
         if (former && instance.IsSet(P.Items))
             return;

@@ -409,7 +409,7 @@
     <value>How much the value changes with a click on an arrow.</value>
   </data>
   <data name="Sorted" xml:space="preserve">
-    <value>Keeps the items in alphabetical order.</value>
+    <value>Keeps the items sorted by their text.</value>
   </data>
   <data name="System" xml:space="preserve">
     <value>Lists system files too.</value>

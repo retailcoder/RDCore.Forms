@@ -170,7 +170,7 @@ public static class MSFormsFormReader
 
             var rootClass = ComponentClasses.ByTypeName(Map.TypeOf("UserForm")!.RDFormsName)!;
             var root = new ComponentInstance(rootClass, rootBlock.Name) { Format = FormXaml.NewFormat };
-            // It looks as before: light, whatever the desktop's theme.
+            // A ported form looks as before: it is light, whatever the desktop's theme.
             root.Set(P.Theme, FormTheme.Light);
             ReadDesignerBlock(root, rootBlock);
             var form = new FormDefinition(root);

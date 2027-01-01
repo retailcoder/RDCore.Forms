@@ -192,13 +192,15 @@ items.Replace(0, items[0] with { Cells = [FormValue.FromLong(12), FormValue.From
 
 ## Sorted
 
-A ListBox or ComboBox whose file sets `Sorted` to True keeps its items in order, as VB6's does. A program reads `Sorted`, and an assignment is error 382, "'Sorted' property cannot be set at run time".
+A ListBox or ComboBox whose file sets `Sorted` to True keeps its items sorted by their text, as VB6's does. A program reads `Sorted`, and an assignment is error 382, "'Sorted' property cannot be set at run time".
 
 |Call|Where the item goes|
 |---|---|
 |`AddItem item`|In order. Items are compared without regard to case, in the user's regional settings, with their hyphens and apostrophes left out: `10` sorts before `9`, and `a-c` after `ab`. Items left equal are ordered by those marks, as in `coop`, `coop-`, `co-op`, `-coop`. The list is searched by halves from its middle item, and an item equal to another, such as `APPLE` to `apple`, takes the place of the first equal item the search reaches.|
 |`AddItem item, index`|At `index`, in order or not. A later `AddItem` searches the list as it is.|
 |`List(index) = text`|The item's text changes in place, and the list is not sorted again.|
+
+The items of the form's file are sorted by their text in the same way as the form opens, whatever their order in the file, and those that are equal keep the file's.
 
 An item keeps its value, its name, its tag and its icon as items go in before it, and the selected item stays selected, with no Click.
 

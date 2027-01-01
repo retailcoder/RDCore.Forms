@@ -148,7 +148,7 @@ internal sealed class DesignSlots
             slots.Add(new(slot, isDown ? new(top, near, bottom - top, far - near) : new(near, top, far - near, bottom - top)));
     }
 
-    private static bool IsDown(ComponentInstance panel) => panel.Get(P.PanelOrientation) == PanelOrientation.Vertical;
+    public static bool IsDown(ComponentInstance panel) => panel.Get(P.PanelOrientation) == PanelOrientation.Vertical;
 
     private double MiddleOf(ComponentInstance control, bool isDown)
     {

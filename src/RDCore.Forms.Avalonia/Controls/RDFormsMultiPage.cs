@@ -75,6 +75,9 @@ public sealed class RDFormsMultiPage : Control, IRDFormsContainer, IRaisesKeyEve
     /// </summary>
     public IReadOnlyList<string> TabCaptions => headers.Captions;
 
+    // The header of each page that has one, by the page's number; none where the tabs are hidden.
+    internal IEnumerable<(int Tab, Control Header)> Headers => headers.IsVisible ? headers.Headers : [];
+
     /// <summary>
     /// The page shown, or <see langword="null"/> where none is.
     /// </summary>

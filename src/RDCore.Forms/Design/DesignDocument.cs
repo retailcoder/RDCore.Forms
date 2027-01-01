@@ -108,6 +108,16 @@ internal sealed class DesignDocument
             panels[element] = component;
     }
 
+    // Puts the element of a component of another document in this one, with what it holds. Gives the element.
+    public XElement Take(DesignDocument from, ComponentInstance component, XElement owner, XElement? after)
+    {
+        var element = from.ElementOf(component);
+        foreach (var (panel, held) in from.panels.Where(each => each.Key.AncestorsAndSelf().Contains(element)))
+            (panels[panel], elements[held]) = (held, panel);
+        Put(component, element, owner, after);
+        return element;
+    }
+
     // The attributes and the property elements that write a property, in the document's order.
     public IReadOnlyList<XObject> Written(ComponentInstance component, PropertyDefinition property) =>
         written.TryGetValue((component, property), out var places) ? places : [];
