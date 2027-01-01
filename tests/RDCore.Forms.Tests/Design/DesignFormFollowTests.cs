@@ -40,7 +40,8 @@ public sealed class DesignFormFollowTests
     // Every property of every class a designer adds, and of the form; for those that take a value on the control shown, and for a Label, which
     // fits itself, from the other value of each of its yes and no properties too.
     public static IEnumerable<object[]> Rows() =>
-        from name in FormDesign.Classes(System.Globalization.CultureInfo.InvariantCulture).Select(c => c.ClassName).Append("Form")
+        from name in FormDesign.Classes(System.Globalization.CultureInfo.InvariantCulture).Select(c => c.ClassName)
+            .Where(name => !name.EndsWith("Panel", StringComparison.Ordinal)).Append("Form")
         from flipped in name is "Form" or "Frame" or "PictureBox" or "MultiPage" or "Page" or "Label" ? new[] { false, true } : [false]
         from part in Enumerable.Range(0, (PropertiesOf(name).Length + PropertiesOfARow - 1) / PropertiesOfARow)
         select new object[] { name, flipped, part };
@@ -167,6 +168,43 @@ public sealed class DesignFormFollowTests
 
         Assert.IsNull(difference);
         Assert.AreEqual(isMadeAgain ? 2 : 1, rebuilds);
+    }
+
+    // What the layout places: a control held to other sides than the left and the top, or docked, and one whose Left is its margin's.
+    [TestMethod]
+    [DataRow("Width=\"300\"", "Width=\"360\"", DisplayName = "the form's width")]
+    [DataRow("Margin=\"0, 0, 20, 20\"", "Margin=\"0, 0, 40, 20\"", DisplayName = "a margin")]
+    [DataRow(" Anchor=\"Right, Bottom\"", "", DisplayName = "an anchor taken away")]
+    [DataRow("Name=\"free\"", "Name=\"free\" Left=\"30\"", DisplayName = "a Left where there was none")]
+    [DataRow("Name=\"plain\" Left=\"8\"", "Name=\"plain\" Left=\"40\"", DisplayName = "a control held to the left and the top")]
+    [DataRow("Height=\"24\"", "Height=\"50\"", DisplayName = "a docked neighbour")]
+    [DataRow("Caption=\"in\"", "Caption=\"in\" Anchor=\"Right\"", DisplayName = "a control in a frame")]
+    public void AChangeOfAFormThatIsLaidOut_ShowsWhatANewFormShows(string from, string to)
+    {
+        var before = $"""
+            <Form xmlns="{FormXaml.Namespace2026_1}" Name="frm" Width="300" Height="200">
+              <PictureBox Name="top" Height="24" Dock="Top" />
+              <CommandButton Name="held" Caption="held" Width="60" Anchor="Right, Bottom" Margin="0, 0, 20, 20" />
+              <Label Name="free" Caption="free" />
+              <Label Name="plain" Left="8" Top="50" Caption="plain" />
+              <Frame Name="fra" Left="8" Top="80" Width="100" Height="80"><Label Name="in" Left="4" Top="20" Width="40" Caption="in" /></Frame>
+            </Form>
+            """;
+        var after = before.Replace(from, to);
+        Assert.AreNotEqual(before, after);
+
+        var difference = Headless.Headless.Run(() =>
+        {
+            using var live = new DesignForm();
+            live.Read(before);
+            live.Draw();
+            live.Read(after);
+            using var fresh = new DesignForm();
+            fresh.Read(after);
+            return Difference(Shown(fresh), Shown(live));
+        });
+
+        Assert.IsNull(difference);
     }
 
     [TestMethod]

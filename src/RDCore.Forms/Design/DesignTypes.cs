@@ -9,7 +9,13 @@ namespace RDCore.Forms.Design;
 /// </summary>
 /// <param name="Value">The value, as a document writes it.</param>
 /// <param name="Label">The text to show for it.</param>
-public sealed record DesignChoice(string Value, string Label);
+public sealed record DesignChoice(string Value, string Label)
+{
+    /// <summary>
+    /// For a system color, the color a form draws it in, as <c>#RRGGBB</c>; <see langword="null"/> for any other value.
+    /// </summary>
+    public string? Color { get; init; }
+}
 
 /// <summary>
 /// How a property list edits a property.
@@ -17,7 +23,7 @@ public sealed record DesignChoice(string Value, string Label);
 public enum DesignEditor
 {
     /// <summary>
-    /// The property is not edited in the list, such as a picture or a ListBox's items.
+    /// The property is not edited in the list, such as a picture or a TreeView's items.
     /// </summary>
     None,
     /// <summary>
@@ -45,6 +51,14 @@ public enum DesignEditor
     /// <c>Underline</c>, <c>Strikethrough</c> and <c>Charset</c> can be left out.
     /// </summary>
     Font,
+    /// <summary>
+    /// The items of a ListBox or a ComboBox, as the rows of a table (<see cref="DesignProperty.Items"/>). <see cref="FormDesign.SetItems"/> sets them.
+    /// </summary>
+    Items,
+    /// <summary>
+    /// The sides a control holds on to, each on or off: <c>Left, Top</c>, or <c>None</c>.
+    /// </summary>
+    Sides,
 }
 
 /// <summary>
@@ -55,17 +69,19 @@ public enum DesignEditor
 /// <param name="Description">What it is for, in a sentence.</param>
 /// <param name="Value">
 /// Its value, as a document writes it: the class's default where the document has none. <see langword="null"/> where the controls' values
-/// differ; empty where <paramref name="Editor"/> is <see cref="DesignEditor.None"/>.
+/// differ; empty where <paramref name="Editor"/> is <see cref="DesignEditor.None"/> or <see cref="DesignEditor.Items"/>.
 /// </param>
 /// <param name="IsDefault">Whether no selected control sets it.</param>
 /// <param name="Editor">How it is edited.</param>
 /// <param name="Choices">The values to choose from; empty where there is no list of them.</param>
 /// <param name="IsReadOnly">
-/// Whether a list shows it without a field to change it: the control's name and index, a picture and a list.
+/// Whether a list shows it without a field to change it: the name of a control that has one, its index, a picture, a TreeView's items, and the items of
+/// several lists that do not have the same.
 /// </param>
 /// <param name="Display">
 /// The text to read for the value, in the culture of the request, where <paramref name="Value"/> does not read well: a font's is
-/// <c>MS Sans Serif, 8.25 pt, bold</c>. <see langword="null"/> where <paramref name="Value"/> does, or is <see langword="null"/>.
+/// <c>MS Sans Serif, 8.25 pt, bold</c>, and a list's items are <c>3 items</c>. <see langword="null"/> where <paramref name="Value"/> does, or is
+/// <see langword="null"/>.
 /// </param>
 public sealed record DesignProperty(
     string Name, string Category, string Description, string? Value, bool IsDefault, DesignEditor Editor, IReadOnlyList<DesignChoice> Choices,
@@ -79,7 +95,42 @@ public sealed record DesignProperty(
     /// Its size is in points, and is the one it is drawn at (<see cref="FormFont.AtDrawnSize"/>).
     /// </remarks>
     public FormFont? Font { get; init; }
+
+    /// <summary>
+    /// Whether the value is that of what holds the control, such as the form's background color, for every selected control. <see cref="IsDefault"/> is
+    /// <see langword="true"/> too.
+    /// </summary>
+    public bool IsInherited { get; init; }
+
+    /// <summary>
+    /// The items, where <see cref="Editor"/> is <see cref="DesignEditor.Items"/>; <see langword="null"/> where the controls' items differ, and for any
+    /// other property.
+    /// </summary>
+    public DesignItems? Items { get; init; }
 }
+
+/// <summary>
+/// The items of a list, as a table.
+/// </summary>
+/// <param name="Columns">
+/// The columns, in the order to show them: <c>Text</c>, <c>Value</c>, <c>Name</c> and <c>Tag</c>. The <see cref="DesignProperty.Value"/> of each is the
+/// one an item has where it is given none.
+/// </param>
+/// <param name="Rows">The items, in the document's order.</param>
+/// <param name="Note">
+/// What to say above the items, in a sentence: that a list which is <c>Sorted</c> shows them in another order. <see langword="null"/> for nothing.
+/// </param>
+public sealed record DesignItems(IReadOnlyList<DesignProperty> Columns, IReadOnlyList<DesignItem> Rows, string? Note);
+
+/// <summary>
+/// An item of a list, as a row of a table.
+/// </summary>
+/// <param name="From">The number of its row in <see cref="DesignItems.Rows"/>, from 0; <see langword="null"/> for an item to add.</param>
+/// <param name="Values">
+/// Its values by the name of their column, without the <c>{}</c> that a document writes before a brace; <see langword="null"/> for one that the item is
+/// not given. The items of a document have every column. In an item to set, a value that is left out stays as the document has it.
+/// </param>
+public sealed record DesignItem(int? From, IReadOnlyDictionary<string, string?> Values);
 
 /// <summary>
 /// An event of a control or of the form, as a designer lists it.
@@ -111,7 +162,13 @@ public sealed record DesignEvent(string Name, string? Description, bool IsDefaul
 /// The class's icon: SVG path data in a box of 16 by 16, filled by the nonzero rule, in the color of the user interface's theme.
 /// </param>
 public sealed record DesignClass(
-    string ClassName, string Label, string Group, double Width, double Height, bool IsContainer, bool CanMove, bool CanResize, string Icon);
+    string ClassName, string Label, string Group, double Width, double Height, bool IsContainer, bool CanMove, bool CanResize, string Icon)
+{
+    /// <summary>
+    /// Whether it is one of the four panels: StackPanel, WrapPanel, GridPanel and DockPanel. Only a form of the format 2026.1 holds them.
+    /// </summary>
+    public bool IsPanel { get; init; }
+}
 
 /// <summary>
 /// A control's new place and size, in pixels.
@@ -122,6 +179,61 @@ public sealed record DesignClass(
 /// <param name="Width">Its width.</param>
 /// <param name="Height">Its height.</param>
 public sealed record DesignMove(DesignControl? Control, double Left, double Top, double Width, double Height);
+
+/// <summary>
+/// A way to arrange controls: all but the last two follow one of them.
+/// </summary>
+public enum DesignArrangement
+{
+    /// <summary>
+    /// None, which is refused.
+    /// </summary>
+    None,
+    /// <summary>
+    /// The left edges in line.
+    /// </summary>
+    Lefts,
+    /// <summary>
+    /// The centres in line, one above the other.
+    /// </summary>
+    Centers,
+    /// <summary>
+    /// The right edges in line.
+    /// </summary>
+    Rights,
+    /// <summary>
+    /// The top edges in line.
+    /// </summary>
+    Tops,
+    /// <summary>
+    /// The middles in line, side by side.
+    /// </summary>
+    Middles,
+    /// <summary>
+    /// The bottom edges in line.
+    /// </summary>
+    Bottoms,
+    /// <summary>
+    /// One width.
+    /// </summary>
+    Widths,
+    /// <summary>
+    /// One height.
+    /// </summary>
+    Heights,
+    /// <summary>
+    /// One width and one height.
+    /// </summary>
+    Sizes,
+    /// <summary>
+    /// Equal gaps from left to right, in whole pixels, between the two at the ends, which stay.
+    /// </summary>
+    SpaceAcross,
+    /// <summary>
+    /// Equal gaps from top to bottom, in whole pixels, between the two at the ends, which stay.
+    /// </summary>
+    SpaceDown,
+}
 
 /// <summary>
 /// A replacement of a part of a document's text.
@@ -140,6 +252,13 @@ public sealed record DesignTextEdit(int Offset, int Length, string Text);
 /// <param name="Select">The controls to select afterwards; none for the form.</param>
 /// <param name="Problem">Why the action is refused, in a sentence; <see langword="null"/> where it is not.</param>
 public sealed record DesignEdit(IReadOnlyList<DesignTextEdit> Edits, IReadOnlyList<DesignControl> Select, string? Problem);
+
+/// <summary>
+/// The text that copies controls.
+/// </summary>
+/// <param name="Elements">The elements of the controls; empty where there is a problem.</param>
+/// <param name="Problem">Why the controls cannot be copied, in a sentence; <see langword="null"/> where they can.</param>
+public sealed record DesignCopy(string Elements, string? Problem);
 
 /// <summary>
 /// Where a control's element is in a document's text, from its start tag to its end tag, and the control's place in the tab order.

@@ -3,8 +3,10 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
 using RDCore.Forms.Avalonia.Controls;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
+using RDCore.Forms.Xaml;
 using P = RDCore.Forms.Model.Properties;
 using UI = RDCore.Forms.Tests.Headless.Headless;
 
@@ -32,6 +34,24 @@ public sealed class ListControlTests
         Assert.AreEqual(1, index);
         Assert.AreEqual("two", text);
         Expect.Lines(new[] { "List1.Changed", "List1.SelectionChanged", "List1.Click" }, raised);
+    }
+
+    [TestMethod]
+    [DataRow("ListBox", true, "ant/3, Bee/1/k, bee/2, cat", DisplayName = "a sorted ListBox")]
+    [DataRow("ComboBox", true, "ant/3, Bee/1/k, bee/2, cat", DisplayName = "a sorted ComboBox")]
+    [DataRow("ListBox", false, "cat, Bee/1/k, bee/2, ant/3", DisplayName = "one that is not sorted")]
+    public void TheItemsOfASortedListsFile_GoInOrder_EachWithWhatItHas(string className, bool isSorted, string expected)
+    {
+        var form = FormXaml.Read($"""
+            <Form xmlns="{FormXaml.Namespace}" FormatVersion="2" Name="F"><{className} Name="L" Sorted="{isSorted}"><{className}.Items>
+              <ListItem Text="cat" /><ListItem Text="Bee" Value="1" Name="k" /><ListItem Text="bee" Value="2" /><ListItem Text="ant" Value="3" />
+            </{className}.Items></{className}></Form>
+            """).Form!;
+
+        var items = UI.Run(() => new RDFormsFormView(form).Form.Find("L")!.Get(P.Items));
+
+        Assert.AreEqual(expected, string.Join(", ", items.Select(item =>
+            item.Text + (item.HasOwnValue ? $"/{item.Value.AsLong()}" : "") + (item.Name.Length > 0 ? $"/{item.Name}" : ""))));
     }
 
     // A press on an item, held over the next two, and released: VB6 selects at the press and as the pointer reaches each item, and raises

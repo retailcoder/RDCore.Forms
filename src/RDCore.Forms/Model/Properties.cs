@@ -48,21 +48,69 @@ public static class Properties
 
     /// <summary>
     /// A control's width, in pixels whatever its container's scale; a form's client area's width, in pixels, where code reads the whole
-    /// window's. A program's code reads it in its own unit: see <see cref="CodeUnits"/>. A PictureBox aligned to the top or the bottom keeps the form's.
+    /// window's. A program's code reads it in its own unit: see <see cref="CodeUnits"/>. A PictureBox aligned to the top or the bottom keeps the form's, and a
+    /// form stays within its <see cref="MinWidth"/> and its <see cref="MaxWidth"/>.
     /// </summary>
     public static readonly PropertyDefinition<double> Width = new("Width", PropertyCategory.Position)
     {
-        Coerce = (component, width) => AlignLayout.Kept(component, Width!, width),
+        Coerce = (component, width) => AlignLayout.Kept(component, Width!, FormLimits.Within(component, Width!, width)),
     };
 
     /// <summary>
     /// A control's height, in pixels whatever its container's scale; a form's client area's height, in pixels, where code reads the whole
     /// window's. A program's code reads it in its own unit: see <see cref="CodeUnits"/>. A PictureBox aligned to the left or the right keeps the one its
-    /// <see cref="AlignLayout"/> gives it.
+    /// <see cref="AlignLayout"/> gives it, and a form stays within its <see cref="MinHeight"/> and its <see cref="MaxHeight"/>.
     /// </summary>
     public static readonly PropertyDefinition<double> Height = new("Height", PropertyCategory.Position)
     {
-        Coerce = (component, height) => AlignLayout.Kept(component, Height!, height),
+        Coerce = (component, height) => AlignLayout.Kept(component, Height!, FormLimits.Within(component, Height!, height)),
+    };
+
+    /// <summary>
+    /// The smallest width of a form, as its <see cref="Width"/> is measured: the inside's in the model and in a document, and the whole window's for a
+    /// program's code. 0, the default, sets no limit.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A <see cref="Width"/> set below it is this one, without an error, and raising it above the form's width widens the form. It wins over a smaller
+    /// <see cref="MaxWidth"/>. A minimised form ignores it, and a form that is minimised or maximised takes a new one as it is restored.
+    /// </para>
+    /// <para>
+    /// A form in a format before 2026.1 has no limits, and any value but 0 is refused there.
+    /// </para>
+    /// </remarks>
+    public static readonly PropertyDefinition<double> MinWidth = Limit("MinWidth");
+
+    /// <summary>
+    /// The smallest height of a form, as its <see cref="Height"/> is measured. 0, the default, sets no limit. It bounds the height as
+    /// <see cref="MinWidth"/> bounds the width.
+    /// </summary>
+    public static readonly PropertyDefinition<double> MinHeight = Limit("MinHeight");
+
+    /// <summary>
+    /// The largest width of a form, as its <see cref="Width"/> is measured. 0, the default, sets no limit. A <see cref="Width"/> set above it is this one,
+    /// without an error, and lowering it below the form's width narrows the form.
+    /// </summary>
+    /// <remarks>
+    /// A larger <see cref="MinWidth"/> wins over it. A maximised form gets no wider than it, and a form that is minimised or maximised takes a new one as it is
+    /// restored. A form in a format before 2026.1 has no limits, and any value but 0 is refused there.
+    /// </remarks>
+    public static readonly PropertyDefinition<double> MaxWidth = Limit("MaxWidth");
+
+    /// <summary>
+    /// The largest height of a form, as its <see cref="Height"/> is measured. 0, the default, sets no limit. It bounds the height as
+    /// <see cref="MaxWidth"/> bounds the width.
+    /// </summary>
+    /// <remarks>
+    /// A maximised form gets no higher than it.
+    /// </remarks>
+    public static readonly PropertyDefinition<double> MaxHeight = Limit("MaxHeight");
+
+    private static PropertyDefinition<double> Limit(string name) => new(name, PropertyCategory.Position)
+    {
+        Valid = static limit => limit >= 0 && double.IsFinite(limit),
+        ValidOn = static (component, limit) => component.Format == FormFormat.V2026_1 || limit == 0,
+        Takes = new("NumberAtLeast", 0),
     };
 
     /// <summary>
@@ -167,7 +215,22 @@ public static class Properties
     /// <summary>
     /// Whether the component's text and layout read right to left.
     /// </summary>
-    public static readonly PropertyDefinition<bool> RightToLeft = new("RightToLeft", PropertyCategory.Behavior);
+    public static readonly PropertyDefinition<bool> RightToLeft = new("RightToLeft", PropertyCategory.Behavior) { IsInheritable = true };
+
+    /// <summary>
+    /// The colours a form is drawn in, an RD-VBA addition: its system colours and the theme's own parts. A colour set as RGB stays as set.
+    /// </summary>
+    /// <remarks>
+    /// A form in the format 2026.1 that sets none follows the desktop (<see cref="FormTheme.System"/>). A form in an earlier format that sets none reads
+    /// <see cref="FormTheme.Light"/>. A VB6 form that is not ported has no theme: it reads <see cref="FormTheme.Light"/>, and any other value is refused.
+    /// </remarks>
+    public static readonly PropertyDefinition<FormTheme> Theme = new("Theme", PropertyCategory.Appearance)
+    {
+        Valid = static theme => Enum.IsDefined(theme),
+        ValidOn = static (component, theme) => component.Format != FormFormat.VB6 || theme == FormTheme.Light,
+        Read = static component => component.SetValues.TryGetValue(Theme!, out var set) ? (FormTheme)set!
+            : component.Format == FormFormat.V2026_1 ? FormTheme.System : FormTheme.Light,
+    };
 
     /// <summary>
     /// The tooltip shown when the pointer rests on the control. No tooltip is shown when it is empty.
@@ -188,9 +251,13 @@ public static class Properties
     /// The font of the component's text. A component holds a font at the size VB6 draws it at, <see cref="FormFont.AtDrawnSize"/>, as
     /// VB6 holds it: MS Sans Serif set to 8 points holds 8.25, and a font that takes another name then is drawn from 8.25.
     /// </summary>
+    /// <remarks>
+    /// On a form in the format 2026.1, each part of the font that a control does not set is its container's (<see cref="FormFontParts"/>).
+    /// </remarks>
     public static readonly PropertyDefinition<FormFont> Font = new("Font", PropertyCategory.Appearance, FormFont.Default)
     {
-        Coerce = (_, font) => font.AtDrawnSize(),
+        Coerce = (_, font) => font.AsHeld(),
+        IsInheritable = true,
     };
 
     /// <summary>
@@ -232,12 +299,18 @@ public static class Properties
     /// <summary>
     /// The colour of the component's text and drawing.
     /// </summary>
-    public static readonly PropertyDefinition<FormColor> ForeColor = new("ForeColor", PropertyCategory.Appearance, FormColor.FromSystem(SystemColor.ButtonText));
+    public static readonly PropertyDefinition<FormColor> ForeColor = new("ForeColor", PropertyCategory.Appearance, FormColor.FromSystem(SystemColor.ButtonText))
+    {
+        IsInheritable = true,
+    };
 
     /// <summary>
     /// The colour of the component's background.
     /// </summary>
-    public static readonly PropertyDefinition<FormColor> BackColor = new("BackColor", PropertyCategory.Appearance, FormColor.FromSystem(SystemColor.ButtonFace));
+    public static readonly PropertyDefinition<FormColor> BackColor = new("BackColor", PropertyCategory.Appearance, FormColor.FromSystem(SystemColor.ButtonFace))
+    {
+        IsInheritable = true,
+    };
 
     /// <summary>
     /// Whether an ampersand in a Label's caption marks the next character as its access key.
@@ -261,6 +334,143 @@ public static class Properties
         Valid = Enum.IsDefined,
         Coerce = AlignLayout.Taken,
     };
+
+    /// <summary>
+    /// The sides of its container a control is held to: the left and the top by default. Held to one side, it keeps its size and its distance from that
+    /// side as the container is resized; held to two opposite sides, it keeps both distances, and its size follows; held to neither, its centre keeps
+    /// its distance from the middle.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Setting it moves nothing: the distances are those the control has then. A docked control keeps it, and does not read it.
+    /// </para>
+    /// <para>
+    /// A form in a format before 2026.1, and a VB6 form that is not ported, hold a control to the left and the top alone, and any other value is refused there.
+    /// </para>
+    /// </remarks>
+    public static readonly PropertyDefinition<AnchorSides> Anchor = new("Anchor", PropertyCategory.Position, AnchorSides.Left | AnchorSides.Top)
+    {
+        Valid = sides => (sides & ~(AnchorSides.Left | AnchorSides.Top | AnchorSides.Right | AnchorSides.Bottom)) == 0,
+        ValidOn = (component, sides) => component.Format == FormFormat.V2026_1 || sides == (AnchorSides.Left | AnchorSides.Top),
+        Takes = new("Anchor"),
+    };
+
+    /// <summary>
+    /// A control's distances from the sides of the room it is in: what its container has inside, less what its docked neighbours take. 0 by default.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The left and the top ones place a control that has no <see cref="Left"/> or <see cref="Top"/> of its own. The right and the bottom ones hold a control
+    /// whose <see cref="Anchor"/> names those sides, and setting one moves it. For such a side, it reads how far the control is from it.
+    /// </para>
+    /// <para>
+    /// A form in a format before 2026.1, and a VB6 form that is not ported, have no margins, and any value but 0 is refused there.
+    /// </para>
+    /// </remarks>
+    public static readonly PropertyDefinition<ControlMargin> Margin = new("Margin", PropertyCategory.Position)
+    {
+        Valid = margin => double.IsFinite(margin.Left) && double.IsFinite(margin.Top) && double.IsFinite(margin.Right) && double.IsFinite(margin.Bottom),
+        ValidOn = (component, margin) => component.Format == FormFormat.V2026_1 || margin == default,
+        Read = FormLayout.MarginOf,
+        Takes = new("Margin"),
+    };
+
+    /// <summary>
+    /// The edge of its container a control is docked to, which it takes whole, with its own thickness. Docked controls take their edges in the order of the
+    /// document, the first one outermost, and a hidden one takes no room. A StatusBar is docked to the bottom by default, and any other control to nothing.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Its values have the numbers of <see cref="Align"/>. Setting it to <see cref="DockSide.None"/> leaves the control where it is. A PictureBox and the other
+    /// controls that have an <see cref="Align"/> are always docked on an MDI form.
+    /// </para>
+    /// <para>
+    /// On a form in a format before 2026.1, and on a VB6 form that is not ported, it is the control's <see cref="Align"/>, and a control that has none
+    /// takes <see cref="DockSide.None"/> alone.
+    /// </para>
+    /// </remarks>
+    public static readonly PropertyDefinition<DockSide> Dock = new("Dock", PropertyCategory.Position)
+    {
+        Valid = Enum.IsDefined,
+        ValidOn = (component, side) => side == DockSide.None || component.Format == FormFormat.V2026_1 || component.Class.Has(Align),
+        Coerce = FormLayout.Taken,
+        Read = FormLayout.DockOf,
+        Assign = (component, side) => component.Format != FormFormat.V2026_1 && component.Class.Has(Align)
+            ? [[(Align, (Align)side)]]
+            : [[(Dock!, side)]],
+    };
+
+    /// <summary>
+    /// The row of its GridPanel's cells a control is in, from 0. A row past the last one is the last one, and a docked control is in no cell.
+    /// </summary>
+    /// <remarks>
+    /// A form in a format before 2026.1, and a VB6 form that is not ported, have no cells, and any value but 0 is refused there.
+    /// </remarks>
+    public static readonly PropertyDefinition<short> GridRow = new("GridRow", PropertyCategory.Position)
+    {
+        Valid = row => row >= 0,
+        ValidOn = (component, row) => component.Format == FormFormat.V2026_1 || row == 0,
+        Takes = new("WholeNumberAtLeast", 0),
+    };
+
+    /// <summary>
+    /// The column of its GridPanel's cells a control is in, from 0. A column past the last one is the last one, and a docked control is in no cell.
+    /// </summary>
+    /// <remarks>
+    /// A form in a format before 2026.1, and a VB6 form that is not ported, have no cells, and any value but 0 is refused there.
+    /// </remarks>
+    public static readonly PropertyDefinition<short> GridColumn = new("GridColumn", PropertyCategory.Position)
+    {
+        Valid = column => column >= 0,
+        ValidOn = (component, column) => component.Format == FormFormat.V2026_1 || column == 0,
+        Takes = new("WholeNumberAtLeast", 0),
+    };
+
+    /// <summary>
+    /// The distances between a panel's sides and the area it places its children in, in pixels. 0 by default.
+    /// </summary>
+    public static readonly PropertyDefinition<ControlMargin> Padding = new("Padding", PropertyCategory.Position)
+    {
+        Valid = padding => IsDistance(padding.Left) && IsDistance(padding.Top) && IsDistance(padding.Right) && IsDistance(padding.Bottom),
+        Takes = new("Padding"),
+    };
+
+    /// <summary>
+    /// The distance between two children of a StackPanel or a WrapPanel, and between two lines of a WrapPanel, in pixels. 0 by default.
+    /// </summary>
+    public static readonly PropertyDefinition<double> Spacing = new("Spacing", PropertyCategory.Position)
+    {
+        Valid = IsDistance,
+        Takes = new("Distance"),
+    };
+
+    /// <summary>
+    /// Which way a StackPanel or a WrapPanel places its children, named <c>Orientation</c>: a StackPanel from top to bottom by default, and a WrapPanel
+    /// from left to right.
+    /// </summary>
+    public static readonly PropertyDefinition<PanelOrientation> PanelOrientation =
+        new("Orientation", PropertyCategory.Appearance, Model.PanelOrientation.Vertical) { Valid = Enum.IsDefined };
+
+    /// <summary>
+    /// The heights of a GridPanel's rows, with commas between them: a number of pixels, <c>Auto</c> for the height its controls ask for, or <c>*</c> for a
+    /// share of what the other rows leave, such as <c>2*</c> for two shares. Empty, the default, is one row as high as the panel.
+    /// </summary>
+    public static readonly PropertyDefinition<string> RowHeights = new("RowHeights", PropertyCategory.Position, "")
+    {
+        Valid = TrackLength.IsList,
+        Takes = new("GridLengths"),
+    };
+
+    /// <summary>
+    /// The widths of a GridPanel's columns, written as its <see cref="RowHeights"/> are. Empty, the default, is one column as wide as the panel.
+    /// </summary>
+    public static readonly PropertyDefinition<string> ColumnWidths = new("ColumnWidths", PropertyCategory.Position, "")
+    {
+        Valid = TrackLength.IsList,
+        Takes = new("GridLengths"),
+    };
+
+    private static bool IsDistance(double value) => double.IsFinite(value) && value >= 0;
 
     /// <summary>
     /// Whether a form or a PictureBox keeps what its drawing methods draw and raises no Paint event. RDForms keeps the drawing either
@@ -901,8 +1111,8 @@ public static class Properties
     public static readonly PropertyDefinition<bool> IntegralHeight = new("IntegralHeight", PropertyCategory.Behavior, true) { ReadOnlyAtRunTime = true };
 
     /// <summary>
-    /// Whether a ListBox or a ComboBox keeps its items in order: an <c>AddItem</c> given no index puts its item where
-    /// <see cref="ListOrder.IndexOf"/> says. False by default.
+    /// Whether a ListBox or a ComboBox keeps its items sorted by their text: an <c>AddItem</c> given no index puts its item where
+    /// <see cref="ListOrder.IndexOf"/> says, and the items of the form's file are sorted as the form is shown. False by default.
     /// </summary>
     public static readonly PropertyDefinition<bool> Sorted = new("Sorted", PropertyCategory.Behavior, false) { ReadOnlyAtRunTime = true };
 
@@ -950,14 +1160,51 @@ public static class Properties
 
     /// <summary>
     /// Whether Enter clicks the CommandButton from any control of its form but another CommandButton or a combo's open list: the form's default
-    /// button.
+    /// button. A form in the format 2026.1 does not have it, and names the button in <see cref="DefaultButtonName"/>.
     /// </summary>
     public static readonly PropertyDefinition<bool> Default = new("Default", PropertyCategory.Behavior);
 
     /// <summary>
-    /// Whether Esc clicks the CommandButton from any control of its form but a combo's open list: the form's cancel button.
+    /// Whether Esc clicks the CommandButton from any control of its form but a combo's open list: the form's cancel button. A form in the
+    /// format 2026.1 does not have it, and names the button in <see cref="CancelButtonName"/>.
     /// </summary>
     public static readonly PropertyDefinition<bool> Cancel = new("Cancel", PropertyCategory.Behavior);
+
+    /// <summary>
+    /// The name of the form's default button, which Enter clicks: a CommandButton, or a placed UserControl whose <see cref="DefaultCancel"/> is
+    /// True. An element of a control array is named with its index, as in <c>cmdSave(1)</c>. Empty for no default button.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A program that assigns a name no button of the form has gets error 380, Invalid property value.
+    /// </para>
+    /// <para>
+    /// On a form in the former format that doesn't set it, it reads the name of the first CommandButton whose <see cref="Default"/> is True.
+    /// A VB6 form that is not ported has only <see cref="Default"/>.
+    /// </para>
+    /// <para>
+    /// <b>Not implemented.</b> Enter and Esc raise nothing on a placed UserControl that is named.
+    /// </para>
+    /// </remarks>
+    public static readonly PropertyDefinition<string> DefaultButtonName = ButtonName("DefaultButtonName", Default);
+
+    /// <summary>
+    /// The name of the form's cancel button, which Esc clicks: as <see cref="DefaultButtonName"/> names the default one, with
+    /// <see cref="Cancel"/> in the former format.
+    /// </summary>
+    public static readonly PropertyDefinition<string> CancelButtonName = ButtonName("CancelButtonName", Cancel);
+
+    // The flag is what a form in the former format says where it names no button.
+    private static PropertyDefinition<string> ButtonName(string name, PropertyDefinition<bool> flag)
+    {
+        PropertyDefinition<string>? property = null;
+        property = new PropertyDefinition<string>(name, PropertyCategory.Behavior, "")
+        {
+            Read = form => form.IsSet(property!) || form.Format == FormFormat.V2026_1 ? form.Stored(property!) : DialogButtons.Flagged(form, flag),
+            ValidOn = (form, value) => value.Length == 0 || DialogButtons.Named(form, value) is not null,
+        };
+        return property;
+    }
 
     /// <summary>
     /// Whether a form receives keyboard events before the control that has the focus.

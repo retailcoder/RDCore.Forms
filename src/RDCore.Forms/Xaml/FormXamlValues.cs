@@ -15,6 +15,8 @@ internal static class FormXamlValues
         bool flag => flag ? "True" : "False",
         short or int => Convert.ToString(value, CultureInfo.InvariantCulture),
         double number => number.ToString("R", CultureInfo.InvariantCulture),
+        AnchorSides sides => sides.ToString(),
+        ControlMargin margin => margin.ToString(),
         Enum member => Enum.IsDefined(member.GetType(), member)
             ? member.ToString()
             : Convert.ToInt64(member, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture),
@@ -28,6 +30,64 @@ internal static class FormXamlValues
     public static string? Format(Type type, object? value) => value is null && type == typeof(bool?) ? NullText : Format(value);
 
     private const string NullText = "Null";
+
+    // In the format 2026.1, a value that starts with { is reserved, and one that is only text has {} before it.
+    private const string EscapedBrace = "{}";
+
+    public static bool IsReserved(string text) => text.StartsWith('{') && !text.StartsWith(EscapedBrace, StringComparison.Ordinal);
+
+    public static string Unescaped(string text) => text.StartsWith(EscapedBrace, StringComparison.Ordinal) ? text[EscapedBrace.Length..] : text;
+
+    // A value as a document of the format writes it.
+    public static string Escaped(string text, FormFormat format) => format == FormFormat.V2026_1 && text.StartsWith('{') ? EscapedBrace + text : text;
+
+    // The attributes of a Font element, in the order a document has them: null for a part that is inherited, and, where the reader takes a part left out for
+    // its default, for one that is the default.
+    public static (FormFontParts Part, string Name, string? Value)[] FontAttributes(FormFont font, bool omitDefaults = true)
+    {
+        var plain = FormFont.Default;
+        return
+        [
+            Of(FormFontParts.Name, font.Name ?? "", false),
+            Of(FormFontParts.Size, Format(font.Size), false),
+            Of(FormFontParts.Weight, Format(font.Weight), font.Weight == plain.Weight),
+            Of(FormFontParts.Italic, Format(font.Italic), font.Italic == plain.Italic),
+            Of(FormFontParts.Underline, Format(font.Underline), font.Underline == plain.Underline),
+            Of(FormFontParts.Strikethrough, Format(font.Strikethrough), font.Strikethrough == plain.Strikethrough),
+            Of(FormFontParts.Charset, Format(font.Charset), font.Charset == plain.Charset),
+        ];
+
+        (FormFontParts, string, string?) Of(FormFontParts part, string? value, bool isDefault) =>
+            (part, part.ToString(), (font.Inherited & part) != 0 || omitDefaults && isDefault ? null : value);
+    }
+
+    // The text of an item's value, the same in every culture: a document has a Long or a text for it (ParseItemValue), and any other kind is written as text.
+    public static string FormatItemValue(FormValue value) => value.Kind switch
+    {
+        FormValueKind.String => value.AsString(),
+        FormValueKind.Boolean => value.AsBoolean() ? "True" : "False",
+        FormValueKind.Byte or FormValueKind.Integer or FormValueKind.Long or FormValueKind.LongLong =>
+            Convert.ToString(value.ClrValue, CultureInfo.InvariantCulture)!,
+        FormValueKind.Single => value.AsSingle().ToString("G7", CultureInfo.InvariantCulture),
+        FormValueKind.Double => value.AsDouble().ToString("G15", CultureInfo.InvariantCulture),
+        FormValueKind.Currency or FormValueKind.Decimal =>
+            ((decimal)value.ClrValue!).ToString("0.############################", CultureInfo.InvariantCulture),
+        FormValueKind.Date => value.AsDate().ToString(value.AsDate().Date == DateTime.FromOADate(0) ? "T"
+            : value.AsDate().TimeOfDay == TimeSpan.Zero ? "d" : "G", CultureInfo.InvariantCulture),
+        FormValueKind.Error => string.Create(CultureInfo.InvariantCulture, $"Error {value.AsError()}"),
+        _ => "",
+    };
+
+    // Whether the text of a picture is the path of its file. Base64 has no point, and a picture's file has an extension.
+    public static bool IsPicturePath(string text, FormFormat format) => format == FormFormat.V2026_1 && text.Contains('.');
+
+    // What a document writes for a picture: the path of its file, where it has one, or its bytes. Null for no picture.
+    public static string? FormatPicture(string? path, byte[]? picture) => path ?? Format(picture);
+
+    // What a document writes as the attribute of a property of a component, or null where it writes none.
+    public static string? AttributeOf(ComponentInstance component, PropertyDefinition property) =>
+        property.RunTimeOnly ? null
+        : component.PicturePath(property) ?? (component.IsSet(property) ? Format(property.ValueType, component.GetBoxed(property)) : null);
 
     // A system colour by its name, an RGB colour as #RRGGBB.
     private static string Format(FormColor color) =>
@@ -57,6 +117,10 @@ internal static class FormXamlValues
         else if (type == typeof(double) && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
             && double.IsFinite(number))
             value = number;
+        else if (type == typeof(AnchorSides))
+            value = ParseSides(text);
+        else if (type == typeof(ControlMargin) && ControlMargin.TryParse(text, out var margin))
+            value = margin;
         else if (type.IsEnum)
             value = ParseEnum(type, text);
         else if (type == typeof(FormColor))
@@ -76,6 +140,20 @@ internal static class FormXamlValues
             return Enum.ToObject(type, number);
         var name = Enum.GetNames(type).FirstOrDefault(n => string.Equals(n, text.Trim(), StringComparison.OrdinalIgnoreCase));
         return name is null ? null : Enum.Parse(type, name);
+    }
+
+    // The names of the sides, with commas between them, in any order.
+    private static object? ParseSides(string text)
+    {
+        var sides = AnchorSides.None;
+        foreach (var name in text.Split(','))
+        {
+            if (Enum.GetNames<AnchorSides>().FirstOrDefault(n => string.Equals(n, name.Trim(), StringComparison.OrdinalIgnoreCase)) is not { } side)
+                return null;
+            sides |= Enum.Parse<AnchorSides>(side);
+        }
+
+        return sides;
     }
 
     private static object? ParseColor(string text)

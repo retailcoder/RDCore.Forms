@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using RDCore.Forms.Model;
@@ -15,7 +16,7 @@ internal readonly record struct ElementSpan(int Start, int TagEnd, int ContentEn
 }
 
 // Collects the replacements that change a document's text. All offsets are the text's as it was read.
-internal sealed class DesignTextEditor(DesignDocument document)
+internal sealed partial class DesignTextEditor(DesignDocument document)
 {
     private readonly string text = document.Text;
     private readonly int[] lines = document.Lines;
@@ -77,8 +78,9 @@ internal sealed class DesignTextEditor(DesignDocument document)
     public void Write(ComponentInstance component, params (PropertyDefinition Property, string? Value)[] values)
     {
         var added = new List<(string, string)>();
-        foreach (var (property, value) in values)
+        foreach (var (property, given) in values)
         {
+            var value = given is null ? null : FormXamlValues.Escaped(given, document.Form.Format);
             var places = document.Written(component, property);
             var kept = value is null ? null : places.FirstOrDefault(p => p is XAttribute)
                 ?? places.FirstOrDefault(p => p is XElement e && !SpanOf(e).IsSingleTag);
@@ -108,16 +110,32 @@ internal sealed class DesignTextEditor(DesignDocument document)
         edits.Add(new(range.Offset, range.Length, Escaped(value, text[range.Offset - 1])));
     }
 
-    // Adds attributes after an element's last one, which it has, spaced and quoted as that one is.
+    // Adds attributes after an element's last one, spaced and quoted as that one is; in a panel that has none, after its class.
     private void AddAttributes(XElement owner, IReadOnlyList<(string Name, string Value)> added)
     {
         if (added.Count == 0)
             return;
         var end = EndOfAttributes(SpanOf(owner));
-        var quote = text[end - 1];
-        var name = FormXamlText.OffsetOf(lines, owner.Attributes().Last());
-        var space = text[StartOfSpace(name)..name];
+        var quote = QuoteOf(owner);
+        var space = " ";
+        if (owner.LastAttribute is { } last)
+        {
+            var name = FormXamlText.OffsetOf(lines, last);
+            space = text[StartOfSpace(name)..name];
+        }
         edits.Add(new(end, 0, string.Concat(added.Select(a => $"{space}{a.Name}={quote}{Escaped(a.Value, quote)}{quote}"))));
+    }
+
+    // Gives a panel a name, before its other attributes.
+    public void WriteName(XElement panel, string name)
+    {
+        if (panel.Attribute("Name") is { } empty)
+            Replace(empty, name);
+        else
+        {
+            var quote = QuoteOf(panel);
+            edits.Add(new(FormXamlText.OffsetOf(lines, panel) + TagName(panel).Length, 0, $" Name={quote}{Escaped(name, quote)}{quote}"));
+        }
     }
 
     // Writes a component's font. The Font element it has changes only in the attributes that say something else; a component with none gets
@@ -131,34 +149,44 @@ internal sealed class DesignTextEditor(DesignDocument document)
         var kept = places.FirstOrDefault(place => place.Elements().Count() == 1);
         foreach (var place in places.Where(place => place != kept))
             Remove(place);
+        var inParts = document.Form.Format == FormFormat.V2026_1;
+        if (inParts)
+        {
+            // Only what the font changes is written: any other part the document leaves out is still the container's, or the default.
+            var written = kept is null ? null : FormXamlReader.ReadFont(kept.Elements().Single(), inParts: true);
+            font = font with { Inherited = (written?.Inherited ?? FormFontParts.All) & SameParts(font, component.Get(Properties.Font)) };
+            if (kept is null && font.Inherited == FormFontParts.All)
+                return;
+        }
+
         if (kept is null)
         {
             // A root's control libraries come before its font.
             var libraries = owner.Elements().LastOrDefault(e => e.Name.LocalName == $"{owner.Name.LocalName}.ControlLibraries");
-            Insert(owner, libraries, indent => Element($"{name}.Font", "", [_ => FormDesign.FontText(font, prefix)], indent));
+            Insert(owner, libraries, indent => Element($"{name}.Font", "", [_ => FormDesign.FontText(font, prefix, !inParts)], indent));
             return;
         }
 
         var held = kept.Elements().Single();
-        if (held.Name != XName.Get("Font", FormXaml.Namespace) || !held.HasAttributes)
+        if (held.Name != kept.Name.Namespace + "Font" || !held.HasAttributes)
         {
             var span = SpanOf(held);
-            edits.Add(new(span.Start, span.End - span.Start, FormDesign.FontText(font, prefix)));
+            edits.Add(new(span.Start, span.End - span.Start, FormDesign.FontText(font, prefix, !inParts)));
             return;
         }
 
         // What the element says now, the attributes it leaves out included; null where it isn't a font.
         Dictionary<string, string?>? says = null;
-        if (FormXamlReader.ReadFont(held) is { } now)
+        if (FormXamlReader.ReadFont(held, inParts) is { } now)
         {
             // The model holds a font at the size it is drawn at: an 8 that is drawn at 8.25 stays an 8.
             if ((font with { Size = now.Size }).AtDrawnSize() == font.AtDrawnSize())
                 font = font with { Size = now.Size };
-            says = FormDesign.FontAttributes(now).ToDictionary(a => a.Name, a => a.Value);
+            says = FormXamlValues.FontAttributes(now, !inParts).ToDictionary(a => a.Name, a => a.Value);
         }
 
         var added = new List<(string, string)>();
-        foreach (var (attributeName, value) in FormDesign.FontAttributes(font))
+        foreach (var (_, attributeName, value) in FormXamlValues.FontAttributes(font, !inParts))
         {
             var attribute = held.Attribute(attributeName);
             if (value == (says is null ? attribute?.Value : says[attributeName]))
@@ -172,6 +200,16 @@ internal sealed class DesignTextEditor(DesignDocument document)
         }
 
         AddAttributes(held, added);
+    }
+
+    // The parts that two fonts have the same, the size as the first one's name draws it.
+    private static FormFontParts SameParts(FormFont font, FormFont other)
+    {
+        var size = (other with { Name = font.Name, IsNamed = font.IsNamed }).AtDrawnSize().Size;
+        return FormXamlValues.FontAttributes(font.AtDrawnSize(), omitDefaults: false)
+            .Zip(FormXamlValues.FontAttributes(other with { Size = size }, omitDefaults: false))
+            .Where(pair => pair.First.Value == pair.Second.Value)
+            .Aggregate(FormFontParts.None, (parts, pair) => parts | pair.First.Part);
     }
 
     // Removes an attribute with the space before it, or an element.
@@ -192,7 +230,11 @@ internal sealed class DesignTextEditor(DesignDocument document)
     public void Remove(XElement element)
     {
         var span = SpanOf(element);
-        var (start, end) = (span.Start, span.End);
+        Remove(span.Start, span.End);
+    }
+
+    private void Remove(int start, int end)
+    {
         var line = StartOfLine(start);
         var lineEnd = EndOfLine(end);
         if (IsSpace(line, start) && IsSpace(end, lineEnd))
@@ -200,14 +242,125 @@ internal sealed class DesignTextEditor(DesignDocument document)
         edits.Add(new(start, end - start, ""));
     }
 
-    // Adds a component's element: a page after the others, and anything else before the container's first component, as the first is the
-    // one on top.
-    public void Add(ComponentInstance container, bool last, Func<string?, string, string> child)
+    // Moves elements to one place: after a child of another element, or before all of its components. Each keeps its text, with what `write` changes in it, the
+    // comment beside it and the indentation of its new place.
+    public void Move(IReadOnlyList<(ComponentInstance Component, Action Write)> moved, XElement owner, XElement? after)
     {
-        var owner = document.ElementOf(container);
+        after ??= LastProperty(owner);
+        var texts = new List<(string Text, string Indent)>();
+        foreach (var (component, write) in moved)
+        {
+            var element = document.ElementOf(component);
+            var (start, end) = (SpanOf(element).Start, SpanOf(element).End);
+            if (IsFirstOnItsLine(element))
+                end = StartOfSpace(PastComment(end));
+            texts.Add((Changed(start, end, write), IndentAt(start)));
+            Remove(start, end);
+        }
+
+        Insert(owner, after, indent => string.Join(indent is null ? "" : NewLine + indent, texts.Select(t => indent is null ? t.Text : Indented(t.Text, t.Indent, indent))));
+        foreach (var (component, _) in moved)
+        {
+            var element = document.ElementOf(component);
+            document.Put(component, element, owner, after);
+            after = element;
+        }
+    }
+
+    // A part of the text with what `write` changes in it, which is then no edit of the document.
+    private string Changed(int start, int end, Action write)
+    {
+        var others = edits.Count;
+        write();
+        var own = edits[others..];
+        edits.RemoveRange(others, own.Count);
+        var changed = new StringBuilder(text, start, end - start, end - start);
+        foreach (var edit in own.OrderByDescending(edit => edit.Offset).ThenByDescending(edit => edit.Length))
+            changed.Remove(edit.Offset - start, edit.Length).Insert(edit.Offset - start, edit.Text);
+        return changed.ToString();
+    }
+
+    // An element's text by itself, its lines from the margin, with what `write` changes in it.
+    public string TextOf(XElement element, Action write)
+    {
+        var span = SpanOf(element);
+        return Indented(Changed(span.Start, span.End, write), IndentAt(span.Start), "");
+    }
+
+    // Says the namespaces that an element's names are in and that what it is in says.
+    public void WriteNamespaces(XElement element)
+    {
+        var said = element.Attributes().Where(a => a.IsNamespaceDeclaration).Select(a => a.Name).ToHashSet();
+        var used = element.DescendantsAndSelf().SelectMany(e => e.Attributes().Select(a => a.Name.Namespace).Append(e.Name.Namespace)).ToHashSet();
+        var added = element.Ancestors().SelectMany(e => e.Attributes()).Where(a => a.IsNamespaceDeclaration && said.Add(a.Name) && used.Contains(a.Value))
+            .Select(a => $" {(a.Name.Namespace == XNamespace.None ? "xmlns" : $"xmlns:{a.Name.LocalName}")}=\"{Escaped(a.Value, '"')}\"");
+        edits.Add(new(FormXamlText.OffsetOf(lines, element) + TagName(element).Length, 0, string.Concat(added)));
+    }
+
+    public void RemoveAttributes(XElement element, Func<XAttribute, bool> which)
+    {
+        foreach (var attribute in element.Attributes().Where(which).ToList())
+        {
+            if (attribute.IsNamespaceDeclaration)
+                RemoveNamespace(attribute);
+            else
+                Remove(attribute);
+        }
+    }
+
+    // The value of a declaration has no place of its own in the reader: it is between the quotes after its name.
+    private void RemoveNamespace(XAttribute attribute)
+    {
+        var name = FormXamlText.OffsetOf(lines, attribute);
+        var open = text.AsSpan(name).IndexOfAny('"', '\'') + name;
+        var start = StartOfSpace(name);
+        edits.Add(new(start, text.IndexOf(text[open], open + 1) + 1 - start, ""));
+    }
+
+    // Adds the elements of another text, each with its lines from the margin, after a child of an element, or before all of its components.
+    public void Paste(DesignDocument from, IReadOnlyList<(ComponentInstance Component, string Text)> pasted, XElement owner, XElement? after)
+    {
+        after ??= LastProperty(owner);
+        Insert(owner, after, indent => string.Join(indent is null ? "" : NewLine + indent,
+            pasted.Select(each => Indented(each.Text.ReplaceLineEndings(NewLine), "", indent ?? ""))));
+        foreach (var (component, _) in pasted)
+            after = document.Take(from, component, owner, after);
+    }
+
+    // An element's text with the indentation of its lines replaced. A line that is part of a value, in quotes or between tags, stays as it is.
+    private static string Indented(string element, string from, string to) => from == to ? element : Regex.Replace(element,
+        $"""<!\[CDATA\[[\s\S]*?\]\]>|=\s*(?:"[^"]*"|'[^']*')|>\s*[^<\s][^<]*|(\r\n|\r|\n){Regex.Escape(from)}(?![\r\n])""",
+        line => line.Groups[1].Success ? line.Groups[1].Value + to : line.Value);
+
+    // The last of the property elements that an element's components come after.
+    private static XElement? LastProperty(XElement owner) => owner.Elements().TakeWhile(e => e.Name.LocalName.Contains('.')).LastOrDefault();
+
+    // Adds the element of a new component after a child of another element, or before all of its components.
+    public void Add(ComponentInstance added, XElement owner, XElement? after, Func<string?, string, string> child)
+    {
+        after ??= LastProperty(owner);
         var name = TagName(owner);
-        var before = last ? owner.Elements() : owner.Elements().TakeWhile(e => e.Name.LocalName.Contains('.'));
-        Insert(owner, before.LastOrDefault(), indent => child(indent, name[..(name.IndexOf(':') + 1)]));
+        Insert(owner, after, indent => child(indent, name[..(name.IndexOf(':') + 1)]));
+        document.Put(added, new XElement(owner.Name.Namespace + added.Class.ClassName), owner, after);
+    }
+
+    // Adds a component's element: a page after the others, and so anything else in the format 2026.1, where the last one is on top; in a former document,
+    // before the container's first component, as the first is the one on top.
+    public void Add(ComponentInstance added, ComponentInstance container, bool last, Func<string?, string, string> child)
+    {
+        var (owner, after) = EndOf(container, last);
+        Add(added, owner, after, child);
+    }
+
+    // Where a container's next component goes: in the container's own area, where it has one and nothing is written beside it.
+    public (XElement Owner, XElement? After) EndOf(ComponentInstance container, bool last)
+    {
+        if (last && document.Form.Format == FormFormat.V2026_1 && container.Arranged.LastOrDefault(IsStacked) is { } top)
+            return (document.ElementOf(top).Parent!, document.ElementOf(top));
+        var owner = document.ElementOf(container.OwnArea ?? container);
+        return (owner, last ? owner.Elements().LastOrDefault() : null);
+
+        static bool IsStacked(ComponentInstance held) => held.Class.Kind != ComponentKind.Menu;
     }
 
     // Inserts a child in an element, after one of its children or before all of them. The child is made from its lines' indentation, or
@@ -244,7 +397,10 @@ internal sealed class DesignTextEditor(DesignDocument document)
     }
 
     // The quote of an element's last attribute, which a new element beside or in it takes.
-    public char QuoteOf(ComponentInstance component) => text[EndOfAttributes(SpanOf(document.ElementOf(component))) - 1];
+    public char QuoteOf(ComponentInstance component) => QuoteOf(document.ElementOf(component));
+
+    // A panel can have no attributes: it then has the quotes of what it is in.
+    private char QuoteOf(XElement element) => text[EndOfAttributes(SpanOf(element.AncestorsAndSelf().First(e => e.HasAttributes))) - 1];
 
     // The end of the line, where the rest of it is space or a comment, which stays with what it follows.
     private int PastComment(int index)
@@ -256,7 +412,7 @@ internal sealed class DesignTextEditor(DesignDocument document)
             : index;
     }
 
-    // Past the last attribute's closing quote. A component always has its Name.
+    // Past the last attribute's closing quote, or the element's name where it has none.
     private int EndOfAttributes(ElementSpan span) =>
         StartOfSpace(span.TagEnd - (text[span.TagEnd - 2] == '/' ? 2 : 1));
 
@@ -269,7 +425,7 @@ internal sealed class DesignTextEditor(DesignDocument document)
     private string? newLine;
 
     // The document's own line end, its first.
-    private string NewLine => newLine ??= lines.Length == 1 ? "\n" : text[lines[1] - 1] == '\r' ? "\r" : lines[1] > 1 && text[lines[1] - 2] == '\r' ? "\r\n" : "\n";
+    public string NewLine => newLine ??= lines.Length == 1 ? "\n" : text[lines[1] - 1] == '\r' ? "\r" : lines[1] > 1 && text[lines[1] - 2] == '\r' ? "\r\n" : "\n";
 
     private string? indentUnit;
 

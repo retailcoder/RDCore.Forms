@@ -33,7 +33,7 @@ public sealed class FormWindowPlaceTests
 
     private static RDFormsFormWindow Window(ComponentInstance root, RecordingSink? sink = null)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink ?? new RecordingSink());
         return window;
     }
@@ -406,7 +406,7 @@ public sealed class FormWindowPlaceTests
         {
             var form = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"2\" Name=\"Form1\" Left=\"100\" Top=\"50\" "
                                      + "Width=\"312\" Height=\"213\" />").Form!;
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             Show(window);
             var result = (window.Position, FormXaml.Write(form));
             window.Close();

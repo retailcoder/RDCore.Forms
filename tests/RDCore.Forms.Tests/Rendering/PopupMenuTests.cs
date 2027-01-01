@@ -42,7 +42,7 @@ public sealed class PopupMenuTests
 
     private static RDFormsFormWindow Open(ComponentInstance root, RecordingSink sink)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
         Dispatcher.UIThread.RunJobs();

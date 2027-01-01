@@ -26,6 +26,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// Where <c>PictureSizeMode</c> is Clip and <c>AutoSize</c> is True, its default, it takes its picture's size inside its border as its
 /// <c>Picture</c> changes, its <c>PictureSizeMode</c> becomes Clip or its <c>AutoSize</c> True, and its <c>Left</c> and
 /// <c>Top</c> go to whole pixels. It keeps its size where its <c>Picture</c> is cleared, and a size set by code also when the same picture is set again.
+/// On a form in the format 2026.1, it also keeps a width or a height that its <c>Anchor</c> or its <c>Dock</c> gives it.
 /// </para>
 /// <para>
 /// It takes no focus. It raises Click, DblClick, MouseDown, MouseMove and MouseUp, MouseUp before Click; Click only where the release
@@ -133,14 +134,21 @@ public sealed class RDFormsImage : Control, ICustomHitTest
     private RDFormsEdgeStyle EdgeOf() => RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.Appearance));
 
     // An Image whose PictureSizeMode is Clip, and whose AutoSize is True, takes its picture's size, inside its border, as its picture changes or its mode becomes Clip,
-    // and its Left and Top go to whole pixels. It keeps its size where it has no picture. It reads them and its border from its
+    // and its Left and Top go to whole pixels. It keeps its size where it has no picture, and a width or a height that the layout gives it. It reads them and its border from its
     // component, whatever order they are applied in.
     private void FitToPicture()
     {
         if (!instance.Get(P.AutoSize) || instance.Get(P.PictureSizeMode) != PictureSizeMode.Clip || picture.Picture is not { } shown)
             return;
         var border = 2 * RDFormsEdge.WidthOf(EdgeOf());
-        instance.Set(P.Left, Math.Round(instance.Get(P.Left))).Set(P.Top, Math.Round(instance.Get(P.Top)))
-            .Set(P.Width, shown.PixelSize.Width + border).Set(P.Height, shown.PixelSize.Height + border);
+        var (left, top) = (instance.Get(P.Left), instance.Get(P.Top));
+        if (Math.Round(left) != left)
+            instance.Set(P.Left, Math.Round(left));
+        if (Math.Round(top) != top)
+            instance.Set(P.Top, Math.Round(top));
+        if (!FormLayout.Stretches(instance, across: true))
+            instance.Set(P.Width, shown.PixelSize.Width + border);
+        if (!FormLayout.Stretches(instance, across: false))
+            instance.Set(P.Height, shown.PixelSize.Height + border);
     }
 }

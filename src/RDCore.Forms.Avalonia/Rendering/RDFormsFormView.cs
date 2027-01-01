@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
@@ -26,13 +27,14 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// </para>
 /// <para>
 /// A control's <c>Left</c>, <c>Top</c>, <c>Width</c> and <c>Height</c> are pixels whatever its container's <c>ScaleMode</c>, and
-/// place it as they are. In each container the first control the form holds is on top until a <c>ZOrder</c> call moves one, and a
+/// place it as they are. On a form in the format 2026.1 (<see cref="FormFormat.V2026_1"/>), each container has one stack, where a later control is on
+/// top of the earlier ones until a <c>ZOrder</c> call moves one. On any other form, the first control the form holds is on top, and a
 /// windowless control (a Label or an Image) is under every windowed one, whatever their order.
 /// </para>
 /// <para>
 /// Tab and Shift+Tab move the focus through one order across the whole form, a control in a Frame or a PictureBox included: by
-/// <c>TabIndex</c>, the order the form holds them in deciding a tie. A <c>TabIndex</c> past the last place takes the first place no
-/// other control has, in the order the form holds them. The focus skips a control that cannot take it: one whose <c>TabStop</c> is
+/// <c>TabIndex</c>, the order of <see cref="FormDefinition.Controls"/> deciding a tie. A <c>TabIndex</c> past the last place takes the first place no
+/// other control has, in that order. The focus skips a control that cannot take it: one whose <c>TabStop</c> is
 /// False, a Label or a Frame, and one that is hidden or disabled, or in a hidden or disabled container.
 /// </para>
 /// <para>
@@ -41,7 +43,8 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// </para>
 /// <para>
 /// A control the form's <see cref="FormDefinition.AddControl(ComponentClass, string, ComponentInstance?)"/> adds is shown at once,
-/// under the controls of its plane already in its container, and last in the form's order. One that
+/// on top of the controls already in its container in the format 2026.1 and under those of its plane on any other form, and last in the form's
+/// order. One that
 /// <see cref="FormDefinition.RemoveControl(ComponentInstance)"/> removes goes at once, with what it holds; where the focus was in it,
 /// the focus goes to the first control of the tab order that can take it.
 /// </para>
@@ -68,11 +71,14 @@ public sealed class RDFormsFormView : Canvas
 
     private readonly Func<ComponentInstance, Control?> create;
     private readonly Dictionary<ComponentInstance, Control> controls = new(ReferenceEqualityComparer.Instance);
-    // The shown components, in the order the form holds them.
-    private readonly List<ComponentInstance> shown = [];
     private readonly RDFormsPicture.Holder picture = new();
     private readonly PictureLayer pictureLayer = new() { ZIndex = int.MinValue };
+    private readonly FormLayout? layout;
     private bool keepSystemTheme;
+    // Whether a PictureBox of it, or of a UserControl on it, waits to raise Resize, and how many Resizes of the form are being raised.
+    private bool holdsResizes;
+    private int raisingResize;
+    private bool letGo;
 
     /// <summary>
     /// Creates the client area of a form.
@@ -105,8 +111,12 @@ public sealed class RDFormsFormView : Canvas
         ArgumentNullException.ThrowIfNull(fileSystem);
         this.create = create;
         Form = form;
-        // The aligned boxes are laid out before their controls follow them, so a box's own Resize comes after the ones it causes.
+        // The controls are laid out before what shows them follows them, so a box's own Resize comes after the ones it causes.
+        layout = FormLayout.Of(form, ContainerInside.Of);
+        if (layout is not null)
+            layout.Placed += OnPlaced;
         AlignLayout.Of(form);
+        ListOrder.Sort(form);
         // What the form's drawing statements draw is under every control, the windowless ones included, and its picture is under that.
         Children.Add(pictureLayer);
         Drawing = new RDFormsDrawingLayer(form.Root) { ZIndex = int.MinValue };
@@ -116,7 +126,7 @@ public sealed class RDFormsFormView : Canvas
         form.ControlAdded += Added;
         form.ControlRemoved += Removed;
         form.ContainerChanged += Moved;
-        SetValue(ThemeVariantScope.ActualThemeVariantProperty, ThemeVariant.Light);
+        ShowTheme();
         ComponentBinding.Bind(this, form.Root, form.Root.Class, Apply);
         AddHandler(KeyDownEvent, OnKeyDown);
     }
@@ -135,7 +145,9 @@ public sealed class RDFormsFormView : Canvas
     /// Whether the view keeps the theme variant of what it is in.
     /// </summary>
     /// <remarks>
-    /// <see langword="false"/>, the default, shows the form in the light theme variant, whatever the variant around it.
+    /// A form that has a <c>Theme</c> ignores it: every form in the format 2026.1, and any other form whose <c>Theme</c> is set. Its view is in the
+    /// variant its <c>Theme</c> names, and for <see cref="FormTheme.System"/> in the variant of what it is in. For any other form,
+    /// <see langword="false"/>, the default, shows it in the light theme variant, whatever the variant around it.
     /// <see langword="true"/> shows it in the variant of what it is in: its window's, or the application's where nothing between them sets one.
     /// The form's system colours are drawn in the view's variant, with <see cref="FormPalette"/>'s palette for it, and drawn again as
     /// it changes. A form's window sets it from its own <see cref="RDFormsFormWindow.KeepSystemTheme"/>, and a UserControl's view is
@@ -147,11 +159,37 @@ public sealed class RDFormsFormView : Canvas
         set
         {
             keepSystemTheme = value;
-            if (value)
-                ClearValue(ThemeVariantScope.ActualThemeVariantProperty);
-            else
-                SetValue(ThemeVariantScope.ActualThemeVariantProperty, ThemeVariant.Light);
+            ShowTheme();
         }
+    }
+
+    // The variant the form asks for, or null where it takes the one of what it is in.
+    internal ThemeVariant? Variant
+    {
+        get
+        {
+            var root = Form.Root;
+            if (root.Class.Has(P.Theme) && (Form.Format == FormFormat.V2026_1 || root.IsSet(P.Theme)))
+            {
+                return root.Get(P.Theme) switch
+                {
+                    FormTheme.Light => ThemeVariant.Light,
+                    FormTheme.Dark => ThemeVariant.Dark,
+                    _ => null,
+                };
+            }
+
+            return keepSystemTheme ? null : ThemeVariant.Light;
+        }
+    }
+
+    // Puts the view in its variant: its controls then draw their system colours again.
+    internal void ShowTheme()
+    {
+        if (Variant is { } variant)
+            SetValue(ThemeVariantScope.ActualThemeVariantProperty, variant);
+        else
+            ClearValue(ThemeVariantScope.ActualThemeVariantProperty);
     }
 
     /// <summary>
@@ -186,6 +224,9 @@ public sealed class RDFormsFormView : Canvas
     // controls let their components go as they leave the window.
     internal void LetGo()
     {
+        letGo = true;
+        if (layout is not null)
+            layout.Placed -= OnPlaced;
         Form.ControlAdded -= Added;
         Form.ControlRemoved -= Removed;
         Form.ContainerChanged -= Moved;
@@ -193,21 +234,85 @@ public sealed class RDFormsFormView : Canvas
             LetGo(control);
     }
 
+    // The order of Resize on a form in the format 2026.1. Every control is in its place, then the form raises its own, which its code can use to move some of
+    // them again, and then each PictureBox whose size changed since its last one raises its own, in the order of the document. A box that code sizes raises
+    // its own in the assignment, after those the layout sized for it. A form in another format holds none.
+
+    // Set by the window: whether the form's own Resize is still to be raised.
+    internal Func<bool>? IsResizeDue { get; set; }
+
+    private bool IsTooEarly =>
+        !letGo && (layout is { IsBusy: true } || IsResizeDue?.Invoke() == true || this.FindLogicalAncestorOfType<RDFormsFormView>() is { IsTooEarly: true });
+
+    // Whether a PictureBox whose size changed is to wait: it is asked again once its turn comes.
+    internal bool HoldsResize()
+    {
+        if (!IsTooEarly)
+            return false;
+        for (var view = this; view is not null; view = view.FindLogicalAncestorOfType<RDFormsFormView>())
+            view.holdsResizes = true;
+        return true;
+    }
+
+    // The form's own Resize. What its handler moves is laid out meanwhile, and the boxes that wait still do.
+    internal void RaiseResize()
+    {
+        raisingResize++;
+        try
+        {
+            RDFormsControl.Raise(this, Events.Resize);
+        }
+        finally
+        {
+            raisingResize--;
+        }
+    }
+
+    internal void RaiseHeldResizes()
+    {
+        if (!holdsResizes || IsTooEarly)
+            return;
+        holdsResizes = false;
+        foreach (var component in Form.Components.ToList())
+        {
+            // A handler can have closed the window, or removed the control.
+            if (letGo)
+                return;
+            switch (ControlOf(component))
+            {
+                case RDFormsPictureBox box:
+                    box.RaiseHeldResize();
+                    break;
+                case RDFormsUserControl { View: { } inner }:
+                    inner.RaiseHeldResizes();
+                    break;
+            }
+        }
+    }
+
+    private void OnPlaced()
+    {
+        if (raisingResize == 0)
+            RaiseHeldResizes();
+    }
+
     private static void LetGo(Control control) => (control as RDFormsUserControl)?.View?.LetGo();
 
     private void Place(ComponentInstance container, Canvas host)
     {
         int windowed = 0, windowless = WindowlessTop;
-        foreach (var component in container.Contents)
+        // One stack ends at 0, as the windowed plane does, and the control on top is the last of the form's file, however the form lists them.
+        var stacked = container.Contents.Select((component, at) => (component, ZIndex: at + 1 - container.Contents.Count)).ToDictionary(entry => entry.component, entry => entry.ZIndex);
+        // The host has them in the order the form lists them, which settles a tie of TabIndex for the arrow keys.
+        foreach (var component in Form.Listed(container))
         {
             if (create(component) is not { } control)
                 continue;
-            // Each control goes under the ones of its plane placed before it.
-            control.ZIndex = component.Class.IsWindowless ? windowless-- : windowed--;
+            // In two planes, each control goes under the ones of its plane placed before it.
+            control.ZIndex = HasOneStack ? stacked[component] : component.Class.IsWindowless ? windowless-- : windowed--;
             host.Children.Add(control);
             (control as RDFormsPictureBox)?.Drawing.AwaitWindow();
             controls.Add(component, control);
-            shown.Add(component);
             if (control is IRDFormsContainer inner)
                 Place(component, inner.ChildHost);
         }
@@ -230,21 +335,27 @@ public sealed class RDFormsFormView : Canvas
         return (old, control);
     }
 
-    // A control added at run time: last in its container, so under the controls of its plane already there, and last in the form's
-    // order, which breaks a tie of TabIndex.
+    // Whether each container of the form has one stack, a later control on top, rather than VB6's two planes with the first control on top.
+    private bool HasOneStack => Form.Format == FormFormat.V2026_1;
+
+    // Whether two controls of a container are stacked together.
+    private bool AreStacked(ComponentInstance one, ComponentInstance other) => HasOneStack || one.Class.IsWindowless == other.Class.IsWindowless;
+
+    // Where the front of the stack a component is in starts.
+    private int FrontOf(ComponentInstance component) => !HasOneStack && component.Class.IsWindowless ? WindowlessTop : 0;
+
+    // A control added at run time: last in its container, so on top in one stack, and under the controls of its plane already there in two.
     private void Added(object? sender, FormControlEventArgs e)
     {
         var host = ReferenceEquals(e.Container, Form.Root) ? this : (controls.GetValueOrDefault(e.Container) as IRDFormsContainer)?.ChildHost;
         if (host is null || create(e.Control) is not { } control)
             return;
-        var windowless = e.Control.Class.IsWindowless;
-        var plane = host.Children.Where(child => RDFormsControl.GetInstance(child) is { } other && controls.ContainsKey(other)
-                                                 && other.Class.IsWindowless == windowless).Select(child => child.ZIndex).ToList();
-        control.ZIndex = plane.Count == 0 ? (windowless ? WindowlessTop : 0) : plane.Min() - 1;
+        var stack = host.Children.Where(child => RDFormsControl.GetInstance(child) is { } other && controls.ContainsKey(other)
+                                                 && AreStacked(e.Control, other)).Select(child => child.ZIndex).ToList();
+        control.ZIndex = stack.Count == 0 ? FrontOf(e.Control) : HasOneStack ? stack.Max() + 1 : stack.Min() - 1;
         host.Children.Add(control);
         (control as RDFormsPictureBox)?.Drawing.AwaitWindow();
         controls.Add(e.Control, control);
-        shown.Add(e.Control);
         // A control added with contents of its own, as a MultiPage comes with its pages.
         if (control is IRDFormsContainer inner)
             Place(e.Control, inner.ChildHost);
@@ -263,13 +374,12 @@ public sealed class RDFormsFormView : Canvas
         {
             if (controls.Remove(component, out var gone))
                 LetGo(gone);
-            shown.Remove(component);
         }
         if (hadTheFocus)
             FirstToTakeTheFocus()?.Focus(NavigationMethod.Tab);
     }
 
-    // A control a program placed in a container, the one it was in included: on top of its plane there, with what it holds. Where the
+    // A control a program placed in a container, the one it was in included: on top of its stack there, with what it holds. Where the
     // focus was in it, it stays there, and VB raises no LostFocus and no GotFocus for the move.
     private void Moved(object? sender, FormContainerChangedEventArgs e)
     {
@@ -303,6 +413,9 @@ public sealed class RDFormsFormView : Canvas
                     ? null
                     : ComponentBinding.Brush(this, Form.Root.Get(P.BackColor));
                 break;
+            case nameof(P.Theme):
+                ShowTheme();
+                break;
             case nameof(P.Picture):
                 if (picture.Take((byte[]?)e.After))
                     pictureLayer.Picture = Drawing.Picture = picture.Picture;
@@ -314,7 +427,7 @@ public sealed class RDFormsFormView : Canvas
     }
 
     // The shown components with a TabIndex, in the form's tab order.
-    private IReadOnlyList<ComponentInstance> TabOrderOf() => Model.TabOrder.Of(shown);
+    private IReadOnlyList<ComponentInstance> TabOrderOf() => Model.TabOrder.Of(Form.Controls.Where(controls.ContainsKey));
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
@@ -358,21 +471,20 @@ public sealed class RDFormsFormView : Canvas
         return null;
     }
 
-    // ZOrder: the control goes to the front or the back of its plane in its container, and what it holds goes with it.
+    // ZOrder: the control goes to the front or the back of its stack in its container, and what it holds goes with it. The form's Contents stay.
     internal void ZOrder(Control control, bool toFront)
     {
         if (control.Parent is not Panel host || RDFormsControl.GetInstance(control) is not { } component)
             return;
-        var windowless = component.Class.IsWindowless;
-        var plane = host.Children
+        var stack = host.Children
             .Where(child => !ReferenceEquals(child, control) && RDFormsControl.GetInstance(child) is { } other
-                            && controls.TryGetValue(other, out var shownAs) && ReferenceEquals(shownAs, child) && other.Class.IsWindowless == windowless)
+                            && controls.TryGetValue(other, out var shownAs) && ReferenceEquals(shownAs, child) && AreStacked(component, other))
             .OrderByDescending(child => child.ZIndex)
             .ToList();
-        plane.Insert(toFront ? 0 : plane.Count, control);
-        var top = windowless ? WindowlessTop : 0;
-        for (var place = 0; place < plane.Count; place++)
-            plane[place].ZIndex = top - place;
+        stack.Insert(toFront ? 0 : stack.Count, control);
+        var front = FrontOf(component);
+        for (var place = 0; place < stack.Count; place++)
+            stack[place].ZIndex = front - place;
     }
 
     // The first control of the tab order that Tab could give the focus to, or none.

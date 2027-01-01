@@ -215,7 +215,7 @@ public sealed class ButtonMemberTests
             var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 300d).Set(P.Height, 200d);
             foreach (var (control, top) in new[] { (text, 10d), (button, 60d) })
                 control.Set(P.Left, 10d).Set(P.Top, top).Set(P.Width, 100d).Set(P.Height, 30d).SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             var sink = new RecordingSink();
             RDFormsControl.SetEventSink(window, sink);
             window.Show();

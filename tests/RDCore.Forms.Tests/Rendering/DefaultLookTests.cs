@@ -33,7 +33,7 @@ public sealed class DefaultLookTests
 
     private static RDFormsFormWindow Open(ComponentInstance root)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, new RecordingSink());
         window.Show();
         Dispatcher.UIThread.RunJobs();

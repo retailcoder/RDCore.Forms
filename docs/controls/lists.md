@@ -68,7 +68,7 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |`Value`|The default member. A ListBox's and a Dropdown List's is the selected item's text, and setting it selects the first item whose whole text it is (383 on a Dropdown List where none has it). Another combo's is its edit box's: see [ComboBox](#combobox). A Visual Basic 6.0 form that is not ported keeps VB6's `Text`.|
 |`ItemData`|The item's value as a Long: 0 for an item that was given none, error 13 for a value that is not a number and error 94 for `Null`.|
 |`ItemIcon`|An object (`FormValue.FromObject`): the bytes of the item's picture file, or `Nothing` for none. Assigning anything else is error 13, and a picture that is refused error 481 (see [Item icons](#item-icons)).|
-|`Column`|Error 438: VB6's ListBox has no `Column`, which is an MSForms ListBox's.|
+|`Column`|Error 438: neither VB6's ListBox nor RDForms' has a `Column`, which is an MSForms ListBox's. The cell of a `GridPanel` that a control is in is its `GridRow` and its `GridColumn`.|
 |`TopIndex`|Error 380 outside 0 to `ItemCount` - 1: see [TopIndex](#topindex).|
 |`DropDown`|Opens the list and raises DropDown. It does nothing where the list is open, on a Simple Combo, on a combo that is locked, and while its form is not shown. As in MS-VBA, a combo that is disabled opens its list, and one that is hidden, by the DropDown handler too, raises DropDown once and shows no list.|
 |`TextLength`, `LineCount`|The number of characters of the combo's text, and 1.|
@@ -192,13 +192,15 @@ items.Replace(0, items[0] with { Cells = [FormValue.FromLong(12), FormValue.From
 
 ## Sorted
 
-A ListBox or ComboBox whose file sets `Sorted` to True keeps its items in order, as VB6's does. A program reads `Sorted`, and an assignment is error 382, "'Sorted' property cannot be set at run time".
+A ListBox or ComboBox whose file sets `Sorted` to True keeps its items sorted by their text, as VB6's does. A program reads `Sorted`, and an assignment is error 382, "'Sorted' property cannot be set at run time".
 
 |Call|Where the item goes|
 |---|---|
 |`AddItem item`|In order. Items are compared without regard to case, in the user's regional settings, with their hyphens and apostrophes left out: `10` sorts before `9`, and `a-c` after `ab`. Items left equal are ordered by those marks, as in `coop`, `coop-`, `co-op`, `-coop`. The list is searched by halves from its middle item, and an item equal to another, such as `APPLE` to `apple`, takes the place of the first equal item the search reaches.|
 |`AddItem item, index`|At `index`, in order or not. A later `AddItem` searches the list as it is.|
 |`List(index) = text`|The item's text changes in place, and the list is not sorted again.|
+
+The items of the form's file are sorted by their text in the same way as the form opens, whatever their order in the file, and those that are equal keep the file's.
 
 An item keeps its value, its name, its tag and its icon as items go in before it, and the selected item stays selected, with no Click.
 

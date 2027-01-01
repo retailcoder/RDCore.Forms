@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using RDCore.Forms.Import.VB6;
 using RDCore.Forms.Model;
+using RDCore.Forms.Xaml;
 
 namespace RDCore.Forms.Tests.Import.VB6;
 
@@ -308,7 +309,7 @@ public sealed class VB6FormReaderTests
 
         var component = import.Form!.Find("List1")!;
         CollectionAssert.AreEqual(new[] { "Oak", "Pine" }, component.ItemTexts());
-        Assert.AreEqual(expected, string.Join(", ", component.Get(Properties.Items).Select(item => $"{item.Value.Kind} {item.Value.ToText(CultureInfo.InvariantCulture)}")));
+        Assert.AreEqual(expected, string.Join(", ", component.Get(Properties.Items).Select(item => $"{item.Value.Kind} {RDCore.Forms.Xaml.FormXamlValues.FormatItemValue(item.Value)}")));
         Assert.IsEmpty(import.Diagnostics);
         Assert.IsEmpty(component.UnmodelledProperties);
     }
@@ -383,6 +384,26 @@ public sealed class VB6FormReaderTests
         var box = import.Form!.Find("Box1")!;
         Assert.AreEqual(CheckAlign.Right, box.Get(Properties.CheckAlign));
         Assert.IsEmpty(box.UnmodelledProperties);
+    }
+
+    // The port map names Align Dock, which only the ported form has.
+    [TestMethod]
+    [DataRow("VB.PictureBox")]
+    [DataRow("VB.Data")]
+    [DataRow("MSComctlLib.ProgressBar")]
+    public void ADesignedAlign_IsAlign_AndDockOnceTheFormIsPorted(string type)
+    {
+        var import = VB6FormReader.Read(Form($"   Begin {type} Box1 ", "      Align           =   2  'Align Bottom", "   End"));
+        var box = import.Form!.Find("Box1")!;
+        var written = FormXaml.WritePorted(import.Form);
+        var ported = FormXaml.Read(written).Form!.Find("Box1")!;
+
+        Assert.AreEqual(Align.Bottom, box.Get(Properties.Align));
+        Assert.IsFalse(box.IsSet(Properties.Dock));
+        Assert.IsEmpty(import.Diagnostics);
+        Assert.AreEqual(DockSide.Bottom, ported.Get(Properties.Dock));
+        Assert.IsEmpty(ported.UnmodelledProperties);
+        Assert.DoesNotContain(" Align=", written);
     }
 
     [TestMethod]

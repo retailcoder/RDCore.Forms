@@ -117,7 +117,10 @@ public sealed class UserControlSite
     /// <item><term><c>DisplayName</c></term><description>The placed control's name.</description></item>
     /// <item>
     /// <term><c>DisplayAsDefault</c></term>
-    /// <description>The placed control's <c>Default</c>, for a UserControl whose <c>DefaultCancel</c> is True; otherwise False.</description>
+    /// <description>
+    /// True for a UserControl whose <c>DefaultCancel</c> is True and that is the form's default button: the one its <c>DefaultButtonName</c>
+    /// names, or, on a form in the former format that names none, one whose <c>Default</c> is True. Otherwise False.
+    /// </description>
     /// </item>
     /// <item><term><c>LocaleID</c></term><description>The locale of the culture the program runs in.</description></item>
     /// </list>
@@ -129,7 +132,9 @@ public sealed class UserControlSite
         var values = new Dictionary<string, Func<FormValue>>(StringComparer.OrdinalIgnoreCase);
         foreach (var property in placed.UnmodelledProperties)
         {
-            if (placed.Class.Property(property.Name) is null && !property.Name.Equals("Index", StringComparison.OrdinalIgnoreCase)
+            // A Margin or a Dock of a VB6 form's control is the UserControl's own.
+            if ((placed.Class.Property(property.Name) is not { } modelled || !FormLayout.Has(placed.Format, modelled))
+                && !property.Name.Equals("Index", StringComparison.OrdinalIgnoreCase)
                 && DesignerValue.TryType(property.Text, out var value))
             {
                 // A StdFont is the UserControl's own object: each read gives a new one.
@@ -172,7 +177,7 @@ public sealed class UserControlSite
 
         public string DisplayName => placed.Name;
 
-        public bool DisplayAsDefault => placed.Class.Has(Properties.Default) && placed.Get(Properties.Default);
+        public bool DisplayAsDefault => DialogButtons.IsDefault(placed);
 
         public int LocaleID => CultureInfo.CurrentCulture.LCID;
 

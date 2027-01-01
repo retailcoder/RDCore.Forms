@@ -69,6 +69,18 @@
   <data name="Class.TabStrip" xml:space="preserve">
     <value>Onglets</value>
   </data>
+  <data name="Class.StackPanel" xml:space="preserve">
+    <value>Panneau en pile</value>
+  </data>
+  <data name="Class.WrapPanel" xml:space="preserve">
+    <value>Panneau à la ligne</value>
+  </data>
+  <data name="Class.DockPanel" xml:space="preserve">
+    <value>Panneau à bords</value>
+  </data>
+  <data name="Class.GridPanel" xml:space="preserve">
+    <value>Panneau en grille</value>
+  </data>
   <data name="Class.ScrollBar" xml:space="preserve">
     <value>Barre de défilement</value>
   </data>
@@ -116,6 +128,21 @@
   </data>
   <data name="NoControl" xml:space="preserve">
     <value>Le formulaire n'a pas de contrôle {0}.</value>
+  </data>
+  <data name="NoPanel" xml:space="preserve">
+    <value>Le formulaire n'a pas ce panneau.</value>
+  </data>
+  <data name="NameTaken" xml:space="preserve">
+    <value>Le formulaire a déjà un contrôle {0}.</value>
+  </data>
+  <data name="NoSlot" xml:space="preserve">
+    <value>Le conteneur n'a pas cette place pour le contrôle.</value>
+  </data>
+  <data name="IntoItself" xml:space="preserve">
+    <value>Un contrôle ne peut pas aller dans lui-même ni dans ce qu'il contient.</value>
+  </data>
+  <data name="Stale" xml:space="preserve">
+    <value>Le formulaire a changé depuis que son image a été dessinée.</value>
   </data>
   <data name="NoClass" xml:space="preserve">
     <value>{0} n'est pas un contrôle que le concepteur peut ajouter.</value>
@@ -165,10 +192,100 @@
   <data name="FontStrikethrough" xml:space="preserve">
     <value>barré</value>
   </data>
+  <data name="ItemsNotAsText" xml:space="preserve">
+    <value>Les éléments d'une liste se modifient un par un, pas comme un texte.</value>
+  </data>
+  <data name="NotItems" xml:space="preserve">
+    <value>{0} n'a pas d'éléments à modifier dans un tableau.</value>
+  </data>
+  <data name="ItemsDiffer" xml:space="preserve">
+    <value>Les contrôles sélectionnés ont des éléments différents. Sélectionnez-en un seul pour modifier ses éléments.</value>
+  </data>
+  <data name="ItemMissing" xml:space="preserve">
+    <value>La liste n'a pas d'élément {0}. Elle a peut-être changé depuis que ses éléments ont été affichés.</value>
+  </data>
+  <data name="ItemTwice" xml:space="preserve">
+    <value>L'élément {0} de la liste y est deux fois.</value>
+  </data>
+  <data name="ItemColumn" xml:space="preserve">
+    <value>Un élément d'une liste n'a pas de {0}.</value>
+  </data>
+  <data name="ItemCharacter" xml:space="preserve">
+    <value>La colonne {0} de l'élément {1} contient un caractère qu'un formulaire ne peut pas contenir.</value>
+  </data>
+  <data name="ItemNames" xml:space="preserve">
+    <value>Les éléments {0} et {1} ont le même nom, {2}. Les majuscules ne font pas de différence : donnez un autre nom à l'un d'eux.</value>
+  </data>
+  <data name="ItemsSorted" xml:space="preserve">
+    <value>Sorted vaut True : le formulaire en exécution trie les éléments selon leur Text.</value>
+  </data>
+  <data name="ItemCountNone" xml:space="preserve">
+    <value>Aucun élément</value>
+  </data>
+  <data name="ItemCountOne" xml:space="preserve">
+    <value>1 élément</value>
+  </data>
+  <data name="ItemCount" xml:space="preserve">
+    <value>{0} éléments</value>
+  </data>
+  <data name="ItemText" xml:space="preserve">
+    <value>Le texte que la liste affiche pour l'élément.</value>
+  </data>
+  <data name="ItemValue" xml:space="preserve">
+    <value>La valeur de l'élément dans le code, un nombre entier ou un texte. Un élément sans valeur a son texte pour valeur.</value>
+  </data>
+  <data name="ItemName" xml:space="preserve">
+    <value>Le nom par lequel le code peut trouver l'élément. Aucun autre élément de la liste ne peut l'avoir.</value>
+  </data>
+  <data name="ItemTag" xml:space="preserve">
+    <value>Un texte que le programme peut utiliser à sa guise. La liste ne l'affiche pas.</value>
+  </data>
   <data name="True" xml:space="preserve">
     <value>Vrai</value>
   </data>
   <data name="False" xml:space="preserve">
     <value>Faux</value>
+  </data>
+  <data name="Side.Left" xml:space="preserve">
+    <value>Gauche</value>
+  </data>
+  <data name="Side.Top" xml:space="preserve">
+    <value>Haut</value>
+  </data>
+  <data name="Side.Right" xml:space="preserve">
+    <value>Droite</value>
+  </data>
+  <data name="Side.Bottom" xml:space="preserve">
+    <value>Bas</value>
+  </data>
+  <data name="CannotOrder" xml:space="preserve">
+    <value>La place de {0} dans son conteneur dépend de l'ordre des contrôles : il n'est ni mis au premier plan ni à l'arrière-plan.</value>
+  </data>
+  <data name="NoArrangement" xml:space="preserve">
+    <value>Le concepteur n'a pas cette façon de disposer les contrôles.</value>
+  </data>
+  <data name="ArrangeTwo" xml:space="preserve">
+    <value>Sélectionnez au moins deux contrôles.</value>
+  </data>
+  <data name="ArrangePlaced" xml:space="preserve">
+    <value>Le conteneur place ces contrôles.</value>
+  </data>
+  <data name="ArrangePanel" xml:space="preserve">
+    <value>Le panneau place ces contrôles. Modifiez plutôt sa propriété Spacing.</value>
+  </data>
+  <data name="ArrangeNone" xml:space="preserve">
+    <value>Aucun des contrôles ne peut suivre le dernier sélectionné.</value>
+  </data>
+  <data name="SpaceThree" xml:space="preserve">
+    <value>L'espacement demande au moins trois contrôles dans le même conteneur.</value>
+  </data>
+  <data name="CannotCopy" xml:space="preserve">
+    <value>{0} ne peut pas être copié.</value>
+  </data>
+  <data name="NotControls" xml:space="preserve">
+    <value>Le texte à coller ne contient pas de contrôles de formulaire.</value>
+  </data>
+  <data name="OtherFormat" xml:space="preserve">
+    <value>Les contrôles viennent d'un formulaire dans un autre format : ce formulaire ne peut pas les recevoir.</value>
   </data>
 </root>

@@ -35,7 +35,7 @@ public sealed class FormFocusTests
 
     private static RDFormsFormWindow Open(ComponentInstance root, RecordingSink sink, RDFormsProgram? program = null)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root)) { Program = program ?? RDFormsProgram.Default };
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance) { Program = program ?? RDFormsProgram.Default };
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -151,7 +151,7 @@ public sealed class FormFocusTests
     [TestMethod]
     public void AWindowGivenNoProgram_IsAWindowOfTheDefaultProgram()
     {
-        var program = UI.Run(() => new RDFormsFormWindow(new FormDefinition(Form("Form1"))).Program);
+        var program = UI.Run(() => new RDFormsFormWindow(new FormDefinition(Form("Form1")), TestLetCoercion.Instance).Program);
 
         Assert.AreSame(RDFormsProgram.Default, program);
     }

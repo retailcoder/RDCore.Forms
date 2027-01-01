@@ -168,7 +168,7 @@ public sealed class DrawingSurfaceTests
         var (user, colour, back) = UI.Run(() =>
         {
             var root = Root();
-            root.CodeUnit = unit;
+            root.Format = unit == CodeUnit.VB6 ? FormFormat.VB6 : FormFormat.Former;
             var surface = Surface(root);
             // 300 by 200 pixels as 0 to 30 across and 0 to 20 down: a unit is 10 pixels.
             surface.Scale(0, 0, 30, 20);
@@ -194,7 +194,7 @@ public sealed class DrawingSurfaceTests
         var (read, pixels) = UI.Run(() =>
         {
             var root = Root();
-            root.CodeUnit = unit;
+            root.Format = unit == CodeUnit.VB6 ? FormFormat.VB6 : FormFormat.Former;
             var surface = Surface(root);
             surface.CurrentX = 10.5;
             surface.CurrentY = 7.7;
@@ -218,7 +218,7 @@ public sealed class DrawingSurfaceTests
             var rows = new List<string>();
             void Row(string label, double x, double y, Action<ComponentInstance, IDrawingSurface> change, bool inPixels = false)
             {
-                var box = new ComponentInstance(ComponentClasses.PictureBox, "Picture1") { CodeUnit = CodeUnit.VB6 }.Set(P.BorderStyle, BorderStyle.None)
+                var box = new ComponentInstance(ComponentClasses.PictureBox, "Picture1") { Format = FormFormat.VB6 }.Set(P.BorderStyle, BorderStyle.None)
                     .Set(P.Width, 6000 / 15d).Set(P.Height, 1500 / 15d).Set(P.ScaleMode, inPixels ? ScaleMode.Pixel : ScaleMode.Twip);
                 var surface = new RDFormsDrawingLayer(box);
                 surface.Scale();
@@ -279,7 +279,7 @@ public sealed class DrawingSurfaceTests
         var (before, after) = UI.Run(() =>
         {
             var root = Root();
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             window.View.Drawing.Line(new GraphicsPoint(10, 10), new GraphicsPoint(20, 20), box: LineBox.FilledBox);
@@ -303,7 +303,7 @@ public sealed class DrawingSurfaceTests
         var (shown, grown, shrunk) = UI.Run(() =>
         {
             var root = Root();
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             var sink = new RecordingSink();
             RDFormsControl.SetEventSink(window, sink);
             window.Show();
@@ -329,7 +329,7 @@ public sealed class DrawingSurfaceTests
         var raised = UI.Run(() =>
         {
             var root = Root(autoRedraw: true);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             var sink = new RecordingSink();
             RDFormsControl.SetEventSink(window, sink);
             window.Show();
@@ -352,7 +352,7 @@ public sealed class DrawingSurfaceTests
             var root = Root();
             var picture = new ComponentInstance(ComponentClasses.PictureBox, "Picture1").Set(P.Width, 100d).Set(P.Height, 100d);
             picture.SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var rootSurface = ReferenceEquals(DrawingSurfaces.Of(root), window.View.Drawing);
@@ -379,7 +379,7 @@ public sealed class DrawingSurfaceTests
             var picture = new ComponentInstance(ComponentClasses.PictureBox, "Picture1").Set(P.Left, 150d).Set(P.Top, 50d).Set(P.Width, 100d)
                 .Set(P.Height, 100d).Set(P.ScaleMode, ScaleMode.Pixel).Set(P.BackColor, FormColor.FromRgb(255, 255, 255)).Set(P.AutoRedraw, autoRedraw);
             picture.SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             IDrawingSurface[] surfaces = [DrawingSurfaces.Of(root)!, DrawingSurfaces.Of(picture)!];
             foreach (var surface in surfaces)
                 surface.PSet(new GraphicsPoint(10, 10), FormColor.FromRgb(255, 0, 0));
@@ -406,7 +406,7 @@ public sealed class DrawingSurfaceTests
             var picture = new ComponentInstance(ComponentClasses.PictureBox, "Picture1").Set(P.Left, 10d).Set(P.Top, 10d)
                 .Set(P.Width, 100d).Set(P.Height, 100d).Set(P.ScaleMode, ScaleMode.Pixel).Set(P.BackColor, FormColor.FromRgb(255, 255, 255));
             picture.SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var surface = ((RDFormsPictureBox)window.View.ControlOf(picture)!).Drawing;

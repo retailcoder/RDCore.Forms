@@ -18,7 +18,7 @@ public sealed class DataGridMemberTests
         var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
         var grid = new ComponentInstance(ComponentClasses.DataGrid, "Grid1").Set(P.Width, 200d).Set(P.Height, 120d);
         grid.SetContainer(root);
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         var result = test(member => window.Invoke(grid, member, []), (member, value) =>

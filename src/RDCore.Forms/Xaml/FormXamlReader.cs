@@ -3,25 +3,45 @@ using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
 using RDCore.Forms.Model;
+using RDCore.SDK.Workspace.Forms;
+using RDCore.SDK.Workspace.Pictures;
 using K = RDCore.Forms.Xaml.FormXamlDiagnosticKind;
 using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Xaml;
 
 // Reads a loaded document into the model, reporting what it keeps as text. `named` is called with the Name attribute of each component
-// the model holds, in the document's order, and with the component; `referred` with each ContextMenu attribute a component sets, which
-// names a menu of the form; `written` with each attribute or property element that writes a property of the model as text, or its font, and the
-// component, also where its value is refused.
+// the model holds, in the document's order, and with the component; `referred` with each ContextMenu, DefaultButtonName and CancelButtonName
+// attribute a component sets, which names a component of the form; `read` with the element of each
+// component, a panel without a name included, as `named`; `written` with each attribute or property element that writes a property of the model as text, its font or its
+// list items, and the component, also where its value is refused. `pictures` gives the picture of a file that the document names; without it,
+// only the path is read.
 internal sealed class FormXamlReader(
     FormXamlDiagnosticBag diagnostics, Action<XAttribute, ComponentInstance>? named = null, Action<XAttribute>? referred = null,
-    Action<ComponentInstance, PropertyDefinition, XObject>? written = null)
+    Action<ComponentInstance, PropertyDefinition, XObject>? written = null, Action<XElement, ComponentInstance>? read = null,
+    FormPictureOpener? pictures = null)
 {
-    private static readonly XNamespace Ns = FormXaml.Namespace;
+    // The attributes of the format 2026.1 that this version cannot show.
+    private static readonly HashSet<string> ReservedAttributes = new(StringComparer.OrdinalIgnoreCase) { "ViewModel", "BindingContext" };
 
+    // The most of a reserved value that the message shows.
+    private const int ShownCharacters = 40;
+
+    private XNamespace ns = FormXaml.Namespace;
+    private FormFormat format;
     private FormDefinition? form;
 
-    // The document's FormatVersion, or 0 where it has none that can be read.
+    // Where the root names its default and cancel buttons, checked once every button is read.
+    private readonly List<(PropertyDefinition<string> Property, XObject At)> buttonNames = [];
+
+    // What each path of the document gave: a file is asked for once, however many controls show it.
+    private readonly Dictionary<string, (byte[]? Picture, string? Problem)> opened = new(StringComparer.Ordinal);
+
+    // A former document's FormatVersion, or 0 where it has none that can be read.
     public int Version { get; private set; }
+
+    // Why a document of a later version of RDForms is not read; null where it is not one.
+    public FormDesignerFormatException? Refusal { get; private set; }
 
     // Names RDForms gave properties before, which a file saved by an older version holds: the class and the name written, the property
     // now, and the new name of each value that was renamed. RDForms' own old names, so not the port map's.
@@ -73,28 +93,97 @@ internal sealed class FormXamlReader(
 
     public FormDefinition? Read(XElement root)
     {
-        var rootClass = root.Name.Namespace == Ns ? ClassOf(root.Name.LocalName) : null;
+        var known = FormXaml.FormatOf(root.Name.NamespaceName, out var later);
+        if (later is not null)
+        {
+            Refuse(K.LaterFormat, LineOf(root), later);
+            return null;
+        }
+
+        var rootClass = known is null ? null : ClassOf(root.Name.LocalName);
         if (rootClass is not { Kind: ComponentKind.Root })
         {
             diagnostics.Add(K.NotAForm, LineOf(root), root.Name.ToString());
             return null;
         }
 
-        var name = (string?)root.Attribute("Name");
-        if (string.IsNullOrEmpty(name))
+        ns = root.Name.Namespace;
+        format = known!.Value;
+        var name = NameOf(root);
+        if (string.IsNullOrWhiteSpace(name))
         {
             diagnostics.Add(K.NamelessComponent, FormXamlSeverity.Error, LineOf(root), rootClass.ClassName);
             return null;
         }
 
-        var instance = new ComponentInstance(rootClass, name);
+        var instance = new ComponentInstance(rootClass, name) { Format = format };
         named?.Invoke(root.Attribute("Name")!, instance);
+        read?.Invoke(root, instance);
         form = new FormDefinition(instance);
-        ReadVersion(root, instance);
+        if (format == FormFormat.Former)
+            ReadVersion(root, instance);
         ReadComponent(root, instance, depth: 1);
+        if (Refusal is not null)
+            return null;
+        CheckButtonNames(instance);
         if (Version == 1)
             StateTwips(form);
         return form;
+    }
+
+    // Something reserved for a later version: the document is not read further, so the message is about the first one.
+    private void Reserve(string what, XObject at) =>
+        Refuse(K.ReservedForLaterVersion, LineOf(at), FormDesignerFormatException.ReservedForLaterVersion(what),
+            FormDesignerFormatException.ReservedForLaterVersion(what, LineOf(at)));
+
+    // The diagnostic has its line beside its message, and the refusal the platform is told has it in the message.
+    private void Refuse(K kind, int line, FormDesignerFormatException refusal, FormDesignerFormatException? withLine = null)
+    {
+        if (Refusal is not null)
+            return;
+        Refusal = withLine ?? refusal;
+        diagnostics.Refuse(kind, line, refusal);
+    }
+
+    // The text of a value of a component or an item: in 2026.1, a { at its start is reserved, and {} before it says that it is only text.
+    private string TextOf(string text, XObject at)
+    {
+        if (format != FormFormat.V2026_1)
+            return text;
+        if (FormXamlValues.IsReserved(text))
+            Reserve(text.Length > ShownCharacters ? text[..ShownCharacters] + "…" : text, at);
+        return FormXamlValues.Unescaped(text);
+    }
+
+    // Whether an attribute, or a property written as an element, is reserved; it then refuses the document.
+    private bool IsReserved(string name, XObject at)
+    {
+        if (format != FormFormat.V2026_1 || !ReservedAttributes.Contains(name))
+            return false;
+        Reserve(name, at);
+        return true;
+    }
+
+    // An item's element, or a Font, before its members are read: its attributes then have the text they mean.
+    private XElement Item(XElement item)
+    {
+        foreach (var attribute in item.Attributes())
+        {
+            if (attribute.IsNamespaceDeclaration || attribute.Name.Namespace != XNamespace.None || IsReserved(attribute.Name.LocalName, attribute))
+                continue;
+            var text = TextOf(attribute.Value, attribute);
+            if (text.Length != attribute.Value.Length)
+                attribute.Value = text;
+        }
+
+        return item;
+    }
+
+    // The name an element gives its component. What is reserved in it is reported with the element's other attributes.
+    private string? NameOf(XElement element)
+    {
+        var name = (string?)element.Attribute("Name");
+        return name is not null && format == FormFormat.V2026_1 ? FormXamlValues.Unescaped(name) : name;
     }
 
     // Version 1 left out a ScaleMode of twips, its default. The components state it, so that the form's code measures and draws as it did.
@@ -124,7 +213,7 @@ internal sealed class FormXamlReader(
     {
         var pending = new Stack<(IEnumerator<XElement> Children, XElement Element, ComponentInstance Instance, int Depth)>();
         Open(element, instance, depth);
-        while (pending.TryPeek(out var top))
+        while (Refusal is null && pending.TryPeek(out var top))
         {
             if (!top.Children.MoveNext())
             {
@@ -141,9 +230,29 @@ internal sealed class FormXamlReader(
         {
             foreach (var attribute in element.Attributes())
                 ReadAttribute(attribute, instance);
+            if (instance.IsUnnamed && IsOwnArea(element, instance))
+                instance.Container!.TakeAsOwnArea(instance);
             pending.Push((element.Elements().GetEnumerator(), element, instance, depth));
         }
     }
+
+    // Whether a GridPanel without a name is the own area of what holds it: the first one directly in a form, a Frame, a PictureBox or a page that is held to
+    // all four sides, and writes nothing else than rows, columns and padding.
+    private static bool IsOwnArea(XElement element, ComponentInstance panel) =>
+        ReferenceEquals(panel.Class, ComponentClasses.GridPanel) && panel.Holder is { IsUnnamed: false, OwnArea: null } holder
+        && (ReferenceEquals(holder.Class, ComponentClasses.Form) || ReferenceEquals(holder.Class, ComponentClasses.UserControl)
+            || ReferenceEquals(holder.Class, ComponentClasses.PropertyPage) || ReferenceEquals(holder.Class, ComponentClasses.Frame)
+            || ReferenceEquals(holder.Class, ComponentClasses.PictureBox) || ReferenceEquals(holder.Class, ComponentClasses.Page))
+        && panel.Get(P.Anchor) == (AnchorSides.Left | AnchorSides.Top | AnchorSides.Right | AnchorSides.Bottom)
+        && panel.Index is null && panel.UnmodelledProperties.Count == 0
+        && panel.SetValues.Keys.All(property => property == P.Anchor || property == P.RowHeights || property == P.ColumnWidths || property == P.Padding)
+        && element.Elements().All(child => !child.Name.LocalName.StartsWith("GridPanel.", StringComparison.Ordinal));
+
+    // What holds the children of an element: an own area's are its holder's.
+    private static ComponentInstance HolderFor(ComponentInstance instance) => instance.IsOwnArea ? instance.Container! : instance;
+
+    // What a message calls a component.
+    private static string NameFor(ComponentInstance instance) => instance.IsUnnamed ? instance.Class.ClassName : instance.Name;
 
     private void ReadAttribute(XAttribute attribute, ComponentInstance instance)
     {
@@ -151,29 +260,52 @@ internal sealed class FormXamlReader(
         if (attribute.IsNamespaceDeclaration || attribute.Name.Namespace != XNamespace.None)
             return;
         var name = attribute.Name.LocalName;
-        if (name == "Name" || name == "FormatVersion" && instance.Class.Kind == ComponentKind.Root)
+        if (IsReserved(name, attribute))
+            return;
+        var text = TextOf(attribute.Value, attribute);
+        if (name == "Name" || name == "FormatVersion" && format == FormFormat.Former && instance.Class.Kind == ComponentKind.Root)
             return;
         if (name == "Index")
         {
-            if (int.TryParse(attribute.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index <= 32767)
+            if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index <= 32767)
                 instance.Index = index;
             else
-                Invalid(instance, name, attribute.Value, attribute);
+                Invalid(instance, name, text, attribute);
             return;
         }
 
-        ReadValue(instance, name, attribute.Value, attribute);
+        ReadValue(instance, name, text, attribute);
     }
 
     // A property's value written as text, in an attribute or a property element.
     private void ReadValue(ComponentInstance instance, string name, string text, XObject at)
     {
+        // How the form lists its controls: not a property, so that no code and no designer has it.
+        if (format == FormFormat.V2026_1 && instance.Class.Kind == ComponentKind.Root && name.Equals(FormXaml.ControlsOrder, StringComparison.OrdinalIgnoreCase))
+        {
+            if (text.Equals(FormXaml.FrontToBack, StringComparison.OrdinalIgnoreCase))
+                form!.ListsFrontToBack = true;
+            else
+                Invalid(instance, FormXaml.ControlsOrder, text, at);
+            return;
+        }
+
+        if (format == FormFormat.V2026_1 && FormDefinition.IsStacked(instance) && !instance.IsUnnamed
+            && name.Equals(FormXaml.ControlsIndex, StringComparison.OrdinalIgnoreCase))
+        {
+            if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var listed))
+                instance.ControlsIndex = listed;
+            else
+                Invalid(instance, FormXaml.ControlsIndex, text, at);
+            return;
+        }
+
         // A property only a running program sets is not the form's.
-        var property = instance.Class.Property(name);
+        var property = instance.Class.Property(name) is { } modelled && FormLayout.Has(format, modelled) ? modelled : null;
         var value = text;
         // What is kept as text keeps the name the file wrote for a former one.
         var kept = property?.Name ?? name;
-        if (Array.Find(FormerNames, f => f.Class == instance.Class && f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } former
+        if (format == FormFormat.Former && Array.Find(FormerNames, f => f.Class == instance.Class && f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } former
             && (!former.IsTaken || int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)))
         {
             written?.Invoke(instance, former.Property, at);
@@ -188,18 +320,67 @@ internal sealed class FormXamlReader(
 
         if (property is null or { RunTimeOnly: true })
         {
-            diagnostics.Add(K.UnknownProperty, LineOf(at), instance.Name, name);
+            diagnostics.Add(K.UnknownProperty, LineOf(at), NameFor(instance), name);
             instance.UnmodelledProperties.Add(new UnmodelledProperty(name, text));
         }
+        else if (property.ValueType == typeof(byte[]) && FormXamlValues.IsPicturePath(value, format))
+            instance.ReadPicture(property, value, OpenPicture(value, instance, property.Name, at, property));
         else if (!FormXamlValues.TryParse(property.ValueType, value, out var parsed) || !instance.TryRead(property, parsed))
             Invalid(instance, kept, text, at);
         else if (property == P.ContextMenu && at is XAttribute reference)
             referred?.Invoke(reference);
+        else if (property == P.DefaultButtonName || property == P.CancelButtonName)
+        {
+            buttonNames.Add(((PropertyDefinition<string>)property, at));
+            if (at is XAttribute button)
+                referred?.Invoke(button);
+        }
+    }
+
+    // The picture of a file that the document names, or null where there is none to show, which is reported where the reader was given the files. `place` is
+    // what names it in the component: a property, or a member of an item.
+    private byte[]? OpenPicture(string path, ComponentInstance instance, string place, XObject at, PropertyDefinition? property = null)
+    {
+        if (pictures is null)
+            return null;
+        if (!opened.TryGetValue(path, out var file))
+        {
+            var bytes = pictures(path, out var problem);
+            opened[path] = file = (bytes, problem);
+        }
+
+        var (picture, why) = file;
+        if (picture is not null)
+        {
+            if (FormPictures.Inspect(picture, out _) is not null)
+                why = FormXamlDiagnosticBag.Text("PictureRefused", path, PictureHeader.MaxBytes / (1024 * 1024));
+            else if (property?.Accepts(picture) == false)
+                why = FormXamlDiagnosticBag.Text("IconRefused", path);
+            else
+                return picture;
+        }
+
+        if (why is not null)
+            diagnostics.Add(K.PictureNotRead, LineOf(at), NameFor(instance), place, why);
+        return null;
+    }
+
+    // A name no button of the form has is reported and kept as text, as any value a property cannot take.
+    private void CheckButtonNames(ComponentInstance root)
+    {
+        foreach (var (property, at) in buttonNames)
+        {
+            var name = root.Stored(property);
+            if (name.Length == 0 || DialogButtons.Named(root, name) is not null)
+                continue;
+            root.Reset(property);
+            Invalid(root, property.Name, name, at);
+        }
     }
 
     private void Invalid(ComponentInstance instance, string property, string text, XObject at)
     {
-        diagnostics.Add(K.InvalidValue, LineOf(at), instance.Name, property, text);
+        diagnostics.Add(K.InvalidValue, LineOf(at), NameFor(instance), property, text);
         instance.UnmodelledProperties.Add(new UnmodelledProperty(property, text));
     }
 
@@ -207,7 +388,7 @@ internal sealed class FormXamlReader(
     private ComponentInstance? ReadChild(XElement child, XElement element, ComponentInstance instance, int depth)
     {
         var local = child.Name.LocalName;
-        if (child.Name.Namespace != Ns)
+        if (child.Name.Namespace != ns)
         {
             Unmodelled(child, instance);
             return null;
@@ -225,21 +406,26 @@ internal sealed class FormXamlReader(
 
         if (local == "UnmodelledComponent")
         {
-            instance.UnmodelledContents.Add(new UnmodelledComponent((string?)child.Attribute("TypeName") ?? "", (string?)child.Attribute("Name") ?? "",
-                instance.Contents.Count, child.Value));
+            var holder = HolderFor(instance);
+            holder.UnmodelledContents.Add(new UnmodelledComponent((string?)child.Attribute("TypeName") ?? "", (string?)child.Attribute("Name") ?? "",
+                holder.Arranged.Count, child.Value));
             return null;
         }
 
-        var isFormerScrollBar = FormerScrollBars.TryGetValue(local, out var orientation);
+        var orientation = ControlOrientation.Auto;
+        var isFormerScrollBar = format == FormFormat.Former && FormerScrollBars.TryGetValue(local, out orientation);
         var componentClass = isFormerScrollBar ? ComponentClasses.ScrollBar : ClassOf(local);
-        if (componentClass is null || componentClass.Kind == ComponentKind.Root)
+        var isPanel = componentClass is not null && ComponentClasses.IsPanel(componentClass);
+        if (componentClass is null || componentClass.Kind == ComponentKind.Root || isPanel && format != FormFormat.V2026_1)
         {
             Unmodelled(child, instance);
             return null;
         }
 
-        var name = (string?)child.Attribute("Name");
-        if (string.IsNullOrEmpty(name))
+        var name = NameOf(child);
+        var isUnnamed = string.IsNullOrWhiteSpace(name);
+        // A panel only arranges what it holds, and can do without a name.
+        if (isUnnamed && !isPanel)
         {
             diagnostics.Add(K.NamelessComponent, LineOf(child), componentClass.ClassName);
             Keep(child, componentClass.TypeName, "", instance);
@@ -248,28 +434,36 @@ internal sealed class FormXamlReader(
 
         if (depth >= FormXaml.MaxNestingDepth)
         {
-            diagnostics.Add(K.NestingTooDeep, LineOf(child), name, FormXaml.MaxNestingDepth);
-            Keep(child, componentClass.TypeName, name, instance);
+            diagnostics.Add(K.NestingTooDeep, LineOf(child), isUnnamed ? componentClass.ClassName : name!, FormXaml.MaxNestingDepth);
+            Keep(child, componentClass.TypeName, name ?? "", instance);
             return null;
         }
 
-        var component = new ComponentInstance(componentClass, name);
+        var component = isUnnamed ? ComponentInstance.Unnamed(componentClass) : new ComponentInstance(componentClass, name!);
         if (isFormerScrollBar)
             component.Set(P.Orientation, orientation);
-        ComponentInstance? container = instance;
+        // The component or the panel without a name that directly holds it.
+        var given = HolderFor(instance);
+        var container = given;
         while (container is not null && !CanHold(container, component))
-            container = container.Container;
+            container = container.Holder;
         if (container is null)
         {
-            diagnostics.Add(K.UnplaceableComponent, LineOf(child), name);
-            Keep(child, componentClass.TypeName, name, instance);
+            diagnostics.Add(K.UnplaceableComponent, LineOf(child), NameFor(component));
+            Keep(child, componentClass.TypeName, name ?? "", instance);
             return null;
         }
 
-        if (!ReferenceEquals(container, instance))
-            diagnostics.Add(K.MisplacedComponent, LineOf(child), name, instance.Name, container.Name);
-        component.SetContainer(container);
-        named?.Invoke(child.Attribute("Name")!, component);
+        // A menu item written in a form's own area, or in another panel without a name, is the form's all the same.
+        if (!ReferenceEquals(container, given))
+            diagnostics.Add(K.MisplacedComponent, LineOf(child), NameFor(component), NameFor(given), NameFor(container));
+        if (!isUnnamed)
+            component.SetContainer(container.IsUnnamed ? container.Container : container);
+        if (isUnnamed || container.IsUnnamed)
+            component.ArrangeIn(container);
+        if (!isUnnamed)
+            named?.Invoke(child.Attribute("Name")!, component);
+        read?.Invoke(child, component);
         return component;
     }
 
@@ -282,6 +476,8 @@ internal sealed class FormXamlReader(
 
     private void ReadPropertyElement(XElement element, string name, ComponentInstance instance)
     {
+        if (IsReserved(name, element))
+            return;
         switch (name)
         {
             case "Font" when instance.Class.Has(P.Font):
@@ -291,7 +487,7 @@ internal sealed class FormXamlReader(
             case "Items" when instance.Class.Has(P.Items):
                 ReadItems(element, instance, former: false);
                 return;
-            case "List" when instance.Class.Has(P.Items):
+            case "List" when format == FormFormat.Former && instance.Class.Has(P.Items):
                 ReadItems(element, instance, former: true);
                 return;
             case "Items" when instance.Class.Has(P.StatusBarItems):
@@ -312,7 +508,7 @@ internal sealed class FormXamlReader(
             case "UnmodelledProperties":
                 foreach (var property in element.Elements())
                 {
-                    if (property.Name == Ns + "UnmodelledProperty")
+                    if (property.Name == ns + "UnmodelledProperty")
                         instance.UnmodelledProperties.Add(new UnmodelledProperty((string?)property.Attribute("Name") ?? "", (string?)property.Attribute("Text") ?? ""));
                     else
                         Unmodelled(property, instance);
@@ -328,30 +524,38 @@ internal sealed class FormXamlReader(
         if (element.HasElements)
             Unmodelled(element, instance);
         else
-            ReadValue(instance, name, element.Value, element);
+            ReadValue(instance, name, TextOf(element.Value, element), element);
     }
 
     private void ReadFont(XElement element, ComponentInstance instance)
     {
         var font = element.Elements().SingleOrDefaultIfMany();
-        if (font?.Name == Ns + "Font" && ReadFont(font) is { } value)
-            instance.Set(P.Font, value);
+        if (font?.Name == ns + "Font" && ReadFont(Item(font), inParts: format == FormFormat.V2026_1) is { } value)
+            // A root has no container, and what it leaves out is the default.
+            instance.Set(P.Font, instance.Class.Kind == ComponentKind.Root ? value with { Inherited = FormFontParts.None } : value);
         else
             Invalid(instance, P.Font.Name, element.ToString(SaveOptions.DisableFormatting), element);
     }
 
-    internal static FormFont? ReadFont(XElement font)
+    // A font a document writes, or null where it is not one. In parts, as the format 2026.1 has it, each attribute left out is inherited; else the name and the
+    // size are written, and any other left out is the default.
+    internal static FormFont? ReadFont(XElement font, bool inParts = false)
     {
-        var name = (string?)font.Attribute("Name");
-        double size = 0;
-        if (string.IsNullOrEmpty(name) || font.Attribute("Size") is null || !Optional(font, "Size", ref size) || size <= 0)
+        var name = (string?)font.Attribute("Name") ?? (inParts ? FormFont.Default.Name : null);
+        var size = inParts ? FormFont.Default.Size : 0;
+        if (string.IsNullOrEmpty(name) || !Optional(font, "Size", ref size) || size <= 0)
             return null;
         int weight = FormFont.NormalWeight, charset = 0;
         bool italic = false, underline = false, strikethrough = false;
         var read = Optional(font, "Weight", ref weight) && weight is >= 0 and <= 1000
             && Optional(font, "Charset", ref charset) && charset is >= 0 and <= 255
             && Optional(font, "Italic", ref italic) && Optional(font, "Underline", ref underline) && Optional(font, "Strikethrough", ref strikethrough);
-        return read ? new FormFont(name, size, weight, italic, underline, strikethrough, charset) : null;
+        if (!read)
+            return null;
+        var inherited = inParts
+            ? FormXamlValues.FontAttributes(FormFont.Default).Where(a => font.Attribute(a.Name) is null).Aggregate(FormFontParts.None, (parts, a) => parts | a.Part)
+            : FormFontParts.None;
+        return new FormFont(name, size, weight, italic, underline, strikethrough, charset) { Inherited = inherited };
     }
 
     // An attribute that may be left out, keeping the value given; false where it is written and cannot be read.
@@ -370,6 +574,7 @@ internal sealed class FormXamlReader(
     // the items as a List of Item elements, with an ItemData and an ItemIcon.
     private void ReadItems(XElement element, ComponentInstance instance, bool former)
     {
+        written?.Invoke(instance, P.Items, element);
         // Where the file has both, the new name wins, whichever is first.
         if (former && instance.IsSet(P.Items))
             return;
@@ -378,12 +583,13 @@ internal sealed class FormXamlReader(
         var data = new List<int>();
         foreach (var written in element.Elements())
         {
-            if (written.Name != Ns + (former ? "Item" : "ListItem"))
+            if (written.Name != ns + (former ? "Item" : "ListItem"))
             {
                 Unmodelled(written, instance);
                 continue;
             }
 
+            Item(written);
             var index = items.Count;
             string Kept(string name) => former ? $"{name}({index})" : $"Items({index}).{name}";
             var item = new ListItem((string?)written.Attribute("Text") ?? "");
@@ -403,14 +609,16 @@ internal sealed class FormXamlReader(
             }
 
             var number = 0;
-            if (written.Attribute("ItemData") is { } itemData
+            if (format == FormFormat.Former && written.Attribute("ItemData") is { } itemData
                 && !int.TryParse(itemData.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out number))
                 Invalid(instance, Kept("ItemData"), itemData.Value, itemData);
             data.Add(number);
 
             if (written.Attribute(iconName) is { } itemIcon)
             {
-                if (FormXamlValues.ParsePicture(itemIcon.Value) is { } icon)
+                if (FormXamlValues.IsPicturePath(itemIcon.Value, format))
+                    item = item with { Icon = OpenPicture(itemIcon.Value, instance, Kept(iconName), itemIcon), IconPath = itemIcon.Value };
+                else if (FormXamlValues.ParsePicture(itemIcon.Value) is { } icon)
                     item = item with { Icon = icon };
                 else
                     Invalid(instance, Kept(iconName), itemIcon.Value, itemIcon);
@@ -429,14 +637,16 @@ internal sealed class FormXamlReader(
         var items = new List<StatusBarItem>();
         foreach (var written in element.Elements())
         {
-            if (written.Name != Ns + "StatusBarItem")
+            if (written.Name != ns + "StatusBarItem")
             {
                 Unmodelled(written, instance);
                 continue;
             }
 
+            Item(written);
             T Value<T>(string member, T byDefault, Func<T, bool>? isValid = null) =>
                 Member(written, member, byDefault, $"Items({items.Count})", instance, isValid);
+            var icon = written.Attribute("Icon") is { } at && FormXamlValues.IsPicturePath(at.Value, format) ? at : null;
             items.Add(new StatusBarItem
             {
                 Name = Value("Name", "", name => name.Length == 0 || !items.Any(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))),
@@ -449,7 +659,8 @@ internal sealed class FormXamlReader(
                 AutoSize = Value("AutoSize", false),
                 Spring = Value("Spring", false),
                 Alignment = Value("Alignment", TextAlignment.LeftJustify, Enum.IsDefined),
-                Icon = Value<byte[]?>("Icon", null),
+                Icon = icon is null ? Value<byte[]?>("Icon", null) : OpenPicture(icon.Value, instance, $"Items({items.Count}).Icon", icon),
+                IconPath = icon?.Value,
             });
         }
 
@@ -478,12 +689,13 @@ internal sealed class FormXamlReader(
             }
 
             var written = current.Written.Current;
-            if (written.Name != Ns + "TreeItem" || above.Count >= FormXaml.MaxNestingDepth)
+            if (written.Name != ns + "TreeItem" || above.Count >= FormXaml.MaxNestingDepth)
             {
                 Unmodelled(written, instance);
                 continue;
             }
 
+            Item(written);
             var item = new TreeItem((string?)written.Attribute("Text") ?? "")
             {
                 Name = Member(written, "Name", "", Place, instance, name => name.Length == 0 || names.Add(name)),
@@ -510,8 +722,8 @@ internal sealed class FormXamlReader(
         var tabs = new List<Tab>();
         foreach (var item in element.Elements())
         {
-            var name = (string?)item.Attribute("Name");
-            if (item.Name != Ns + "Tab" || string.IsNullOrEmpty(name)
+            var name = item.Name == ns + "Tab" ? (string?)Item(item).Attribute("Name") : null;
+            if (string.IsNullOrEmpty(name)
                 || tabs.Any(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
                 Unmodelled(item, instance);
@@ -553,8 +765,12 @@ internal sealed class FormXamlReader(
         var images = new List<ListImage>();
         foreach (var item in element.Elements())
         {
-            if (item.Name != Ns + "ListImage" || item.Attribute("Picture") is not { } attribute
-                || FormXamlValues.ParsePicture(attribute.Value) is not { Length: > 0 } picture)
+            var attribute = item.Name == ns + "ListImage" ? Item(item).Attribute("Picture") : null;
+            var path = attribute is not null && FormXamlValues.IsPicturePath(attribute.Value, format) ? attribute.Value : null;
+            // A file that gives no picture leaves the item at its place, so that a program finds the others by their index.
+            var picture = path is not null ? OpenPicture(path, instance, $"ListImages({images.Count}).Picture", attribute!) ?? []
+                : attribute is not null ? FormXamlValues.ParsePicture(attribute.Value) : null;
+            if (picture is null || path is null && picture.Length == 0)
             {
                 Unmodelled(item, instance);
                 continue;
@@ -562,7 +778,8 @@ internal sealed class FormXamlReader(
 
             images.Add(new ListImage(picture)
             {
-                Name = Member(item, item.Attribute("Name") is null ? "Key" : "Name", "", $"ListImages({images.Count})", instance,
+                PicturePath = path,
+                Name = Member(item, format == FormFormat.Former && item.Attribute("Name") is null ? "Key" : "Name", "", $"ListImages({images.Count})", instance,
                     name => name.Length == 0 || !images.Any(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))),
                 Tag = (string?)item.Attribute("Tag") ?? "",
             });
@@ -577,8 +794,8 @@ internal sealed class FormXamlReader(
         var columns = new List<Column>();
         foreach (var item in element.Elements())
         {
-            var name = (string?)item.Attribute("Name") ?? "";
-            if (item.Name != Ns + "Column"
+            var name = item.Name == ns + "Column" ? (string?)Item(item).Attribute("Name") ?? "" : null;
+            if (name is null
                 || name.Length > 0 && columns.Any(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
                 Unmodelled(item, instance);
@@ -616,7 +833,7 @@ internal sealed class FormXamlReader(
     {
         foreach (var library in element.Elements())
         {
-            if (library.Name != Ns + "ControlLibrary")
+            if (library.Name != ns + "ControlLibrary")
             {
                 Unmodelled(library, instance);
                 continue;
@@ -630,15 +847,18 @@ internal sealed class FormXamlReader(
         }
     }
 
-    // An element the format does not have in this place: reported, and kept as the component's text.
+    // An element the format does not have in this place: reported, and kept as the component's text. A panel is reserved, wherever it is reached.
     private void Unmodelled(XElement element, ComponentInstance instance)
     {
         diagnostics.Add(K.UnmodelledElement, LineOf(element), element.Name.ToString());
         Keep(element, element.Name.ToString(), (string?)element.Attribute("Name") ?? "", instance);
     }
 
-    private static void Keep(XElement element, string typeName, string name, ComponentInstance instance) =>
-        instance.UnmodelledContents.Add(new UnmodelledComponent(typeName, name, instance.Contents.Count, element.ToString(SaveOptions.DisableFormatting)));
+    private static void Keep(XElement element, string typeName, string name, ComponentInstance instance)
+    {
+        var holder = HolderFor(instance);
+        holder.UnmodelledContents.Add(new UnmodelledComponent(typeName, name, holder.Arranged.Count, element.ToString(SaveOptions.DisableFormatting)));
+    }
 
     // A class of the catalog, by its name without its library, such as CommandButton.
     private static ComponentClass? ClassOf(string name) =>

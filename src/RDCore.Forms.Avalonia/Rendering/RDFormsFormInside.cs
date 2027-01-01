@@ -71,6 +71,13 @@ internal sealed class RDFormsFormInside : DockPanel
         Children.Add(Scroller);
     }
 
+    // The menu bar of a form in the format 2026.1 makes its window no wider than the form.
+    protected override Size MeasureOverride(Size constraint)
+    {
+        var size = base.MeasureOverride(constraint);
+        return View.Form.Format == FormFormat.V2026_1 ? size.WithWidth(Math.Min(size.Width, Scroller.DesiredSize.Width)) : size;
+    }
+
     public RDFormsFormView View { get; }
 
     public ScrollViewer Scroller { get; }
@@ -188,6 +195,8 @@ internal sealed class RDFormsFormInside : DockPanel
     public void FollowControls()
     {
         follows = true;
+        // The root too: it names the default button.
+        Follow(Root);
         foreach (var component in Controls)
             Follow(component);
     }
@@ -233,6 +242,7 @@ internal sealed class RDFormsFormInside : DockPanel
         View.Form.ControlRemoved -= OnControlRemoved;
         View.LetGo();
         MenuBar.LetGo();
+        Root.PropertyChanged -= OnControlChanged;
         foreach (var component in Controls)
             component.PropertyChanged -= OnControlChanged;
         if (ReferenceEquals(Program.Active, this))
@@ -253,17 +263,17 @@ internal sealed class RDFormsFormInside : DockPanel
         RDFormsControl.Raise(View, Events.Activate);
     }
 
-    // A Default, an Enabled or a Visible can move the default look.
+    // A Default, the form's DefaultButtonName, an Enabled or a Visible can move the default look.
     private void OnControlChanged(object? sender, ComponentPropertyChangedEventArgs e)
     {
-        if (e.Property.Name is nameof(P.Default) or nameof(P.Enabled) or nameof(P.Visible))
+        if (e.Property.Name is nameof(P.Default) or nameof(P.DefaultButtonName) or nameof(P.Enabled) or nameof(P.Visible))
             ShowTheDefault();
     }
 
     // The button Enter clicks has the default look: the focused CommandButton, or else the form's default button.
     public void ShowTheDefault()
     {
-        var wearer = ControlKeys.Owner(FocusedElement) as RDFormsCommandButton ?? ButtonFor(P.Default);
+        var wearer = ControlKeys.Owner(FocusedElement) as RDFormsCommandButton ?? ButtonFor(P.DefaultButtonName);
         foreach (var component in Controls.Where(component => ReferenceEquals(component.Class, ComponentClasses.CommandButton)))
         {
             if (View.ControlOf(component) is RDFormsCommandButton button)
@@ -442,11 +452,11 @@ internal sealed class RDFormsFormInside : DockPanel
             MethodArguments.Of(property, arguments);
             if (ReferenceEquals(property, Methods.PageIndex))
             {
-                Pages.Of(View.Form, component.Container!).Move(component, MethodArguments.Long(value));
+                Pages.Of(View.Form, component.Container!).Move(component, MethodArguments.Long(Root, value));
                 return;
             }
             if (ReferenceEquals(property, Methods.Count))
-                MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+                MethodArguments.Integer(Root, value, ofNull: FormError.InvalidUseOfNull);
             throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
         }
         var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
@@ -456,7 +466,7 @@ internal sealed class RDFormsFormInside : DockPanel
         var given = MethodArguments.Of(property, arguments);
         if (ReferenceEquals(property, Methods.WindowState))
         {
-            var wanted = (FormState)MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+            var wanted = (FormState)MethodArguments.Integer(Root, value, ofNull: FormError.InvalidUseOfNull);
             if (!P.WindowState.Accepts(wanted))
                 throw new FormErrorException(FormError.InvalidPropertyValue);
             Root.Set(P.WindowState, wanted);
@@ -474,13 +484,13 @@ internal sealed class RDFormsFormInside : DockPanel
             // The value is coerced first, to the property's type: a value of the wrong type is 13, as measured with VB6. No value is coerced to
             // an object.
             if (property.Value!.TypeName == "Long")
-                MethodArguments.Long(value);
+                MethodArguments.Long(Root, value);
             else if (property.Value.TypeName == "Integer")
-                MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+                MethodArguments.Integer(Root, value, ofNull: FormError.InvalidUseOfNull);
             else if (property.Value.TypeName == "Boolean")
-                MethodArguments.Boolean(value);
+                MethodArguments.Boolean(Root, value);
             else if (property.Value.TypeName == "Double")
-                MethodArguments.Single(value);
+                MethodArguments.Single(Root, value);
             throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
         }
         if (control is IFileSystemList files)
@@ -495,21 +505,21 @@ internal sealed class RDFormsFormInside : DockPanel
         }
         var list = (IRDFormsList)control;
         if (ReferenceEquals(property, Methods.List))
-            list.SetList(Index(given[0]!.Value), MethodArguments.String(value));
+            list.SetList(Index(given[0]!.Value), MethodArguments.String(Root, value));
         else if (ReferenceEquals(property, Methods.ItemData))
-            list.SetItemData(Index(given[0]!.Value), MethodArguments.Long(value));
+            list.SetItemData(Index(given[0]!.Value), MethodArguments.Long(Root, value));
         else if (ReferenceEquals(property, Methods.ItemIcon))
             list.SetItemIcon(Index(given[0]!.Value), MethodArguments.Picture(value));
         else if (ReferenceEquals(property, Methods.Selected) && list is RDFormsListBox selecting)
-            selecting.SetSelected(Index(given[0]!.Value), MethodArguments.Boolean(value));
+            selecting.SetSelected(Index(given[0]!.Value), MethodArguments.Boolean(Root, value));
         else if (ReferenceEquals(property, Methods.SelectedIndex))
-            list.ListIndex = MethodArguments.Long(value);
+            list.ListIndex = MethodArguments.Long(Root, value);
         else if (ReferenceEquals(property, Methods.SelectedValue))
             list.SelectedValue = value;
         else if (ReferenceEquals(property, Methods.ListValue))
-            list.SetText(MethodArguments.String(value));
+            list.SetText(MethodArguments.String(Root, value));
         else if (ReferenceEquals(property, Methods.TopIndex))
-            list.TopIndex = MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+            list.TopIndex = MethodArguments.Integer(Root, value, ofNull: FormError.InvalidUseOfNull);
         else
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
     }
@@ -524,7 +534,7 @@ internal sealed class RDFormsFormInside : DockPanel
         return ReferenceEquals(property, Methods.ItemCount) ? FormValue.FromLong(grid.ItemCount) : null;
     }
 
-    private static void AssignGrid(RDFormsDataGrid grid, MethodDefinition property, FormValue value)
+    private void AssignGrid(RDFormsDataGrid grid, MethodDefinition property, FormValue value)
     {
         if (ReferenceEquals(property, Methods.ItemsSource))
         {
@@ -536,17 +546,17 @@ internal sealed class RDFormsFormInside : DockPanel
             };
             return;
         }
-        var number = MethodArguments.Long(value);
+        var number = MethodArguments.Long(Root, value);
         if (property.IsReadOnly)
             throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
         grid.SelectedIndex = number;
     }
 
     // A TreeView's own member, or null for a method that is not one.
-    private static FormValue? TreeMember(ComponentInstance component, RDFormsTreeView tree, MethodDefinition method, FormValue?[] given)
+    private FormValue? TreeMember(ComponentInstance component, RDFormsTreeView tree, MethodDefinition method, FormValue?[] given)
     {
         if (ReferenceEquals(method, Methods.FindItem))
-            return FormValue.FromObject(TreeItems.Of(component).FindItem(MethodArguments.String(given[0]!.Value)));
+            return FormValue.FromObject(TreeItems.Of(component).FindItem(MethodArguments.String(Root, given[0]!.Value)));
         if (ReferenceEquals(method, Methods.SelectedTreeItem))
             return tree.SelectedItem is { } item ? FormValue.FromObject(item) : FormValue.Nothing;
         return ReferenceEquals(method, Methods.SelectedValue) ? tree.SelectedValue : null;
@@ -566,7 +576,7 @@ internal sealed class RDFormsFormInside : DockPanel
     }
 
     // A property of a DriveListBox, a DirListBox or a FileListBox, read, or null for a method that is not one.
-    private static FormValue? FileSystemMember(IFileSystemList list, MethodDefinition property, FormValue?[] given)
+    private FormValue? FileSystemMember(IFileSystemList list, MethodDefinition property, FormValue?[] given)
     {
         if (ReferenceEquals(property, Methods.SelectedIndex))
             return FormValue.FromLong(list.ListIndex);
@@ -585,29 +595,29 @@ internal sealed class RDFormsFormInside : DockPanel
         };
     }
 
-    private static void AssignFileSystem(IFileSystemList list, MethodDefinition property, FormValue?[] given, FormValue value)
+    private void AssignFileSystem(IFileSystemList list, MethodDefinition property, FormValue?[] given, FormValue value)
     {
         if (ReferenceEquals(property, Methods.SelectedIndex))
-            list.ListIndex = MethodArguments.Long(value);
+            list.ListIndex = MethodArguments.Long(Root, value);
         else if (ReferenceEquals(property, Methods.Drive) && list is RDFormsDriveListBox drives)
-            drives.Drive = MethodArguments.String(value);
+            drives.Drive = MethodArguments.String(Root, value);
         else if (ReferenceEquals(property, Methods.Path) && list is RDFormsDirListBox folders)
-            folders.Path = MethodArguments.String(value);
+            folders.Path = MethodArguments.String(Root, value);
         else if (ReferenceEquals(property, Methods.Path) && list is RDFormsFileListBox listing)
-            listing.Path = MethodArguments.String(value);
+            listing.Path = MethodArguments.String(Root, value);
         else if (ReferenceEquals(property, Methods.FileName) && list is RDFormsFileListBox naming)
-            naming.FileName = MethodArguments.String(value);
+            naming.FileName = MethodArguments.String(Root, value);
         else if (ReferenceEquals(property, Methods.Selected) && list is RDFormsFileListBox selecting)
-            selecting.SetSelected(Index(given[0]!.Value), MethodArguments.Boolean(value));
+            selecting.SetSelected(Index(given[0]!.Value), MethodArguments.Boolean(Root, value));
         else
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
     }
 
     // A list member's call or read, or null for a method that is not one.
-    private static FormValue? ListMember(ComponentInstance component, IRDFormsList list, MethodDefinition method, FormValue?[] given)
+    private FormValue? ListMember(ComponentInstance component, IRDFormsList list, MethodDefinition method, FormValue?[] given)
     {
         if (ReferenceEquals(method, Methods.AddItem))
-            list.AddItem(MethodArguments.String(given[0]!.Value), given[1] is { } index ? Index(index) : null);
+            list.AddItem(MethodArguments.String(Root, given[0]!.Value), given[1] is { } index ? Index(index) : null);
         else if (ReferenceEquals(method, Methods.RemoveItem))
             list.RemoveItem(Index(given[0]!.Value));
         else if (ReferenceEquals(method, Methods.Clear))
@@ -647,7 +657,7 @@ internal sealed class RDFormsFormInside : DockPanel
     }
 
     // An item's index, an Integer: Null is 94.
-    private static short Index(FormValue index) => MethodArguments.Integer(index, ofNull: FormError.InvalidUseOfNull);
+    private short Index(FormValue index) => MethodArguments.Integer(Root, index, ofNull: FormError.InvalidUseOfNull);
 
     // A count or an index of a list, an Integer as VB6 types it, or a Long past an Integer's range.
     private static FormValue Integer(int value) =>
@@ -662,7 +672,9 @@ internal sealed class RDFormsFormInside : DockPanel
     public void SetExtent(PropertyDefinition<double> property, double value, CodeUnit unit)
     {
         CheckExtent(property);
-        CheckCanMove();
+        // A limit sizes nothing until the window is restored.
+        if (!FormLimits.IsLimit(property))
+            CheckCanMove();
         frame.SetExtent(property, CodeUnits.FromCode(Root, property, value, unit));
     }
 
@@ -691,7 +703,7 @@ internal sealed class RDFormsFormInside : DockPanel
         var moves = new List<(PropertyDefinition<double> Property, double Pixels)>();
         for (var i = 0; i < given.Length && given[i] is { } value; i++)
         {
-            var coded = (double)MethodArguments.Single(value);
+            var coded = (double)MethodArguments.Single(Root, value);
             if (i >= 2 && coded < 0)
                 throw new FormErrorException(FormError.InvalidProcedureCall);
             var twips = CodeUnits.FromCode(component, Extents[i], coded, unit) * ScaleModeExtensions.TwipsPerPixel;
@@ -707,15 +719,19 @@ internal sealed class RDFormsFormInside : DockPanel
             frame.Move(moves);
             return;
         }
+        // A size moves a control held to its right or its bottom side, or to none: it is set first, and the control goes where it is asked to.
+        if (component.Format == FormFormat.V2026_1)
+            moves = [.. moves.Skip(2), .. moves.Take(2)];
         void SetAll()
         {
             foreach (var (property, pixels) in moves)
                 component.Set(property, pixels);
         }
+        void Place() => FormLayout.Together(component, SetAll);
         if (control is RDFormsPictureBox box)
-            box.Resizing(SetAll);
+            box.Resizing(Place);
         else
-            SetAll();
+            Place();
     }
 
     // The focus moves after the call, as Windows posts its focus messages; ActiveControl names the control at once.
@@ -804,8 +820,8 @@ internal sealed class RDFormsFormInside : DockPanel
     private static bool CanTakeTheFocus(Control control) =>
         control is { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true };
 
-    private static bool ToFront(FormValue position) =>
-        MethodArguments.Integer(position, ofNull: FormError.TypeMismatch) switch
+    private bool ToFront(FormValue position) =>
+        MethodArguments.Integer(Root, position, ofNull: FormError.TypeMismatch) switch
         {
             0 => true,
             1 => false,
@@ -813,20 +829,20 @@ internal sealed class RDFormsFormInside : DockPanel
         };
 
     // A length that a form or a PictureBox measures or converts in its scale, or null for a method that is not one.
-    private static FormValue? ScaleMember(ComponentInstance component, Control control, MethodDefinition method, FormValue?[] given)
+    private FormValue? ScaleMember(ComponentInstance component, Control control, MethodDefinition method, FormValue?[] given)
     {
         var across = ReferenceEquals(method, Methods.ScaleX);
         if (across || ReferenceEquals(method, Methods.ScaleY))
         {
-            var length = MethodArguments.Single(given[0]!.Value);
+            var length = MethodArguments.Single(Root, given[0]!.Value);
             var from = TwipsPerUnit(component, given[1], Himetric, across);
             var to = TwipsPerUnit(component, given[2], (short)ScaleMode.User, across);
             return LengthOf(length * from / to);
         }
         if ((control is RDFormsFormView view ? view.Drawing : (control as RDFormsPictureBox)?.Drawing) is not { } surface)
             return null;
-        return ReferenceEquals(method, Methods.TextWidth) ? LengthOf(surface.TextWidth(MethodArguments.String(given[0]!.Value)))
-            : ReferenceEquals(method, Methods.TextHeight) ? LengthOf(surface.TextHeight(MethodArguments.String(given[0]!.Value)))
+        return ReferenceEquals(method, Methods.TextWidth) ? LengthOf(surface.TextWidth(MethodArguments.String(Root, given[0]!.Value)))
+            : ReferenceEquals(method, Methods.TextHeight) ? LengthOf(surface.TextHeight(MethodArguments.String(Root, given[0]!.Value)))
             : null;
     }
 
@@ -834,9 +850,9 @@ internal sealed class RDFormsFormInside : DockPanel
     private const short Himetric = 8;
 
     // The twips in one unit of a scale ScaleX or ScaleY is given. 0, User, is the component's own scale, whatever its ScaleMode.
-    private static double TwipsPerUnit(ComponentInstance component, FormValue? given, short leftOut, bool across)
+    private double TwipsPerUnit(ComponentInstance component, FormValue? given, short leftOut, bool across)
     {
-        var number = given is { } value ? MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull) : leftOut;
+        var number = given is { } value ? MethodArguments.Integer(Root, value, ofNull: FormError.InvalidUseOfNull) : leftOut;
         if (number == Himetric)
             return Units.TwipsPerDip * 96 / 2540;
         if (number == (short)ScaleMode.User)
@@ -1215,7 +1231,7 @@ internal sealed class RDFormsFormInside : DockPanel
         if (e.Handled || e.KeyModifiers != KeyModifiers.None || !View.IsEffectivelyEnabled)
             return;
         var owner = ControlKeys.Owner(e.Source) ?? ControlKeys.Owner(FocusedElement);
-        var property = e.Key == Key.Enter ? P.Default : P.Cancel;
+        var property = e.Key == Key.Enter ? P.DefaultButtonName : P.CancelButtonName;
         var button = ButtonFor(property);
         if (owner is RDFormsComboBox { IsDropDownOpen: true })
         {
@@ -1253,11 +1269,10 @@ internal sealed class RDFormsFormInside : DockPanel
             ControlKeys.RaiseKeyUp(owner, e, code, preview: false);
     }
 
-    // The button that Enter or Esc clicks: the first of the form's CommandButtons whose Default or Cancel is True, while it is shown
-    // and enabled. One that is hidden or disabled takes no key.
-    private RDFormsCommandButton? ButtonFor(PropertyDefinition<bool> property) =>
-        View.Form.Components.FirstOrDefault(component => ReferenceEquals(component.Class, ComponentClasses.CommandButton) && component.Get(property))
-            is { } chosen && View.ControlOf(chosen) is RDFormsCommandButton { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } button
+    // The button that Enter or Esc clicks: the one the form names, while it is shown and enabled. One that is hidden or disabled takes no
+    // key, and a placed UserControl raises nothing.
+    private RDFormsCommandButton? ButtonFor(PropertyDefinition<string> name) =>
+        DialogButtons.Of(Root, name) is { } chosen && View.ControlOf(chosen) is RDFormsCommandButton { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } button
             ? button
             : null;
 

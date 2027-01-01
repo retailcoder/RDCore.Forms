@@ -37,7 +37,7 @@ public sealed class OpacityControlTests
     private static (Color Picture, Color Label)[] Rendered(params double[] opacities) => UI.Run(() =>
     {
         var (root, picture, _) = Form();
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         window.Show();
         var colours = opacities.Select(opacity =>
         {
@@ -79,7 +79,7 @@ public sealed class OpacityControlTests
         var (faded, held, solid) = UI.Run(() =>
         {
             var (root, picture, label) = Form();
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             picture.Set(P.Opacity, 0.25);

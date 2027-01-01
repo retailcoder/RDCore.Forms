@@ -51,7 +51,7 @@ public sealed class ComponentClass
     /// <param name="isContainer">Whether an instance can hold controls: a form, a Frame, a PictureBox.</param>
     /// <param name="isWindowless">
     /// Whether the control is drawn on its container's own surface rather than in a window of its own, as VB's Label, Image, Shape
-    /// and Line are. Such a control is drawn under every windowed control of its container.
+    /// and Line are. On a form in a format before 2026.1, such a control is drawn under every windowed control of its container.
     /// </param>
     /// <param name="hasExtent">
     /// Whether an instance has a width and a height. A Timer has a place in the designer and no size, and a running program
@@ -200,7 +200,8 @@ public sealed class ComponentClass
     public bool IsContainer { get; }
 
     /// <summary>
-    /// Whether the control is drawn on its container's surface, under every windowed control of that container.
+    /// Whether the control is drawn on its container's surface. On a form in a format before 2026.1, it is under every windowed control of that
+    /// container; in the format 2026.1, one stack holds every control (<see cref="FormFormat.V2026_1"/>).
     /// </summary>
     public bool IsWindowless { get; }
 

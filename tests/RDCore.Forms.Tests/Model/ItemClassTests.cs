@@ -13,13 +13,13 @@ public sealed class ItemClassTests
     // A component of each class of items, with two of them: "a" and "b".
     private static readonly Dictionary<string, Func<ComponentInstance>> Components = new()
     {
-        ["ListItem"] = () => new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.Items, new ListItem[] { new("a") { Name = "a" }, new("b") { Name = "b" } }),
-        ["StatusBarItem"] = () => new ComponentInstance(ComponentClasses.StatusBar, "Status1")
+        ["ListItem"] = () => new ComponentInstance(ComponentClasses.ListBox, "List1") { LetCoercion = TestLetCoercion.Instance }.Set(P.Items, new ListItem[] { new("a") { Name = "a" }, new("b") { Name = "b" } }),
+        ["StatusBarItem"] = () => new ComponentInstance(ComponentClasses.StatusBar, "Status1") { LetCoercion = TestLetCoercion.Instance }
             .Set(P.StatusBarItems, new StatusBarItem[] { new() { Name = "a" }, new() { Name = "b" } }),
-        ["TreeItem"] = () => new ComponentInstance(ComponentClasses.TreeView, "Tree1").Set(P.TreeItems, new TreeItem[] { new("a") { Name = "a" }, new("b") { Name = "b" } }),
-        ["ListImage"] = () => new ComponentInstance(ComponentClasses.ImageList, "Images1")
+        ["TreeItem"] = () => new ComponentInstance(ComponentClasses.TreeView, "Tree1") { LetCoercion = TestLetCoercion.Instance }.Set(P.TreeItems, new TreeItem[] { new("a") { Name = "a" }, new("b") { Name = "b" } }),
+        ["ListImage"] = () => new ComponentInstance(ComponentClasses.ImageList, "Images1") { LetCoercion = TestLetCoercion.Instance }
             .Set(P.ListImages, new ListImage[] { new(TestPictures.Gif1x1) { Name = "a" }, new(TestPictures.Gif1x1) { Name = "b" } }),
-        ["Tab"] = () => new ComponentInstance(ComponentClasses.TabStrip, "Tabs1").Set(P.Tabs, new Tab[] { new("a", "a"), new("b", "b") }),
+        ["Tab"] = () => new ComponentInstance(ComponentClasses.TabStrip, "Tabs1") { LetCoercion = TestLetCoercion.Instance }.Set(P.Tabs, new Tab[] { new("a", "a"), new("b", "b") }),
     };
 
     private static int CodeOf(Action action) => Assert.ThrowsExactly<FormErrorException>(action).Error.Number;

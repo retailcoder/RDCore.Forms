@@ -27,12 +27,13 @@ public sealed class ItemClass
                 Text<StatusBarItem>("ToolTipText", item => item.ToolTipText, (item, text) => item with { ToolTipText = text }),
                 Flag<StatusBarItem>("Enabled", item => item.Enabled, (item, flag) => item with { Enabled = flag }),
                 Flag<StatusBarItem>("Visible", item => item.Visible, (item, flag) => item with { Visible = flag }),
-                Property<StatusBarItem>("Width", "Double", item => FormValue.FromDouble(item.Width),
-                    (item, value) => item with { Width = MethodArguments.Double(value) }),
+                Property<StatusBarItem, double>("Width", "Double", item => FormValue.FromDouble(item.Width),
+                    MethodArguments.Double, (item, width) => item with { Width = width }),
                 Flag<StatusBarItem>("AutoSize", item => item.AutoSize, (item, flag) => item with { AutoSize = flag }),
                 Flag<StatusBarItem>("Spring", item => item.Spring, (item, flag) => item with { Spring = flag }),
-                Property<StatusBarItem>("Alignment", "Integer", item => FormValue.FromInteger((short)item.Alignment),
-                    (item, value) => item with { Alignment = (TextAlignment)MethodArguments.Integer(value, FormError.InvalidUseOfNull) }),
+                Property<StatusBarItem, short>("Alignment", "Integer", item => FormValue.FromInteger((short)item.Alignment),
+                    (component, value) => MethodArguments.Integer(component, value, FormError.InvalidUseOfNull),
+                    (item, alignment) => item with { Alignment = (TextAlignment)alignment }),
                 Property<StatusBarItem>("Icon", "Picture", item => FormValue.FromObject(item.Icon),
                     (item, value) => item with { Icon = MethodArguments.Picture(value) }))),
         new(nameof(TreeItem), "An item of a TreeView.", nameof(TreeItems), "The items of a TreeView, or those under one of its items.",
@@ -47,7 +48,7 @@ public sealed class ItemClass
                 EnsureVisible)),
         new(nameof(ListImage), "A picture of an ImageList.", nameof(ListImages), "The pictures of an ImageList.",
             Properties.ListImages, ListImages.Of, new("Picture", "Picture", IsOptional: true),
-            OfEveryItem(Property<ListImage>("Picture", "Picture", item => FormValue.FromObject(item.Picture),
+            OfEveryItem(Property<ListImage>("Picture", "Picture", item => FormValue.FromObject(item.Picture is { Length: > 0 } picture ? picture : null),
                 (item, value) => item with { Picture = MethodArguments.Picture(value) ?? [] }))),
         new(nameof(Tab), "A tab of a TabStrip.", nameof(Tabs), "The tabs of a TabStrip.",
             Properties.Tabs, Tabs.Of, new("Caption", "String", IsOptional: true),
@@ -56,7 +57,7 @@ public sealed class ItemClass
                 Text<Tab>("ToolTipText", item => item.ToolTipText, (item, text) => item with { ToolTipText = text }),
                 Flag<Tab>("Enabled", item => item.Enabled, (item, flag) => item with { Enabled = flag }),
                 Flag<Tab>("Visible", item => item.Visible, (item, flag) => item with { Visible = flag }),
-                Index((tabs, item, value) => ((Tabs)tabs).Move((Tab)item, MethodArguments.Long(value))))),
+                Index((tabs, item, value) => ((Tabs)tabs).Move((Tab)item, MethodArguments.Long(tabs.Component, value))))),
     ];
 
     private readonly PropertyDefinition property;
@@ -138,10 +139,16 @@ public sealed class ItemClass
         new("Index", "Long", (items, item) => FormValue.FromLong(items.IndexOf(item)), move);
 
     private static ItemMember Text<T>(string name, Func<T, string> read, Func<T, string, T> change) where T : ComponentItem =>
-        Property<T>(name, "String", item => FormValue.FromString(read(item)), (item, value) => change(item, MethodArguments.String(value)));
+        Property<T, string>(name, "String", item => FormValue.FromString(read(item)), MethodArguments.String, change);
 
     private static ItemMember Flag<T>(string name, Func<T, bool> read, Func<T, bool, T> change) where T : ComponentItem =>
-        Property<T>(name, "Boolean", item => FormValue.FromBoolean(read(item)), (item, value) => change(item, MethodArguments.Boolean(value)));
+        Property<T, bool>(name, "Boolean", item => FormValue.FromBoolean(read(item)), MethodArguments.Boolean, change);
+
+    // A property that is assigned the value of its type a program's value is let-coerced to.
+    private static ItemMember Property<T, TValue>(string name, string typeName, Func<T, FormValue> read,
+        Func<ComponentInstance, FormValue, TValue> coerce, Func<T, TValue, T> change) where T : ComponentItem =>
+        new(name, typeName, (_, item) => read((T)item),
+            (items, item, value) => items.Replace(items.IndexOf(item), change((T)item, coerce(items.Component, value))));
 
     // A property whose value is the item's own. It is read-only where nothing makes the item with another value.
     private static ItemMember Property<T>(string name, string typeName, Func<T, FormValue> read, Func<T, FormValue, T>? change = null) where T : ComponentItem =>
@@ -206,7 +213,7 @@ public sealed class ItemMember
     /// </summary>
     /// <param name="component">The component that has the item.</param>
     /// <param name="item">The item, as it is or as it was before it was changed or moved.</param>
-    /// <param name="value">The value, of the property's type. A number is rounded to it.</param>
+    /// <param name="value">The value, which the program the form runs for converts to the property's type.</param>
     /// <returns>
     /// The item as assigned, with the same <see cref="ComponentItem.Identity"/>, whatever a handler of an event that the assignment raises does to
     /// the items.
@@ -222,6 +229,9 @@ public sealed class ItemMember
     /// <item><description>5 for a name another item has;</description></item>
     /// <item><description>380 for a value the property cannot hold, and 481 for a picture that is refused.</description></item>
     /// </list>
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="value"/> is to be converted to the property's type, and no <c>RDFormsFormWindow</c> was made for the component's form.
     /// </exception>
     public ComponentItem Assign(ComponentInstance component, ComponentItem item, FormValue value)
     {

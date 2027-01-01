@@ -91,8 +91,8 @@ internal static class ComponentBinding
         GreysDisabledText(control) && !control.IsEffectivelyEnabled ? Brush(control, SystemColor.GrayText) : Brush(control, value));
 
     // Applies a property every control class shares, and answers whether it was one.
-    //  - Left, Top, Width and Height are pixels whatever the container's ScaleMode, and place the control in its container's canvas
-    //    as they are.
+    //  - Left, Top, Width and Height are pixels whatever the container's ScaleMode, and place the control in its container's canvas, from
+    //    the corner of the cell or the panel without a name that it is in. The layout tells again of a Left or a Top whose corner moves.
     //  - Visible is the control's own. A control in a hidden container keeps its Visible, is not drawn and takes no focus, and its
     //    events still come from its component.
     //  - Enabled is the control's own too. A control in a disabled container keeps its Enabled and takes no input.
@@ -100,13 +100,17 @@ internal static class ComponentBinding
     //    control, and a control the mask hides still takes the mouse.
     public static bool ApplyCommon(Control control, PropertyDefinition property, object? value)
     {
+        static (double X, double Y) OriginOf(Control control) => RDFormsControl.GetInstance(control) is { } instance ? FormLayout.OriginOf(instance) : default;
+
         switch (property.Name)
         {
             case nameof(P.Left):
-                Canvas.SetLeft(control, (double)value!);
+                Canvas.SetLeft(control, (double)value! + OriginOf(control).X);
+                CutOff(control);
                 return true;
             case nameof(P.Top):
-                Canvas.SetTop(control, (double)value!);
+                Canvas.SetTop(control, (double)value! + OriginOf(control).Y);
+                CutOff(control);
                 return true;
             case nameof(P.Width):
                 control.Width = (double)value!;
@@ -166,6 +170,18 @@ internal static class ComponentBinding
         }
         return false;
     }
+
+    private static void CutOff(Control control)
+    {
+        if (RDFormsControl.GetInstance(control) is not { } instance)
+            return;
+        var (x, y) = FormLayout.OriginOf(instance);
+        CutOff(control, instance, x + instance.Get(P.Left), y + instance.Get(P.Top));
+    }
+
+    // Shows no more of a control than the panels without a name around it do, which no control draws. The control is at x, y in its container's canvas.
+    public static void CutOff(Control control, ComponentInstance instance, double x, double y) =>
+        control.Clip = FormLayout.ShownOf(instance) is { } shown ? new RectangleGeometry(new Rect(shown.X - x, shown.Y - y, shown.Width, shown.Height)) : null;
 
     // A control shows its component's pointer. Where its MousePointer is Default, it shows the pointer of its nearest container (a
     // Frame, a PictureBox, then the form) whose MousePointer is not, as VB6 does, and else its own, such as a TextBox's I-beam: the

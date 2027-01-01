@@ -196,9 +196,9 @@ public sealed class FormXamlTests
         var read = FormXaml.Read(written);
 
         Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
-        Assert.AreEqual(FormXaml.FormatVersion, read.FormatVersion);
-        Assert.AreEqual(written, FormXaml.Write(read.Form!));
-        Assert.AreEqual(form.Components.Count(), read.Form!.Components.Count());
+        Assert.AreEqual(FormFormat.V2026_1, read.Form!.Format);
+        Assert.AreEqual(written, FormXaml.Write(read.Form));
+        Assert.AreEqual(form.Components.Count(), read.Form.Components.Count());
     }
 
     [TestMethod]
@@ -208,15 +208,15 @@ public sealed class FormXamlTests
 
         var read = FormXaml.Read(FormXaml.Write(form)).Form!;
 
-        foreach (var (before, after) in form.Components.Zip(read.Components))
+        // The form names its default button, which the button's own flag says in the file.
+        PropertyDefinition[] named = [P.Default, P.Cancel, P.DefaultButtonName, P.CancelButtonName];
+        Assert.AreEqual("cmdOK", read.Root.Get(P.DefaultButtonName));
+        foreach (var before in form.Components)
         {
-            Assert.AreEqual((before.Class, before.Name, before.Index), (after.Class, after.Name, after.Index));
-            Assert.AreEqual(before.Container?.Name, after.Container?.Name);
-            // A picture set to none is the default, and is not written; a Null Value is written, as Null.
-            CollectionAssert.AreEquivalent(before.SetValues.Where(v => v.Value is not null || v.Key.ValueType == typeof(bool?)).Select(v => v.Key).ToList(),
-                after.SetValues.Keys.ToList(), before.Name);
-            foreach (var (property, value) in before.SetValues)
-                Assert.AreEqual(FormXamlTestValues.Text(value), FormXamlTestValues.Text(after.GetBoxed(property)), $"{before.Name}.{property.Name}");
+            var after = read.Components.Single(c => c.Name == before.Name && c.Index == before.Index);
+            Assert.AreEqual((before.Class, before.Container?.Name), (after.Class, after.Container?.Name), before.Name);
+            foreach (var property in before.Class.Properties.Where(p => !p.RunTimeOnly).Except(named))
+                Assert.AreEqual(FormXamlTestValues.Text(before.GetBoxed(property)), FormXamlTestValues.Text(after.GetBoxed(property)), $"{before.Name}.{property.Name}");
             CollectionAssert.AreEqual(before.UnmodelledProperties, after.UnmodelledProperties, before.Name);
         }
 
@@ -629,7 +629,7 @@ public sealed class FormXamlTests
 
         Expect.Lines(
             ["Long 12", "Long -7", "String 007", "String +5", "String  5", "Long 2147483647", "String 2147483648", "String 1.5", "String ", "String 9"],
-            read.Form!.Find("List1")!.Get(P.Items).Select(item => $"{item.Value.Kind} {item.Value.ToText(CultureInfo.InvariantCulture)}"));
+            read.Form!.Find("List1")!.Get(P.Items).Select(item => $"{item.Value.Kind} {FormXamlValues.FormatItemValue(item.Value)}"));
         Assert.IsEmpty(read.Diagnostics);
     }
 
@@ -643,7 +643,7 @@ public sealed class FormXamlTests
         var read = Read($"""<ListBox Name="List1"><ListBox.Items>{items}</ListBox.Items></ListBox>""");
         var list = read.Form!.Find("List1")!;
 
-        Assert.AreEqual(expected, string.Join(", ", list.Get(P.Items).Select(item => $"{item.Value.Kind} {item.Value.ToText(CultureInfo.InvariantCulture)}")));
+        Assert.AreEqual(expected, string.Join(", ", list.Get(P.Items).Select(item => $"{item.Value.Kind} {FormXamlValues.FormatItemValue(item.Value)}")));
         Assert.IsEmpty(read.Diagnostics);
         Assert.IsEmpty(list.UnmodelledProperties);
         Assert.DoesNotContain("ItemData", FormXaml.Write(read.Form!));
@@ -778,7 +778,7 @@ internal static class FormXamlTestValues
     public static string? Text(object? value) => value switch
     {
         byte[] bytes => Convert.ToHexString(bytes),
-        ListItem item => $"{item.Text}/{item.Name}/{item.Tag}/{item.HasOwnValue}/{item.Value.Kind}/{item.Value.ToText(CultureInfo.InvariantCulture)}/{Text(item.Icon)}",
+        ListItem item => $"{item.Text}/{item.Name}/{item.Tag}/{item.HasOwnValue}/{item.Value.Kind}/{FormXamlValues.FormatItemValue(item.Value)}/{Text(item.Icon)}",
         System.Collections.IEnumerable items and not string => string.Join("|", items.Cast<object?>().Select(Text)),
         _ => value?.ToString(),
     };

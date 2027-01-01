@@ -20,7 +20,7 @@ End Sub
 |---|---|
 |`Items`|The items, in their order: see [Items](#items). Read-only (383).|
 |`Caption`|A text shown over all the items, such as a menu item's description. Empty, which is the default, the items are shown again.|
-|`Align`|The edge of the form the bar is docked to: the bottom by default. It is docked as an [aligned PictureBox](containers.md#an-aligned-picturebox) is.|
+|`Dock`|The edge the bar is docked to: the bottom by default. See [Dock](layout.md#dock), and [A StatusBar and a grid](layout.md#a-statusbar-and-a-grid). In a document that is not in the format [2026.1](../format/index.md#20261), it is written `Align`, and the bar is docked as an [aligned PictureBox](containers.md#an-aligned-picturebox) is.|
 
 It also has `Font`, `Enabled`, `MousePointer`, `MouseIcon`, `ToolTipText`, and the members of every control. It takes no focus, and it has no default member.
 

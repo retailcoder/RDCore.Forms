@@ -38,6 +38,20 @@ public sealed class FormXamlNameRangesTests
     }
 
     [TestMethod]
+    public void TheRootsButtonNamesOfAButton_AreFound_WithoutTheIndexOfAnArraysElement()
+    {
+        var document = $"""
+            <Form xmlns="{FormXaml.Namespace2026_1}" Name="Form1" DefaultButtonName="cmdSave(1)" CancelButtonName="CMDSAVE(1)">
+              <CommandButton Name="cmdSave" Index="1" />
+              <TextBox Name="Text1" />
+            </Form>
+            """;
+
+        CollectionAssert.AreEqual(new[] { "cmdSave", "CMDSAVE", "cmdSave" }, Texts(document, FormXaml.NameRangesOf(document, "cmdSave")));
+        Assert.AreEqual(1, FormXaml.NameRangesOf(document, "Text1").Count);
+    }
+
+    [TestMethod]
     public void TheRootAndAMenuItem_AreFound()
     {
         var document = Document("""<Menu Name="mnuFile"><Menu Name="mnuOpen" /></Menu>""");

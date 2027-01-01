@@ -39,7 +39,7 @@ public sealed class FontDecorationTests
         if (kind.Has(P.BackColor))
             control.Set(P.BackColor, FormColor.FromRgb(255, 255, 255));
         control.SetContainer(root);
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
@@ -125,7 +125,7 @@ public sealed class FontDecorationTests
         var control = new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.Left, 10d).Set(P.Top, 10d).Set(P.Width, 260d)
             .Set(P.Height, 90d).Set(P.Font, font).Set(P.MultiLine, multiLine).Set(P.TextValue, text).Set(P.BackColor, FormColor.FromRgb(255, 255, 255));
         control.SetContainer(root);
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         set?.Invoke((RDFormsTextBox)window.View.ControlOf(control)!);

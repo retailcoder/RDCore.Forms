@@ -44,7 +44,7 @@ A placed control's members are those of the extender VB6 wraps it in. The UserCo
 |`InvisibleAtRuntime` True|Nothing else. The control has no size, and its `Left` and `Top` are not available at run time (393).|
 |`CanGetFocus` or `ForwardFocus` True, and visible|`TabIndex`.|
 |`CanGetFocus` True, `ForwardFocus` False, and visible|`TabStop`, `CausesValidation`, `HelpContextID`, `SetFocus`, and the GotFocus and LostFocus events.|
-|`DefaultCancel` True|`Default` and `Cancel`.|
+|`DefaultCancel` True|`Default` and `Cancel`, on a VB6 form and a form in the former format. A form in the format 2026.1 names the control in its `DefaultButtonName` or `CancelButtonName`.|
 |`Alignable` True|`Align`, and `Negotiate`: False, and not available at run time (393).|
 
 A placed control has no `Enabled`, `hWnd` or data-binding member (438 in VB6). It is a container when the UserControl's `ControlContainer` is True, and windowless when its `Windowless` is. The properties a form's file sets on it that are the UserControl's own, such as its `_ExtentX` and `_ExtentY`, are kept as text.
@@ -63,11 +63,11 @@ A placed control has no `Enabled`, `hWnd` or data-binding member (438 in VB6). I
 |`Enabled` False|None of the UserControl's controls takes input.|
 |`ControlContainer` True|The controls a form places in it are shown over the UserControl's own, placed from the UserControl's top left corner.|
 |`InvisibleAtRuntime` True|Nothing is shown, and `Create` returns `null`.|
-|`Windowless` True|The control is under the windowed controls of its container, as a Label is.|
+|`Windowless` True|On a form in a format before 2026.1, the control is under the windowed controls of its container, as a Label is.|
 
 A UserControl placed in another one is shown with its own controls. A UserControl that holds itself, at any depth, is shown once, with a box that names its class, such as `Project1.Gauge`, where it holds itself (RDForms' own).
 
-A placed UserControl that is `Alignable`, on the form itself, is docked to the edge its `Align` names, as an [aligned PictureBox](containers.md#an-aligned-picturebox) is. It raises no Resize when it is.
+On a form in the format [2026.1](../format/index.md#20261), a placed UserControl can be docked as any control can: see [Dock](layout.md#dock). On any other form, one that is `Alignable`, on the form itself, is docked to the edge its `Align` names, as an [aligned PictureBox](containers.md#an-aligned-picturebox) is. It raises no Resize in either case.
 
 A placed UserControl takes no focus, and Tab passes over it; a press on one of its controls gives that control the focus, and Tab from there goes to the form's next control. Its root and its controls raise their events to the window's sink, each with its component of the copy as the source.
 
@@ -94,7 +94,7 @@ A placed UserControl takes no focus, and Tab passes over it; a press on one of i
 |`RightToLeft`|False.|
 |`ScaleUnits`|The name of the form's `ScaleMode`, such as `Pixel`, or `Twip` on a VB6 form that sets none.|
 |`DisplayName`|The placed control's name.|
-|`DisplayAsDefault`|The placed control's `Default`, where the UserControl's `DefaultCancel` is True; otherwise False.|
+|`DisplayAsDefault`|True where the UserControl's `DefaultCancel` is True and the placed control is the form's default button (see [Enter and Esc](form-events.md#enter-and-esc)); otherwise False.|
 |`LocaleID`|The locale the program runs in.|
 
 The other members have the values VB6 gives on a running form, such as `UserMode` True.

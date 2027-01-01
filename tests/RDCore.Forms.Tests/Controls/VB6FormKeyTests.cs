@@ -70,7 +70,7 @@ public sealed class VB6FormKeyTests
         Action<ComponentInstance, EventDefinition, FormValue[]>? handler = null) => UI.Run(() =>
     {
         var sink = new RecordingSink { Handler = handler };
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -144,7 +144,7 @@ public sealed class VB6FormKeyTests
         var raised = UI.Run(() =>
         {
             var sink = new RecordingSink();
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, sink);
             window.Show();
             Dispatcher.UIThread.RunJobs();

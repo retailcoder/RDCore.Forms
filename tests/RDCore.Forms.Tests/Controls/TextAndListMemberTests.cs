@@ -34,7 +34,7 @@ public sealed class TextAndListMemberTests
             Tested.SetContainer(root);
             next.SetContainer(root);
             Next = next;
-            Window = new RDFormsFormWindow(new FormDefinition(root));
+            Window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(Window, Sink);
             Window.Show();
             Dispatcher.UIThread.RunJobs();

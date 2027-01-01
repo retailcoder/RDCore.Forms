@@ -11,7 +11,7 @@ namespace RDCore.Forms.Design;
 public static partial class FormDesign
 {
     /// <summary>
-    /// Where each control's element is in a document's text, and its place in the tab order, the form's and the menu items' included.
+    /// Where each control's element is in a document's text, and its place in the tab order, the form's, the menu items' and the panels' without a name included.
     /// </summary>
     /// <param name="document">The document's text.</param>
     /// <returns>The elements, in the document's order, the form's first; none where the text holds no form.</returns>
@@ -21,11 +21,11 @@ public static partial class FormDesign
         if (DesignDocument.Read(document, out _) is not { } read)
             return [];
         var editor = new DesignTextEditor(read);
-        var tabIndexes = TabOrder.Of(read.Form.Components).Index().ToDictionary(place => place.Item, place => place.Index);
+        var tabIndexes = TabOrder.Of(read.Form.Controls).Index().ToDictionary(place => place.Item, place => place.Index);
         return [.. read.Components.Select(component =>
         {
             var span = editor.SpanOf(read.ElementOf(component));
-            return new DesignElement(component == read.Form.Root ? null : ControlOf(component), span.Start, span.End - span.Start)
+            return new DesignElement(component == read.Form.Root ? null : read.ControlOf(component), span.Start, span.End - span.Start)
             {
                 TabIndex = tabIndexes.TryGetValue(component, out var index) ? index : null,
                 IsTabStop = component.Class.Has(P.TabStop) && component.Get(P.TabStop),
@@ -42,7 +42,8 @@ public static partial class FormDesign
     /// <returns>The replacements; a problem, and none, where one of the controls cannot be placed.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <remarks>
-    /// Numbers are written with two decimals at most, and a negative size as 0. A Line keeps the direction it is drawn in.
+    /// Numbers are written with two decimals at most, and a negative size as 0. A Line keeps the direction it is drawn in. A control whose place its
+    /// container decides, in a StackPanel or docked, is given its size alone.
     /// </remarks>
     public static DesignEdit Place(string document, IReadOnlyList<DesignMove> moves, CultureInfo culture)
     {
@@ -52,11 +53,14 @@ public static partial class FormDesign
             foreach (var move in moves)
             {
                 if (!read.TryFind(move.Control is null ? [] : [move.Control], out var found, out var missing))
-                    return Refused("NoControl", TextOf(missing));
+                    return NotFound(missing);
                 var component = found[0];
                 var values = PlaceOf(component, component.Container, move.Left, move.Top, move.Width, move.Height);
-                if (values.Length == 0)
-                    return Refused("CannotMove", component);
+                // A page's own area with a place of its own would be a panel like any other.
+                if (values.Length == 0 || component.IsOwnArea)
+                    return Refused("CannotMove", component.IsOwnArea ? LabelOf(component) : component);
+                if (FormLayout.IsInLine(component) || component.Format == FormFormat.V2026_1 && FormLayout.EdgeOf(component) != DockSide.None)
+                    values = [.. values.Where(v => v.Property != P.Left && v.Property != P.Top)];
                 foreach (var (property, value) in values)
                 {
                     if (property.RefusalOf(Number(property, value)) is { } refusal)
@@ -72,7 +76,8 @@ public static partial class FormDesign
     }
 
     /// <summary>
-    /// Adds a control to a container, on top of its others: it gets a free name, such as <c>TextBox1</c>, and the last place in the tab order.
+    /// Adds a control to a container, on top of its others: it gets a free name, such as <c>TextBox1</c>, and the last place in the tab order. A panel gets
+    /// no name.
     /// </summary>
     /// <param name="document">The document's text.</param>
     /// <param name="className">A class of <see cref="Classes"/>.</param>
@@ -98,20 +103,10 @@ public static partial class FormDesign
         {
             if (Array.Find(Toolbox, e => string.Equals(e.Class.ClassName, className, StringComparison.OrdinalIgnoreCase)) is not { } entry)
                 return Refused("NoClass", className);
-            if (!read.TryFind(container is null ? [] : [container], out var found, out var missing))
-                return Refused("NoControl", TextOf(missing));
-            var holder = found[0];
-            if (holder.Class == C.MultiPage && entry.Class != C.Page)
-            {
-                if (holder.Contents.ElementAtOrDefault(page ?? Math.Max(holder.Get(P.SelectedIndex), 0)) is not { } shown)
-                    return Refused("NoPage", holder);
-                holder = shown;
-            }
+            if (HolderOf(read, container, page, entry.Class, out var holder) is { } refused)
+                return refused;
 
-            if (!C.CanHold(holder.Class, entry.Class))
-                return Refused("CannotHold", holder, entry.Class.ClassName);
-
-            var added = new ComponentInstance(entry.Class, FreeName(read, entry.Class, 1));
+            var added = New(read, entry);
             foreach (var (property, value) in PlaceOf(added, holder, left, top, width ?? entry.Width, height ?? entry.Height))
             {
                 if (property.RefusalOf(Number(property, value)) is { } refusal)
@@ -120,24 +115,78 @@ public static partial class FormDesign
                     added.Set(property, read.InText(entry.Class, holder, value));
             }
 
-            if (entry.Class.Has(P.TabIndex))
-            {
-                var last = read.Form.Components.Where(c => c.Class.Has(P.TabIndex)).Select(c => (int)c.Get(P.TabIndex)).DefaultIfEmpty(-1).Max();
-                added.Set(P.TabIndex, (short)Math.Min(last + 1, short.MaxValue));
-            }
-
-            var quote = editor.QuoteOf(holder);
-            editor.Add(holder, last: entry.Class == C.Page, (indent, prefix) =>
-            {
-                var tag = prefix + entry.Class.ClassName;
-                if (entry.Class != C.MultiPage)
-                    return $"<{tag}{Attributes(added, quote)} />";
-                var pages = new[] { 1, 2 }.Select(number =>
-                    $"<{prefix}Page{Attributes(new ComponentInstance(C.Page, FreeName(read, C.Page, number)), quote)} />");
-                return editor.Element(tag, Attributes(added, quote), [.. pages.Select(text => (Func<string?, string>)(_ => text))], indent);
-            });
-            return Done(editor, [ControlOf(added)]);
+            editor.Add(added, holder, last: entry.Class == C.Page || read.Form.Format == FormFormat.V2026_1, ElementOf(read, editor, holder, added));
+            return Done(editor, [read.ControlOf(added)]);
         });
+    }
+
+    // What directly holds a control of a class that goes in a container: the container, or a page of it. A refusal where none does.
+    internal static DesignEdit? HolderOf(DesignDocument read, DesignControl? container, int? page, ComponentClass held, out ComponentInstance holder)
+    {
+        holder = read.Form.Root;
+        if (!read.TryFind(container is null ? [] : [container], out var found, out var missing))
+            return NotFound(missing);
+        // What the own area of a page holds is the page's.
+        holder = found[0].IsOwnArea ? found[0].Container! : found[0];
+        if (holder.Class == C.MultiPage && held != C.Page)
+        {
+            if (holder.Contents.ElementAtOrDefault(page ?? Math.Max(holder.Get(P.SelectedIndex), 0)) is not { } shown)
+                return Refused("NoPage", holder);
+            holder = shown;
+        }
+
+        return C.CanHold(holder.Class, held) && (!C.IsPanel(held) || read.Form.Format == FormFormat.V2026_1)
+            ? null : Refused("CannotHold", holder.IsUnnamed ? LabelOf(holder) : holder, held.ClassName);
+    }
+
+    // A new control of a class, which has all but its place: a panel has no name, and a distance between what it will hold.
+    private static ComponentInstance New(DesignDocument read, ToolboxEntry entry)
+    {
+        if (C.IsPanel(entry.Class))
+        {
+            var panel = ComponentInstance.Unnamed(entry.Class).Set(P.Padding, new ControlMargin(8, 8, 8, 8));
+            return C.IsStackOrWrap(entry.Class) ? panel.Set(P.Spacing, 8) : panel;
+        }
+
+        var added = new ComponentInstance(entry.Class, FreeName(read, entry.Class, 1));
+        if (entry.Class.Has(P.TabIndex))
+        {
+            added.Set(P.TabIndex, (short)Math.Min(LastTab(read) + 1, short.MaxValue));
+        }
+
+        return added;
+    }
+
+    // The same, with its size, for a document that a designer shows; null for a class the toolbox does not have.
+    internal static ComponentInstance? New(DesignDocument read, string className, double? width, double? height, out (double Width, double Height) size)
+    {
+        size = default;
+        if (Array.Find(Toolbox, e => string.Equals(e.Class.ClassName, className, StringComparison.OrdinalIgnoreCase)) is not { } entry)
+            return null;
+        size = (width ?? entry.Width, height ?? entry.Height);
+        var added = New(read, entry);
+        // A form in another format has no Dock to give it.
+        added.Format = read.Form.Format;
+        if (entry.Class.Has(P.Width) && entry.Class != C.StatusBar)
+            added.Set(P.Width, Math.Max(width ?? entry.Width, 0));
+        if (entry.Class.Has(P.Height))
+            added.Set(P.Height, Math.Max(height ?? entry.Height, 0));
+        return added;
+    }
+
+    // Writes the element of a new component beside those of its holder. A MultiPage comes with two pages.
+    internal static Func<string?, string, string> ElementOf(DesignDocument read, DesignTextEditor editor, ComponentInstance holder, ComponentInstance added)
+    {
+        var quote = editor.QuoteOf(holder);
+        return (indent, prefix) =>
+        {
+            var tag = prefix + added.Class.ClassName;
+            if (added.Class != C.MultiPage)
+                return $"<{tag}{Attributes(added, quote)} />";
+            var pages = new[] { 1, 2 }.Select(number =>
+                $"<{prefix}Page{Attributes(new ComponentInstance(C.Page, FreeName(read, C.Page, number)), quote)} />");
+            return editor.Element(tag, Attributes(added, quote), [.. pages.Select(text => (Func<string?, string>)(_ => text))], indent);
+        };
     }
 
     /// <summary>
@@ -152,7 +201,7 @@ public static partial class FormDesign
         Edit(document, culture, (read, editor) =>
         {
             if (!read.TryFind(controls, out var components, out var missing))
-                return Refused("NoControl", TextOf(missing));
+                return NotFound(missing);
             if (components.Contains(read.Form.Root))
                 return Refused("CannotDeleteForm");
 
@@ -179,7 +228,8 @@ public static partial class FormDesign
     /// <see langword="null"/>.
     /// </exception>
     /// <remarks>
-    /// A control's <c>Name</c> is refused: a rename changes the code too, so it is the language server's.
+    /// A control's <c>Name</c> is refused: a rename changes the code too, so it is the language server's. A panel without a name takes one that no other
+    /// control of the form has. Whether code can use the name is the caller's to check.
     /// </remarks>
     public static DesignEdit Set(string document, IReadOnlyList<DesignControl> controls, string property, string? value, CultureInfo culture) =>
         Set(document, controls, property, value, null, culture);
@@ -202,7 +252,8 @@ public static partial class FormDesign
     /// </exception>
     /// <remarks>
     /// <para>
-    /// With neither a value nor a font, the property is given back its class's default.
+    /// With neither a value nor a font, the property is given back its class's default. That is the one way to set the items of a list here:
+    /// <see cref="SetItems"/> is given them.
     /// </para>
     /// <para>
     /// A document that has the control's font changes only in the attributes that differ, and a size that is drawn as the one written stays as
@@ -216,15 +267,25 @@ public static partial class FormDesign
         return Edit(document, culture, (read, editor) =>
         {
             if (!read.TryFind(controls, out var components, out var missing))
-                return Refused("NoControl", TextOf(missing));
+                return NotFound(missing);
             if (property.Equals("Name", StringComparison.OrdinalIgnoreCase))
-                return Refused("Rename");
+            {
+                if (components is not [{ IsUnnamed: true } panel])
+                    return Refused("Rename");
+                if (string.IsNullOrWhiteSpace(value))
+                    return Done(editor, controls);
+                if (NamesIn(read).Contains(value))
+                    return Refused("NameTaken", value);
+                editor.WriteName(read.ElementOf(panel), value);
+                return Done(editor, [new(value, null)]);
+            }
             if (property.Equals("Index", StringComparison.OrdinalIgnoreCase))
                 return Refused("ReadOnly", "Index");
-            foreach (var component in components)
+            foreach (var selected in components)
             {
-                if (component.Class.Property(property) is not { } definition || !IsListed(definition))
-                    return Refused("NoProperty", component, property);
+                var component = SourceOf(selected, property);
+                if (component.Class.Property(property) is not { } definition || !IsListed(definition, component.Format))
+                    return Refused("NoProperty", selected.IsUnnamed ? LabelOf(selected) : selected, property);
                 if (EditorOf(definition) == DesignEditor.None)
                     return Refused("ReadOnly", definition.Name);
                 if (definition == P.Font && font is { } whole)
@@ -236,6 +297,8 @@ public static partial class FormDesign
                 }
                 else if (value is null)
                     editor.Write(component, (definition, null));
+                else if (definition == P.Items)
+                    return Refused("ItemsNotAsText");
                 else if (definition == P.Font)
                 {
                     if (FontOf(value) is not { } written)
@@ -259,30 +322,38 @@ public static partial class FormDesign
         });
     }
 
-    private static DesignEdit Edit(string document, CultureInfo culture, Func<DesignDocument, DesignTextEditor, DesignEdit> action) =>
+    internal static DesignEdit Edit(string document, CultureInfo culture, Func<DesignDocument, DesignTextEditor, DesignEdit> action) =>
         DesignTexts.In(culture, () => DesignDocument.Read(document, out var problem) is { } read
             ? action(read, new DesignTextEditor(read))
             : Refused(problem ?? ""));
 
-    private static DesignEdit Done(DesignTextEditor editor, IEnumerable<DesignControl> select) => new(editor.Edits, [.. select], null);
+    internal static DesignEdit Done(DesignTextEditor editor, IEnumerable<DesignControl> select) => new(editor.Edits, [.. select], null);
 
-    private static DesignEdit Refused(string problem) => new([], [], DesignTexts.Get(problem));
+    internal static DesignEdit Refused(string problem) => new([], [], DesignTexts.Get(problem));
 
-    private static DesignEdit Refused(string key, params object[] arguments) => new([], [], DesignTexts.Format(key, arguments));
+    internal static DesignEdit Refused(string key, params object[] arguments) => new([], [], DesignTexts.Format(key, arguments));
 
-    private static DesignControl ControlOf(ComponentInstance component) => new(component.Name, component.Index);
+    internal static DesignEdit NotFound(DesignControl missing) => missing.Panel is null ? Refused("NoControl", TextOf(missing)) : new([], [], DesignTexts.Get("NoPanel"));
+
+    // What a list of the controls shows for a panel without a name: its class, and the first controls in it.
+    internal static string LabelOf(ComponentInstance panel)
+    {
+        var held = panel.IsOwnArea ? panel.Container!.Arranged : panel.Arranged;
+        var names = string.Join(", ", held.Take(2).Select(control => control.IsUnnamed ? control.Class.ClassName : control.ToString()));
+        return $"({panel.Class.ClassName}{(held.Count == 0 ? "" : ": ")}{names}{(held.Count > 2 ? ", …" : "")})";
+    }
 
     private static string TextOf(DesignControl control) => control.Index is { } index ? $"{control.Name}({index})" : control.Name;
 
     // Two decimals at most, four for a Line's end, whose unit can be larger than a pixel; never -0.
-    private static string Number(PropertyDefinition property, double value) =>
+    internal static string Number(PropertyDefinition property, double value) =>
         FormXamlValues.Format(Math.Round(value, IsLineEnd(property) ? 4 : 2) + 0.0)!;
 
     private static bool IsLineEnd(PropertyDefinition property) => property == P.X1 || property == P.Y1 || property == P.X2 || property == P.Y2;
 
     // The properties that place a component, with their new values; none for a menu item or a page. The rectangle is in pixels, and so are all of
     // them but a Line's ends, which are in the scale of its container.
-    private static (PropertyDefinition<double> Property, double Value)[] PlaceOf(ComponentInstance component, ComponentInstance? container,
+    internal static (PropertyDefinition<double> Property, double Value)[] PlaceOf(ComponentInstance component, ComponentInstance? container,
         double left, double top, double width, double height)
     {
         width = Math.Max(width, 0);
@@ -310,8 +381,7 @@ public static partial class FormDesign
     // The nth free name of a class: its name and a number, which no component has, the ones kept as text included.
     private static string FreeName(DesignDocument read, ComponentClass componentClass, int nth)
     {
-        var used = read.Form.Components.SelectMany(c => c.UnmodelledContents.Select(u => u.Name).Append(c.Name))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var used = NamesIn(read);
         for (var number = 1; ; number++)
         {
             var name = componentClass.ClassName + number.ToString(CultureInfo.InvariantCulture);
@@ -320,15 +390,22 @@ public static partial class FormDesign
         }
     }
 
+    // The names that a form's components have, the ones kept as text included.
+    private static HashSet<string> NamesIn(DesignDocument read) => read.Form.Components.Concat(read.Components.Where(c => c.IsUnnamed))
+        .SelectMany(c => c.UnmodelledContents.Select(u => u.Name).Append(c.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     // A new component's attributes, its name first, and its name as its caption where the caption is what it shows.
     private static string Attributes(ComponentInstance component, char quote)
     {
-        var attributes = new List<(string Name, string Value)> { ("Name", component.Name) };
+        var attributes = new List<(string Name, string Value)>();
+        if (!component.IsUnnamed)
+            attributes.Add(("Name", component.Name));
         if (component.Class.Has(P.Caption) && component.Class != C.StatusBar && component.Class != C.CommonDialog)
             attributes.Add(("Caption", component.Name));
-        PropertyDefinition[] places = component.Class == C.Line ? [P.X1, P.Y1, P.X2, P.Y2] : [P.Left, P.Top, P.Width, P.Height, P.TabIndex];
+        PropertyDefinition[] places = component.Class == C.Line ? [P.X1, P.Y1, P.X2, P.Y2]
+            : [P.Dock, P.GridRow, P.GridColumn, P.Left, P.Top, P.Width, P.Height, P.Padding, P.Spacing, P.TabIndex];
         foreach (var property in places.Where(component.IsSet))
-            attributes.Add((property.Name, property is PropertyDefinition<double> number ? Number(property, component.Get(number)) : FormXamlValues.Format(component.GetBoxed(property))!));
+            attributes.Add((property.Name, property is PropertyDefinition<double> number ? Number(property, component.Get(number)) : FormXamlValues.Format(property.ValueType, component.GetBoxed(property))!));
         return string.Concat(attributes.Select(a => $" {a.Name}={quote}{DesignTextEditor.Escaped(a.Value, quote)}{quote}"));
     }
 

@@ -19,15 +19,15 @@ namespace RDCore.Forms.Tests.Rendering;
 public sealed class RunTimeControlViewTests
 {
     // Frame1 (TabIndex 1) at 140, 8, then Command1 (TabIndex 0) at 8, 8, on a shown form.
-    private static (RDFormsFormWindow Window, FormDefinition Form, RecordingSink Sink) Open()
+    private static (RDFormsFormWindow Window, FormDefinition Form, RecordingSink Sink) Open(FormFormat format = FormFormat.Former)
     {
-        var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1") { Format = format }.Set(P.Width, 320d).Set(P.Height, 240d);
         new ComponentInstance(ComponentClasses.Frame, "Frame1").Set(P.TabIndex, (short)1).Set(P.Left, 140d).Set(P.Top, 8d)
             .Set(P.Width, 160d).Set(P.Height, 120d).SetContainer(root);
         new ComponentInstance(ComponentClasses.CommandButton, "Command1").Set(P.TabIndex, (short)0).Set(P.Left, 8d).Set(P.Top, 8d)
             .Set(P.Width, 100d).Set(P.Height, 32d).SetContainer(root);
         var form = new FormDefinition(root);
-        var window = new RDFormsFormWindow(form);
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
         var sink = new RecordingSink();
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
@@ -80,7 +80,7 @@ public sealed class RunTimeControlViewTests
                 .Set(P.Width, 100d).Set(P.Height, 32d);
             first.SetContainer(frame);
             var form = new FormDefinition(root);
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var loaded = form.ArrayOf("cmd")!.Load(1);
@@ -137,7 +137,7 @@ public sealed class RunTimeControlViewTests
             var hiddenForm = new FormDefinition(new ComponentInstance(ComponentClasses.Form, "Form2").Set(P.Width, 320d).Set(P.Height, 240d));
             var list = hiddenForm.AddControl("RDForms.ListBox", "lstNew");
             var beforeShown = list.Get(P.Height);
-            var hiddenWindow = new RDFormsFormWindow(hiddenForm);
+            var hiddenWindow = new RDFormsFormWindow(hiddenForm, TestLetCoercion.Instance);
             hiddenWindow.Show();
             Dispatcher.UIThread.RunJobs();
             var afterShown = list.Get(P.Height);
@@ -157,7 +157,7 @@ public sealed class RunTimeControlViewTests
         var (added, shown) = UI.Run(() =>
         {
             var form = new FormDefinition(new ComponentInstance(ComponentClasses.Form, "Form2").Set(P.Width, 320d).Set(P.Height, 240d));
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             var list = form.AddControl("RDForms.ListBox", "lstNew");
             var added = list.Get(P.Height);
             window.Show();
@@ -174,13 +174,16 @@ public sealed class RunTimeControlViewTests
     // A program can hold a control it removed for as long as it runs: what still follows the control stays alive with it. The rules of a
     // PictureBox's scale follow it for as long as it lives, and hold it alone.
     [TestMethod]
-    public void NothingFollowsAControlRemoved_NorWhatItHeld_WhateverItsClass()
+    [DataRow(FormFormat.Former)]
+    [DataRow(FormFormat.V2026_1)]
+    public void NothingFollowsAControlRemoved_NorWhatItHeld_WhateverItsClass(FormFormat format)
     {
         var followed = UI.Run(() =>
         {
-            var (window, form, _) = Open();
+            var (window, form, _) = Open(format);
             var left = new List<string>();
-            foreach (var type in ComponentClasses.All.Where(c => c.Kind == ComponentKind.Control && !ReferenceEquals(c, ComponentClasses.Page)))
+            foreach (var type in ComponentClasses.All.Where(c => c.Kind == ComponentKind.Control && !ReferenceEquals(c, ComponentClasses.Page)
+                && (format == FormFormat.V2026_1 || !ComponentClasses.IsPanel(c))))
             {
                 var frame = form.AddControl(ComponentClasses.Frame, "fraNew").Set(P.Visible, true);
                 var control = form.AddControl(type, "ctlNew", frame);
@@ -190,8 +193,11 @@ public sealed class RunTimeControlViewTests
                 var removed = frame.Descendants().Prepend(frame).ToList();
                 if (!removed.All(c => Followers(c).Any()))
                     left.Add($"{type.ClassName} was never followed");
+                if (type.Method("ZOrder") is not null)
+                    window.Invoke(control, Methods.ZOrder, []);
                 form.RemoveControl(frame);
                 Dispatcher.UIThread.RunJobs();
+                left.AddRange(removed.Where(c => window.View.ControlOf(c) is not null).Select(c => $"{type.ClassName}: {c.Name} is still in the view"));
                 left.AddRange(removed.SelectMany(c => Followers(c).Select(follower => $"{type.ClassName}: {c.Name} by {follower.GetType().Name}")));
             }
             window.Close();

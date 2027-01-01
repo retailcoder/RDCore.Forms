@@ -234,7 +234,7 @@ public sealed class LabelPictureTests
             Add(ComponentClasses.PictureBox, "Picture1", 50).Set(P.BackColor, yellow).Set(P.BorderStyle, BorderStyle.None);
             Add(ComponentClasses.Label, "Clear", 90).Set(P.BackStyle, BackStyle.Transparent).Set(P.PicturePosition, PicturePosition.AboveLeft);
             Add(ComponentClasses.Label, "Opaque", 130).Set(P.BackColor, yellow).Set(P.PicturePosition, PicturePosition.AboveLeft);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var origin = window.View.TranslatePoint(default, window)!.Value;

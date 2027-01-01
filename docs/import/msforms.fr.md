@@ -23,9 +23,20 @@ Une lecture retourne un `MSFormsFormImport` :
 |`ModuleText`, `ModuleLine`|Le code qui suit le bloc de conception (ses lignes `Attribute` comprises), et la ligne où il commence.|
 |`Diagnostics`|Ce que l'importation signale : ce qui concerne le formulaire, puis ses contrôles dans l'ordre où le formulaire les enregistre.|
 
+`FormXaml.Write` et `WritePorted` écrivent le formulaire avec `Theme="Light"`, pour qu'il ait la même apparence qu'en tant que UserForm. Voir [Theme](../controls/index.md#theme).
+
 ## Les classes
 
 Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de portage MSForms : un `TextBox` est un `RDForms.TextBox`, et un `UserForm` un `RDForms.Form`. Un `ScrollBar` est un `RDForms.ScrollBar` avec son `Orientation`; avec `fmOrientationAuto`, une barre de défilement plus large que haute est horizontale. Les contrôles d'un Frame ou d'une page y sont placés.
+
+## Le formulaire lu
+
+Le formulaire est dans le format [2026.1](../format/index.md#20261), avec l'image que MS-VBA donne au UserForm :
+
+- Dans chaque conteneur, les ListBox sont au-dessus des Frame et des MultiPage, et ceux-ci au-dessus des autres contrôles. Dans chacun de ces trois groupes, le dernier contrôle que le UserForm enregistre est au-dessus.
+- Les `Controls` du formulaire sont dans l'ordre de création des contrôles, comme dans MS-VBA. Si le document les donne dans un autre ordre, chaque contrôle a un `ControlsIndex`.
+- `DefaultButtonName` et `CancelButtonName` nomment le premier bouton dont `Default` ou `Cancel` est True.
+- Un contrôle ne définit sa police, ses couleurs et son `RightToLeft` que s'ils diffèrent de ceux de son conteneur. Une police a la taille à laquelle elle est dessinée.
 
 ## Les valeurs
 
@@ -51,7 +62,7 @@ Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de 
 |`SpecialEffect`|`Appearance` : plat (0) devient 0, et enfoncé (2) devient 1 (3D). Les effets Raised (1), Etched (3) et Bump (6) deviennent 2, 3 et 4. Un Label et une Image les dessinent; un TextBox, une ListBox, un ComboBox et un formulaire les gardent et dessinent leur bordure de la même façon. Un TextBox, un Label ou une Image dont l'effet n'est pas plat prend le `BorderStyle` 1, car MSForms dessine l'effet quand `BorderStyle` vaut 0. Un Frame est dessiné gravé.|
 |Le `PictureSizeMode` d'une Image|Gardé : Clip, Stretch et Zoom.|
 |`Picture`, `MouseIcon`|Les octets de l'image. Un CommandButton qui a une image est graphique (`ButtonStyle` 1), puisque MSForms montre toujours son image.|
-|`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag`, `Default`, `Cancel` et les membres du même nom|Copiés.|
+|`BackColor`, `ForeColor`, `Font`, `MousePointer`, `Enabled`, `Visible`, `TabIndex`, `TabStop`, `Tag` et les membres du même nom|Copiés.|
 |`ColumnCount` et `ColumnWidths` d'une liste qui a plus d'une colonne, ou une largeur|`Columns`, nommées `Column1`, `Column2` et ainsi de suite. Une largeur de 0 cache une colonne, et les colonnes sans largeur se partagent ce que les autres laissent. Un `ColumnCount` de -1 est signalé, et gardé sous forme de texte.|
 |`BoundColumn`, `TextColumn` d'une telle liste|`ValueMember` et `DisplayMember` : `Column2` pour 2. Un `TextColumn` de -1 n'en donne aucun. 0, l'index de la rangée, est signalé, et gardé sous forme de texte.|
 |`ControlSource`, `RowSource`|Gardés sous forme de texte, dans les mêmes membres. Rien ne les résout, et chacun est signalé.|

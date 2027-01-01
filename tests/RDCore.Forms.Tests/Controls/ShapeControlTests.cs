@@ -41,7 +41,7 @@ public sealed class ShapeControlTests
     // The colours of the form's pixels.
     private static Color[] Render(ComponentInstance root, params PixelPoint[] points)
     {
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
@@ -174,8 +174,8 @@ public sealed class ShapeControlTests
             var frameInPixels = new ComponentInstance(ComponentClasses.Frame, "Frame1").Set(P.Width, 100d).Set(P.Height, 100d);
             frameInPixels.SetContainer(pixelRoot);
             var inFrame = Line(frameInPixels, 10, 20, 30, 40);
-            var window = new RDFormsFormWindow(new FormDefinition(pixelRoot));
-            var userWindow = new RDFormsFormWindow(new FormDefinition(userRoot));
+            var window = new RDFormsFormWindow(new FormDefinition(pixelRoot), TestLetCoercion.Instance);
+            var userWindow = new RDFormsFormWindow(new FormDefinition(userRoot), TestLetCoercion.Instance);
             window.Show();
             userWindow.Show();
             Dispatcher.UIThread.RunJobs();

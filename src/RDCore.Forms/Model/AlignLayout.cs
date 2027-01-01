@@ -9,6 +9,10 @@ namespace RDCore.Forms.Model;
 /// </summary>
 /// <remarks>
 /// <para>
+/// It is the layout of a VB6 form that is not ported, and of a form in a format before 2026.1. On a form in the format 2026.1 it docks nothing: any
+/// control has a <c>Dock</c> there, which the form's own layout reads.
+/// </para>
+/// <para>
 /// A Data control, a ProgressBar, a StatusBar and a placed UserControl that is <c>Alignable</c> are docked as a box is: a box here is any control whose class has
 /// <c>Align</c> and a place of its own.
 /// </para>
@@ -33,6 +37,8 @@ public sealed class AlignLayout
     private AlignLayout(FormDefinition form)
     {
         Form = form;
+        if (form.Format == FormFormat.V2026_1)
+            return;
         var root = form.Root;
         // A box in another container is not aligned, whatever its file says; a box of an MDI form is aligned to the top unless its
         // file says otherwise.
@@ -136,7 +142,8 @@ public sealed class AlignLayout
     /// <summary>
     /// The error VB6 raises for a program's assignment of <paramref name="property"/> on <paramref name="component"/>, where its
     /// alignment refuses it: the <c>Left</c> and <c>Width</c> of a box docked to the top or the bottom, the <c>Top</c> and
-    /// <c>Height</c> of one docked to the left or the right.
+    /// <c>Height</c> of one docked to the left or the right. A control that its <c>Dock</c> docks refuses the same. One that a StackPanel or a WrapPanel
+    /// places refuses its <c>Left</c> and its <c>Top</c>.
     /// </summary>
     /// <param name="component">The component assigned.</param>
     /// <param name="property">The property assigned.</param>
@@ -149,21 +156,28 @@ public sealed class AlignLayout
     {
         ArgumentNullException.ThrowIfNull(component);
         ArgumentNullException.ThrowIfNull(property);
+        // A program cannot see a panel without a name, so the error names it.
+        if (IsPlacedInLine(component, property))
+            return component.Holder is { IsUnnamed: true } panel
+                ? FormError.PropertyCantBeSetInPanel(property.Name, panel.Class.ClassName)
+                : FormError.PropertyCantBeSetOnThisControl(property.Name);
         if (!IsDocked(component))
             return null;
-        var refused = component.Get(P.Align) is Align.Top or Align.Bottom
+        var refused = FormLayout.EdgeOf(component) is DockSide.Top or DockSide.Bottom
             ? ReferenceEquals(property, P.Left) || ReferenceEquals(property, P.Width)
             : ReferenceEquals(property, P.Top) || ReferenceEquals(property, P.Height);
         return refused ? FormError.PropertyCantBeSetOnThisControl(property.Name) : null;
     }
 
     // What a docked box holds when a coordinate is set: its own, except its height for a top or bottom box and its width for a left
-    // or right one.
+    // or right one. What a StackPanel or a WrapPanel places keeps its Left and its Top.
     internal static double Kept(ComponentInstance component, PropertyDefinition<double> property, double value)
     {
+        if (IsPlacedInLine(component, property))
+            return component.Get(property);
         if (!IsDocked(component))
             return value;
-        var free = component.Get(P.Align) is Align.Top or Align.Bottom ? P.Height : P.Width;
+        var free = FormLayout.EdgeOf(component) is DockSide.Top or DockSide.Bottom ? P.Height : P.Width;
         return ReferenceEquals(property, free) ? value : component.Get(property);
     }
 
@@ -178,11 +192,16 @@ public sealed class AlignLayout
 
     // A control whose class has Align and a place of its own: a PictureBox, a Data control, or a placed UserControl that is Alignable
     // and not InvisibleAtRuntime.
-    private static bool IsBox(ComponentInstance component) =>
+    internal static bool IsBox(ComponentInstance component) =>
         component.Class is { Kind: ComponentKind.Control, HasExtent: true } type && type.Has(P.Align);
 
+    private static bool IsPlacedInLine(ComponentInstance component, PropertyDefinition property) =>
+        (ReferenceEquals(property, P.Left) || ReferenceEquals(property, P.Top)) && FormLayout.IsInLine(component);
+
     private static bool IsDocked(ComponentInstance component) =>
-        IsBox(component) && component.Container is { Class.Kind: ComponentKind.Root } && component.Get(P.Align) != Align.None;
+        component.Container is { } container && (component.Format == FormFormat.V2026_1
+            ? FormLayout.EdgeOf(component) != DockSide.None
+            : IsBox(component) && container.Class.Kind == ComponentKind.Root && component.Get(P.Align) != Align.None);
 
     // VB6 places a window in whole pixels.
     private static double Pixels(double value) => Math.Round(value, MidpointRounding.AwayFromZero);

@@ -49,10 +49,11 @@ using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Import.VB6;
 using RDCore.Forms.Model;
+using RDCore.SDK.Runtime;
 
-// In a running Avalonia application.
+// In a running Avalonia application, where letCoercion is the ILetCoercion of the program.
 var form = VB6FormReader.ReadFile("Form1.frm").Form!;
-var window = new RDFormsFormWindow(form);
+var window = new RDFormsFormWindow(form, letCoercion);
 RDFormsControl.SetEventSink(window, new PrintingSink());
 window.Show();
 
@@ -62,6 +63,8 @@ sealed class PrintingSink : IComponentEventSink
         Console.WriteLine($"{source.Name}_{definition.Name}");
 }
 ```
+
+A form has no conversion rules of its own. The window is given the `ILetCoercion` of the program it runs for, an interface of RDCore.SDK, and asks it to convert every value the program gives a member to the type the member needs: the `"1.5"` of a `Move`, or the date in a list's cell. Numbers and dates are read and written by the program's regional settings, not by the machine's.
 
 The sink is called with the component, the event, and its arguments in the order of the event's parameters. A handler's assignment to an argument, such as a `KeyAscii` set to 0, is written back into the array, and the control reads it there.
 
@@ -102,7 +105,25 @@ On Linux, RDForms asks the window manager for the place, and the window manager 
 
 ## Theme
 
-A form is shown in the light theme variant, whatever the application's theme, as VB6 shows a form in Windows' light colours. RD-VBA's `App.KeepSystemTheme` set to True shows it in the application's theme variant instead, and follows that variant as it changes. The host gives each window it makes its value, as [`RDFormsFormWindow.KeepSystemTheme`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsFormWindow.yml). Each window has its own value, and a change of it draws the form again in its new variant.
+A form's `Theme` is an RD-VBA addition: the colours it is drawn in. It is set in the form's document, by a designer, or by code, as `Me.Theme = ThemeDark`, and a change draws the open form again.
+
+|`Theme`|In code|The form is drawn|
+|---|---|---|
+|`System`|`ThemeSystem` (0)|In the desktop's theme, followed as it changes, and light where the platform says none. In a host that has a theme of its own, in the host's.|
+|`Light`|`ThemeLight` (1)|Light, as VB6 shows a form in Windows' light colours.|
+|`Dark`|`ThemeDark` (2)|Dark.|
+
+|A form that sets no `Theme`|Reads|Is drawn|
+|---|---|---|
+|In the format 2026.1|`ThemeSystem`|In the desktop's theme.|
+|In an earlier format, or made in code|`ThemeLight`|Light. RD-VBA's `App.KeepSystemTheme` set to True shows it in the desktop's theme.|
+|A VB6 form that is not ported|It has no `Theme`.|The same.|
+
+A form that has `Theme` ignores `App.KeepSystemTheme`: one in the format 2026.1, and one of any format whose `Theme` is set. A [port](../import/vb6.md) writes `Theme="Light"`, so that the form looks as before; removing it from a document in the format 2026.1 makes the form follow the desktop.
+
+A `MsgBox` or an `InputBox` has no theme of its own: it takes that of the form it is shown over, which is the active one, and the desktop's where no form of the program is active. A placed UserControl takes its container's.
+
+The host gives each window it makes its value of `App.KeepSystemTheme`, as [`RDFormsFormWindow.KeepSystemTheme`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsFormWindow.yml).
 
 |What is drawn|Light variant|Dark variant|
 |---|---|---|
@@ -110,6 +131,8 @@ A form is shown in the light theme variant, whatever the application's theme, as
 |`Highlight`|#0078D7|#0078D7|
 |A colour set as RGB|As set|As set|
 |The theme's own parts, such as a TextBox's caret or a scroll bar|The theme's light variant|The theme's dark variant|
+
+A control that sets one of `BackColor` and `ForeColor` as RGB and leaves the other a system colour can be unreadable in one variant, such as white text on a white `BackColor` in the dark one. Set both, or neither.
 
 What a drawing statement drew keeps its pixels when the variant changes. A system `MaskColor` is the light palette's under both variants: it names a colour of the picture.
 
@@ -120,9 +143,9 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |Units|The model holds a control's `Left`, `Top`, `Width` and `Height` in pixels (1/96 inch, 15 twips), whatever its container's `ScaleMode`. A program's code reads them in its own unit: VB6 code in the container's scale (twips in a Frame, and for a form's own) and code made for RDForms in pixels ([`CodeUnits`](../api/RDCore.Forms.Model.CodeUnits.yml)). A form's own, in its code, are the whole window's.|
 |Scale|A form, a PictureBox or a UserControl has a scale, in pixels unless its `ScaleMode` says otherwise: its `ScaleWidth` and `ScaleHeight`, the coordinates of its drawing, the `X` and `Y` of its mouse events and the ends of its Lines are in it. A component with no `ScaleMode`, such as a CommandButton or a Frame, has pixels for these. On a VB6 form that is not ported, both are twips: the scale of a component that states none, and the `X` and `Y` of a control with no scale, even where the form is in pixels.|
 |Converting|A pixel is 15 twips and 0.75 point. [`Units`](../api/RDCore.Forms.Model.Units.yml) converts a length: `FromTwips` and `FromPoints` give pixels, `ToTwips` and `ToPoints` give the length in twips or points. A length keeps its fractions: 7 twips are 7/15 of a pixel. The `RDForms` library declares a length in pixels, such as `Left`, As Double, where VB and MSForms declare a Single: 1,000 twips are 66.66666666666667 pixels, and a Single would read back 999.9999 twips.|
-|Containers|A control placed in a Frame, a PictureBox or a MultiPage's page is shown in it, and a page's controls only while its page is selected. A MultiPage holds only pages, and a page is placed only in a MultiPage. A control placed in any other component is not shown.|
-|Stacking|In each container, the first control the form holds is on top until [`ZOrder`](methods.md#zorder) moves one. A windowless control (a Label, an Image, a Shape or a Line) is under every windowed one.|
-|Tab order|One order across the whole form, by `TabIndex`, the form's order deciding a tie. A `TabIndex` past the last place takes the first free place, in the form's order.|
+|Containers|A control placed in a Frame, a PictureBox or a MultiPage's page is shown in it, and a page's controls only while its page is selected. So is one in a [panel](layout.md#panels), on a form in the format 2026.1. A MultiPage holds only pages, and a page is placed only in a MultiPage. A control placed in any other component is not shown.|
+|Stacking|On a form in the format [2026.1](../format/index.md#20261), a later control is on top of the earlier ones in its container, whatever their classes. On any other form, the first control in each container is on top, and a windowless control (a Label, an Image, a Shape or a Line) is under every windowed one. [`ZOrder`](methods.md#zorder) moves a control.|
+|Tab order|One order across the whole form, by `TabIndex`, the order of `FormDefinition.Controls` deciding a tie. A `TabIndex` past the last place takes the first free place, in the same order.|
 |Focus|Tab skips a control that takes no focus (a Label, a Frame, an Image, a Timer, a Shape, a Line or a Data control), one whose `TabStop` is False, and one that is hidden or disabled or in a hidden or disabled container.|
 
 ## RDForms.Units
@@ -175,10 +198,10 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |Rule|Behaviour|
 |---|---|
 |Place|The control keeps its place in pixels in its container's client area. An RDForms form's code reads that place as `Left` and `Top`. A VB6 form that is not ported reads them in the new container's scale: 200, 300 twips in a form is 13.33333, 20 in a PictureBox whose `ScaleMode` is pixels. A Line's ends are given again in the new container's scale.|
-|Stacking|On top of the windowed controls of its new container, even where that is the container it was in.|
+|Stacking|On top of the controls of its new container, even where that is the container it was in. On a form in a format before 2026.1, a windowless control stays under the windowed ones.|
 |Unchanged|`Visible`, every `TabIndex`, and the removal of a control added at run time.|
 |Focus|A control that has the focus and is placed in a Frame or a PictureBox keeps it, and no LostFocus or GotFocus is raised.|
-|Order|The control is last in its new container's contents, so `FormDefinition.Controls` and a tie of `TabIndex` follow the new order (RDForms' own).|
+|Order|The control is listed last in its new container, so `FormDefinition.Controls` and a tie of `TabIndex` follow the new order (RDForms' own).|
 
 `SetContainer` refuses with error 425, Invalid object use, and changes nothing, where the container is `Nothing`, holds no controls (a TextBox, a menu item) or none of the control's class (a page outside a MultiPage, another control in one), is the control itself or a control it holds, or is another form or a control of another form.
 
@@ -191,7 +214,7 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |---|---|
 |`Visible`, `Enabled`|Hide or disable the control, and every control it holds. A disabled form takes no input in any of its controls.|
 |`Opacity`|RD-VBA addition. How solid the control is drawn: a Single from 0, not seen, to 1, solid, which is the default. See [Opacity](#opacity).|
-|`BackColor`, `ForeColor`|A system colour is drawn in the palette of the form's theme variant: Windows 11's default palette, on every platform, unless the form keeps the system's theme (see [Theme](#theme)).|
+|`BackColor`, `ForeColor`|A system colour is drawn in the palette of the form's theme variant, light or dark (see [Theme](#theme)). The light one is Windows 11's default palette, on every platform.|
 |`Font`|The control's font, held at the size VB6 draws it at: see [Fonts](fonts.md).|
 |`ToolTipText`|Shown as the control's tooltip; an empty text shows none.|
 |`MousePointer`|The pointer over the control. Custom (99) shows the pointer made from the control's `MouseIcon`, and the arrow where it has none. Default (0) shows the pointer of the control's nearest container whose `MousePointer` is not Default: its Frame or its PictureBox, then the form. Where none has one, the control shows its own, such as a TextBox's I-beam.|
@@ -207,7 +230,7 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |0 to 1|The whole control is drawn that solid over what is under it: its background, border, caption and picture, and every control it holds. 0 is not seen, 1 is solid.|
 |Outside 0 to 1|Error 380, Invalid property value, and the value is unchanged. A designer refuses it too. A form's file that holds one keeps the line as written.|
 |Mouse|A control at 0 still takes the mouse and raises its mouse events. Only `Visible` False stops it taking the mouse.|
-|Order|Unchanged: a windowless control at any `Opacity` stays under every windowed control.|
+|Order|Unchanged: a control at any `Opacity` keeps its place in the stack.|
 
 ## Run-time controls
 
@@ -219,7 +242,7 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |Name|Any name that no other control has, compared without regard to case, even one that starts with a digit, holds a space, is a keyword, or is the form's own name. An empty name is refused, and so is a name of white space only (RDForms' own).|
 |Container|The form, or a Frame, a PictureBox or a MultiPage's page of the form. A page's container is a MultiPage, which takes no other control.|
 |Defaults|Hidden, at 0, 0, and 80 by 32 pixels (1200 by 480 twips) where the class has an extent. The next `TabIndex` after the form's others. A caption or a text is "".|
-|Stacking|Under the controls already in its container, windowed or windowless.|
+|Stacking|On a form in the format 2026.1, on top of the controls already in its container. On any other form, under the windowed ones if it is windowed, and under them all if it is windowless.|
 |Order|`FormDefinition.Controls` holds the controls of the form's file depth first, then those added, in the order added, whatever their container.|
 |Events|An added control raises its events to the window's sink as the form's other controls do. Adding one raises no event of the form.|
 |Renaming|On an RDForms form, a program's assignment of `Name` renames a control it added ([`FormDefinition.RenameControl`](../api/RDCore.Forms.Model.FormDefinition.yml)), as Microsoft Forms 2.0 does: to any name, one taken, one that is not a legal name, or "". The control is then found by its new name only. A control of the form's file, or an element of a control array, keeps its name.|
@@ -228,7 +251,7 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |Error|When|
 |---|---|
 |711|No VB class has the ProgID.|
-|720|The class is a menu's or a form's.|
+|720|The class is a menu's or a form's, or a panel's on a form that is not in the format [2026.1](../format/index.md#20261).|
 |382|The `Name` assigned is that of a control of the form's file, or of an element of a control array: *Could not set the Name property. Can not set property at runtime.*|
 |721|The container holds no controls, such as a CommandButton, or not that class: a page outside a MultiPage, or another control in one.|
 |727|The name is taken.|
@@ -256,7 +279,7 @@ The model says of each class and property what a visual designer needs to show a
 |`PropertyDefinition.Category` and its `Title`|The group a property grid shows the property under, and the group's title in the current UI culture.|
 |`PropertyDefinition.RunTimeOnly`|True for a property a designer does not show and a form's file does not hold: `SelStart`, `SelLength` and `SelText`.|
 |[`ComponentClass.DefaultEvent`](../api/RDCore.Forms.Model.ComponentClass.yml)|The event whose handler a double click opens: `Load` for a form, `Click` or `Changed` for most controls. Some classes have none.|
-|[`ComponentClasses.AddableTo`](../api/RDCore.Forms.Model.ComponentClasses.yml)|The controls to offer for a container: a MultiPage is offered the `Page` alone, and a form, a Frame, a PictureBox or a `Page` every control but the `Page` and the Data control.|
+|[`ComponentClasses.AddableTo`](../api/RDCore.Forms.Model.ComponentClasses.yml)|The controls to offer for a container: a MultiPage is offered the `Page` alone, and a form, a Frame, a PictureBox or a `Page` every control but the `Page`, the Data control and the four [panels](layout.md#panels).|
 
 `FormDesign`, in `RDCore.Forms.Design`, answers a designer from the text of a form's document:
 
@@ -268,15 +291,27 @@ The model says of each class and property what a visual designer needs to show a
 |`Classes`|The toolbox: each class with its label, its group and the size of a new control.|
 |`Elements`|Where each control's element is in the text, its place in the tab order, and whether Tab stops at it.|
 |`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is. `Set` takes a font as a `FormFont`, or as the document writes it.|
+|`SetItems`|The same, for the items of a ListBox or a ComboBox. `PropertiesOf` gives them as the rows of a table, and they come back in their new order. An item keeps what no column shows, such as its icon.|
+|`Order`|The same, to bring controls to the front or send them to the back of their container.|
+|`Copy`, `Paste`|The elements of controls as a text, and the replacements that add such a text to a container. A control whose name the form has gets the next free one.|
+
+A panel without a name has a number in their place, `DesignControl.OfPanel`: its place among those of the document, from 0. An edit can change it, and says the new one of what it selects.
 
 [`DesignForm`](../api/RDCore.Forms.Avalonia.Design.DesignForm.yml), in `RDCore.Forms.Avalonia.Design`, draws the form of a document without running its code. It works on the UI thread of an [`RDFormsApplication`](../api/RDCore.Forms.Avalonia.RDFormsApplication.yml), which a process with no screen starts on Avalonia's headless platform.
 
 |Member|What it gives|
 |---|---|
-|`Read`|Shows a document's text. Where the text holds no form, the last one stays.|
+|`Read`|Shows a document's text. Where the text holds no form, the last one stays. With a [`FormPictureOpener`](../api/RDCore.Forms.Model.FormPictureOpener.yml), it also shows the [pictures the document names by path](../format/index.md#pictures-by-path). It asks for them only where the text is not the one shown.|
 |`ShowPage`|Shows a page of a MultiPage. The document doesn't change.|
 |`Draw`|The picture of the form, its menu bar included, at the scale given.|
-|`Places`|Where the form and each control are in the picture.|
+|`Places`|Where the form, each control and each panel without a name are in the picture, with the cells of each and what decides where it is.|
+|`IsDark`|Set to true where the editor is in a dark theme: a form whose [`Theme`](#theme) is `System` is then drawn dark.|
+|`Drop`|The slots of a container for the controls that are dragged, or for a new one: where the mouse means each, where the controls land, and where the others go.|
+|`Move`, `Add`, `Place`, `Step`|The replacements that put controls in a slot, add one, place and size them, or move them by an arrow key. Places are the picture's.|
+|`Arrange`|The replacements that align controls with the last one, give them its size, or make the gaps between them equal.|
+|`SetAnchor`|The replacements that hold controls to other sides of their container, where they are. `FormDesign.SetsWithPicture` is true for `Anchor`.|
+
+These answer for the text that is shown, and refuse any other: a slot's number and a place in the picture are good for one text. They don't read the form again.
 
 ## Control arrays
 
@@ -289,7 +324,7 @@ buttons.Unload(3);           // Unload cmdAction(3)
 ```
 
 - `Elements` are in the order of their indexes, whatever the order of the form's file. `Count` is the number of elements loaded, `LBound` the lowest index and `UBound` the highest. A program's `For Each` goes through them in index order.
-- `Load` copies the element with the lowest index loaded at the time, with every property set on it but two: the copy is hidden, and its `TabIndex` is the next after the form's others. It goes in the same container, under the controls already in it, and holds none of the controls the element holds. `FormDefinition.Controls` has it after the controls of the form's file, in the order loaded.
+- `Load` copies the element with the lowest index loaded at the time, with every property set on it but two: the copy is hidden, and its `TabIndex` is the next after the form's others. It goes in the same container, stacked as any [control added at run time](#run-time-controls), and holds none of the controls the element holds. `FormDefinition.Controls` has it after the controls of the form's file, in the order loaded.
 - `Unload` takes out an element a program loaded, which `Controls.Remove` does not (729). The other `TabIndex` values close up.
 
 |Statement|Error|

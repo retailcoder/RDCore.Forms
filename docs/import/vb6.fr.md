@@ -34,6 +34,8 @@ Une lecture retourne un [`VB6FormImport`](../api/RDCore.Forms.Import.VB6.VB6Form
 |`UnmodelledRoot`|Un bloc racine qui n'est pas celui d'un formulaire, conservé sous forme de texte.|
 |`Diagnostics`|Ce que l'importation signale, dans l'ordre des lignes concernées.|
 
+`FormXaml.Write` et `WritePorted` écrivent le formulaire avec `Theme="Light"`, pour qu'il ait la même apparence qu'en VB6. Un formulaire VB6 qui n'est pas porté n'a pas de `Theme` et est clair. Voir [Theme](../controls/index.md#theme).
+
 ## Ce qui est conservé, signalé ou omis
 
 Une lecture ne lève pas d'exception à cause du contenu d'un fichier. Elle conserve sous forme de texte ce que le modèle ne peut pas contenir, et le signale :
@@ -64,6 +66,18 @@ Le `ScaleMode` en twips est la valeur par défaut de VB6, que ses fichiers ne co
 
 Un contrôle qui n'écrit aucune `Font`, sur un formulaire qui en écrit une, reçoit une copie de la police du formulaire.
 
+## Porté dans un document RDForms
+
+`FormXaml.WritePorted` écrit le formulaire dans le format [2026.1](../format/index.md#20261), avec l'image du formulaire VB6 :
+
+- Les contrôles de chaque conteneur vont de celui du dessous à celui du dessus, ceux qui n'ont pas de fenêtre en premier. Avec `ControlsOrder="FrontToBack"`, les `Controls` du formulaire sont dans l'ordre du fichier VB6, sauf lorsqu'une boîte alignée, ou un contrôle sans fenêtre que le fichier place avant un contrôle qui en a une, oblige le portage à écrire les contrôles dans un autre ordre : une barre d'outils et une boîte de côté peuvent être inversées.
+- Une PictureBox alignée sur un bord du formulaire occupe ce bord avec `Dock`, à la même place.
+- `DefaultButtonName` et `CancelButtonName` nomment le premier bouton dont `Default` ou `Cancel` est True.
+- Un contrôle n'écrit sa police, ses couleurs et son `RightToLeft` que s'ils diffèrent de ceux de son conteneur.
+- Un contrôle qui est au-dessus d'une boîte alignée et au-dessous d'une autre peut être dessiné au-dessus ou au-dessous des deux, car aucun ordre du document ne garde les deux.
+
+Lorsque le code du formulaire change l'`Align` d'un contrôle, ou la police, les couleurs ou le `RightToLeft` du formulaire ou d'un autre conteneur, donnez à `WritePorted` un [`PortedFormCode`](../api/RDCore.Forms.Porting.PortedFormCode.yml) qui le dit.
+
 ## Gestionnaires de Change et de Click
 
 [`FormsPortMap.VB6`](../api/RDCore.Forms.Porting.FormsPortMap.yml) donne l'événement RDForms qu'un formulaire porté entend à la place de chaque gestionnaire de Change et de Click d'un contrôle VB6. Un formulaire VB6 qui n'est pas porté entend les événements propres à VB6, sous leurs noms VB6 ([Changed](../controls/form-events.md#changed)).
@@ -89,6 +103,7 @@ Un formulaire VB6 qui n'est pas porté garde les noms de VB6. Les noms propres �
 |Le `Style` d'une ComboBox|`DropDownStyle`.|
 |Le `Style` d'un CommandButton, d'une CheckBox et d'une OptionButton|`ButtonStyle`.|
 |L'`Alignment` d'une CheckBox et d'une OptionButton|`CheckAlign`.|
+|L'`Align` d'une PictureBox, d'un contrôle Data et d'une ProgressBar|`Dock`, avec les mêmes nombres, une fois le formulaire porté.|
 |Le `BorderStyle` et le `BorderWidth` d'un Shape et d'une Line|`LineStyle` et `LineWidth`.|
 |Le `DrawWidth` d'une Form, d'une PictureBox et d'un UserControl|`LineWidth`.|
 |L'`ItemData` d'une ListBox et d'une ComboBox|Le `Value` de chaque élément, un Long : 0 compris, lorsqu'un élément de la liste a un autre nombre. Lorsque tous les nombres sont 0, le `Value` d'un élément est son texte.|

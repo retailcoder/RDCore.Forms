@@ -1,10 +1,8 @@
-using System.Globalization;
-
 namespace RDCore.Forms.Model;
 
 /// <summary>
 /// One item of a ListBox or ComboBox: an item of its <see cref="Properties.Items"/>. Two are equal where their texts, names, tags and the
-/// values they were given are the same, their cells are, and their icons have the same bytes.
+/// values they were given are the same, their cells are, and their icons have the same bytes, whatever file each is from.
 /// </summary>
 /// <param name="Text">What the list shows.</param>
 public sealed record ListItem(string Text) : TextItem(Text)
@@ -13,7 +11,22 @@ public sealed record ListItem(string Text) : TextItem(Text)
     /// The picture shown before the item's text, as the bytes of its file, or <see langword="null"/> for none. An RD-VBA addition: VB6's
     /// ListBox and ComboBox show no pictures.
     /// </summary>
-    public byte[]? Icon { get; init; }
+    public byte[]? Icon
+    {
+        get;
+        init
+        {
+            if (!ReferenceEquals(field, value))
+                IconPath = null;
+            field = value;
+        }
+    }
+
+    /// <summary>
+    /// The path of the file that the form's document names for the <see cref="Icon"/>, such as <c>assets/save.png</c>, as the document writes it, or
+    /// <see langword="null"/> where it names none. An item given another icon has none.
+    /// </summary>
+    public string? IconPath { get; internal init; }
 
     /// <summary>
     /// The item's cells, one for each column of its list from the first, each of the type it was given; none for an item that has only its
@@ -52,7 +65,7 @@ public sealed record ListItem(string Text) : TextItem(Text)
         FormValue[] cells = Cells.Count > 0 ? [.. Cells] : [FormValue.FromString(Text)];
         var bound = Column.IndexOf(columns, list.Get(Properties.ValueMember));
         var shown = Column.TextIndexOf(list);
-        var text = shown < cells.Length ? cells[shown].ToText(CultureInfo.CurrentCulture) : "";
+        var text = shown < cells.Length ? MethodArguments.TextOf(list, cells[shown]) : "";
         FormValue? value = bound < 0 ? null : bound < cells.Length ? cells[bound] : FormValue.Null;
         // An item that is as its list shows it stays the same object.
         return text == Text && Cells.Count > 0 && Nullable.Equals(value, Bound) ? this : this with { Text = text, Cells = cells, Bound = value };

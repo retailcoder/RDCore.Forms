@@ -26,7 +26,7 @@ public sealed class RDFormsLibrariesTests
         "Frame.CausesValidation", "Frame.ScrollBars", "Frame.KeepScrollBarsVisible", "Frame.ScrollHeight", "Frame.ScrollWidth", "Frame.ScrollLeft",
         "Frame.ScrollTop", "Frame.Opacity", "Frame.ContextMenu",
         "CommandButton.PicturePosition", "CommandButton.ForeColor", "CommandButton.AutoSize", "CommandButton.BackStyle", "CommandButton.WordWrap",
-        "CommandButton.TakeFocusOnClick", "CommandButton.Locked", "CommandButton.Opacity", "CommandButton.ContextMenu",
+        "CommandButton.TakeFocusOnClick", "CommandButton.Locked", "CommandButton.Alignment", "CommandButton.Opacity", "CommandButton.ContextMenu",
         "CheckBox.Modified", "CheckBox.TripleState", "CheckBox.ControlSource", "CheckBox.AutoSize", "CheckBox.BackStyle", "CheckBox.Locked",
         "CheckBox.WordWrap", "CheckBox.Opacity", "CheckBox.ContextMenu",
         "OptionButton.Modified", "OptionButton.ControlSource", "OptionButton.GroupName", "OptionButton.AutoSize", "OptionButton.BackStyle",
@@ -71,7 +71,9 @@ public sealed class RDFormsLibrariesTests
         "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
         "ListBox.SelectionMode", "FileListBox.SelectionMode", "TextBox.Value", "ComboBox.Value", "ListBox.Value",
         "HScrollBar.Orientation", "VScrollBar.Orientation", "CheckBox.CheckAlign", "OptionButton.CheckAlign", "ListBox.CheckBoxes",
-        "Image.PictureSizeMode", "Frame.Controls", "Frame.ActiveControl"];
+        "Image.PictureSizeMode", "Frame.Controls", "Frame.ActiveControl",
+        // RDForms' own: a VB6 form that is not ported has no Theme.
+        "Form.Theme"];
 
     private static LibraryDescription VB()
     {
@@ -413,8 +415,60 @@ public sealed class RDFormsLibrariesTests
             Assert.IsFalse(Has(VB().Classes.Single(declared => declared.Name == name), "Orientation"), name);
     }
 
+    // A control of RDForms has Anchor, Margin, Dock, GridRow and GridColumn where it has a place, and no Align. VB's controls have none of them.
+    [TestMethod]
+    public void AControlThatHasAPlace_HasWhatLaysItOut_InRDFormsAlone()
+    {
+        static string Declared(ClassDescription declared, string name) => string.Join(", ", declared.Members.Where(member => member.Name == name)
+            .Select(member => $"{member.Kind} {member.Type ?? member.Parameters.Single().Type}"));
+
+        foreach (var name in new[] { "PictureBox", "StatusBar", "Label", "Frame", "Timer", "Line", "Page", "Menu", "Form", "MDIForm" })
+        {
+            var hasPlace = name is "PictureBox" or "StatusBar" or "Label" or "Frame";
+            Assert.AreEqual(hasPlace ? "PropertyGet AnchorConstants, PropertyLet AnchorConstants" : "", Declared(Own(name), "Anchor"), name);
+            Assert.AreEqual(hasPlace ? "PropertyGet Margin, PropertyLet Variant" : "", Declared(Own(name), "Margin"), name);
+            Assert.AreEqual(hasPlace ? "PropertyGet DockConstants, PropertyLet DockConstants" : "", Declared(Own(name), "Dock"), name);
+            foreach (var limit in Limits)
+                Assert.AreEqual(name == "Form" ? "PropertyGet Double, PropertyLet Double" : "", Declared(Own(name), limit), $"{name}.{limit}");
+            foreach (var cell in new[] { "GridRow", "GridColumn" })
+                Assert.AreEqual(hasPlace ? "PropertyGet Integer, PropertyLet Integer" : "", Declared(Own(name), cell), name);
+        }
+        Assert.IsFalse(VB().Classes.Single(declared => declared.Name == "Form").Members.Any(member => Limits.Contains(member.Name)));
+        Assert.IsFalse(RDForms().Classes.Any(declared => declared.Members.Any(member => member.Name == "Align")));
+        foreach (var name in new[] { "PictureBox", "Data" })
+            Assert.AreEqual("PropertyGet Integer, PropertyLet Integer", Declared(VB().Classes.Single(declared => declared.Name == name), "Align"), name);
+        // The library's own list of SQL words, a hidden class, has Left and Column among them.
+        var placed = VB().Classes.Where(declared => !declared.Name.StartsWith('_') && declared.Members.Any(member => member.Name == "Left")).ToList();
+        Assert.IsNotEmpty(placed);
+        Assert.IsFalse(placed.Any(declared => declared.Members.Any(member => Layout.Contains(member.Name))));
+        Assert.AreEqual("AnchorNone 0, AnchorLeft 1, AnchorTop 2, AnchorRight 4, AnchorBottom 8", Constants("AnchorConstants"));
+        Assert.AreEqual("DockNone 0, DockTop 1, DockBottom 2, DockLeft 3, DockRight 4", Constants("DockConstants"));
+        Assert.AreEqual("PropertyGet String, PropertyLet String", Declared(Own("Margin"), "Text"));
+        Assert.IsTrue(Own("Margin").Members.All(member => (member.DispId == 0) == (member.Name == "Text")));
+
+        static string Constants(string name) =>
+            string.Join(", ", RDForms().Enums.Single(declared => declared.Name == name).Members.Select(member => $"{member.Name} {member.Value}"));
+    }
+
+    private static readonly string[] Layout = ["Anchor", "Margin", "Dock", "GridRow", "GridColumn", "DefaultButtonName", "CancelButtonName"];
+    private static readonly string[] Limits = ["MinWidth", "MinHeight", "MaxWidth", "MaxHeight"];
+
+    // RDForms names a form's two buttons on the form, and its CommandButton has neither of VB's two members. VB keeps them.
+    [TestMethod]
+    public void TheDefaultAndTheCancelButton_AreNamedOnAnRDFormsForm_AndOnEachButtonInVB()
+    {
+        static string[] Names(LibraryDescription library, string name) =>
+            [.. library.Classes.Single(declared => declared.Name == name).Members.Select(member => member.Name)
+                .Where(member => member is "Default" or "Cancel" or "DefaultButtonName" or "CancelButtonName").Distinct().Order()];
+
+        CollectionAssert.AreEqual(Array.Empty<string>(), Names(RDForms(), "CommandButton"));
+        CollectionAssert.AreEqual(new[] { "CancelButtonName", "DefaultButtonName" }, Names(RDForms(), "Form"));
+        CollectionAssert.AreEqual(new[] { "Cancel", "Default" }, Names(VB(), "CommandButton"));
+        CollectionAssert.AreEqual(Array.Empty<string>(), Names(VB(), "Form"));
+    }
+
     // The step test: a member a running program reaches on a modelled class is in the description, an addition where VB6.OLB lacks it.
-    // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name.
+    // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name. Nor is what lays out a form of RDForms.
     [TestMethod]
     public void EveryMemberAProgramReaches_IsDescribed()
     {
@@ -433,7 +487,8 @@ public sealed class RDFormsLibrariesTests
             var declaredByVB6 = exported.Classes.Single(declared => declared.Name == name);
             var reached = modelled.Properties.Where(property => !modelled.IsNotAvailableAtRunTime(property)).Select(property => property.Name)
                 .Concat(modelled.Methods.Select(method => method.Name));
-            foreach (var member in reached.Where(member => !DesignerSettings.Contains($"{name}.{member}") && !RDFormsNames.Contains($"{name}.{member}")))
+            foreach (var member in reached.Where(member => !DesignerSettings.Contains($"{name}.{member}") && !RDFormsNames.Contains($"{name}.{member}")
+                && !Layout.Contains(member) && !Limits.Contains(member)))
             {
                 var found = described.Members.Where(candidate => string.Equals(candidate.Name, member, StringComparison.OrdinalIgnoreCase)).ToList();
                 Assert.IsNotEmpty(found, $"{name}.{member}");
@@ -749,7 +804,7 @@ public sealed class RDFormsLibrariesTests
 
         Assert.AreSame(library, RDForms());
         CollectionAssert.AreEqual(ComponentClasses.All.Select(modelled => modelled.ClassName).ToArray(), names.Take(ComponentClasses.All.Count).ToArray());
-        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem", "TreeItems", "TreeItem", "ListImages", "ListImage", "Screen" },
+        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem", "TreeItems", "TreeItem", "ListImages", "ListImage", "Screen", "Margin" },
             names.Skip(ComponentClasses.All.Count).ToArray());
         Assert.IsNull(library.Origin);
         Assert.IsTrue(library.Classes.All(declared => declared.DefaultInterface is null));
@@ -764,7 +819,8 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     public void RDForms_DeclaresMSFormsEnumerations_AsFM20DeclaresThem_ButFmPicPosition()
     {
-        var written = LibraryJson.Write(new LibraryDescription { Name = "L", Enums = RDForms().Enums });
+        var declaredByMSForms = RDForms().Enums.Where(declared => declared.Name.StartsWith("fm", StringComparison.Ordinal)).ToImmutableArray();
+        var written = LibraryJson.Write(new LibraryDescription { Name = "L", Enums = declaredByMSForms });
 
         var expected = MSForms().Enums.Where(declared => declared.Name != "fmPicPosition").ToImmutableArray();
         Assert.AreEqual(LibraryJson.Write(new LibraryDescription { Name = "L", Enums = expected }), written);
@@ -1058,7 +1114,8 @@ public sealed class RDFormsLibrariesTests
             var own = Own(modelled.ClassName);
             var reached = modelled.Properties.Where(property => !modelled.IsNotAvailableAtRunTime(property)).Select(property => property.Name)
                 .Concat(modelled.Methods.Select(method => method.Name));
-            foreach (var member in reached)
+            // A control of a former form has an Align, which is Dock here.
+            foreach (var member in reached.Where(member => member != "Align"))
                 Assert.IsTrue(own.Members.Any(candidate => string.Equals(candidate.Name, member, StringComparison.OrdinalIgnoreCase)), $"{modelled.ClassName}.{member}");
             foreach (var raised in modelled.Events)
                 Assert.IsTrue(own.Events.Any(candidate => string.Equals(candidate.Name, raised.Name, StringComparison.OrdinalIgnoreCase)), $"{modelled.ClassName}.{raised.Name}");

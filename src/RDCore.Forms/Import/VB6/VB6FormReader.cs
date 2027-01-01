@@ -254,7 +254,7 @@ public static partial class VB6FormReader
             }
 
             var (index, invalidIndex) = ReadIndex(root);
-            var rootInstance = new ComponentInstance(rootClass, root.Name, index) { CodeUnit = CodeUnit.VB6, Ansi = options.Encoding };
+            var rootInstance = new ComponentInstance(rootClass, root.Name, index) { Format = FormFormat.VB6, Ansi = options.Encoding };
             foreach (var property in root.Properties)
             {
                 if (ClientRectangle.TryGetValue(property.Name, out var axis))
@@ -449,17 +449,20 @@ public static partial class VB6FormReader
                 && RDFormsLibraries.DeclaresProperty(typeName[..dot], typeName[(dot + 1)..], name);
         }
 
-        // The model's property a VB6 property is, for a root and for a child: the one the port map renames it to, or else one of its own name, with
-        // the values the port converts; null where the model has none. A CheckBox's Alignment is its CheckAlign, though the model has an Alignment.
+        // The model's property a VB6 property is, for a root and for a child: the one the port map renames it to, where a VB6 form has it, or else
+        // one of its own name, with the values the port converts; null where the model has none. A CheckBox's Alignment is its CheckAlign, though the model has an Alignment.
         private static (PropertyDefinition Definition, ValuePort? Values)? Modelled(ComponentClass componentClass, string typeName, string propertyName)
         {
             var port = FormsPortMap.VB6.MemberOf(typeName, propertyName);
-            var definition = (port is null ? null : componentClass.Property(port.RDFormsName)) ?? componentClass.Property(propertyName);
+            var ported = port is null ? null : componentClass.Property(port.RDFormsName);
+            // Align is Dock only once the form is ported.
+            var definition = ported is not null && FormLayout.Has(FormFormat.VB6, ported) ? ported : componentClass.Property(propertyName);
             // VB6's Columns of a ListBox is a number, how many columns its items flow into: not RDForms' Columns.
-            if (definition is null || ReferenceEquals(definition, Properties.Columns))
+            // Nor is a UserControl's own Margin or Dock the one that places a control of RDForms.
+            if (definition is null || ReferenceEquals(definition, Properties.Columns) || !FormLayout.Has(FormFormat.VB6, definition))
                 return null;
 
-            var values = port?.Value is { } ported && definition.Name.Equals(port.RDFormsName, StringComparison.OrdinalIgnoreCase) ? ported : null;
+            var values = port?.Value is { } converted && definition.Name.Equals(port.RDFormsName, StringComparison.OrdinalIgnoreCase) ? converted : null;
             return (definition, values);
         }
 

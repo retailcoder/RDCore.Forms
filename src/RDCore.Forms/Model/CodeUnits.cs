@@ -42,12 +42,14 @@ public enum CodeUnit
 public static class CodeUnits
 {
     /// <summary>
-    /// Whether a property is a position or a size the model holds in pixels: <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c>.
+    /// Whether a property is a position or a size the model holds in pixels: <c>Left</c>, <c>Top</c>, <c>Width</c> or <c>Height</c>, or one of a form's
+    /// limits, <c>MinWidth</c>, <c>MinHeight</c>, <c>MaxWidth</c> and <c>MaxHeight</c>.
     /// </summary>
     /// <param name="property">The property.</param>
-    /// <returns><see langword="true"/> for one of the four.</returns>
+    /// <returns><see langword="true"/> for one of them.</returns>
     public static bool IsExtent(PropertyDefinition property) =>
-        ReferenceEquals(property, P.Left) || ReferenceEquals(property, P.Top) || ReferenceEquals(property, P.Width) || ReferenceEquals(property, P.Height);
+        ReferenceEquals(property, P.Left) || ReferenceEquals(property, P.Top) || ReferenceEquals(property, P.Width) || ReferenceEquals(property, P.Height)
+        || FormLimits.IsLimit(property);
 
     /// <summary>
     /// A position or a size in pixels, as a program's code reads it.

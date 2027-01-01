@@ -163,7 +163,7 @@ public sealed class ControlAutomationTests
                 .Set(P.Left, 4d).Set(P.Top, 40d).Set(P.Width, 120d).Set(P.Height, 21d);
             drop.SetContainer(root);
             var sink = new RecordingSink();
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, sink);
             window.Show();
             Dispatcher.UIThread.RunJobs();

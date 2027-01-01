@@ -91,7 +91,7 @@ public sealed class CommandButtonValueTests
             var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d).Set(P.Enabled, formEnabled);
             var button = new ComponentInstance(ComponentClasses.CommandButton, "Command1").Set(P.Width, 120d).Set(P.Height, 33d);
             button.SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             var sink = new RecordingSink();
             RDFormsControl.SetEventSink(window, sink);
             Dispatcher.UIThread.RunJobs();
@@ -112,7 +112,7 @@ public sealed class CommandButtonValueTests
             var button = new ComponentInstance(ComponentClasses.CommandButton, "Command1");
             button.SetContainer(root);
             var form = new FormDefinition(root);
-            _ = new RDFormsFormWindow(form);
+            _ = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             button.Set(P.CommandButtonValue, true);
             return FormXaml.Write(form);
         });

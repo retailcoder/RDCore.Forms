@@ -44,7 +44,7 @@ public sealed class FileSystemListMemberTests
                 .SetContainer(root);
             form = new FormDefinition(root);
             IFileSystem shown = OperatingSystem.IsWindows() ? files : new RootDrives(files);
-            Window = new RDFormsFormWindow(form, shown);
+            Window = new RDFormsFormWindow(form, TestLetCoercion.Instance, shown);
             RDFormsControl.SetEventSink(Window, Sink);
             Window.Show();
             Dispatcher.UIThread.RunJobs();

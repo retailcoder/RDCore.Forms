@@ -27,7 +27,7 @@ public sealed class ListColumnTests
             .Set(P.Left, 8d).Set(P.Top, 8d).Set(P.Width, 100d).Set(P.Height, type == ListBox ? 120d : 24d);
         set(list);
         list.SetContainer(root);
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         window.Show();
         Settle();
         var result = act(window, list);

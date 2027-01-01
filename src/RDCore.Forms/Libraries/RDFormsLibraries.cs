@@ -182,7 +182,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         var enums = msforms.Enums.Where(declared => declared.Name != MSFormsPortData.UndeclaredEnumeration).ToList();
         var itemClasses = ItemClasses(exported).ToList();
         var screen = ScreenClass(exported);
-        var own = classNames.Concat(itemClasses.Select(declared => declared.Name)).Append(screen.Name).Concat(enums.Select(declared => declared.Name))
+        var own = classNames.Concat(itemClasses.Select(declared => declared.Name)).Append(screen.Name).Append(MarginClass.Name).Concat(enums.Select(declared => declared.Name))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         // A legacy type whose name RDForms does not declare, by its library: VB's where both have one.
         var legacyTypes = vb.Classes.Select(declared => (declared.Name, Library: VB)).Concat(vb.Enums.Select(declared => (declared.Name, Library: VB)))
@@ -212,11 +212,56 @@ public sealed class RDFormsLibraries : ILibrarySource
             Description = "RDForms forms and controls",
             DependsOn = [.. new[] { LibraryIdentity.Of(vb) }.Concat(vb.DependsOn).Append(LibraryIdentity.Of(msforms)).Concat(msforms.DependsOn)
                 .DistinctBy(dependency => dependency.Name, StringComparer.OrdinalIgnoreCase)],
-            Enums = [.. enums.Select(declared => declared with { IsAddition = false })],
-            Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms))), .. itemClasses.Select(Owned), Owned(screen)],
+            Enums = [.. enums.Select(declared => declared with { IsAddition = false }), Anchors, Docks, Themes],
+            Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms))), .. itemClasses.Select(Owned), Owned(screen), MarginClass],
             Modules = [Globals, LengthConversions],
         };
     }
+
+    // The names have a prefix: an enumeration's members are global in VBA, where Left and Right are functions.
+    private static readonly EnumDescription Anchors = new()
+    {
+        Name = "AnchorConstants",
+        Description = "The sides of its container that a control is held to. Add them up for more than one.",
+        Members = [.. Enum.GetValues<AnchorSides>().Select(side => new EnumMemberDescription { Name = $"Anchor{side}", Value = (long)side })],
+    };
+
+    private static readonly EnumDescription Docks = new()
+    {
+        Name = "DockConstants",
+        Description = "The edge of its container that a control is docked to.",
+        Members = [.. Enum.GetValues<DockSide>().Select(side => new EnumMemberDescription { Name = $"Dock{side}", Value = (long)side })],
+    };
+
+    // A control's margin, an object with four numbers, whose default member is its text.
+    private static readonly ClassDescription MarginClass = new()
+    {
+        Name = "Margin",
+        Description = "A control's distances from the sides of the room it is in, in pixels.",
+        Members =
+        [
+            .. new[] { "Left", "Top", "Right", "Bottom" }.SelectMany(side => Accessors(side, "Double")),
+            .. Accessors("Text", "String").Select(accessor => accessor with
+            {
+                DispId = 0,
+                Description = "One number for four equal distances, or the left, the top, the right and the bottom ones, with commas between them.",
+            }),
+        ],
+    };
+
+    private static MemberDescription[] Accessors(string name, string type) =>
+    [
+        new() { Name = name, Kind = MemberKind.PropertyGet, Type = type },
+        new() { Name = name, Kind = MemberKind.PropertyLet, Parameters = [Parameter("Value", type, byVal: true)] },
+    ];
+
+    // The values of a form's Theme. The names have a prefix: an enumeration's members are global in VBA.
+    private static readonly EnumDescription Themes = new()
+    {
+        Name = "ThemeConstants",
+        Description = "The colours a form is drawn in: the desktop's theme, light or dark.",
+        Members = [.. Enum.GetValues<FormTheme>().Select(theme => new EnumMemberDescription { Name = $"Theme{theme}", Value = (long)theme })],
+    };
 
     // The conversions between a form's units; the platform that runs the code computes them. A pixel is 1/96 inch.
     private static readonly ModuleDescription LengthConversions = new()
@@ -325,8 +370,8 @@ public sealed class RDFormsLibraries : ILibrarySource
     // The members whose values are lengths in pixels, which the model holds as Doubles; Move's are its arguments.
     internal static readonly HashSet<string> PixelLengths = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Left", "Top", "Width", "Height", "Move", "ScrollLeft", "ScrollTop", "ScrollWidth", "ScrollHeight", "TabFixedWidth", "TabFixedHeight",
-        "ListWidth", "ClientLeft", "ClientTop", "ClientWidth", "ClientHeight",
+        "Left", "Top", "Width", "Height", "MinWidth", "MinHeight", "MaxWidth", "MaxHeight", "Move", "ScrollLeft", "ScrollTop",
+        "ScrollWidth", "ScrollHeight", "TabFixedWidth", "TabFixedHeight", "ListWidth", "ClientLeft", "ClientTop", "ClientWidth", "ClientHeight",
     };
 
     private static MemberDescription WithDoubleLengths(MemberDescription member)
@@ -414,6 +459,10 @@ public sealed class RDFormsLibraries : ILibrarySource
             if (members[at] is { Kind: MemberKind.PropertyLet } let && string.Equals(let.Name, NameMember, StringComparison.OrdinalIgnoreCase))
                 members[at] = let with { Description = NameLetDescription };
 
+        // RDForms names what VB calls Align Dock, on every control that has a place, and names a form's default and cancel buttons in its
+        // DefaultButtonName and CancelButtonName, in place of each button's Default and Cancel. The model keeps the three for former documents.
+        members.RemoveAll(member => RemovedNames.Contains(member.Name));
+
         var described = head ?? new ClassDescription();
         // VB describes each of its two scroll bars by its orientation.
         var isScrollBar = fromVB is not null && FormsPortMap.VB6.TypeOf(fromVB.Name) is { Orientation: not null };
@@ -428,6 +477,9 @@ public sealed class RDFormsLibraries : ILibrarySource
             Events = [.. events],
         };
     }
+
+    // The members of the legacy classes that no class of RDForms has.
+    private static readonly HashSet<string> RemovedNames = new(StringComparer.OrdinalIgnoreCase) { P.Align.Name, P.Default.Name, P.Cancel.Name };
 
     private const string ScrollBarDescription = "Provides a scroll bar, horizontal or vertical by its Orientation.";
 
@@ -619,8 +671,8 @@ public sealed class RDFormsLibraries : ILibrarySource
         var members = declared.Members.ToList();
         bool Declared(string name) => members.Any(member => string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase));
         // A method the window answers for comes first: a running program reaches it where a model property has its name. What a list's Items,
-        // SelectedItem and SelectedValue give is RDForms' own, which VB does not declare, and so are its ValueMember and DisplayMember; a Frame's
-        // Controls and ActiveControl are MSForms'.
+        // SelectedItem and SelectedValue give is RDForms' own, which VB does not declare, and so are its ValueMember and DisplayMember, and any control's
+        // Anchor, Margin, Dock, GridRow and GridColumn, and a form's limits; a Frame's Controls and ActiveControl are MSForms'.
         foreach (var modelledClass in modelled)
         {
             foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name) && !IsRDFormsNewName(declared.Name, method.Name)
@@ -629,7 +681,9 @@ public sealed class RDFormsLibraries : ILibrarySource
                 members.AddRange(Added(MethodMembers(method, exported)));
             var settings = DesignerSettings.GetValueOrDefault(declared.Name) ?? [];
             foreach (var property in modelledClass.Properties.Where(property => !modelledClass.IsNotAvailableAtRunTime(property) && !Declared(property.Name)
-                && !ReferenceEquals(property, P.ValueMember) && !ReferenceEquals(property, P.DisplayMember)
+                && !ReferenceEquals(property, P.ValueMember) && !ReferenceEquals(property, P.DisplayMember) && FormLayout.Has(FormFormat.VB6, property)
+                // A VB6 form that is not ported has no Theme.
+                && !ReferenceEquals(property, P.Theme)
                 && !IsRDFormsNewName(declared.Name, property.Name) && !settings.Contains(property.Name, StringComparer.OrdinalIgnoreCase)))
                 members.AddRange(Added(PropertyAccessors(property, modelledClass.IsReadOnlyAtRunTimeOnAVisualBasic6Form(property), exported)));
         }
@@ -682,13 +736,15 @@ public sealed class RDFormsLibraries : ILibrarySource
     // Min and Max are Doubles where a scroll bar's are Integers, and an Orientation is not the Printer's.
     private static IEnumerable<MemberDescription> PropertyAccessors(PropertyDefinition property, bool readOnly, LibraryDescription exported)
     {
-        if (SharedAccessors(property.Name, exported) is { } shared && property.ValueType != typeof(ControlOrientation)
+        if (SharedAccessors(property.Name, exported) is { } shared && property.ValueType != typeof(ControlOrientation) && property.ValueType != typeof(PanelOrientation)
             && (property.ValueType != typeof(double) || TypeOf(Primary(shared)) == "Single"))
             return shared.Where(accessor => !readOnly || accessor.Kind == MemberKind.PropertyGet).Select(accessor => accessor with { Name = property.Name, DispId = null });
 
         var type = TypeOf(property.ValueType);
         var get = new MemberDescription { Name = property.Name, Kind = MemberKind.PropertyGet, Type = type };
-        return readOnly ? [get] : [get, new MemberDescription { Name = property.Name, Kind = MemberKind.PropertyLet, Parameters = [Parameter("Value", type, byVal: true)] }];
+        // A margin is assigned as its text, or as one number.
+        var assigned = property.ValueType == typeof(ControlMargin) ? "Variant" : type;
+        return readOnly ? [get] : [get, new MemberDescription { Name = property.Name, Kind = MemberKind.PropertyLet, Parameters = [Parameter("Value", assigned, byVal: true)] }];
     }
 
     // The accessors of a property of the name on the first of VB6.OLB's classes that declares one, or null where none does.
@@ -742,7 +798,11 @@ public sealed class RDFormsLibraries : ILibrarySource
         var type when type == typeof(PictureSizeMode) => "fmPictureSizeMode",
         var type when type == typeof(PicturePosition) => "fmPicturePosition",
         var type when type == typeof(MatchEntry) => "fmMatchEntry",
-        var type when type == typeof(ControlOrientation) => "fmOrientation",
+        var type when type == typeof(ControlOrientation) || type == typeof(PanelOrientation) => "fmOrientation",
+        var type when type == typeof(AnchorSides) => Anchors.Name,
+        var type when type == typeof(DockSide) => Docks.Name,
+        var type when type == typeof(ControlMargin) => MarginClass.Name,
+        var type when type == typeof(FormTheme) => Themes.Name,
         var type when type.IsEnum => "Long",
         _ => "Variant",
     };

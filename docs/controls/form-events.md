@@ -20,6 +20,30 @@ The root raises Resize for a change of size whether its window is shown, hidden,
 > [!NOTE]
 > **Not implemented.** On Linux, a window the user resizes or snaps leaves the root's `Width` and `Height` as they are and raises no Resize.
 
+### The order of the layout and Resize
+
+On a form in the format [2026.1](../format/index.md#20261), a new size does this, in order:
+
+1. Every control is put in its final place, as its [`Anchor`, its `Dock` or its panel](layout.md) says.
+2. The form raises its Resize, once. Its handler reads final places, and nothing moves afterwards to undo what it does.
+3. Each PictureBox whose size changed raises its own Resize, once, in the document's order, whatever container it is in.
+
+|Also|Resize|
+|---|---|
+|The form is shown for the first time|The form's, then that of each docked PictureBox, the top and bottom ones first, although no size changes.|
+|Code sizes a docked PictureBox|Each other PictureBox whose size that changes, then its own.|
+|The form is minimised|The form's alone.|
+
+On any other form, a VB6 form included, the form's Resize comes before its [aligned boxes](containers.md#an-aligned-picturebox) move, as in VB6. This handler puts a button, 32 high, above a StatusBar, 24 high, in a form that goes from 320 to 400 high:
+
+```vb
+Private Sub Form_Resize()
+    cmdOK.Top = StatusBar1.Top - cmdOK.Height - 8
+End Sub
+```
+
+In 2026.1, `StatusBar1.Top` is already 376, and the button goes to 336. On a VB6 form, in pixels, it is still 296, and the button goes to 256.
+
 ## Activation
 
 |Situation|Raised|
@@ -177,7 +201,17 @@ Three things are as in VB6 instead:
 
 ## Enter and Esc
 
-A CommandButton whose `Default` is True is the form's default button, and one whose `Cancel` is True its cancel button. Enter clicks the default button and Esc the cancel button from any control of the form, except that a focused CommandButton takes Enter itself and a ComboBox's open list keeps both keys.
+A form names its default button in `DefaultButtonName` and its cancel button in `CancelButtonName`, such as `DefaultButtonName="cmdSave"`, or `cmdSave(1)` for an element of a control array. Enter clicks the default button and Esc the cancel button from any control of the form, except that a focused CommandButton takes Enter itself and a ComboBox's open list keeps both keys.
+
+- An empty name, which a form has unless it sets one, means no button.
+- A name that no button of the form has is reported as the document is read, and no button is clicked. A program that assigns one gets error 380, and the name stays.
+- A UserControl whose `DefaultCancel` is True can be named.
+- A program that renames a button it added with `Controls.Add` renames it in these properties too.
+
+A form in the former format can say it on its buttons instead: where it sets no `DefaultButtonName`, it reads the name of the first CommandButton whose `Default` is True, and `CancelButtonName` the one whose `Cancel` is True. A VB6 form that is not ported has `Default` and `Cancel` only. A form in the format 2026.1 has neither: `Default="True"` is an unknown attribute there.
+
+> [!NOTE]
+> **Not implemented.** Enter and Esc raise nothing on a placed UserControl that is named.
 
 |Key|Raised|
 |---|---|
@@ -201,7 +235,7 @@ Private Sub Text1_KeyDown(KeyCode As Integer, Shift As Integer)
 End Sub
 ```
 
-Where more than one CommandButton has `Default` or `Cancel` True, the first the form holds takes the key. A default or cancel button that is hidden or disabled takes no key: Enter and Esc go to the focused control as other keys do. Neither case was measured with VB6: these two rules are RDForms' own.
+Where a form names none and more than one CommandButton has `Default` or `Cancel` True, the first the form holds takes the key. A default or cancel button that is hidden or disabled takes no key: Enter and Esc go to the focused control as other keys do. Neither case was measured with VB6: these two rules are RDForms' own.
 
 What a character typed in a ListBox selects is on the [Lists](lists.md) page.
 

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Rendering;
 using RDCore.Forms.Model;
@@ -34,7 +35,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// Each line of the caption is centred, or on the side its <c>Alignment</c> names, and a line wider than the button wraps where <c>WordWrap</c>
 /// is True. Where <c>AutoSize</c> is True, the button takes the size of its caption and its picture as a program sets one of them, or grows
-/// down at its width where <c>WordWrap</c> is True. A <c>BackStyle</c> of
+/// down at its width where <c>WordWrap</c> is True. On a form in the format 2026.1, a width or a height that isn't written is fitted as the
+/// button is shown. A <c>BackStyle</c> of
 /// Transparent paints no background, except where the theme colours the button, as while it is down.
 /// </para>
 /// </remarks>
@@ -107,6 +109,13 @@ public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesK
     {
         Show(e);
         ButtonFit.Follow(instance, e, ButtonFit.PushButton, face.PictureSize);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToLogicalTree(e);
+        ButtonFit.FitUnwritten(instance, ButtonFit.PushButton, face.PictureSize);
     }
 
     private void Show(ComponentPropertyChangedEventArgs e)

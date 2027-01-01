@@ -39,7 +39,11 @@ public sealed class RDFormsFrame : Control, IRDFormsContainer
         HorizontalAlignment = HorizontalAlignment.Left,
         VerticalAlignment = VerticalAlignment.Top,
     };
-    private readonly RDFormsEdge edge = new() { Edge = RDFormsEdgeStyle.Etched, Margin = new Thickness(0, 7, 0, 0) };
+    // The edge's top is 7 pixels down, through the middle of the caption's line, where Windows draws a group box's.
+    internal const double EdgeTop = 7;
+    internal const RDFormsEdgeStyle EdgeStyle = RDFormsEdgeStyle.Etched;
+
+    private readonly RDFormsEdge edge = new() { Edge = EdgeStyle, Margin = new Thickness(0, EdgeTop, 0, 0) };
     private IBrush background = Brushes.Transparent;
 
     static RDFormsFrame()
@@ -56,7 +60,6 @@ public sealed class RDFormsFrame : Control, IRDFormsContainer
     /// <exception cref="ArgumentException"><paramref name="instance"/> is not a Frame.</exception>
     public RDFormsFrame(ComponentInstance instance)
     {
-        // The edge's top is 7 pixels down, through the middle of the caption's line, where Windows draws a group box's.
         ComponentBinding.Bind(this, instance, ComponentClasses.Frame, Apply);
         // The controls it holds scroll by its ScrollLeft and ScrollTop; the caption and the edge stay.
         Scroller = new RDFormsScroller(instance, this, ChildHost, followsSize: false);

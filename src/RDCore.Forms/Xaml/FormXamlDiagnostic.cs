@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Resources;
+using RDCore.SDK.Workspace.Forms;
 
 namespace RDCore.Forms.Xaml;
 
@@ -15,7 +16,7 @@ public enum FormXamlDiagnosticKind
     MalformedDocument,
     /// <summary>
     /// The document's root element is not a Form, an MDIForm, a UserControl or a PropertyPage in the
-    /// <see cref="FormXaml.Namespace"/> namespace, so it holds no form.
+    /// <see cref="FormXaml.Namespace2026_1"/> or the <see cref="FormXaml.Namespace"/> namespace, so it holds no form.
     /// </summary>
     NotAForm,
     /// <summary>
@@ -58,6 +59,20 @@ public enum FormXamlDiagnosticKind
     /// <see cref="Model.UnmodelledComponent"/>, its own contents included.
     /// </summary>
     UnplaceableComponent,
+    /// <summary>
+    /// The document is in a later format than this version reads, so it holds no form this version can show. It is the read's only diagnostic.
+    /// </summary>
+    LaterFormat,
+    /// <summary>
+    /// A document in the format 2026.1 uses something reserved for a later version of RDForms, so it holds no form this version can show: a
+    /// <c>ViewModel</c> or a <c>BindingContext</c>, or a value that starts with <c>{</c>. It is the read's only diagnostic, and about the first one.
+    /// </summary>
+    ReservedForLaterVersion,
+    /// <summary>
+    /// A file that a picture's path names was not opened, or holds no picture that the property can show, so the form has none there. The path is kept
+    /// (<see cref="Model.ComponentInstance.PicturePath"/>).
+    /// </summary>
+    PictureNotRead,
 }
 
 /// <summary>
@@ -95,22 +110,38 @@ public sealed record FormXamlDiagnostic(FormXamlDiagnosticKind Kind, FormXamlSev
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Line}: {Severity}: {Message}");
 }
 
-// The diagnostics of one read, each message taken from the resources in the current UI culture, in the order they were found: the
-// document's order.
+// The diagnostics of one read, each message taken from the resources in the current UI culture, in the document's order.
 internal sealed class FormXamlDiagnosticBag
 {
     private static readonly ResourceManager Messages = new("RDCore.Forms.Xaml.FormXamlMessages", typeof(FormXamlDiagnosticBag).Assembly);
 
     private readonly List<FormXamlDiagnostic> diagnostics = [];
+    private bool isRefused;
 
     public IReadOnlyList<FormXamlDiagnostic> Items => diagnostics;
+
+    // A sentence that is an argument of a message.
+    public static string Text(string name, params object?[] arguments) =>
+        string.Format(CultureInfo.CurrentCulture, Messages.GetString(name, CultureInfo.CurrentUICulture) ?? name, arguments);
 
     public void Add(FormXamlDiagnosticKind kind, int line, params object?[] arguments) => Add(kind, SeverityOf(kind), line, arguments);
 
     public void Add(FormXamlDiagnosticKind kind, FormXamlSeverity severity, int line, params object?[] arguments)
     {
+        if (isRefused)
+            return;
         var format = Messages.GetString(kind.ToString(), CultureInfo.CurrentUICulture) ?? kind.ToString();
-        diagnostics.Add(new FormXamlDiagnostic(kind, severity, line, string.Format(CultureInfo.CurrentCulture, format, arguments)));
+        // In the document's order: what is checked once the whole form is read goes before what is further down.
+        var at = diagnostics.FindLastIndex(known => known.Line <= line) + 1;
+        diagnostics.Insert(at, new FormXamlDiagnostic(kind, severity, line, string.Format(CultureInfo.CurrentCulture, format, arguments)));
+    }
+
+    // What a later version of RDForms is needed for, in the SDK's words: the one thing the read says.
+    public void Refuse(FormXamlDiagnosticKind kind, int line, FormDesignerFormatException refusal)
+    {
+        isRefused = true;
+        diagnostics.Clear();
+        diagnostics.Add(new FormXamlDiagnostic(kind, FormXamlSeverity.Error, line, refusal.Message));
     }
 
     private static FormXamlSeverity SeverityOf(FormXamlDiagnosticKind kind) => kind switch

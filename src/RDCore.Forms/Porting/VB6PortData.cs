@@ -107,6 +107,9 @@ internal static class VB6PortData
             new Dictionary<object, object> { [0] = 1, [1] = 0 },
             new Dictionary<string, string> { ["ccOrientationHorizontal"] = "1", ["ccOrientationVertical"] = "0" })),
 
+        // What docks a control is its Dock in RDForms, on every control that has a place, with Align's numbers. A form that is not ported keeps Align.
+        .. new[] { "PictureBox", "Data", ProgressBar }.Select(c => Member(c, "Align", "Dock", None)),
+
         // RDForms' bar is always smooth: it has no Scrolling.
         Member(ProgressBar, "Scrolling", "Scrolling", None),
     ];

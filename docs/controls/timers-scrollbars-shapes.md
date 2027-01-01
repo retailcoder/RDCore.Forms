@@ -49,7 +49,7 @@ A form draws nothing while a program computes, until `DoEvents` or the end of th
 |`Value`|0|A Double from `Min` to `Max`. Any other value is error 380. It is the default member.|
 |`Min`, `Max`|0 and 100|Doubles. Setting one does not change `Value`: a bar whose `Value` is then outside them is empty or full. With a `Min` greater than `Max`, the bar fills as `Value` goes down. With both the same, it is empty.|
 |`Orientation`|Auto|As a ScrollBar's. A horizontal bar fills from the left, and a vertical one from the bottom.|
-|`Align`|None|Docks the bar to an edge of its form, as [an aligned PictureBox](containers.md#an-aligned-picturebox).|
+|`Dock`|None|[Docks](layout.md#dock) the bar to an edge. It is `Align` in a document that is not in the format [2026.1](../format/index.md#20261) and in the code of a VB6 form that is not ported, where the bar is docked as [an aligned PictureBox](containers.md#an-aligned-picturebox).|
 |`BorderStyle`, `Appearance`|None, 3-D|A single border is a sunken edge when 3-D, and one pixel wide when flat.|
 
 It raises Changed when its `Value` changes. It has no Click, and does not take the focus.

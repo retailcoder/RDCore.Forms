@@ -73,7 +73,7 @@ public sealed class DesignerFactsTests
         {
             foreach (var choice in property.Choices)
             {
-                var document = Document(owner, $"{property.Name}=\"{choice}\"");
+                var document = Document(owner, property, choice);
 
                 var read = FormXaml.Read(document);
 
@@ -95,6 +95,7 @@ public sealed class DesignerFactsTests
             "SpinButton:Changed", "MultiPage:Changed", "TabStrip:Changed", "DriveListBox:Changed", "DirListBox:Changed", "ProgressBar:Changed",
             "DataGrid:SelectionChanged", "TreeView:SelectionChanged", "StatusBar:ItemClick", "Timer:Timer",
             "Data:", "Shape:", "Line:", "ImageList:", "CommonDialog:", "Page:",
+            "StackPanel:", "WrapPanel:", "DockPanel:", "GridPanel:",
         ];
 
         CollectionAssert.AreEquivalent(table, ComponentClasses.All.Select(c => $"{c.ClassName}:{c.DefaultEvent?.Name}").ToArray());
@@ -117,10 +118,10 @@ public sealed class DesignerFactsTests
     [TestMethod]
     [DataRow("RDForms.Form")]
     [DataRow("RDForms.Frame")]
-    public void TheToolbox_OfAFormOrAFrame_IsEveryControlButAPageAndTheDataControl(string container)
+    public void TheToolbox_OfAFormOrAFrame_IsEveryControlButAPageAPanelAndTheDataControl(string container)
     {
         var expected = ComponentClasses.All
-            .Where(c => c.Kind == ComponentKind.Control && c != ComponentClasses.Page && c != ComponentClasses.Data)
+            .Where(c => c.Kind == ComponentKind.Control && c != ComponentClasses.Page && c != ComponentClasses.Data && !ComponentClasses.IsPanel(c))
             .ToArray();
 
         var offered = ComponentClasses.AddableTo(ComponentClasses.ByTypeName(container)!).ToArray();
@@ -236,16 +237,17 @@ public sealed class DesignerFactsTests
         }
     }
 
-    // A document with one component of the class, named Sample1, that has the attribute.
-    internal static string Document(ComponentClass owner, string attribute)
+    // A document with one component of the class, named Sample1, that has the property: in the former format where that has it.
+    internal static string Document(ComponentClass owner, PropertyDefinition property, string value)
     {
-        const string Start = $"xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"1\"";
+        var attribute = $"{property.Name}=\"{value}\"";
+        var start = FormLayout.Has(FormFormat.Former, property) && !ComponentClasses.IsPanel(owner) ? $"xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"1\"" : $"xmlns=\"{FormXaml.Namespace2026_1}\"";
         if (owner.Kind == ComponentKind.Root)
-            return $"<{owner.ClassName} {Start} Name=\"Sample1\" {attribute} />";
+            return $"<{owner.ClassName} {start} Name=\"Sample1\" {attribute} />";
 
         var element = $"<{owner.ClassName} Name=\"Sample1\" {attribute} />";
         if (owner == ComponentClasses.Page)
             element = $"<MultiPage Name=\"Pages1\">{element}</MultiPage>";
-        return $"<Form {Start} Name=\"Form1\">{element}</Form>";
+        return $"<Form {start} Name=\"Form1\">{element}</Form>";
     }
 }

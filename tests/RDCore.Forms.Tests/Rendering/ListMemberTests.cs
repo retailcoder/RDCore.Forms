@@ -33,7 +33,7 @@ public sealed class ListMemberTests
             list.Set(P.DropDownStyle, chosen);
         list.SetContainer(root);
         var sink = new RecordingSink();
-        var window = new RDFormsFormWindow(new FormDefinition(root));
+        var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
         RDFormsControl.SetEventSink(window, sink);
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -299,7 +299,7 @@ public sealed class ListMemberTests
             var list = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.Left, 8d).Set(P.Top, 8d).Set(P.Width, 120d).Set(P.Height, 90d)
                 .SetItems(["a", "b", "c"]).Set(P.SelectionMode, SelectionMode.Multiple);
             list.SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, new RecordingSink());
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -456,13 +456,16 @@ public sealed class ListMemberTests
     }
 
     [TestMethod]
-    public void AComboBox_HasNoSelectedAndNoSelCount_AndAListBoxNoColumn_AsVB6sHaveNone()
+    public void AComboBox_HasNoSelectedAndNoSelCount_AndAListHasNoColumn()
     {
         Assert.IsNull(ComponentClasses.ComboBox.Method("Selected"));
         Assert.IsNull(ComponentClasses.ComboBox.Method("SelCount"));
-        // Column is an MSForms ListBox's: VB6's ListBox has no member of that name, and a program's call is 438.
-        Assert.IsNull(ComponentClasses.ListBox.Method("Column"));
-        Assert.IsNull(ComponentClasses.ListBox.Property("Column"));
+        // Column is an MSForms list's. VB6's lists and RDForms' have no member of that name, and a program's call is 438.
+        foreach (var list in new[] { ComponentClasses.ListBox, ComponentClasses.ComboBox })
+        {
+            Assert.IsNull(list.Method("Column"));
+            Assert.IsNull(list.Property("Column"));
+        }
     }
 
     // As measured with VB6: TopIndex takes 0 to ItemCount - 1, an Integer.
@@ -530,7 +533,7 @@ public sealed class ListMemberTests
         {
             var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
             var form = new FormDefinition(root);
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             RDFormsControl.SetEventSink(window, new RecordingSink());
             window.Show();
             Dispatcher.UIThread.RunJobs();

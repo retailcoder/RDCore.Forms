@@ -60,7 +60,7 @@ public sealed class ContainerMemberTests
         UI.Run(() =>
         {
             var form = Form();
-            var window = new RDFormsFormWindow(form);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
 
             Assert.AreSame(form.Find("MultiPage1"), ((Pages)Read(window, "MultiPage1", "Pages")!).MultiPage);
             Assert.AreSame(form.Find("PageA"), Read(window, "MultiPage1", "SelectedItem"));
@@ -77,7 +77,7 @@ public sealed class ContainerMemberTests
     {
         UI.Run(() =>
         {
-            var window = new RDFormsFormWindow(Form());
+            var window = new RDFormsFormWindow(Form(), TestLetCoercion.Instance);
 
             foreach (var (component, member) in new[]
             {
@@ -97,7 +97,7 @@ public sealed class ContainerMemberTests
         var (others, moved, shown, active, raised) = UI.Run(() =>
         {
             var form = Form();
-            var window = new RDFormsFormWindow(form) { Program = new RDFormsProgram() };
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance) { Program = new RDFormsProgram() };
             var sink = new RecordingSink();
             RDFormsControl.SetEventSink(window, sink);
             window.Show();
@@ -134,7 +134,7 @@ public sealed class ContainerMemberTests
         var states = UI.Run(() =>
         {
             var form = Form();
-            var window = new RDFormsFormWindow(form) { Program = new RDFormsProgram() };
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance) { Program = new RDFormsProgram() };
             window.Show();
             Dispatcher.UIThread.RunJobs();
             window.View.ControlOf(form.Find("TextBox4")!)!.Focus();
@@ -164,7 +164,7 @@ public sealed class ContainerMemberTests
         var active = UI.Run(() =>
         {
             var form = Form();
-            var window = new RDFormsFormWindow(form) { Program = new RDFormsProgram() };
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance) { Program = new RDFormsProgram() };
             window.Show();
             Dispatcher.UIThread.RunJobs();
             window.Invoke(form.Find(focused)!, Methods.SetFocus, []);
@@ -185,7 +185,7 @@ public sealed class ContainerMemberTests
         var looks = UI.Run(() =>
         {
             var form = Form();
-            var window = new RDFormsFormWindow(form) { Program = new RDFormsProgram() };
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance) { Program = new RDFormsProgram() };
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var button = ContainerControls.Of(form, form.Find("Frame1")!).Add("RDForms.CommandButton", "cmdNew").Set(P.Visible, true);

@@ -1,6 +1,7 @@
 using RDCore.Forms.Import.VB6;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
+using RDCore.Forms.Porting;
 using RDCore.Forms.Tests.Model;
 using P = RDCore.Forms.Model.Properties;
 
@@ -31,6 +32,8 @@ public sealed class GoldenRoundTripTests
         var import = VB6FormReader.ReadFile(Path.Combine(Fixtures, fixture));
 
         Assert.IsNotNull(import.Form, fixture);
+        // As its document says it: FormUpgradeTests compares that with the form read.
+        FormUpgrade.Apply(import.Form, LegacyStack.FirstOnTopInTwoPlanes);
         FormModelAssert.RoundTripsThroughXaml(import.Form);
     }
 
@@ -40,6 +43,9 @@ public sealed class GoldenRoundTripTests
     {
         var type = ComponentClasses.ByTypeName(typeName)!;
         var (form, component) = FormWith(type);
+        // A form names only a button it has.
+        if (type.Has(P.DefaultButtonName))
+            new ComponentInstance(ComponentClasses.CommandButton, "Sample2").SetContainer(component);
 
         var unvaried = SetEveryPropertyOffItsDefault(component);
 
@@ -98,7 +104,7 @@ public sealed class GoldenRoundTripTests
             return (new FormDefinition(only), only);
         }
 
-        var root = new ComponentInstance(ComponentClasses.Form, "Form1");
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1") { Format = ComponentClasses.IsPanel(type) ? FormFormat.V2026_1 : FormFormat.Former };
         var component = new ComponentInstance(type, "Sample1");
         if (!TryPlace(component, root))
         {
@@ -132,15 +138,15 @@ public sealed class GoldenRoundTripTests
     }
 
     // Sets each of the component's properties, in its class's order, to the first value off its default that it takes. Returns the
-    // properties that took none. A run-time-only property is not part of a document, so it is left as it is. Align goes last: a docked
-    // box keeps the place its layout gives it, in place of the one set.
+    // properties that took none. A run-time-only property is not part of a document, so it is left as it is, and so is one the format of
+    // the form lacks. Align goes last: a docked box keeps the place its layout gives it, in place of the one set.
     private static List<string> SetEveryPropertyOffItsDefault(ComponentInstance component)
     {
         var unvaried = new List<string>();
         // A StatusBar is docked by default.
         if (component.Class.Has(P.Align))
             component.Set(P.Align, Align.None);
-        foreach (var property in component.Class.Properties.Where(p => !p.RunTimeOnly).OrderBy(p => ReferenceEquals(p, P.Align)))
+        foreach (var property in component.Class.Properties.Where(p => !p.RunTimeOnly && FormLayout.Has(component.Format, p)).OrderBy(p => ReferenceEquals(p, P.Align)))
         {
             var varied = false;
             foreach (var candidate in Candidates(property, component.Class.DefaultOf(property)))
@@ -170,7 +176,7 @@ public sealed class GoldenRoundTripTests
         if (type.IsEnum)
             return [.. Enum.GetValues(type).Cast<object>().Reverse()];
         if (type == typeof(string))
-            return [$"{property.Name} <é & \"x\">", "x", "1", "C:\\"];
+            return [$"{property.Name} <é & \"x\">", "x", "1", "C:\\", "Sample2"];
         if (type == typeof(double))
             return [.. new[] { 12.5, 1, 0.75, 100, 2 }.Select(d => (object)((origin is double o ? o : 0) + d)), 0.5];
         if (type == typeof(int))
@@ -179,6 +185,8 @@ public sealed class GoldenRoundTripTests
             return [.. new[] { 3, 1, 2, 100 }.Select(d => (object)(short)((origin is short o ? o : 0) + d)), (short)-1];
         if (type == typeof(byte))
             return [.. new[] { 3, 1, 2 }.Select(d => (object)(byte)((origin is byte o ? o : 0) + d))];
+        if (type == typeof(ControlMargin))
+            return [new ControlMargin(1, 2, 3, 4.5)];
         if (type == typeof(FormColor))
             return [FormColor.FromRgb(0x12, 0x34, 0x56), FormColor.FromSystem(SystemColor.Highlight)];
         if (type == typeof(FormFont))

@@ -6,6 +6,8 @@ A component holds its `Font` at the size VB6 draws it at, [`FormFont.AtDrawnSize
 
 A control's `Font` on an RDForms form is one object that is both a `stdole.StdFont` and an `RDForms.Font`, as a UserForm control's is a `StdFont` and an MSForms `Font` in Excel. `TypeOf` is True for either type, a variable of either type takes the font, and it is the same object either way. `TypeName` gives `Font` through a variable of any type, as VB6 and Excel give for a `StdFont`; MSForms gives `IFont` for a UserForm control's font.
 
+On a form in the format [2026.1](../format/index.md#20261), a control has each part of the font it does not set from its container. The `Font` object a program keeps follows it: after `Set f = Label1.Font`, a new size for the form is `f.Size` too.
+
 ## Size
 
 A font is drawn at a whole number of pixels, 96 to an inch, so its size is a multiple of 0.75 points.

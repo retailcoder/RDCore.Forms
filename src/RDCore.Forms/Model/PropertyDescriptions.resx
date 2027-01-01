@@ -15,6 +15,33 @@
   <data name="Align" xml:space="preserve">
     <value>The edge of the form it is docked to. None leaves it where you put it.</value>
   </data>
+  <data name="Anchor" xml:space="preserve">
+    <value>The sides of its container it is held to, such as Left, Bottom. Held to two opposite sides, it stretches with it.</value>
+  </data>
+  <data name="Margin" xml:space="preserve">
+    <value>Its distances from the sides of its container, in pixels: 8 for all four, or left, top, right, bottom.</value>
+  </data>
+  <data name="Dock" xml:space="preserve">
+    <value>The edge of its container it takes whole. None leaves it where you put it.</value>
+  </data>
+  <data name="GridRow" xml:space="preserve">
+    <value>The row of the grid it is in, from 0.</value>
+  </data>
+  <data name="GridColumn" xml:space="preserve">
+    <value>The column of the grid it is in, from 0.</value>
+  </data>
+  <data name="Padding" xml:space="preserve">
+    <value>The distances between its sides and what it holds, in pixels: 8 for all four, or left, top, right, bottom.</value>
+  </data>
+  <data name="Spacing" xml:space="preserve">
+    <value>The distance between two of the controls it holds, in pixels.</value>
+  </data>
+  <data name="RowHeights" xml:space="preserve">
+    <value>The heights of its rows, with commas between them: pixels, Auto, or * for a share of the rest, such as 32, Auto, *.</value>
+  </data>
+  <data name="ColumnWidths" xml:space="preserve">
+    <value>The widths of its columns, with commas between them: pixels, Auto, or * for a share of the rest, such as 96, Auto, *.</value>
+  </data>
   <data name="AutoSize" xml:space="preserve">
     <value>Resizes the control to fit its caption, its text or its picture.</value>
   </data>
@@ -47,6 +74,18 @@
   </data>
   <data name="ScrollTop" xml:space="preserve">
     <value>How far it is scrolled down when it opens, in pixels.</value>
+  </data>
+  <data name="MinWidth" xml:space="preserve">
+    <value>The smallest width it can have, in pixels. 0 sets no limit.</value>
+  </data>
+  <data name="MinHeight" xml:space="preserve">
+    <value>The smallest height it can have, in pixels. 0 sets no limit.</value>
+  </data>
+  <data name="MaxWidth" xml:space="preserve">
+    <value>The largest width it can have, in pixels. 0 sets no limit.</value>
+  </data>
+  <data name="MaxHeight" xml:space="preserve">
+    <value>The largest height it can have, in pixels. 0 sets no limit.</value>
   </data>
   <data name="ScrollWidth" xml:space="preserve">
     <value>The width of the area to scroll, in pixels. 0 scrolls nothing.</value>
@@ -175,7 +214,7 @@
     <value>How solid the control is, from 0 (not seen) to 1 (solid). It still takes the mouse at 0.</value>
   </data>
   <data name="Orientation" xml:space="preserve">
-    <value>Horizontal or vertical. Auto follows the control's shape.</value>
+    <value>Horizontal or vertical. Where there is an Auto, it follows the control's shape.</value>
   </data>
   <data name="Picture" xml:space="preserve">
     <value>The picture shown. A CommandButton, CheckBox or OptionButton shows it only when Graphical. A Page does not draw it.</value>
@@ -225,6 +264,9 @@
   <data name="Cancel" xml:space="preserve">
     <value>Clicks this button when the user presses Esc.</value>
   </data>
+  <data name="CancelButtonName" xml:space="preserve">
+    <value>The name of the button clicked when the user presses Esc.</value>
+  </data>
   <data name="CancelError" xml:space="preserve">
     <value>Raises error 32755 when the user cancels. False makes the method return False.</value>
   </data>
@@ -239,6 +281,9 @@
   </data>
   <data name="Default" xml:space="preserve">
     <value>Clicks this button when the user presses Enter.</value>
+  </data>
+  <data name="DefaultButtonName" xml:space="preserve">
+    <value>The name of the button clicked when the user presses Enter.</value>
   </data>
   <data name="DefaultCursorType" xml:space="preserve">
     <value>Kept from VB6. It has no effect.</value>
@@ -364,7 +409,7 @@
     <value>How much the value changes with a click on an arrow.</value>
   </data>
   <data name="Sorted" xml:space="preserve">
-    <value>Keeps the items in alphabetical order.</value>
+    <value>Keeps the items sorted by their text.</value>
   </data>
   <data name="System" xml:space="preserve">
     <value>Lists system files too.</value>
@@ -431,6 +476,9 @@
   </data>
   <data name="Tag" xml:space="preserve">
     <value>A text of your own. RDForms does nothing with it.</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>The form's colors: System follows the desktop, or Light or Dark. A color set as RGB stays.</value>
   </data>
   <data name="ToolTipText" xml:space="preserve">
     <value>The text shown when the pointer rests on it. Empty shows none.</value>

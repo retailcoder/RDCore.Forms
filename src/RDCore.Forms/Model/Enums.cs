@@ -193,6 +193,61 @@ public enum Align
 }
 
 /// <summary>
+/// The edge of its container a control is docked to: its <c>Dock</c>. The numbers are those of <see cref="Align"/>.
+/// </summary>
+public enum DockSide
+{
+    /// <summary>
+    /// Not docked.
+    /// </summary>
+    None = 0,
+    /// <summary>
+    /// Docked to the top.
+    /// </summary>
+    Top = 1,
+    /// <summary>
+    /// Docked to the bottom.
+    /// </summary>
+    Bottom = 2,
+    /// <summary>
+    /// Docked to the left.
+    /// </summary>
+    Left = 3,
+    /// <summary>
+    /// Docked to the right.
+    /// </summary>
+    Right = 4,
+}
+
+/// <summary>
+/// The sides of its container a control is held to, in any combination: its <c>Anchor</c>. A document writes several with commas, as <c>Left, Bottom</c>.
+/// </summary>
+[Flags]
+public enum AnchorSides
+{
+    /// <summary>
+    /// Held to no side: its centre keeps its distance from the middle.
+    /// </summary>
+    None = 0,
+    /// <summary>
+    /// Held to the left.
+    /// </summary>
+    Left = 1,
+    /// <summary>
+    /// Held to the top.
+    /// </summary>
+    Top = 2,
+    /// <summary>
+    /// Held to the right.
+    /// </summary>
+    Right = 4,
+    /// <summary>
+    /// Held to the bottom.
+    /// </summary>
+    Bottom = 8,
+}
+
+/// <summary>
 /// Where a Label draws its picture against its caption: its <c>PicturePosition</c>, an RD-VBA addition with the values of MSForms'
 /// <c>fmPicturePosition</c>. The first word places the picture, the second aligns the caption with it.
 /// </summary>
@@ -828,6 +883,22 @@ public enum ControlOrientation
     Vertical = 0,
     /// <summary>
     /// Horizontal: a scroll bar's or a ProgressBar's ends, or a SpinButton's arrows, are side by side.
+    /// </summary>
+    Horizontal = 1,
+}
+
+/// <summary>
+/// Which way a StackPanel or a WrapPanel places its children, one after the other: its <c>Orientation</c>. The numbers are those of
+/// <see cref="ControlOrientation"/>.
+/// </summary>
+public enum PanelOrientation
+{
+    /// <summary>
+    /// From top to bottom.
+    /// </summary>
+    Vertical = 0,
+    /// <summary>
+    /// From left to right.
     /// </summary>
     Horizontal = 1,
 }

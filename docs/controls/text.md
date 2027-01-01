@@ -4,7 +4,7 @@ Label and TextBox. The behaviour below was measured with VB6.
 
 ## Label
 
-[`RDFormsLabel`](../api/RDCore.Forms.Avalonia.Controls.RDFormsLabel.yml) is windowless: it takes no focus, and it is under every windowed control in its container.
+[`RDFormsLabel`](../api/RDCore.Forms.Avalonia.Controls.RDFormsLabel.yml) is windowless: it takes no focus, and on a form in a format before 2026.1 it is under every windowed control in its container.
 
 |Property|Behaviour|
 |---|---|
@@ -35,6 +35,12 @@ A Label whose `AutoSize` is set fits itself to its caption, in its `Font` and in
 - A fit takes `Left`, `Top` and the width to whole pixels. A fit from a `Width` set keeps the width as set where the lines fit it.
 - The label keeps its left edge, its right edge where `Alignment` is right, or its centre where it is centred.
 - A `Height` set by a program, or a `Width` without `WordWrap`, stays until the next fit.
+
+On a form in the format [2026.1](../format/index.md#20261), a label is also fitted as the form loads:
+
+- A `Width` or a `Height` that the document doesn't write is fitted to the caption.
+- Where `WordWrap` is set and the `Anchor` or the `Dock` gives the label its width, its height is that of its lines at that width, whatever `Height` the document writes.
+- A height that the `Anchor` or the `Dock` gives stays.
 
 ### Picture
 

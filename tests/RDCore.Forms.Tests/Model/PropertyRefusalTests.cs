@@ -25,7 +25,8 @@ public sealed class PropertyRefusalTests
             "^O", "ab",
         ];
         var properties = ComponentClasses.All.SelectMany(owner => owner.Properties.Select(property => (Owner: owner, Property: property)))
-            .Where(pair => !pair.Property.RunTimeOnly)
+            // Which names a form's default and cancel buttons take depends on the buttons it has, not on the text alone.
+            .Where(pair => !pair.Property.RunTimeOnly && pair.Property != P.DefaultButtonName && pair.Property != P.CancelButtonName)
             .DistinctBy(pair => pair.Property)
             .ToArray();
         var outcomes = new HashSet<bool>();
@@ -34,7 +35,7 @@ public sealed class PropertyRefusalTests
         {
             foreach (var text in texts)
             {
-                var document = DesignerFactsTests.Document(owner, $"{property.Name}=\"{SecurityElement.Escape(text)}\"");
+                var document = DesignerFactsTests.Document(owner, property, SecurityElement.Escape(text));
 
                 var refused = FormXaml.Read(document).Diagnostics.Any(d => d.Kind == FormXamlDiagnosticKind.InvalidValue);
 

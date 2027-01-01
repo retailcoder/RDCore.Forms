@@ -34,6 +34,8 @@ A read returns a [`VB6FormImport`](../api/RDCore.Forms.Import.VB6.VB6FormImport.
 |`UnmodelledRoot`|A root block that is not a form's, kept as text.|
 |`Diagnostics`|What the import reports, in the order of the lines it is about.|
 
+`FormXaml.Write` and `WritePorted` write the form with `Theme="Light"`, so that it looks as it did in VB6. A VB6 form that is not ported has no `Theme` and is light. See [Theme](../controls/index.md#theme).
+
 ## What is kept, reported and left out
 
 A read does not throw on what a file holds. It keeps what the model cannot hold as text, and reports it:
@@ -64,6 +66,18 @@ A `ScaleMode` of twips is VB6's default, which its files leave out. The form rea
 
 A control that writes no `Font`, on a form that writes one, takes a copy of the form's font.
 
+## Ported to an RDForms document
+
+`FormXaml.WritePorted` writes the form in the format [2026.1](../format/index.md#20261), with the picture the VB6 form has:
+
+- Each container's controls are in the order from the bottom one to the top one, the windowless ones first. With `ControlsOrder="FrontToBack"`, the form's `Controls` are in the VB6 file's order, except where an aligned box, or a windowless control that the file has before one with a window, makes the port write the controls in another one: a toolbar and a box at the side can be swapped.
+- A PictureBox aligned to an edge of the form is docked there with `Dock`, at the same place.
+- `DefaultButtonName` and `CancelButtonName` name the first button whose `Default` or `Cancel` is True.
+- A control writes its font, its colours and its `RightToLeft` only where they are not its container's.
+- A control that is over one aligned box and under another can be drawn over or under both, as no order of the document keeps the two.
+
+Where the form's code sets a control's `Align`, or the font, the colours or the `RightToLeft` of the form or another container, give `WritePorted` a [`PortedFormCode`](../api/RDCore.Forms.Porting.PortedFormCode.yml) that says so.
+
 ## Change and Click handlers
 
 [`FormsPortMap.VB6`](../api/RDCore.Forms.Porting.FormsPortMap.yml) gives the RDForms event that a ported form hears in place of each Change and Click handler of a VB6 control. A VB6 form that is not ported hears VB6's own events under VB6's names ([Changed](../controls/form-events.md#changed)).
@@ -89,6 +103,7 @@ A VB6 form that is not ported keeps VB6's names. RDForms' own names, which the r
 |A ComboBox's `Style`|`DropDownStyle`.|
 |A CommandButton's, a CheckBox's and an OptionButton's `Style`|`ButtonStyle`.|
 |A CheckBox's and an OptionButton's `Alignment`|`CheckAlign`.|
+|The `Align` of a PictureBox, a Data control and a ProgressBar|`Dock`, with the same numbers, once the form is ported.|
 |A Shape's and a Line's `BorderStyle` and `BorderWidth`|`LineStyle` and `LineWidth`.|
 |A form's, a PictureBox's and a UserControl's `DrawWidth`|`LineWidth`.|
 |A ListBox's and a ComboBox's `ItemData`|Each item's `Value`, a Long: 0 included, where one item of the list has another number. Where every number is 0, an item's `Value` is its text.|

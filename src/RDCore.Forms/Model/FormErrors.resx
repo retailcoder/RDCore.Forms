@@ -75,6 +75,9 @@
   <data name="Error387" xml:space="preserve">
     <value>'{0}' property can't be set on this control</value>
   </data>
+  <data name="Error387Panel" xml:space="preserve">
+    <value>'{0}' property can't be set on this control: a {1} places this control</value>
+  </data>
   <data name="Error393" xml:space="preserve">
     <value>Get not supported at runtime</value>
   </data>

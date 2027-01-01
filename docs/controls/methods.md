@@ -12,7 +12,7 @@ window.Invoke(text, Methods.Move, [FormValue.FromSingle(600), FormValue.FromSing
 window.Invoke(text, Methods.SetFocus, []);
 ```
 
-An argument left out is `null`, and the list ends at the last one given. A `Variant` parameter takes any value, and the method coerces it.
+An argument left out is `null`, and the list ends at the last one given. A `Variant` parameter takes any value, and the window has the program's [`ILetCoercion`](index.md#showing-a-form) convert it to the type the method needs.
 
 |Class|Methods|
 |---|---|
@@ -84,7 +84,7 @@ The events of the move are as the [Form events](form-events.md#leaving-a-control
 
 ## ZOrder
 
-`ZOrder [Position]` moves a control within its plane in its container (measured with VB6). A windowless control stays under every windowed one, and a container takes its controls with it.
+`ZOrder [Position]` moves a control over or under the others of its container. A container takes its controls with it. On a form in a format before 2026.1, a windowless control stays under every windowed one (measured with VB6).
 
 |`Position`|Behaviour|
 |---|---|

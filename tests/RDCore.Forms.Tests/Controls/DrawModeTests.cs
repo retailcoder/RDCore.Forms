@@ -185,7 +185,7 @@ public sealed class DrawModeTests
                 .Set(P.BackColor, Grey).Set(P.Picture, Quadrants());
             var box = Box(Quadrants()).Set(P.Left, 200d).Set(P.Top, 10d);
             box.SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root));
+            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var rows = new List<string>();

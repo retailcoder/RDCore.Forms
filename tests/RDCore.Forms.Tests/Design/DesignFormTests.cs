@@ -57,7 +57,7 @@ public sealed class DesignFormTests
     public void AControlPutWhereItIs_StaysThere()
     {
         var culture = CultureInfo.GetCultureInfo("en-CA");
-        var inside = FormDesign.Classes(culture).Where(c => c.ClassName != "Page" && c.CanMove).ToArray();
+        var inside = FormDesign.Classes(culture).Where(c => c.ClassName != "Page" && !c.ClassName.EndsWith("Panel", StringComparison.Ordinal) && c.CanMove).ToArray();
         var document = Form("<Line Name=\"level\" X1=\"50\" Y1=\"100\" X2=\"150\" Y2=\"100\" /><Line Name=\"back\" X1=\"90\" Y1=\"20\" X2=\"30\" Y2=\"60\" />"
             + "<Frame Name=\"box\" Left=\"20\" Top=\"30\" Width=\"100\" Height=\"90\"><Line Name=\"held\" X1=\"5\" Y1=\"6\" X2=\"5\" Y2=\"40\" /></Frame>");
         foreach (var added in inside)
@@ -104,6 +104,22 @@ public sealed class DesignFormTests
         Assert.AreEqual(document.Replace("Top=\"10\"", "Top=\"15\""), Edited(document, edit));
     }
 
+    // The picture has the running form's order, and the document its own: an edit of another control makes no new form.
+    [TestMethod]
+    public void ASortedList_IsShownInOrder_AndReadAsItIs()
+    {
+        var document = Form("""<ListBox Name="l" Sorted="True"><ListBox.Items><ListItem Text="b" /><ListItem Text="a" /></ListBox.Items></ListBox><Label Name="x" Caption="1" />""");
+        var (read, rebuilds) = Headless.Headless.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(document);
+            var form = design.Read(document.Replace("Caption=\"1\"", "Caption=\"2\"")).Form!;
+            return (string.Concat(form.Find("l")!.Get(RDCore.Forms.Model.Properties.Items).Select(item => item.Text)), design.Rebuilds);
+        });
+
+        Assert.AreEqual(("ba", 1), (read, rebuilds));
+    }
+
     private static string Edited(string document, DesignEdit edit)
     {
         Assert.IsNull(edit.Problem);
@@ -111,9 +127,13 @@ public sealed class DesignFormTests
     }
 
     [TestMethod]
-    public void ADesignForm_DrawsWhatTheRunningFormsViewDraws()
+    [DataRow("""<Label Name="lbl" Caption="Name" Left="8" Top="8" Width="60" Height="17" /><CheckBox Name="c" Caption="Vest" Left="8" Top="40" Width="90" Height="17" />""", DisplayName = "a label and a check box")]
+    [DataRow("""<ListBox Name="l" Left="8" Top="8" Width="100" Height="80"><ListBox.Items><ListItem Text="one" /><ListItem Text="two" /><ListItem Text="three" /></ListBox.Items></ListBox>""", DisplayName = "a list")]
+    [DataRow("""<ListBox Name="l" Sorted="True" Left="8" Top="8" Width="100" Height="80"><ListBox.Items><ListItem Text="one" /><ListItem Text="two" /><ListItem Text="three" /></ListBox.Items></ListBox>""", DisplayName = "a sorted list")]
+    [DataRow("""<TreeView Name="t" Left="150" Top="100" Width="100" Height="80"><TreeView.Items><TreeItem Text="one" Expanded="True"><TreeItem Text="two" /></TreeItem><TreeItem Text="three" /></TreeView.Items></TreeView>""", DisplayName = "a tree")]
+    public void ADesignForm_DrawsWhatTheRunningFormsViewDraws(string controls)
     {
-        var document = Form("""<Label Name="lbl" Caption="Name" Left="8" Top="8" Width="60" Height="17" /><CheckBox Name="c" Caption="Vest" Left="8" Top="40" Width="90" Height="17" />""");
+        var document = Form(controls);
         var (design, running) = Headless.Headless.Run(() =>
         {
             using var form = new DesignForm();

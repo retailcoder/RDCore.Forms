@@ -69,6 +69,18 @@
   <data name="Class.TabStrip" xml:space="preserve">
     <value>Tab strip</value>
   </data>
+  <data name="Class.StackPanel" xml:space="preserve">
+    <value>Stack panel</value>
+  </data>
+  <data name="Class.WrapPanel" xml:space="preserve">
+    <value>Wrap panel</value>
+  </data>
+  <data name="Class.DockPanel" xml:space="preserve">
+    <value>Dock panel</value>
+  </data>
+  <data name="Class.GridPanel" xml:space="preserve">
+    <value>Grid panel</value>
+  </data>
   <data name="Class.ScrollBar" xml:space="preserve">
     <value>Scroll bar</value>
   </data>
@@ -116,6 +128,21 @@
   </data>
   <data name="NoControl" xml:space="preserve">
     <value>The form has no control {0}.</value>
+  </data>
+  <data name="NoPanel" xml:space="preserve">
+    <value>The form has no such panel.</value>
+  </data>
+  <data name="NameTaken" xml:space="preserve">
+    <value>The form already has a control {0}.</value>
+  </data>
+  <data name="NoSlot" xml:space="preserve">
+    <value>The container has no such place for the control.</value>
+  </data>
+  <data name="IntoItself" xml:space="preserve">
+    <value>A control cannot go in itself, or in what it holds.</value>
+  </data>
+  <data name="Stale" xml:space="preserve">
+    <value>The form has changed since its picture was drawn.</value>
   </data>
   <data name="NoClass" xml:space="preserve">
     <value>{0} is not a control the designer can add.</value>
@@ -165,10 +192,100 @@
   <data name="FontStrikethrough" xml:space="preserve">
     <value>struck through</value>
   </data>
+  <data name="ItemsNotAsText" xml:space="preserve">
+    <value>The items of a list are set one by one, not as a text.</value>
+  </data>
+  <data name="NotItems" xml:space="preserve">
+    <value>{0} has no items to set in a table.</value>
+  </data>
+  <data name="ItemsDiffer" xml:space="preserve">
+    <value>The selected controls have different items. Select one of them to change its items.</value>
+  </data>
+  <data name="ItemMissing" xml:space="preserve">
+    <value>The list has no item {0}. It may have changed since its items were shown.</value>
+  </data>
+  <data name="ItemTwice" xml:space="preserve">
+    <value>Item {0} of the list is there twice.</value>
+  </data>
+  <data name="ItemColumn" xml:space="preserve">
+    <value>An item of a list has no {0}.</value>
+  </data>
+  <data name="ItemCharacter" xml:space="preserve">
+    <value>The {0} of item {1} has a character that a form cannot hold.</value>
+  </data>
+  <data name="ItemNames" xml:space="preserve">
+    <value>Items {0} and {1} have the same name, {2}. Capital letters make no difference: give one of them another name.</value>
+  </data>
+  <data name="ItemsSorted" xml:space="preserve">
+    <value>Sorted is True: the running form sorts the items by their Text.</value>
+  </data>
+  <data name="ItemCountNone" xml:space="preserve">
+    <value>No items</value>
+  </data>
+  <data name="ItemCountOne" xml:space="preserve">
+    <value>1 item</value>
+  </data>
+  <data name="ItemCount" xml:space="preserve">
+    <value>{0} items</value>
+  </data>
+  <data name="ItemText" xml:space="preserve">
+    <value>The text that the list shows for the item.</value>
+  </data>
+  <data name="ItemValue" xml:space="preserve">
+    <value>The item's value in code, a whole number or a text. An item with none has its text for one.</value>
+  </data>
+  <data name="ItemName" xml:space="preserve">
+    <value>The name that code can find the item by. No other item of the list can have it.</value>
+  </data>
+  <data name="ItemTag" xml:space="preserve">
+    <value>A text that the program can use as it likes. The list does not show it.</value>
+  </data>
   <data name="True" xml:space="preserve">
     <value>True</value>
   </data>
   <data name="False" xml:space="preserve">
     <value>False</value>
+  </data>
+  <data name="Side.Left" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="Side.Top" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="Side.Right" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="Side.Bottom" xml:space="preserve">
+    <value>Bottom</value>
+  </data>
+  <data name="CannotOrder" xml:space="preserve">
+    <value>The place of {0} in its container depends on the order of the controls: it is not brought to the front or sent to the back.</value>
+  </data>
+  <data name="NoArrangement" xml:space="preserve">
+    <value>The designer has no such way to arrange controls.</value>
+  </data>
+  <data name="ArrangeTwo" xml:space="preserve">
+    <value>Select two controls or more.</value>
+  </data>
+  <data name="ArrangePlaced" xml:space="preserve">
+    <value>The container places these controls.</value>
+  </data>
+  <data name="ArrangePanel" xml:space="preserve">
+    <value>The panel places these controls. Set its Spacing instead.</value>
+  </data>
+  <data name="ArrangeNone" xml:space="preserve">
+    <value>None of the controls can follow the last one selected.</value>
+  </data>
+  <data name="SpaceThree" xml:space="preserve">
+    <value>Spacing takes three controls or more in the same container.</value>
+  </data>
+  <data name="CannotCopy" xml:space="preserve">
+    <value>{0} cannot be copied.</value>
+  </data>
+  <data name="NotControls" xml:space="preserve">
+    <value>The text to paste is not controls of a form.</value>
+  </data>
+  <data name="OtherFormat" xml:space="preserve">
+    <value>The controls come from a form in another format, so this form cannot take them.</value>
   </data>
 </root>

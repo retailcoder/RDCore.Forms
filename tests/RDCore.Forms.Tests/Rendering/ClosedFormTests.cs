@@ -52,7 +52,7 @@ public sealed class ClosedFormTests
 
     private static RDFormsFormWindow Window(FormDefinition form, RDFormsProgram program, RecordingSink? sink = null)
     {
-        var window = new RDFormsFormWindow(form) { Program = program };
+        var window = new RDFormsFormWindow(form, TestLetCoercion.Instance) { Program = program };
         RDFormsControl.SetEventSink(window, sink ?? new RecordingSink());
         return window;
     }

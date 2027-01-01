@@ -15,7 +15,7 @@ namespace RDCore.Forms.Model;
 /// <item>
 /// <term><c>InvisibleAtRuntime</c> False</term>
 /// <description><c>Width</c>, <c>Height</c>, <c>Visible</c>, <c>DragMode</c>, <c>ToolTipText</c>, <c>WhatsThisHelpID</c> and <c>Tag</c>, and RD-VBA's
-/// <c>Opacity</c>.</description>
+/// <c>Opacity</c>, <c>Anchor</c>, <c>Margin</c> and <c>Dock</c>.</description>
 /// </item>
 /// <item>
 /// <term><c>InvisibleAtRuntime</c> True</term>
@@ -44,13 +44,18 @@ public static class UserControlClasses
     /// <param name="userControl">The UserControl, as its designer file defines it.</param>
     /// <param name="projectName">The name of the project the UserControl is in.</param>
     /// <param name="events">The events the UserControl's code declares, which a placed control raises; none when <see langword="null"/>.</param>
+    /// <param name="members">
+    /// The names of the properties and methods the UserControl's code declares; none when <see langword="null"/>. The UserControl's own <c>Anchor</c>,
+    /// <c>Margin</c>, <c>Dock</c>, <c>GridRow</c> or <c>GridColumn</c> wins: a placed control then has that member, and not the one that places it.
+    /// </param>
     /// <returns>The class, which has no default member and no method but <c>SetFocus</c>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="userControl"/> or <paramref name="projectName"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
     /// <paramref name="userControl"/>'s root is not a UserControl; <paramref name="projectName"/> is empty or white space; or two of
     /// <paramref name="events"/>, or one of them and <c>GotFocus</c> or <c>LostFocus</c> of a control that has them, share a name.
     /// </exception>
-    public static ComponentClass Of(FormDefinition userControl, string projectName, IReadOnlyList<EventDefinition>? events = null)
+    public static ComponentClass Of(FormDefinition userControl, string projectName, IReadOnlyList<EventDefinition>? events = null,
+        IReadOnlyCollection<string>? members = null)
     {
         ArgumentNullException.ThrowIfNull(userControl);
         ArgumentException.ThrowIfNullOrWhiteSpace(projectName);
@@ -65,7 +70,11 @@ public static class UserControlClasses
 
         List<PropertyDefinition> properties = [P.Left, P.Top];
         if (!invisible)
+        {
             properties.AddRange([P.Width, P.Height, P.Visible, P.Opacity, P.DragMode, P.ToolTipText, P.WhatsThisHelpID, P.Tag]);
+            properties.AddRange(new PropertyDefinition[] { P.Anchor, P.Margin, P.Dock, P.GridRow, P.GridColumn }
+                .Where(property => members?.Contains(property.Name, StringComparer.OrdinalIgnoreCase) != true));
+        }
         if (!invisible && (canGetFocus || forwardFocus))
             properties.Add(P.TabIndex);
         if (takesFocus)

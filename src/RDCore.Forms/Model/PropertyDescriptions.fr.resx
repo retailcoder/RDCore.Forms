@@ -15,6 +15,33 @@
   <data name="Align" xml:space="preserve">
     <value>Le bord du formulaire auquel il est ancré. None le laisse où vous le placez.</value>
   </data>
+  <data name="Anchor" xml:space="preserve">
+    <value>Les côtés de son conteneur auxquels il est tenu, comme Left, Bottom. Tenu à deux côtés opposés, il s'étire avec lui.</value>
+  </data>
+  <data name="Margin" xml:space="preserve">
+    <value>Ses distances aux côtés de son conteneur, en pixels : 8 pour les quatre, ou gauche, haut, droite, bas.</value>
+  </data>
+  <data name="Dock" xml:space="preserve">
+    <value>Le bord de son conteneur qu'il occupe en entier. None le laisse où vous le placez.</value>
+  </data>
+  <data name="GridRow" xml:space="preserve">
+    <value>La rangée de la grille où il se trouve, à partir de 0.</value>
+  </data>
+  <data name="GridColumn" xml:space="preserve">
+    <value>La colonne de la grille où il se trouve, à partir de 0.</value>
+  </data>
+  <data name="Padding" xml:space="preserve">
+    <value>Les distances entre ses côtés et ce qu'il contient, en pixels : 8 pour les quatre, ou gauche, haut, droite, bas.</value>
+  </data>
+  <data name="Spacing" xml:space="preserve">
+    <value>La distance entre deux des contrôles qu'il contient, en pixels.</value>
+  </data>
+  <data name="RowHeights" xml:space="preserve">
+    <value>Les hauteurs de ses rangées : des pixels, Auto, ou * pour une part du reste, séparés par des virgules.</value>
+  </data>
+  <data name="ColumnWidths" xml:space="preserve">
+    <value>Les largeurs de ses colonnes : des pixels, Auto, ou * pour une part du reste, séparés par des virgules.</value>
+  </data>
   <data name="AutoSize" xml:space="preserve">
     <value>Ajuste le contrôle à sa légende, à son texte ou à son image.</value>
   </data>
@@ -47,6 +74,18 @@
   </data>
   <data name="ScrollTop" xml:space="preserve">
     <value>Le défilement vers le bas à l'ouverture, en pixels.</value>
+  </data>
+  <data name="MinWidth" xml:space="preserve">
+    <value>La plus petite largeur possible, en pixels. Avec 0, aucune limite.</value>
+  </data>
+  <data name="MinHeight" xml:space="preserve">
+    <value>La plus petite hauteur possible, en pixels. Avec 0, aucune limite.</value>
+  </data>
+  <data name="MaxWidth" xml:space="preserve">
+    <value>La plus grande largeur possible, en pixels. Avec 0, aucune limite.</value>
+  </data>
+  <data name="MaxHeight" xml:space="preserve">
+    <value>La plus grande hauteur possible, en pixels. Avec 0, aucune limite.</value>
   </data>
   <data name="ScrollWidth" xml:space="preserve">
     <value>La largeur de la zone à faire défiler, en pixels. Avec 0, rien ne défile.</value>
@@ -175,7 +214,7 @@
     <value>L'opacité du contrôle, de 0 (invisible) à 1 (opaque). À 0, il reçoit encore la souris.</value>
   </data>
   <data name="Orientation" xml:space="preserve">
-    <value>Horizontale ou verticale. Auto suit la forme du contrôle.</value>
+    <value>Horizontale ou verticale. Là où Auto est offert, il suit la forme du contrôle.</value>
   </data>
   <data name="Picture" xml:space="preserve">
     <value>L'image affichée. CommandButton, CheckBox et OptionButton : style Graphical seulement. Une Page ne la dessine pas.</value>
@@ -225,6 +264,9 @@
   <data name="Cancel" xml:space="preserve">
     <value>Clique sur ce bouton quand l'utilisateur appuie sur Échap.</value>
   </data>
+  <data name="CancelButtonName" xml:space="preserve">
+    <value>Le nom du bouton sur lequel on clique quand l'utilisateur appuie sur Échap.</value>
+  </data>
   <data name="CancelError" xml:space="preserve">
     <value>Déclenche l'erreur 32755 quand l'utilisateur annule. Avec False, la méthode renvoie False.</value>
   </data>
@@ -239,6 +281,9 @@
   </data>
   <data name="Default" xml:space="preserve">
     <value>Clique sur ce bouton quand l'utilisateur appuie sur Entrée.</value>
+  </data>
+  <data name="DefaultButtonName" xml:space="preserve">
+    <value>Le nom du bouton sur lequel on clique quand l'utilisateur appuie sur Entrée.</value>
   </data>
   <data name="DefaultCursorType" xml:space="preserve">
     <value>Conservée de VB6. Elle n'a aucun effet.</value>
@@ -364,7 +409,7 @@
     <value>La variation de la valeur à un clic sur une flèche.</value>
   </data>
   <data name="Sorted" xml:space="preserve">
-    <value>Garde les éléments en ordre alphabétique.</value>
+    <value>Garde les éléments triés selon leur texte.</value>
   </data>
   <data name="System" xml:space="preserve">
     <value>Liste aussi les fichiers système.</value>
@@ -431,6 +476,9 @@
   </data>
   <data name="Tag" xml:space="preserve">
     <value>Un texte à vous. RDForms n'en fait rien.</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Les couleurs du formulaire : System suit le bureau, ou Light ou Dark. Une couleur RGB reste la même.</value>
   </data>
   <data name="ToolTipText" xml:space="preserve">
     <value>Le texte affiché quand le pointeur s'y arrête. Vide, rien n'est affiché.</value>

@@ -11,10 +11,15 @@ namespace RDCore.Forms.Tests.Design;
 public sealed class FormDesignClassesTests
 {
     [TestMethod]
-    public void TheToolbox_HasEveryControlADesignerAdds_AndThePage() =>
+    public void TheToolbox_HasEveryControlADesignerAdds_AndThePage_AndThePanels() =>
         CollectionAssert.AreEquivalent(
-            ComponentClasses.AddableTo(ComponentClasses.Form).Append(ComponentClasses.Page).Select(c => c.ClassName).ToArray(),
+            ComponentClasses.AddableTo(ComponentClasses.Form).Append(ComponentClasses.Page).Concat(ComponentClasses.All.Where(ComponentClasses.IsPanel)).Select(c => c.ClassName).ToArray(),
             FormDesign.Classes(CultureInfo.GetCultureInfo("en-US")).Select(c => c.ClassName).ToArray());
+
+    [TestMethod]
+    public void TheFourPanels_AreMarked() =>
+        CollectionAssert.AreEquivalent(new[] { "StackPanel", "WrapPanel", "GridPanel", "DockPanel" },
+            FormDesign.Classes(CultureInfo.InvariantCulture).Where(c => c.IsPanel).Select(c => c.ClassName).ToArray());
 
     [TestMethod]
     public void EveryText_IsThere_InBothLanguages()

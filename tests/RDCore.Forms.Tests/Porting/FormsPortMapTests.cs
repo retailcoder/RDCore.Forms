@@ -25,6 +25,19 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
+    [DataRow("CheckBox", "Alignment", "CheckAlign")]
+    [DataRow("OptionButton", "alignment", "CheckAlign")]
+    [DataRow("Label", "Alignment", null)]
+    [DataRow("TextBox", "Alignment", null)]
+    [DataRow("CommandButton", "Alignment", null)]
+    public void AnUnportedVB6Program_ReachesABoxsCheckAlign_ByTheNameAlignment(string legacyClass, string member, string? reached)
+    {
+        var modelled = ComponentClasses.ByTypeName("RDForms." + legacyClass)!;
+
+        Assert.AreEqual(reached, VB6.UnportedMemberOf(modelled, legacyClass, member)?.RDFormsName);
+    }
+
+    [TestMethod]
     public void TheMSFormsMap_NamesTheUserFormWindowClass_AndTheVB6MapNone()
     {
         Assert.AreEqual("ThunderDFrame", MSForms.FormWindowClass);
@@ -37,12 +50,13 @@ public sealed class FormsPortMapTests
     private static readonly ComponentClass[] MSFormsOnly =
         [ComponentClasses.ToggleButton, ComponentClasses.SpinButton, ComponentClasses.MultiPage, ComponentClasses.Page, ComponentClasses.TabStrip];
 
-    // MSComctlLib's ImageList, ProgressBar, StatusBar and TreeView (MSCOMCTL.OCX), and RDForms' own CommonDialog and DataGrid: VB's library
-    // has none of them.
+    // MSComctlLib's ImageList, ProgressBar, StatusBar and TreeView (MSCOMCTL.OCX), and RDForms' own CommonDialog, DataGrid and panels: VB's
+    // library has none of them.
     private static readonly ComponentClass[] NotOfVB =
     [
         ComponentClasses.ImageList, ComponentClasses.ProgressBar, ComponentClasses.StatusBar, ComponentClasses.TreeView,
         ComponentClasses.CommonDialog, ComponentClasses.DataGrid,
+        ComponentClasses.StackPanel, ComponentClasses.WrapPanel, ComponentClasses.DockPanel, ComponentClasses.GridPanel,
     ];
 
     // A ScrollBar is VB's HScrollBar and VScrollBar: see VBsTwoScrollBars_AreOneScrollBar_EachWithItsOrientation.
@@ -482,6 +496,28 @@ public sealed class FormsPortMapTests
         Assert.AreEqual(("CheckAlign", PortUnit.None, null, null), (port?.RDFormsName, port?.Unit, port?.Value, port?.Diagnostic));
         Assert.IsNull(VB6.MemberOf("Label", "Alignment"));
     }
+
+    // The numbers of Align and of Dock are the same. No class of MSForms has either.
+    [TestMethod]
+    [DataRow("PictureBox")]
+    [DataRow("Data")]
+    [DataRow("MSComctlLib.ProgressBar")]
+    public void AVBControlsAlign_IsDock_WithItsValuesUnchanged(string legacyClass)
+    {
+        var port = VB6.MemberOf(legacyClass, "Align");
+
+        Assert.AreEqual(("Dock", PortUnit.None, null, null), (port?.RDFormsName, port?.Unit, port?.Value, port?.Diagnostic));
+        foreach (var align in Enum.GetValues<Align>())
+            Assert.AreEqual(align.ToString(), ((DockSide)align).ToString());
+    }
+
+    // The program of a form that is not ported reaches the control's own Align, which the model keeps for it.
+    [TestMethod]
+    [DataRow("PictureBox")]
+    [DataRow("Data")]
+    [DataRow("ProgressBar")]
+    public void AnUnportedVB6Program_ReachesAControlsAlign_ByItsOwnName(string legacyClass)
+        => Assert.IsNull(VB6.UnportedMemberOf(ComponentClasses.ByTypeName("RDForms." + legacyClass)!, legacyClass, "Align"));
 
     // RDForms' PropertyPage models no line width, so that its DrawWidth is still VB's.
     [TestMethod]
