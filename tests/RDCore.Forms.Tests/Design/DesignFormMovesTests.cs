@@ -85,10 +85,12 @@ public sealed class DesignFormMovesTests
     public void AnEmptyLastRow_TakesTheMouse_WhereItIsDrawn()
     {
         var document = $"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"F\" Width=\"300\" Height=\"200\"><GridPanel Anchor=\"Left, Top, Right, Bottom\" RowHeights=\"*, Auto\" /></Form>";
-        var (form, zone) = With(document, design => (design.Places[0], design.Drop(document, null, null, [], "TextBox", English).Slots.Single(slot => slot.Number == 1).Zone));
+        var (form, slots) = With(document, design => (design.Places[0], design.Drop(document, null, null, [], "TextBox", English).Slots));
         var expected = new Rect(form.Bounds.X, form.Bounds.Y + 184, 300, 16);
 
-        Assert.AreEqual((expected, expected), (form.Cells[1], zone));
+        Assert.AreEqual((expected, expected), (form.Cells[1], slots.Single(slot => slot.Number == 1).Zone));
+        // It lies over the end of the row before it, and the first slot that has the mouse is meant.
+        Assert.AreEqual(1, slots.First(slot => slot.Zone.Contains(expected.Center)).Number);
     }
 
     private static bool IsNear(Rect one, Rect other) => Math.Abs(one.X - other.X) < 0.01 && Math.Abs(one.Y - other.Y) < 0.01
