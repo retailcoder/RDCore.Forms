@@ -37,10 +37,10 @@
     <value>La distance entre deux des contrôles qu'il contient, en pixels.</value>
   </data>
   <data name="RowHeights" xml:space="preserve">
-    <value>Les hauteurs de ses rangées, séparées par des virgules : des pixels, Auto, ou * pour une part du reste, telles 32, Auto, *.</value>
+    <value>Les hauteurs de ses rangées : des pixels, Auto, ou * pour une part du reste, séparés par des virgules.</value>
   </data>
   <data name="ColumnWidths" xml:space="preserve">
-    <value>Les largeurs de ses colonnes, séparées par des virgules : des pixels, Auto, ou * pour une part du reste, telles 96, Auto, *.</value>
+    <value>Les largeurs de ses colonnes : des pixels, Auto, ou * pour une part du reste, séparés par des virgules.</value>
   </data>
   <data name="AutoSize" xml:space="preserve">
     <value>Ajuste le contrôle à sa légende, à son texte ou à son image.</value>

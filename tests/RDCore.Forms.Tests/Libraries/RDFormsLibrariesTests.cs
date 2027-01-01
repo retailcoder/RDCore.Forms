@@ -413,9 +413,9 @@ public sealed class RDFormsLibrariesTests
             Assert.IsFalse(Has(VB().Classes.Single(declared => declared.Name == name), "Orientation"), name);
     }
 
-    // A control of RDForms has Anchor, Margin and Dock where it has a place, and no Align. VB's classes have none of the three.
+    // A control of RDForms has Anchor, Margin, Dock, Row and Column where it has a place, and no Align. VB's controls have none of them.
     [TestMethod]
-    public void AControlThatHasAPlace_IsLaidOutByItsAnchorItsMarginAndItsDock_InRDFormsAlone()
+    public void AControlThatHasAPlace_HasWhatLaysItOut_InRDFormsAlone()
     {
         static string Declared(ClassDescription declared, string name) => string.Join(", ", declared.Members.Where(member => member.Name == name)
             .Select(member => $"{member.Kind} {member.Type ?? member.Parameters.Single().Type}"));
@@ -426,9 +426,13 @@ public sealed class RDFormsLibrariesTests
             Assert.AreEqual(hasPlace ? "PropertyGet AnchorConstants, PropertyLet AnchorConstants" : "", Declared(Own(name), "Anchor"), name);
             Assert.AreEqual(hasPlace ? "PropertyGet Margin, PropertyLet Variant" : "", Declared(Own(name), "Margin"), name);
             Assert.AreEqual(hasPlace ? "PropertyGet DockConstants, PropertyLet DockConstants" : "", Declared(Own(name), "Dock"), name);
+            foreach (var cell in new[] { "Row", "Column" })
+                Assert.AreEqual(hasPlace ? "PropertyGet Integer, PropertyLet Integer" : "", Declared(Own(name), cell), name);
         }
         Assert.IsFalse(RDForms().Classes.Any(declared => declared.Members.Any(member => member.Name == "Align")));
-        Assert.IsFalse(VB().Classes.Any(declared => declared.Members.Any(member => Layout.Contains(member.Name))));
+        var placed = VB().Classes.Where(declared => declared.Members.Any(member => member.Name == "Left")).ToList();
+        Assert.IsNotEmpty(placed);
+        Assert.IsFalse(placed.Any(declared => declared.Members.Any(member => Layout.Contains(member.Name))));
         Assert.AreEqual("AnchorNone 0, AnchorLeft 1, AnchorTop 2, AnchorRight 4, AnchorBottom 8", Constants("AnchorConstants"));
         Assert.AreEqual("DockNone 0, DockTop 1, DockBottom 2, DockLeft 3, DockRight 4", Constants("DockConstants"));
         Assert.AreEqual("PropertyGet String, PropertyLet String", Declared(Own("Margin"), "Text"));
