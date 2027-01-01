@@ -25,6 +25,8 @@ internal sealed class PanelLines : Control
         set
         {
             boxes = value;
+            // What has no size is left out of the picture.
+            (Width, Height) = (boxes.Select(box => box.Area.Right).Append(1).Max(), boxes.Select(box => box.Area.Bottom).Append(1).Max());
             InvalidateVisual();
         }
     }

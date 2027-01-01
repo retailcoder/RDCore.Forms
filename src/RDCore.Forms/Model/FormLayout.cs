@@ -502,10 +502,9 @@ internal sealed class FormLayout
             var control = container.Arranged[i];
             if (IsPlaceable(control))
                 Meet(control);
-            CutOff(control, shown);
             // What is in a cell counts from it: PlaceChildren says where that is.
             if (held.Columns is null || !IsPlaceable(control) || EdgeOf(control) != DockSide.None)
-                CountFrom(control, x, y);
+                CountFrom(control, x, y, shown);
         }
         if (IsInterrupted(held, pass))
             return;
@@ -551,26 +550,14 @@ internal sealed class FormLayout
             held.Y.Own = control.Get(P.Height);
     }
 
-    // Says what the panels without a name around a control show of it.
-    private void CutOff(ComponentInstance control, LayoutArea? shown)
-    {
-        if (ShownOf(control) == shown)
-            return;
-        HeldOf(control).Shown = shown;
-        if (control.IsUnnamed)
-            Mark(control);
-        else
-            control.RaiseMoved(across: true);
-    }
-
-    // Says which corner a control's Left and Top count from.
-    private void CountFrom(ComponentInstance control, double x, double y)
+    // Says which corner a control's Left and Top count from, and what the panels without a name around it show of it, which its Left tells too.
+    private void CountFrom(ComponentInstance control, double x, double y, LayoutArea? shown)
     {
         var held = HeldOf(control);
-        var (isAcross, isDown) = (held.OriginX != x, held.OriginY != y);
+        var (isAcross, isDown) = (held.OriginX != x || held.Shown != shown, held.OriginY != y);
         if (!isAcross && !isDown)
             return;
-        (held.OriginX, held.OriginY) = (x, y);
+        (held.OriginX, held.OriginY, held.Shown) = (x, y, shown);
         if (control.IsUnnamed)
         {
             Mark(control);
@@ -667,6 +654,7 @@ internal sealed class FormLayout
         else
             (rows, columns) = (null, null);
         var (cornerX, cornerY) = CornerOf(container, held);
+        LayoutArea? shown = container.IsUnnamed ? ShownIn(container) : null;
         for (var i = 0; i < container.Arranged.Count; i++)
         {
             var control = container.Arranged[i];
@@ -679,7 +667,7 @@ internal sealed class FormLayout
             {
                 var (row, column) = CellOf(control, rows, columns);
                 var (left, top) = (columns.Starts[column], rows.Starts[row]);
-                CountFrom(control, cornerX + left, cornerY + top);
+                CountFrom(control, cornerX + left, cornerY + top, shown);
                 room = new(Math.Max(0, whole.Left - left), Math.Max(0, whole.Top - top),
                     Math.Min(columns.Sizes[column], whole.Right - left), Math.Min(rows.Sizes[row], whole.Bottom - top));
             }
