@@ -111,7 +111,7 @@ The namespace of the root is the document's format. A document with a later year
 |`https://rubberduckvba.ca/schemas/2026.1/rdforms`|2026.1. It has no `FormatVersion`.|
 |`https://rubberduckvba.ca/schemas/rdforms`|The former one, version 1 or 2.|
 
-A form is written in the format it was read in. New forms and ported ones are written in the former format.
+A form is written in the format it was read in. New forms and ported ones are written in the former format. A ported form is written with `Theme="Light"`.
 
 ### 2026.1
 
@@ -124,6 +124,8 @@ A form is written in the format it was read in. New forms and ported ones are wr
 In each container, a later control is on top of the earlier ones, whatever their classes: a `Label` written after a `CommandButton` covers it. In a former document, the first control is on top, and a `Label`, an `Image`, a `Shape` or a `Line` is under every other control.
 
 `ControlsOrder="FrontToBack"` on the root changes the order of the form's `Controls`, and no picture. In each container, the last control is then listed first, before the controls it holds. Menu items and pages are listed after the controls, in the document's order, and controls that code adds come last. Without it, `Controls` has the document's order. It suits a form whose code expects the control on top first, as in a VB6 form.
+
+A form that sets no `Theme` follows the desktop: `Theme` is `System`. In a former document, it is `Light`. See [Theme](../controls/index.md#theme).
 
 A control that does not set one of these properties has its container's value, in the document and in code. Where the container does not set it either, the next container's counts, up to the form. In a former document, it has its class's default.
 

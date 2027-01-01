@@ -1,4 +1,6 @@
 using System.Text;
+using Avalonia.Controls;
+using RDCore.Forms.Avalonia.Rendering;
 
 namespace RDCore.Forms.Avalonia.Dialogs;
 
@@ -10,6 +12,14 @@ internal static class DialogText
     public const double MaxMessageWidth = 520;
     public const double ButtonWidth = 88;
     public const double ButtonSpacing = 8;
+
+    // A dialog has no theme of its own: it takes the variant of the form it is shown over, which is the program's active one. With none, its variant
+    // is the application's, which follows the desktop's.
+    public static void TakeTheme(Window dialog, Window owner)
+    {
+        if (owner is RDFormsFormWindow form)
+            dialog.RequestedThemeVariant = form.RequestedThemeVariant;
+    }
 
     // A prompt's lines are separated by Chr(13), Chr(10) or both (MS-VBAL §6.1.2.8.1.13): a text block breaks a line at each.
     public static string Lines(string prompt) => prompt.Replace("\r\n", "\n").Replace('\r', '\n');

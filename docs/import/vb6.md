@@ -34,6 +34,8 @@ A read returns a [`VB6FormImport`](../api/RDCore.Forms.Import.VB6.VB6FormImport.
 |`UnmodelledRoot`|A root block that is not a form's, kept as text.|
 |`Diagnostics`|What the import reports, in the order of the lines it is about.|
 
+`FormXaml.Write` and `WritePorted` write the form with `Theme="Light"`, so that it looks as it did in VB6. A VB6 form that is not ported has no `Theme` and is light. See [Theme](../controls/index.md#theme).
+
 ## What is kept, reported and left out
 
 A read does not throw on what a file holds. It keeps what the model cannot hold as text, and reports it:

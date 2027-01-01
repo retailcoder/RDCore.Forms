@@ -151,8 +151,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
             throw new ArgumentException($"The form's root is a {form.Root.Class.TypeName}, not an RDForms.Form.", nameof(form));
         inside = new RDFormsFormInside(this, form, fileSystem);
         Content = inside;
-        // Light, whatever the application's theme, until the host keeps the system's.
-        RequestedThemeVariant = ThemeVariant.Light;
+        RequestedThemeVariant = View.Variant;
         SizeToContent = SizeToContent.WidthAndHeight;
         WindowStartupLocation = form.Root.Get(P.StartUpPosition) switch
         {
@@ -247,8 +246,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <see langword="false"/>, the default, shows the form in the light theme variant whatever the application's theme, as VB6 shows a
-    /// form in Windows' light colours. <see langword="true"/> shows it in the application's theme variant, and follows it as it changes.
+    /// A form that has a <c>Theme</c> ignores it: every form in the format 2026.1, and any other form whose <c>Theme</c> is set. Its window is in
+    /// the variant its <c>Theme</c> names, and for <see cref="FormTheme.System"/> in the application's, which it follows as it changes.
+    /// </para>
+    /// <para>
+    /// For any other form, <see langword="false"/>, the default, shows it in the light theme variant whatever the application's theme, as VB6 shows a
+    /// form in Windows' light colours, and <see langword="true"/> in the application's theme variant.
     /// </para>
     /// <para>
     /// The form's system colours, its menu bar's included, are drawn in the window's variant, with <see cref="FormPalette"/>'s palette
@@ -261,8 +264,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         get => View.KeepSystemTheme;
         set
         {
-            RequestedThemeVariant = value ? null : ThemeVariant.Light;
             View.KeepSystemTheme = value;
+            RequestedThemeVariant = View.Variant;
         }
     }
 
@@ -916,6 +919,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         Apply();
         if (e.Property.Name is nameof(P.Enabled) or nameof(P.Visible))
             inside.ShowTheDefault();
+        // Reached by a window that was never shown, whose view does not follow the root yet.
+        if (e.Property.Name is nameof(P.Theme))
+        {
+            View.ShowTheme();
+            RequestedThemeVariant = View.Variant;
+        }
         if (following)
             return;
         if (ReferenceEquals(e.Property, P.Left) || ReferenceEquals(e.Property, P.Top))

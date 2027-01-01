@@ -71,7 +71,9 @@ public sealed class RDFormsLibrariesTests
         "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
         "ListBox.SelectionMode", "FileListBox.SelectionMode", "TextBox.Value", "ComboBox.Value", "ListBox.Value",
         "HScrollBar.Orientation", "VScrollBar.Orientation", "CheckBox.CheckAlign", "OptionButton.CheckAlign", "ListBox.CheckBoxes",
-        "Image.PictureSizeMode", "Frame.Controls", "Frame.ActiveControl"];
+        "Image.PictureSizeMode", "Frame.Controls", "Frame.ActiveControl",
+        // RDForms' own: a VB6 form that is not ported has no Theme.
+        "Form.Theme"];
 
     private static LibraryDescription VB()
     {

@@ -212,9 +212,9 @@ public sealed class FormXamlTests
         {
             Assert.AreEqual((before.Class, before.Name, before.Index), (after.Class, after.Name, after.Index));
             Assert.AreEqual(before.Container?.Name, after.Container?.Name);
-            // A picture set to none is the default, and is not written; a Null Value is written, as Null.
+            // A picture set to none is the default, and is not written; a Null Value is written, as Null. A ported form gains its Theme.
             CollectionAssert.AreEquivalent(before.SetValues.Where(v => v.Value is not null || v.Key.ValueType == typeof(bool?)).Select(v => v.Key).ToList(),
-                after.SetValues.Keys.ToList(), before.Name);
+                after.SetValues.Keys.Where(key => key != P.Theme).ToList(), before.Name);
             foreach (var (property, value) in before.SetValues)
                 Assert.AreEqual(FormXamlTestValues.Text(value), FormXamlTestValues.Text(after.GetBoxed(property)), $"{before.Name}.{property.Name}");
             CollectionAssert.AreEqual(before.UnmodelledProperties, after.UnmodelledProperties, before.Name);

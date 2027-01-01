@@ -60,8 +60,6 @@ public sealed class RDFormsInputBox : Window
         CanMaximize = false;
         SizeToContent = SizeToContent.WidthAndHeight;
         WindowStartupLocation = WindowStartupLocation.Manual;
-        RequestedThemeVariant = ThemeVariant.Light;
-
         message = new TextBlock { Text = DialogText.Lines(prompt), TextWrapping = TextWrapping.Wrap, Width = PromptWidth };
         OkButton = RDFormsMessageBox.ButtonOf(Texts.GetString("OK")!, isDefault: true, Confirm);
         CancelButton = RDFormsMessageBox.ButtonOf(Texts.GetString("Cancel")!, isDefault: false, Cancel);
@@ -132,20 +130,10 @@ public sealed class RDFormsInputBox : Window
     public event EventHandler? HelpRequested;
 
     /// <summary>
-    /// Whether the dialog keeps the system's theme, as a form does with <c>App.KeepSystemTheme</c>: its colours are then the dark palette under a dark theme.
-    /// It is drawn in the light palette otherwise, as Windows draws it.
+    /// What a host gives for <c>App.KeepSystemTheme</c>. The dialog does not read it: it is drawn in the theme of the form it is shown over, and in
+    /// the application's, which follows the desktop's, where it is shown over none.
     /// </summary>
-    public bool KeepSystemTheme
-    {
-        get => RequestedThemeVariant != ThemeVariant.Light;
-        set
-        {
-            if (value)
-                ClearValue(RequestedThemeVariantProperty);
-            else
-                RequestedThemeVariant = ThemeVariant.Light;
-        }
-    }
+    public bool KeepSystemTheme { get; set; }
 
     /// <summary>
     /// Shows the dialog, and waits for it to be confirmed or cancelled.
@@ -163,6 +151,7 @@ public sealed class RDFormsInputBox : Window
         }
         else
         {
+            DialogText.TakeTheme(this, owner);
             ShowInTaskbar = false;
             await ShowDialog(owner).ConfigureAwait(true);
         }

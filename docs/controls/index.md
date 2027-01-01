@@ -102,7 +102,25 @@ On Linux, RDForms asks the window manager for the place, and the window manager 
 
 ## Theme
 
-A form is shown in the light theme variant, whatever the application's theme, as VB6 shows a form in Windows' light colours. RD-VBA's `App.KeepSystemTheme` set to True shows it in the application's theme variant instead, and follows that variant as it changes. The host gives each window it makes its value, as [`RDFormsFormWindow.KeepSystemTheme`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsFormWindow.yml). Each window has its own value, and a change of it draws the form again in its new variant.
+A form's `Theme` is an RD-VBA addition: the colours it is drawn in. It is set in the form's document, by a designer, or by code, as `Me.Theme = ThemeDark`, and a change draws the open form again.
+
+|`Theme`|In code|The form is drawn|
+|---|---|---|
+|`System`|`ThemeSystem` (0)|In the desktop's theme, followed as it changes, and light where the platform says none. In a host that has a theme of its own, in the host's.|
+|`Light`|`ThemeLight` (1)|Light, as VB6 shows a form in Windows' light colours.|
+|`Dark`|`ThemeDark` (2)|Dark.|
+
+|A form that sets no `Theme`|Reads|Is drawn|
+|---|---|---|
+|In the format 2026.1|`ThemeSystem`|In the desktop's theme.|
+|In an earlier format, or made in code|`ThemeLight`|Light. RD-VBA's `App.KeepSystemTheme` set to True shows it in the desktop's theme.|
+|A VB6 form that is not ported|It has no `Theme`.|The same.|
+
+A form that has `Theme` ignores `App.KeepSystemTheme`: one in the format 2026.1, and one of any format whose `Theme` is set. A [port](../import/vb6.md) writes `Theme="Light"`, so that the form looks as before; removing it from a document in the format 2026.1 makes the form follow the desktop.
+
+A `MsgBox` or an `InputBox` has no theme of its own: it takes that of the form it is shown over, which is the active one, and the desktop's where no form of the program is active. A placed UserControl takes its container's.
+
+The host gives each window it makes its value of `App.KeepSystemTheme`, as [`RDFormsFormWindow.KeepSystemTheme`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsFormWindow.yml).
 
 |What is drawn|Light variant|Dark variant|
 |---|---|---|
@@ -110,6 +128,8 @@ A form is shown in the light theme variant, whatever the application's theme, as
 |`Highlight`|#0078D7|#0078D7|
 |A colour set as RGB|As set|As set|
 |The theme's own parts, such as a TextBox's caret or a scroll bar|The theme's light variant|The theme's dark variant|
+
+A control that sets one of `BackColor` and `ForeColor` as RGB and leaves the other a system colour can be unreadable in one variant, such as white text on a white `BackColor` in the dark one. Set both, or neither.
 
 What a drawing statement drew keeps its pixels when the variant changes. A system `MaskColor` is the light palette's under both variants: it names a colour of the picture.
 
@@ -191,7 +211,7 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |---|---|
 |`Visible`, `Enabled`|Hide or disable the control, and every control it holds. A disabled form takes no input in any of its controls.|
 |`Opacity`|RD-VBA addition. How solid the control is drawn: a Single from 0, not seen, to 1, solid, which is the default. See [Opacity](#opacity).|
-|`BackColor`, `ForeColor`|A system colour is drawn in the palette of the form's theme variant: Windows 11's default palette, on every platform, unless the form keeps the system's theme (see [Theme](#theme)).|
+|`BackColor`, `ForeColor`|A system colour is drawn in the palette of the form's theme variant, light or dark (see [Theme](#theme)). The light one is Windows 11's default palette, on every platform.|
 |`Font`|The control's font, held at the size VB6 draws it at: see [Fonts](fonts.md).|
 |`ToolTipText`|Shown as the control's tooltip; an empty text shows none.|
 |`MousePointer`|The pointer over the control. Custom (99) shows the pointer made from the control's `MouseIcon`, and the arrow where it has none. Default (0) shows the pointer of the control's nearest container whose `MousePointer` is not Default: its Frame or its PictureBox, then the form. Where none has one, the control shows its own, such as a TextBox's I-beam.|
@@ -280,6 +300,7 @@ A panel without a name has a number in their place, `DesignControl.OfPanel`: its
 |`ShowPage`|Shows a page of a MultiPage. The document doesn't change.|
 |`Draw`|The picture of the form, its menu bar included, at the scale given.|
 |`Places`|Where the form, each control and each panel without a name are in the picture, with the cells of each and what decides where it is.|
+|`IsDark`|Set to true where the editor is in a dark theme: a form whose [`Theme`](#theme) is `System` is then drawn dark.|
 |`Drop`|The slots of a container for the controls that are dragged, or for a new one: where the mouse means each, where the controls land, and where the others go.|
 |`Move`, `Add`, `Place`, `Step`|The replacements that put controls in a slot, add one, place and size them, or move them by an arrow key. Places are the picture's.|
 
