@@ -136,27 +136,6 @@ Recherche de l'objet dont le ProgID est : {0}</value>
   <data name="Error740" xml:space="preserve">
     <value>Controls.Remove ne peut supprimer que les conteneurs dont les contrôles ont été ajoutés avec Controls.Add. « {0} » n'a pas été ajouté avec Controls.Add.</value>
   </data>
-  <data name="UserFormInvalidArgument" xml:space="preserve">
-    <value>Argument non valide.</value>
-  </data>
-  <data name="UserFormObjectNotFound" xml:space="preserve">
-    <value>Objet spécifié introuvable.</value>
-  </data>
-  <data name="UserFormNoItem" xml:space="preserve">
-    <value>Impossible de lire la propriété Item. Argument non valide.</value>
-  </data>
-  <data name="UserFormNotInserted" xml:space="preserve">
-    <value>Impossible d'insérer le contrôle. Argument non valide.</value>
-  </data>
-  <data name="UserFormNotDeleted" xml:space="preserve">
-    <value>Impossible de supprimer le contrôle. Argument non valide.</value>
-  </data>
-  <data name="UserFormDesignTimeControls" xml:space="preserve">
-    <value>Impossible de supprimer les contrôles. Cette méthode ne peut être utilisée dans ce contexte.</value>
-  </data>
-  <data name="UserFormNeedsTheFocus" xml:space="preserve">
-    <value>Impossible de lire la propriété {0}. Le contrôle doit avoir le focus. Déplacez le focus sur le contrôle avant de référencer cette propriété ou méthode, en utilisant la méthode SetFocus.</value>
-  </data>
   <data name="Error382Named" xml:space="preserve">
     <value>Impossible de définir la propriété {0}. Impossible de définir la propriété au moment de l'exécution.</value>
   </data>
@@ -168,12 +147,6 @@ Recherche de l'objet dont le ProgID est : {0}</value>
   </data>
   <data name="Error-2147467262" xml:space="preserve">
     <value>Erreur système &amp;H80004002 (-2147467262). Interface non prise en charge</value>
-  </data>
-  <data name="Error-2147352571" xml:space="preserve">
-    <value>Incompatibilité de type</value>
-  </data>
-  <data name="Error-2147024809" xml:space="preserve">
-    <value>Argument non valide</value>
   </data>
   <data name="Error-2147467259" xml:space="preserve">
     <value>Erreur non spécifiée</value>

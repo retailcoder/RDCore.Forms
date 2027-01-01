@@ -26,6 +26,11 @@ internal sealed class RDFormsDropDown
         combo.DropDownClosed += (_, _) => Release();
     }
 
+    // Whether a combo's list can be shown. Avalonia's popup of a control that is not visible, hidden itself or in what holds it, opens
+    // itself again as it opens, until the stack overflows: such a list is closed as it opens, before its popup opens it. So is the list of
+    // a combo that is in no window that is shown: its form was closed, or it was removed.
+    public static bool CanShowList(ComboBox combo) => combo.IsEffectivelyVisible && TopLevel.GetTopLevel(combo) is { IsVisible: true };
+
     // The drop-down button's name.
     public static string ButtonName => Texts.GetString("DropDownButton", CultureInfo.CurrentUICulture) ?? "Open";
 

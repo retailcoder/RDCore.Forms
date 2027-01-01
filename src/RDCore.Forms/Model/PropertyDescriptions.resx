@@ -88,7 +88,7 @@
     <value>Which side the text is aligned to: left, right or center.</value>
   </data>
   <data name="Appearance" xml:space="preserve">
-    <value>Draws edges flat or in 3D: sunken (ThreeD), raised, etched or as a ridge. No effect on a button, a check box or a list.</value>
+    <value>Draws edges flat or in 3D: sunken (ThreeD), raised, etched or as a ridge. No effect on a button or a check box.</value>
   </data>
   <data name="BackColor" xml:space="preserve">
     <value>The colour behind the text or the picture.</value>

@@ -324,7 +324,7 @@ public sealed class ButtonMemberTests
         Assert.AreEqual((10d, 10d, 16d, 12d), fitted);
     }
 
-    // Microsoft's documentation of BorderStyle and SpecialEffect: one other than 0 makes the other 0.
+    // Raised, etched and bump are borders: a class with none refuses them.
     [TestMethod]
     [DataRow("Image", true)]
     [DataRow("CommandButton", false)]

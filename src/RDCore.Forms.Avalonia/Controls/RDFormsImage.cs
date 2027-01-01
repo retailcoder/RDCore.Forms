@@ -17,15 +17,15 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <remarks>
 /// <para>
 /// Its single border is the edge its <c>Appearance</c> names, a sunken one by default, and a flat one is a line of its <c>BorderColor</c>. It
-/// paints its <c>BackColor</c> where its <c>BackStyle</c> is Opaque, which it is not by default. Its <c>Picture</c> is drawn inside its border: stretched over the whole of it where
-/// <c>PictureSizeMode</c> is Stretch, scaled to fit it with its proportions kept and centred where it is Zoom, and otherwise
+/// paints its <c>BackColor</c> where its <c>BackStyle</c> is Opaque, which it is not by default. Its <c>Picture</c> is drawn inside its
+/// border: stretched over the whole of it where <c>PictureSizeMode</c> is Stretch, scaled to fit it with its proportions kept and centred where it is Zoom, and otherwise
 /// at its own size in pixels from the top left corner, clipped. A metafile
 /// is not drawn. Neither is a picture <see cref="RDFormsPicture.Decode"/> refuses, and <see cref="PictureError"/> says why.
 /// </para>
 /// <para>
 /// Where <c>PictureSizeMode</c> is Clip and <c>AutoSize</c> is True, its default, it takes its picture's size inside its border as its
-/// <c>Picture</c> changes, its <c>PictureSizeMode</c> becomes Clip or its <c>AutoSize</c> True, and its <c>Left</c> and <c>Top</c> go to whole pixels. It keeps its size where its <c>Picture</c> is
-/// cleared, and a size set by code also when the same picture is set again.
+/// <c>Picture</c> changes, its <c>PictureSizeMode</c> becomes Clip or its <c>AutoSize</c> True, and its <c>Left</c> and
+/// <c>Top</c> go to whole pixels. It keeps its size where its <c>Picture</c> is cleared, and a size set by code also when the same picture is set again.
 /// </para>
 /// <para>
 /// It takes no focus. It raises Click, DblClick, MouseDown, MouseMove and MouseUp, MouseUp before Click; Click only where the release

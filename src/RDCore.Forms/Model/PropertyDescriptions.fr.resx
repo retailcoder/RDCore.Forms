@@ -88,7 +88,7 @@
     <value>Le côté où le texte est aligné : à gauche, à droite ou au centre.</value>
   </data>
   <data name="Appearance" xml:space="preserve">
-    <value>Bords plats ou en relief : ThreeD (enfoncé), Raised, Etched ou Bump. Sans effet sur un bouton, une case ou une liste.</value>
+    <value>Bords plats ou en relief : ThreeD (enfoncé), Raised, Etched ou Bump. Sans effet sur un bouton ou une case.</value>
   </data>
   <data name="BackColor" xml:space="preserve">
     <value>La couleur derrière le texte ou l'image.</value>

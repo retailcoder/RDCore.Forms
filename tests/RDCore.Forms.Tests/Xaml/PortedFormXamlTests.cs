@@ -45,10 +45,14 @@ public sealed class PortedFormXamlTests
     {
         var button = new ComponentInstance(ComponentClasses.CommandButton, "Command1").Set(P.Width, size).Set(P.Height, size);
 
-        var read = Ported(FormWith(button), "Command1");
+        var combo = new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.ListWidth, size);
+        var form = FormWith(button, combo);
+
+        var read = Ported(form, "Command1");
 
         Assert.AreEqual(expected, read.Get(P.Width));
         Assert.AreEqual(expected, read.Get(P.Height));
+        Assert.AreEqual(expected, Ported(form, "Combo1").Get(P.ListWidth));
     }
 
     [TestMethod]
@@ -94,22 +98,32 @@ public sealed class PortedFormXamlTests
         Assert.AreEqual(51d, Ported(form, "Status1").Get(P.StatusBarItems).Single().Width);
     }
 
+    // Left out of the rounding on purpose, as none is a length in pixels: a scale's own four, a font's size in points, a ProgressBar's Value,
+    // Min and Max, and Opacity.
     [TestMethod]
-    public void AFontSize_AndAScale_StayAsTheyAre()
+    public void AFontSize_AScale_AProgressBarsValues_AndOpacity_StayAsTheyAre()
     {
         var root = new ComponentInstance(ComponentClasses.Form, "Form1")
             .Set(P.ScaleMode, ScaleMode.User).Set(P.ScaleLeft, 1.5).Set(P.ScaleTop, 2.5).Set(P.ScaleWidth, 10.5).Set(P.ScaleHeight, 20.5);
         var label = new ComponentInstance(ComponentClasses.Label, "Label1").Set(P.Font, new FormFont("Tahoma", 8.25));
         label.SetContainer(root);
+        var bar = new ComponentInstance(ComponentClasses.ProgressBar, "Progress1")
+            .Set(P.ProgressBarMin, 0.5).Set(P.ProgressBarMax, 99.5).Set(P.ProgressBarValue, 33.25).Set(P.Opacity, 0.75);
+        bar.SetContainer(root);
         var form = new FormDefinition(root);
 
         var read = FormXaml.Read(FormXaml.WritePorted(form)).Form!.Root;
+        var progress = Ported(form, "Progress1");
 
         Assert.AreEqual(1.5, read.Get(P.ScaleLeft));
         Assert.AreEqual(2.5, read.Get(P.ScaleTop));
         Assert.AreEqual(10.5, read.Get(P.ScaleWidth));
         Assert.AreEqual(20.5, read.Get(P.ScaleHeight));
-        Assert.AreEqual(8.25, read.Contents.Single().Get(P.Font).Size);
+        Assert.AreEqual(8.25, read.Contents.First().Get(P.Font).Size);
+        Assert.AreEqual(0.5, progress.Get(P.ProgressBarMin));
+        Assert.AreEqual(99.5, progress.Get(P.ProgressBarMax));
+        Assert.AreEqual(33.25, progress.Get(P.ProgressBarValue));
+        Assert.AreEqual(0.75, progress.Get(P.Opacity));
     }
 
     // a VB6 file holds a Line's ends in its container's scale, and twips in a Frame, which has none: 100 twips are 6.67 pixels.

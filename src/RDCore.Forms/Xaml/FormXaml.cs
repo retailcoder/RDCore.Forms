@@ -245,8 +245,8 @@ public static class FormXaml
     /// Only the properties a component sets are written; the others keep their class's default when the document is read.
     /// </para>
     /// <para>
-    /// A form is written in its own format (<see cref="FormDefinition.Format"/>): a former document is not upgraded by being written. A VB6 form and a
-    /// UserForm that are not ported are written as a port writes them.
+    /// A form is written in its own format (<see cref="FormDefinition.Format"/>): a former document is not upgraded by being written. A VB6 form that is
+    /// not ported is written as a port writes it.
     /// </para>
     /// <para>
     /// A string that holds a character XML 1.0 does not allow, such as a NUL, is written with that character as a character

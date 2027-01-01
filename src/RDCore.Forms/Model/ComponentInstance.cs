@@ -86,9 +86,6 @@ public sealed class ComponentInstance
     // does not hear it (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's controls set it for each event they raise.
     internal bool ClickByRemoval { get; set; }
 
-    // What an MSForms list's five column properties say, or null where neither its file nor its program sets one.
-    internal Porting.MSFormsColumns? MSFormsColumns { get; set; }
-
     private FormFormat format;
 
     // The format of the component's form, which its root holds: FormXamlReader sets it from the document's namespace, and VB6FormReader for a form that
@@ -112,20 +109,6 @@ public sealed class ComponentInstance
         get => Root.ansi;
         set => ansi = value;
     }
-
-    private bool isUserForm;
-
-    // Whether the component is on a UserForm that is not ported, which its root holds as it holds its unit: MSFormsFormReader sets it, and a document does not
-    // hold it. Its controls then answer as Microsoft Forms 2.0 does, as measured with MS-VBA, where RDForms answers otherwise on purpose.
-    internal bool IsOnUserForm
-    {
-        get => Root.isUserForm;
-        set => isUserForm = value;
-    }
-
-    // Set on a UserForm's MultiPage or TabStrip while its SelectedIndex follows a change of its pages or tabs: whether Microsoft Forms raises a Change for it,
-    // whatever its value was before. None elsewhere: a Changed is raised where the value differs (ValueEvents.Selected, which clears it as it reads it).
-    internal bool? RaisesSelection { get; set; }
 
     // The layout of the form whose root this is, where it has one: FormLayout.Of makes it.
     internal FormLayout? Layout { get; set; }

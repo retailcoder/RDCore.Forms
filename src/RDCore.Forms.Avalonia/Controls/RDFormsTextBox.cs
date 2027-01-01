@@ -387,13 +387,12 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
     }
 
     // A single-line box scrolls along its line with no scroll bar. A multi-line box wraps its lines unless its WordWrap is False or it has a
-    // horizontal scroll bar, and scrolls down them with or without a vertical one. On a UserForm its WordWrap alone decides, and a box that wraps
-    // has nothing to scroll across, so it shows no horizontal bar.
+    // horizontal scroll bar, and scrolls down them with or without a vertical one.
     private void ApplyLines()
     {
         var multiLine = instance.Get(P.MultiLine);
         var bars = multiLine ? instance.Get(P.ScrollBars) : ScrollBars.None;
-        var horizontal = bars is ScrollBars.Horizontal or ScrollBars.Both && !(instance.IsOnUserForm && instance.Get(P.WordWrap));
+        var horizontal = bars is ScrollBars.Horizontal or ScrollBars.Both;
         AcceptsReturn = multiLine;
         var wraps = multiLine && !horizontal && instance.Get(P.WordWrap);
         TextWrapping = wraps ? TextWrapping.Wrap : TextWrapping.NoWrap;

@@ -8,7 +8,8 @@ namespace RDCore.Forms.Model;
 /// </summary>
 /// <remarks>
 /// A border two pixels wide is drawn <see cref="ThreeD"/>, <see cref="Raised"/>, <see cref="Etched"/> or <see cref="Bump"/>, and a single line
-/// <see cref="Flat"/>. A TextBox, a ListBox, a ComboBox and a form read back the one they are given and draw none of them. A class with no border takes <see cref="Flat"/> and <see cref="ThreeD"/> only: see
+/// <see cref="Flat"/>. A TextBox, a ListBox, a ComboBox and a form read back <see cref="Raised"/>, <see cref="Etched"/> and <see cref="Bump"/>, and
+/// draw their border the same for each. A class with no border takes <see cref="Flat"/> and <see cref="ThreeD"/> only: see
 /// <see cref="Properties.Appearance"/>.
 /// </remarks>
 public enum Appearance

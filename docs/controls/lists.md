@@ -70,7 +70,7 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |`ItemIcon`|An object (`FormValue.FromObject`): the bytes of the item's picture file, or `Nothing` for none. Assigning anything else is error 13, and a picture that is refused error 481 (see [Item icons](#item-icons)).|
 |`Column`|Error 438: VB6's ListBox has no `Column`, which is an MSForms ListBox's.|
 |`TopIndex`|Error 380 outside 0 to `ItemCount` - 1: see [TopIndex](#topindex).|
-|`DropDown`|Opens the list and raises DropDown. It does nothing where the list is open, on a Simple Combo, on a combo that is locked, and while its form is not shown. As in MS-VBA, a combo that is disabled opens its list, and one that is hidden raises DropDown, with no list to show.|
+|`DropDown`|Opens the list and raises DropDown. It does nothing where the list is open, on a Simple Combo, on a combo that is locked, and while its form is not shown. As in MS-VBA, a combo that is disabled opens its list, and one that is hidden, by the DropDown handler too, raises DropDown once and shows no list.|
 |`TextLength`, `LineCount`|The number of characters of the combo's text, and 1.|
 
 The index and argument rules follow RDForms' own rules, as a method's do. A ListBox or ComboBox that `Controls.Add` adds takes the same members as one of the form's file.
@@ -189,28 +189,6 @@ items.Replace(0, items[0] with { Cells = [FormValue.FromLong(12), FormValue.From
 
 > [!NOTE]
 > **Not implemented.** A program of an RDForms form reaches no cell but a row's first. A list draws no headers: the `Caption` of its columns is kept and not shown.
-
-### A UserForm that is not ported
-
-A host that runs a UserForm without porting it gives its code MSForms' members. [`FormsPortMap.HostedMemberOf`](../api/RDCore.Forms.Porting.FormsPortMap.yml) gives the definitions that the form's window takes:
-
-|Member|Behaviour|
-|---|---|
-|`ColumnCount`|The number of columns shown. -1 shows as many as the widest row has.|
-|`ColumnWidths`|Widths separated by semicolons, in points or with `pt`, `in` or `cm`. 0 hides a column. Columns with no width share what the others leave, and take 72 points at least. A comma separates too, where it is not the decimal separator.|
-|`BoundColumn`|The column of `Value`, from 1. With 0, `Value` is the row's index.|
-|`TextColumn`|The column of `Text`, from 1. With -1, it is the first column that shows. With 0, `Text` is the row's index. A column past the last is error 380.|
-|`ColumnHeads`|Kept. No header is drawn.|
-|`List(row, column)`, `Column(column, row)`|A cell. Assigned, it keeps the value's text: `12` reads back as "12", and `Null` is a type mismatch. One never given reads `Null`. A list filled by `AddItem` has 10 columns, and one given an array has the array's. A row outside the list is error 381. A column outside it is error -2147024809 when read, and 380 when assigned.|
-|`Column(column)`|The selected row's cell, or error 381 with no row selected. An empty list gives `Null`.|
-|`List` and `Column`, with no argument|The whole list, as a two-dimensional array from 0. Assigning an array replaces the rows, and their cells keep the array's types. The selected index stays where the new rows have it: a ListBox then raises Changed, SelectionChanged and Click, and a ComboBox raises Changed only where that changes its text. A multi-select ListBox selects none. An array of one dimension is one column to `List`, and one row to `Column`.|
-|`AddItem`|Adds a row. With no argument, its first cell is `Null`.|
-|`Value` of a ListBox, or of a ComboBox bound to a column it does not show|The selected row's cell of the bound column, or `Null`. Assigning it selects the first row whose cell is that text; a value no row has is error 380, and the selection stays. `Null`, `Empty` and "" select none.|
-|`Value` of a ComboBox bound to the column it shows|Its text. Assigning it selects the first row that has it, without regard to case, and it keeps the case it was assigned in. A value no row has becomes the text, and in a Dropdown List is error 380.|
-|`Text`|The selected row's cell of the text column. Assigning it selects the first row that has it, without regard to case. A text no row has is error 380, except in a ComboBox that takes text, where it becomes the text.|
-|`Value` of a multi-select ListBox|`Null`. Assigning it changes nothing.|
-
-`Value` finds a cell that is a String only: after `List = Array(5, 10)`, no row has the value 10. A number assigned to a cell is its text, so `Value` finds it: after `List(0, 1) = 12` and `BoundColumn = 2`, both 12 and "12" select row 0.
 
 ## Sorted
 
@@ -362,7 +340,7 @@ These members come from MSForms. Their effect follows its documentation, and was
 |`MaxLength`|The most characters typed in the edit box, 0 for no limit. A `Value` from code and an item chosen are whole.|
 |`AutoTab`|True: typing the last character `MaxLength` allows moves the focus to the next control in the tab order.|
 |`MatchFound`|Read-only: whether the text is an item's, without regard to case.|
-|`MatchRequired`|True: the focus stays in the combo while its text is no item's, as where its Validate is cancelled, and a `SetFocus` elsewhere raises an error. It can leave with an empty text, and to a control whose `CausesValidation` is False.|
+|`MatchRequired`|True: the focus stays in the combo while none of its items has its text, as where its Validate is cancelled, and a `SetFocus` elsewhere raises an error. It can leave with an empty text, and to a control whose `CausesValidation` is False.|
 |`Alignment`|The side the text of the edit box and of the items is on.|
 |`AutoSize`|True: a Dropdown Combo and a Dropdown List take the width of their text and the height of a line as the text or the `Font` changes. A Simple Combo takes the width only.|
 |`BackStyle`|Opaque by default. Transparent paints no `BackColor`.|

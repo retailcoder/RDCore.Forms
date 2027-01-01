@@ -39,8 +39,6 @@ internal sealed class RDFormsFormInside : DockPanel
     // no control to take it.
     private Control? focused;
     private Control? activeControl;
-    // On a UserForm, the control of each Frame and page that had the focus last, itself or by one in it: the container's ActiveControl.
-    private readonly Dictionary<ComponentInstance, ComponentInstance> activeIn = new(ReferenceEqualityComparer.Instance);
     // The one move of the focus in progress.
     private FocusMove? move;
     // The controls whose value changed since they took the focus, and which raised no Validated for it since: their Modified.
@@ -219,11 +217,6 @@ internal sealed class RDFormsFormInside : DockPanel
             focused = null;
         if (activeControl is not null && !IsInTheView(activeControl))
             activeControl = null;
-        foreach (var (container, active) in activeIn)
-        {
-            if (!IsOfTheForm(container) || !IsOfTheForm(active))
-                activeIn.Remove(container);
-        }
         enteredFrames = [.. enteredFrames.Where(frame => View.ControlOf(frame) is not null)];
     }
 
@@ -280,29 +273,9 @@ internal sealed class RDFormsFormInside : DockPanel
 
     public ComponentInstance? ActiveControl => ActiveOnTheForm() is { } control ? RDFormsControl.GetInstance(control) : null;
 
-    // The form's ActiveControl, for the form itself, and for a Frame or a page where it is in it. On a UserForm, a Frame's or a page's is a control placed in
-    // it, which can be a Frame that holds the one with the focus, and it stays once the focus has left.
-    private ComponentInstance? ActiveIn(ComponentInstance container)
-    {
-        var active = ActiveControl;
-        if (!Root.IsOnUserForm || ReferenceEquals(container, Root))
-            return active is not null && (ReferenceEquals(container, Root) || container.Descendants().Contains(active)) ? active : null;
-        for (var control = active; control is not null; control = control.Container)
-        {
-            if (ReferenceEquals(control.Container, container))
-                return control;
-        }
-        return activeIn.GetValueOrDefault(container);
-    }
-
-    private void MakeActive(Control control)
-    {
-        activeControl = control;
-        if (!Root.IsOnUserForm)
-            return;
-        for (var active = RDFormsControl.GetInstance(control); active?.Container is { } container; active = container)
-            activeIn[container] = active;
-    }
+    // The form's ActiveControl, for the form itself, and for a Frame or a page where it is in it.
+    private ComponentInstance? ActiveIn(ComponentInstance container) =>
+        ActiveControl is { } active && (ReferenceEquals(container, Root) || container.Descendants().Contains(active)) ? active : null;
 
     // The form's own control that Holder is, or is in. A control taken out of the form is in none.
     private Control? ActiveOnTheForm()
@@ -340,8 +313,6 @@ internal sealed class RDFormsFormInside : DockPanel
         }
         var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
             ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
-        if (control is IRDFormsList hosted && Porting.MSFormsListMembers.Has(component.Class, method))
-            return MSFormsListAnswers.Invoke(component, hosted, method, MethodArguments.Given(method, arguments));
         if (!ReferenceEquals(component.Class.Method(method.Name), method))
             throw new ArgumentException($"{component.Class.TypeName} has no method {method.Name}.", nameof(method));
         var given = MethodArguments.Of(method, arguments);
@@ -377,9 +348,6 @@ internal sealed class RDFormsFormInside : DockPanel
             return place;
         else if (ReferenceEquals(method, Methods.DropDown) && control is RDFormsComboBox dropping)
             dropping.ShowDropDown();
-        else if (ReferenceEquals(method, Methods.LineCount) && Root.IsOnUserForm && control is RDFormsTextBox
-            && !(frame.IsVisible && ReferenceEquals(control, Holder)))
-            throw new FormErrorException(FormError.UserFormNeedsTheFocus(method.Name));
         else if (ReferenceEquals(method, Methods.LineCount))
             return FormValue.FromLong(control is RDFormsTextBox box ? box.LineCount : 1);
         else if (ScaleMember(component, control, method, given) is { } length)
@@ -483,11 +451,6 @@ internal sealed class RDFormsFormInside : DockPanel
         }
         var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
             ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
-        if (property.IsProperty && control is IRDFormsList hosted && Porting.MSFormsListMembers.Has(component.Class, property))
-        {
-            MSFormsListAnswers.Assign(component, hosted, property, MethodArguments.Given(property, arguments), value);
-            return;
-        }
         if (!property.IsProperty || !ReferenceEquals(component.Class.Method(property.Name), property))
             throw new ArgumentException($"{component.Class.TypeName} has no property {property.Name} that its window answers.", nameof(property));
         var given = MethodArguments.Of(property, arguments);
@@ -773,7 +736,7 @@ internal sealed class RDFormsFormInside : DockPanel
             throw new FormErrorException(FormError.InvalidProcedureCall);
         if (!ReferenceEquals(Program.Active, this))
         {
-            MakeActive(control);
+            activeControl = control;
             Dispatcher.UIThread.Post(frame.Activate);
         }
         else if (move is { Stage: MoveStage.Asking } asking)
@@ -990,7 +953,7 @@ internal sealed class RDFormsFormInside : DockPanel
                     moving.To = control;
                 return;
             }
-            MakeActive(control);
+            activeControl = control;
             if (!ReferenceEquals(Program.Active, this) || ReferenceEquals(control, focused))
                 return;
             // The root, or a control that lost the window system's focus to none, as it was hidden or disabled.

@@ -22,8 +22,8 @@ internal sealed class FormXamlWriter
 
     public static void Write(XmlWriter writer, FormDefinition form, bool wholePixels = false)
     {
-        // A form that is not ported has no document's format, and is written as a new one. Any other keeps its own.
-        var format = form.Format == FormFormat.VB6 || form.Root.IsOnUserForm ? FormXaml.NewFormat : form.Format;
+        // A VB6 form that is not ported has no document's format, and is written as a new one. Any other keeps its own.
+        var format = form.Format == FormFormat.VB6 ? FormXaml.NewFormat : form.Format;
         // A document holds a form of RDForms: a VB6 form's Lines in a Frame are in twips, and the document's in pixels. The form given stays.
         var isVB6 = form.Root.CodeUnit == CodeUnit.VB6;
         if (isVB6 || wholePixels)

@@ -10,8 +10,8 @@ namespace RDCore.Forms.Model;
 public enum FormFormat
 {
     /// <summary>
-    /// The format before 2026.1, version 1 or 2 of <see cref="Xaml.FormXaml.Namespace"/>. A UserForm that is not ported follows it too, and so does a
-    /// form made in code. In each container, an earlier control is on top of the later ones, and a windowless one is under every windowed one.
+    /// The format before 2026.1, version 1 or 2 of <see cref="Xaml.FormXaml.Namespace"/>. A form made in code follows it too. In each
+    /// container, an earlier control is on top of the later ones, and a windowless one is under every windowed one.
     /// </summary>
     Former,
 

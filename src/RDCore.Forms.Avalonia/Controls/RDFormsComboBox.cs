@@ -65,8 +65,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// A Dropdown Combo's and a Dropdown List's list, as measured with VB6, drops under the combo, as wide as the combo whatever its
-/// items, or as wide as its <c>ListWidth</c> where that is not 0. It shows a row of a line of its font for each item, <c>ListRows</c> at most, 8 by default, with a scroll bar where it has more, and one row where it
-/// has none. Its border takes a pixel on each side: 8 rows are 106 pixels high at the default font.
+/// items, or as wide as its <c>ListWidth</c> where that is not 0. It shows a row of a line of its font for each item, <c>ListRows</c> at
+/// most, 8 by default, with a scroll bar where it has more, and one row where it has none. Its border takes a pixel on each side: 8 rows are 106 pixels high at the default font.
 /// </para>
 /// <para>
 /// A Simple Combo shows its edit box with its list always shown under it and no button; the list takes the rest of its height, and
@@ -660,71 +660,6 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         Show(ListMembers.With(instance, index, item.Cells.Count > 0 ? item.WithCell(0, FormValue.FromString(text)) : item with { Text = text }));
     }
 
-    // The text the selected item was chosen by, where it is the item's in another case; null otherwise. A Dropdown List shows the item's.
-    internal string? Assigned { get; private set; }
-
-    // Selects an item by its text, whose case the edit box keeps, with the events of ListIndex.
-    internal void Choose(int index, string text)
-    {
-        var moved = index != SelectedIndex;
-        var before = Text;
-        SelectedIndex = index;
-        if (IsEditable && base.Text != text)
-        {
-            // Matched against the items, the text keeps the item selected, but for one that comes before it and differs in case only.
-            textFromSelection = true;
-            TextSearch.SetTextBinding(this, null);
-            try
-            {
-                base.Text = text;
-                if (SelectedIndex != index)
-                    SelectedIndex = index;
-                instance.Set(P.TextValue, base.Text ?? "");
-            }
-            finally
-            {
-                TextSearch.SetTextBinding(this, noItemMatches);
-                textFromSelection = false;
-            }
-        }
-
-        Assigned = Text == text ? null : text;
-        if (moved)
-        {
-            top.MoveTo(index, raise: false);
-            Chose();
-        }
-        else if (Text != before)
-            ValueEvents.Changed(this);
-    }
-
-    void IRDFormsList.SetItem(int index, ListItem item, bool chosen)
-    {
-        var items = ListMembers.With(instance, index, item);
-        if (!chosen)
-        {
-            Show(items);
-            return;
-        }
-
-        Replace(items);
-        Chose();
-    }
-
-    void IRDFormsList.SetItems(IReadOnlyList<ListItem> items)
-    {
-        ListItem[] rows = [.. items.Select(item => item.In(instance))];
-        if (SelectedIndex >= 0 && SelectedIndex < rows.Length)
-        {
-            Show(rows);
-            newIndex = -1;
-            return;
-        }
-
-        Clear();
-        instance.Set(P.Items, rows);
-    }
-
     // The columns its list shows, and each item's text and value by them.
     private void ShowColumns()
     {
@@ -736,28 +671,28 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
             Drop();
     }
 
-    // The combo raises Changed where the items change its text.
-    private void Show(IReadOnlyList<ListItem> items) => Report(() => Replace(items));
-
-    // Puts items in the places of its own. The selected index, which is one of theirs or -1, stays, and the combo raises nothing.
-    private void Replace(IReadOnlyList<ListItem> items)
-    {
-        var selected = SelectedIndex;
-        // Selecting the item again is a choice of it: the edit box and the component take its new text quietly (see OnPropertyChanged).
-        textFromComponent = true;
-        try
+    // As many items as there are, in their places: the selected one stays selected, and the combo raises Changed where that changes its text.
+    private void Show(IReadOnlyList<ListItem> items) =>
+        Report(() =>
         {
-            ListMembers.Show(items, Items);
-            if (SelectedIndex != selected)
-                SelectedIndex = selected;
-        }
-        finally
-        {
-            textFromComponent = false;
-        }
-        Write(items);
-        top.MoveTo(Math.Max(SelectedIndex, 0), raise: false);
-    }
+            var selected = SelectedIndex;
+            // Selecting the item again is a choice of it: the edit box and the component take its new text quietly (see OnPropertyChanged).
+            textFromComponent = true;
+            try
+            {
+                for (var index = 0; index < items.Count; index++)
+                    if (Items[index] as string != items[index].Text)
+                        Items[index] = items[index].Text;
+                if (SelectedIndex != selected)
+                    SelectedIndex = selected;
+            }
+            finally
+            {
+                textFromComponent = false;
+            }
+            Write(items);
+            top.MoveTo(Math.Max(SelectedIndex, 0), raise: false);
+        });
 
     /// <summary>
     /// Gets an item's <see cref="TextItem.Value"/> as a Long, as VB6's <c>ItemData(Index)</c> does.
@@ -895,9 +830,15 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
                 Drop();
                 isDropped = true;
                 RDFormsControl.Raise(this, Events.DropDown);
+                // Hidden before, or by the event's handler: the list closes before its popup opens, and leaves TopIndex alone.
+                if (!RDFormsDropDown.CanShowList(this))
+                {
+                    isDropped = false;
+                    SetCurrentValue(IsDropDownOpenProperty, false);
+                }
                 // The list opens, as VB6's, with its selected item in the top row, and item 0 with none; a Dropdown Combo's raises
                 // Scroll where none is selected and its top moves. A list opened by typing is narrowed, and shows its matches instead.
-                if (narrowed is null)
+                else if (narrowed is null)
                 {
                     top.MoveTo(Math.Max(SelectedIndex, 0), raise: style == DropDownStyle.DropdownCombo && SelectedIndex < 0);
                     top.Attach(dropped);
@@ -917,7 +858,6 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         }
         else if (change.Property == SelectedIndexProperty)
         {
-            Assigned = null;
             if (!searching)
                 word.Forget();
             if (icons.Any)
@@ -953,11 +893,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     {
         if (locked || style == DropDownStyle.SimpleCombo || TopLevel.GetTopLevel(this) is not { IsVisible: true })
             return;
-        // Avalonia's popup of a control that is not visible opens itself again as it opens, without end.
-        if (IsEffectivelyVisible)
-            SetCurrentValue(IsDropDownOpenProperty, true);
-        else
-            RDFormsControl.Raise(this, Events.DropDown);
+        SetCurrentValue(IsDropDownOpenProperty, true);
     }
 
     // A dropping list is sized as VB6's: its rows, ListRows at most and one where it has no item, at the combo's width.

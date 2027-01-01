@@ -123,21 +123,6 @@ A MultiPage added by a program gets two pages, named `Page` and the first free n
 > [!NOTE]
 > **Not implemented.** A page's `Picture` is not drawn, and a page has no scroll bars. A MultiPage declares Layout, AddControl and RemoveControl and does not raise them, and it has no Scroll event. The order of the events was not measured with MSForms.
 
-## Containers of a UserForm that is not ported
-
-Where a host runs a UserForm without porting it, its containers answer its code as MS-VBA's do:
-
-|Member|Behaviour|
-|---|---|
-|`ActiveControl` of a Frame or a page|The control placed in it that has the focus, or that holds it: a Frame inside, not the control in that Frame. It stays once the focus has left.|
-|The name given to `Add`|Any name is accepted, one that is taken or empty too. A name finds the first control that has it.|
-|`Controls`|A name or an index it doesn't have is error -2147024809. Removing a control of the form's file, or `Clear` where there is one, is error 444, and nothing is removed.|
-|`Pages`|A name no page has is error -2147024809, and an index outside them is error 5.|
-|`Tabs`|A name or an index it doesn't have is error -2147024809.|
-|`Change` of a MultiPage|Raised where another page is selected, or none. Where only the index of the selected page moves, as pages are added, removed or moved, there is no `Change`. Removing the selected page raises one, even where `Value` stays the same, and `Clear` raises one.|
-|`Change` of a TabStrip|As tabs are added, removed or moved, raised only where the last tab is removed while it is selected, and where a tab is added while none is selected.|
-|A page's or a tab's `Index`|The selected page stays selected, but in two cases. A page moved from before it to after it leaves `Value` as it is, which selects the next page. Where the first page is selected, a page moved to the left, to a place after the first, leaves `Value` at -1.|
-
 ## A size from the picture
 
 An Image whose `PictureSizeMode` is Clip and whose `AutoSize` is True, as they are by default, and a PictureBox whose `AutoSize` is set, take the size of their `Picture` inside their border. A flat border adds 1 pixel on each side, and any other 2.

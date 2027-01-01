@@ -10,10 +10,6 @@ namespace RDCore.Forms.Model;
 /// The MultiPage's <see cref="Properties.SelectedIndex"/> follows its selected page as pages are added and removed:
 /// a page added before it, one removed before it, or one moved from one side of it to the other, moves it along; removing the
 /// selected page selects the one that takes its place, or the last; a MultiPage with no pages has none selected (-1).
-/// <para>
-/// On a UserForm that is not ported, a name no page has is -2147024809. A page moved from before the selected one to after it leaves the index
-/// as it is, and where the first page is selected, a page moved to the left, to a place after the first, leaves none selected.
-/// </para>
 /// </remarks>
 public sealed class Pages : IReadOnlyList<ComponentInstance>
 {
@@ -69,7 +65,7 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
     /// <exception cref="FormErrorException">No page has the name: 730, Control not found.</exception>
     public ComponentInstance this[string name] =>
         MultiPage.Contents.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
-        ?? throw new FormErrorException(MultiPage.IsOnUserForm ? FormError.UserFormObjectNotFound : FormError.ControlNotFound(name));
+        ?? throw new FormErrorException(FormError.ControlNotFound(name));
 
     /// <summary>
     /// The selected page, or <see langword="null"/> when the MultiPage's <c>SelectedIndex</c> selects none: the MultiPage's <c>SelectedItem</c>.
@@ -148,11 +144,7 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
     public void Clear()
     {
         while (Count > 0)
-        {
-            // A UserForm's selected page goes last: the whole Clear raises one Change.
-            var last = Count - 1;
-            Remove(last > 0 && MultiPage.IsOnUserForm && last == MultiPage.Get(Properties.SelectedIndex) ? last - 1 : last);
-        }
+            Remove(Count - 1);
     }
 
     /// <summary>
@@ -174,13 +166,6 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
             throw new FormErrorException(FormError.InvalidPropertyValue);
         if (index == from)
             return;
-        if (MultiPage.IsOnUserForm)
-        {
-            page.SetContainer(MultiPage, index);
-            SelectedIndexes.MovedOnUserForm(MultiPage, from, index);
-            return;
-        }
-
         var selected = SelectedItem;
         page.SetContainer(MultiPage, index);
         // Set where it stays the same too: the view shows the tabs in their new order as it hears it.
@@ -193,8 +178,7 @@ public sealed class Pages : IReadOnlyList<ComponentInstance>
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
-// How a MultiPage's or a TabStrip's SelectedIndex follows its selected page or tab as one is added or removed. On a UserForm, what was measured with MS-VBA
-// says which of these raise a Change: the index moving along with the selected page raises none.
+// How a MultiPage's or a TabStrip's SelectedIndex follows its selected page or tab as one is added or removed.
 internal static class SelectedIndexes
 {
     // How many pages or tabs the MultiPage or the TabStrip has.
@@ -206,9 +190,9 @@ internal static class SelectedIndexes
     {
         var selected = component.Get(Properties.SelectedIndex);
         if (count == 1 || selected < 0)
-            Follow(component, 0, raises: true);
+            component.Set(Properties.SelectedIndex, 0);
         else if (index <= selected && selected + 1 < count)
-            Follow(component, selected + 1, raises: false);
+            component.Set(Properties.SelectedIndex, selected + 1);
     }
 
     // The one at index was removed, so the collection holds count: one before the selected one moves it back, and the selected one's place goes to
@@ -217,48 +201,10 @@ internal static class SelectedIndexes
     {
         var selected = component.Get(Properties.SelectedIndex);
         if (count == 0)
-            Follow(component, -1, raises: selected >= 0);
+            component.Set(Properties.SelectedIndex, -1);
         else if (index < selected)
-            Follow(component, selected - 1, raises: false);
+            component.Set(Properties.SelectedIndex, selected - 1);
         else if (selected >= count)
-            Follow(component, count - 1, raises: true);
-        // The page that takes the selected one's place is another, at the same index: a MultiPage raises a Change for it, and a TabStrip none.
-        else if (index == selected && IsMultiPageOfUserForm(component))
-            Follow(component, selected, raises: true);
+            component.Set(Properties.SelectedIndex, count - 1);
     }
-
-    // The one at from was moved to index, on a UserForm. The selected one stays selected but in two cases, each as measured: one moved from before it to after
-    // it leaves the index as it is, so that the next one is selected; and one moved to the left, to a place after the first one, leaves none selected where the
-    // first one was. A MultiPage raises a Change for these two, and a TabStrip none.
-    public static void MovedOnUserForm(ComponentInstance component, int from, int index)
-    {
-        var selected = component.Get(Properties.SelectedIndex);
-        if (selected == from)
-            Follow(component, index, raises: false);
-        else if (from < selected && index >= selected)
-            Follow(component, selected, raises: IsMultiPageOfUserForm(component));
-        else if (from > selected && index <= selected)
-            Follow(component, selected + 1, raises: false);
-        else if (selected == 0 && index < from)
-            Follow(component, -1, raises: IsMultiPageOfUserForm(component));
-        else
-            Follow(component, selected, raises: false);
-    }
-
-    // Sets the index where it is the same too: the view shows the pages in their new order as it hears it.
-    public static void Follow(ComponentInstance component, int index, bool raises)
-    {
-        component.RaisesSelection = component.IsOnUserForm ? raises : null;
-        try
-        {
-            component.Set(Properties.SelectedIndex, index);
-        }
-        finally
-        {
-            component.RaisesSelection = null;
-        }
-    }
-
-    private static bool IsMultiPageOfUserForm(ComponentInstance component) =>
-        component.IsOnUserForm && ReferenceEquals(component.Class, ComponentClasses.MultiPage);
 }
