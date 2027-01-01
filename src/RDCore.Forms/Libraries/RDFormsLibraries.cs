@@ -660,7 +660,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         bool Declared(string name) => members.Any(member => string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase));
         // A method the window answers for comes first: a running program reaches it where a model property has its name. What a list's Items,
         // SelectedItem and SelectedValue give is RDForms' own, which VB does not declare, and so are its ValueMember and DisplayMember, and any control's
-        // Anchor, Margin and Dock; a Frame's Controls and ActiveControl are MSForms'.
+        // Anchor, Margin, Dock, Row and Column; a Frame's Controls and ActiveControl are MSForms'.
         foreach (var modelledClass in modelled)
         {
             foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name) && !IsRDFormsNewName(declared.Name, method.Name)
@@ -722,7 +722,7 @@ public sealed class RDFormsLibraries : ILibrarySource
     // Min and Max are Doubles where a scroll bar's are Integers, and an Orientation is not the Printer's.
     private static IEnumerable<MemberDescription> PropertyAccessors(PropertyDefinition property, bool readOnly, LibraryDescription exported)
     {
-        if (SharedAccessors(property.Name, exported) is { } shared && property.ValueType != typeof(ControlOrientation)
+        if (SharedAccessors(property.Name, exported) is { } shared && property.ValueType != typeof(ControlOrientation) && property.ValueType != typeof(PanelOrientation)
             && (property.ValueType != typeof(double) || TypeOf(Primary(shared)) == "Single"))
             return shared.Where(accessor => !readOnly || accessor.Kind == MemberKind.PropertyGet).Select(accessor => accessor with { Name = property.Name, DispId = null });
 
@@ -784,7 +784,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         var type when type == typeof(PictureSizeMode) => "fmPictureSizeMode",
         var type when type == typeof(PicturePosition) => "fmPicturePosition",
         var type when type == typeof(MatchEntry) => "fmMatchEntry",
-        var type when type == typeof(ControlOrientation) => "fmOrientation",
+        var type when type == typeof(ControlOrientation) || type == typeof(PanelOrientation) => "fmOrientation",
         var type when type == typeof(AnchorSides) => Anchors.Name,
         var type when type == typeof(DockSide) => Docks.Name,
         var type when type == typeof(ControlMargin) => MarginClass.Name,

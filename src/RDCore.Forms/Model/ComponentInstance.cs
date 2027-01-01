@@ -36,6 +36,16 @@ public sealed class ComponentInstance
         Index = index;
     }
 
+    private ComponentInstance(ComponentClass panel)
+    {
+        Class = panel;
+        name = "";
+        IsUnnamed = true;
+    }
+
+    // A panel without a name: it arranges what is in it, and is in the layout of its form alone. See Arranged.
+    internal static ComponentInstance Unnamed(ComponentClass panel) => new(panel);
+
     /// <summary>
     /// What a component's <see cref="Name"/> is for, in the current UI culture: a designer shows it with the properties.
     /// </summary>
@@ -157,6 +167,91 @@ public sealed class ComponentInstance
     /// </summary>
     public IReadOnlyList<ComponentInstance> Contents => contents;
 
+    // A form is two trees. Container and Contents are the one that code sees, where everything has a name. Holder and Arranged are the layout's, which has the
+    // panels without a name too: what such a panel arranges is in the Contents of its own container, the nearest component with a name. A container whose
+    // layout is its Contents keeps no second list.
+    private List<ComponentInstance>? arranged;
+    private ComponentInstance? panel;
+
+    internal bool IsUnnamed { get; }
+
+    // The component or the panel without a name that directly holds this one.
+    internal ComponentInstance? Holder => panel ?? Container;
+
+    // What this one directly holds, panels without a name included, in the order of the document: the order that places it. Contents has the order that
+    // stacks it, which a program changes.
+    internal IReadOnlyList<ComponentInstance> Arranged => arranged ?? contents;
+
+    // The panel without a name that gives a form, a Frame, a PictureBox or a page its rows, its columns and its padding. What it holds is the component's.
+    internal ComponentInstance? OwnArea { get; private set; }
+
+    internal bool IsOwnArea => IsUnnamed && ReferenceEquals(Container?.OwnArea, this);
+
+    // Places the component directly in a container or in a panel without a name of its own container, last unless an index among its Arranged says where.
+    internal void ArrangeIn(ComponentInstance holder, int index = -1)
+    {
+        Holder?.arranged?.Remove(this);
+        if (IsUnnamed)
+            Container = holder.IsUnnamed ? holder.Container : holder;
+        panel = holder.IsUnnamed ? holder : null;
+        var among = holder.arranged ??= [.. holder.contents];
+        among.Remove(this);
+        among.Insert(index < 0 || index > among.Count ? among.Count : index, this);
+    }
+
+    // Makes a panel without a name, which is in the component and holds nothing yet, its own area.
+    internal void TakeAsOwnArea(ComponentInstance area)
+    {
+        arranged?.Remove(area);
+        OwnArea = area;
+    }
+
+    // Places the component at an index of its container's Contents, or last, and leaves it where the layout has it.
+    internal void Restack(int index)
+    {
+        var container = Container!;
+        container.arranged ??= [.. container.contents];
+        container.contents.Remove(this);
+        container.contents.Insert(index < 0 ? container.contents.Count : index, this);
+    }
+
+    // Every component and panel in this one, depth first, each one's in the order of its Arranged.
+    internal IEnumerable<ComponentInstance> ArrangedDescendants()
+    {
+        var pending = new Stack<ComponentInstance>(Arranged.Reverse());
+        while (pending.TryPop(out var child))
+        {
+            yield return child;
+            for (var i = child.Arranged.Count - 1; i >= 0; i--)
+                pending.Push(child.Arranged[i]);
+        }
+    }
+
+    // Gives a copy of a component, whose contents are copied, the layout of what it holds. copyOf gives the copy of a component, and makes a panel's.
+    internal void ArrangeAs(ComponentInstance source, Func<ComponentInstance, ComponentInstance> copyOf)
+    {
+        var pending = new Stack<(ComponentInstance Source, ComponentInstance Copy)>([(source, this)]);
+        while (pending.TryPop(out var next))
+        {
+            var (from, to) = next;
+            if (from.OwnArea is { } area)
+            {
+                to.OwnArea = copyOf(area);
+                to.OwnArea.Container = to;
+            }
+            if (from.arranged is null)
+                continue;
+            to.arranged = [];
+            foreach (var child in from.arranged)
+            {
+                var copy = copyOf(child);
+                copy.ArrangeIn(to);
+                if (child.IsUnnamed)
+                    pending.Push((child, copy));
+            }
+        }
+    }
+
     /// <summary>
     /// The properties a designer file gave this component that its class does not model, kept as they were read.
     /// </summary>
@@ -198,13 +293,28 @@ public sealed class ComponentInstance
 
         var inherited = container is null || Container is null || ReferenceEquals(container, Container) ? null : InheritedProperties.Followed(this);
         Container?.contents.Remove(this);
+        Holder?.arranged?.Remove(this);
+        panel = null;
         Container = container;
         if (container is null)
             return;
         if (index < 0 || index >= container.contents.Count)
+        {
             container.contents.Add(this);
+            container.arranged?.Add(this);
+        }
         else
+        {
+            if (container.arranged is { } among)
+            {
+                // Before the one it goes before, or before the panel that one is in.
+                var next = container.contents[index];
+                while (next.panel is { } around)
+                    next = around;
+                among.Insert(among.IndexOf(next), this);
+            }
             container.contents.Insert(index, this);
+        }
         RaiseInherited(inherited);
     }
 
@@ -540,6 +650,14 @@ public sealed class ComponentInstance
             if (component.PropertyChanged is { } changed && component.GetBoxed(property) is var now && !Equals(value, now))
                 changed(component, new ComponentPropertyChangedEventArgs(property, value, now) { IsInherited = true });
         }
+    }
+
+    // Tells that the component is drawn at another place, though its Left, its Top or the ends of a Line are the same: what they count from moved.
+    internal void RaiseMoved(bool across)
+    {
+        PropertyDefinition property = Class.Has(Properties.Left) ? across ? Properties.Left : Properties.Top : across ? Properties.X1 : Properties.Y1;
+        if (PropertyChanged is { } changed && Class.Has(property) && GetBoxed(property) is var value)
+            changed(this, new ComponentPropertyChangedEventArgs(property, value, value));
     }
 
     // Whether anything listens to the component's changes.

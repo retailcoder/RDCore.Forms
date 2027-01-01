@@ -158,6 +158,11 @@ public readonly record struct FormError(int Number, string Description)
         return error with { Description = string.Format(CultureInfo.CurrentUICulture, error.Description, property) };
     }
 
+    // Error 387 with its reason, where a panel that code does not see places the control.
+    internal static FormError PropertyCantBeSetInPanel(string property, string panel) =>
+        new(387, string.Format(CultureInfo.CurrentUICulture, Descriptions.GetString("Error387Panel", CultureInfo.CurrentUICulture)
+            ?? "'{0}' property can't be set on this control: a {1} places this control", property, panel));
+
     /// <summary>
     /// Error 395, "Cannot use separator bar as menu name for this control": a menu's <c>Caption</c> set to a hyphen.
     /// </summary>

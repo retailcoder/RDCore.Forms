@@ -195,6 +195,8 @@ public sealed partial class DesignForm : IDisposable
         components.Clear();
         unmodelled.Clear();
         failures.Clear();
+        // The picture shows hidden controls, which take their room in it.
+        _ = FormLayout.Of(form, showsHidden: true);
         var shown = new RDFormsFormView(form, fileSystem, Make);
         var menu = new RDFormsMenuBar(form.Root);
         DockPanel.SetDock(menu, Dock.Top);
@@ -246,10 +248,11 @@ public sealed partial class DesignForm : IDisposable
         }
 
         var box = RDFormsUserControl.Placeholder(failures.ContainsKey(component) ? component.Name : component.Class.ClassName);
+        var origin = FormLayout.OriginOf(component);
         if (component.Class.Has(P.Left))
-            Canvas.SetLeft(box, component.Get(P.Left));
+            Canvas.SetLeft(box, component.Get(P.Left) + origin.X);
         if (component.Class.Has(P.Top))
-            Canvas.SetTop(box, component.Get(P.Top));
+            Canvas.SetTop(box, component.Get(P.Top) + origin.Y);
         if (failures.ContainsKey(component))
         {
             box.Width = component.Class.Has(P.Width) ? component.Get(P.Width) : BoxWidth;
@@ -351,8 +354,10 @@ public sealed partial class DesignForm : IDisposable
             }
             if (!components.TryGetValue(control, out var component))
                 continue;
+            var from = FormLayout.OriginOf(component);
             if (component.Class.Has(P.Left) && component.Class.Has(P.Width))
-                bounds = new Rect(corner.X + Written(bounds.X - corner.X, component.Get(P.Left)), corner.Y + Written(bounds.Y - corner.Y, component.Get(P.Top)),
+                bounds = new Rect(corner.X + Written(bounds.X - corner.X, component.Get(P.Left) + from.X),
+                    corner.Y + Written(bounds.Y - corner.Y, component.Get(P.Top) + from.Y),
                     Written(bounds.Width, component.Get(P.Width)), Written(bounds.Height, component.Get(P.Height)));
 
             var container = control as IRDFormsContainer;

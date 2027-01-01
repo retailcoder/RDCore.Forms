@@ -14,10 +14,13 @@ internal static class InheritedProperties
     private static readonly HashSet<ComponentClass> WithText =
     [
         C.CommandButton, C.TextBox, C.Label, C.CheckBox, C.OptionButton, C.ToggleButton, C.Frame, C.ListBox, C.ComboBox, C.DriveListBox, C.DirListBox,
-        C.FileListBox, C.PictureBox, C.DataGrid, C.TreeView, C.StatusBar, C.Data, C.MultiPage, C.TabStrip,
+        C.FileListBox, C.PictureBox, C.DataGrid, C.TreeView, C.StatusBar, C.Data, C.MultiPage, C.TabStrip, C.StackPanel, C.WrapPanel, C.DockPanel, C.GridPanel,
     ];
 
-    private static readonly HashSet<ComponentClass> InTheColoursAround = [C.Label, C.CheckBox, C.OptionButton, C.Frame, C.PictureBox, C.MultiPage, C.TabStrip];
+    private static readonly HashSet<ComponentClass> InTheColoursAround =
+    [
+        C.Label, C.CheckBox, C.OptionButton, C.Frame, C.PictureBox, C.MultiPage, C.TabStrip, C.StackPanel, C.WrapPanel, C.DockPanel, C.GridPanel,
+    ];
 
     private static readonly HashSet<ComponentClass> InTheDirectionAround = [C.Label, C.CheckBox, C.OptionButton, C.ListBox, C.ComboBox, C.Data];
 

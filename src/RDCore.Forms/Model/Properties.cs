@@ -331,11 +331,83 @@ public static class Properties
         Valid = Enum.IsDefined,
         ValidOn = (component, side) => side == DockSide.None || component.Format == FormFormat.V2026_1 || component.Class.Has(Align),
         Coerce = FormLayout.Taken,
-        Read = FormLayout.EdgeOf,
+        Read = FormLayout.DockOf,
         Assign = (component, side) => component.Format != FormFormat.V2026_1 && component.Class.Has(Align)
             ? [[(Align, (Align)side)]]
             : [[(Dock!, side)]],
     };
+
+    /// <summary>
+    /// The row of its GridPanel's cells a control is in, from 0. A row past the last one is the last one, and a docked control is in no cell.
+    /// </summary>
+    /// <remarks>
+    /// A form in a format before 2026.1, and a VB6 form that is not ported, have no cells, and any value but 0 is refused there.
+    /// </remarks>
+    public static readonly PropertyDefinition<short> Row = new("Row", PropertyCategory.Position)
+    {
+        Valid = row => row >= 0,
+        ValidOn = (component, row) => component.Format == FormFormat.V2026_1 || row == 0,
+        Takes = new("WholeNumberAtLeast", 0),
+    };
+
+    /// <summary>
+    /// The column of its GridPanel's cells a control is in, from 0. A column past the last one is the last one, and a docked control is in no cell.
+    /// </summary>
+    /// <remarks>
+    /// A form in a format before 2026.1, and a VB6 form that is not ported, have no cells, and any value but 0 is refused there.
+    /// </remarks>
+    public static readonly PropertyDefinition<short> Column = new("Column", PropertyCategory.Position)
+    {
+        Valid = column => column >= 0,
+        ValidOn = (component, column) => component.Format == FormFormat.V2026_1 || column == 0,
+        Takes = new("WholeNumberAtLeast", 0),
+    };
+
+    /// <summary>
+    /// The distances between a panel's sides and the area it places its children in, in pixels. 0 by default.
+    /// </summary>
+    public static readonly PropertyDefinition<ControlMargin> Padding = new("Padding", PropertyCategory.Position)
+    {
+        Valid = padding => IsDistance(padding.Left) && IsDistance(padding.Top) && IsDistance(padding.Right) && IsDistance(padding.Bottom),
+        Takes = new("Padding"),
+    };
+
+    /// <summary>
+    /// The distance between two children of a StackPanel or a WrapPanel, and between two lines of a WrapPanel, in pixels. 0 by default.
+    /// </summary>
+    public static readonly PropertyDefinition<double> Spacing = new("Spacing", PropertyCategory.Position)
+    {
+        Valid = IsDistance,
+        Takes = new("Distance"),
+    };
+
+    /// <summary>
+    /// Which way a StackPanel or a WrapPanel places its children, named <c>Orientation</c>: a StackPanel from top to bottom by default, and a WrapPanel
+    /// from left to right.
+    /// </summary>
+    public static readonly PropertyDefinition<PanelOrientation> PanelOrientation =
+        new("Orientation", PropertyCategory.Position, Model.PanelOrientation.Vertical) { Valid = Enum.IsDefined };
+
+    /// <summary>
+    /// The heights of a GridPanel's rows, with commas between them: a number of pixels, <c>Auto</c> for the height its controls ask for, or <c>*</c> for a
+    /// share of what the other rows leave, such as <c>2*</c> for two shares. Empty, the default, is one row as high as the panel.
+    /// </summary>
+    public static readonly PropertyDefinition<string> RowHeights = new("RowHeights", PropertyCategory.Position, "")
+    {
+        Valid = TrackLength.IsList,
+        Takes = new("GridLengths"),
+    };
+
+    /// <summary>
+    /// The widths of a GridPanel's columns, written as its <see cref="RowHeights"/> are. Empty, the default, is one column as wide as the panel.
+    /// </summary>
+    public static readonly PropertyDefinition<string> ColumnWidths = new("ColumnWidths", PropertyCategory.Position, "")
+    {
+        Valid = TrackLength.IsList,
+        Takes = new("GridLengths"),
+    };
+
+    private static bool IsDistance(double value) => double.IsFinite(value) && value >= 0;
 
     /// <summary>
     /// Whether a form or a PictureBox keeps what its drawing methods draw and raises no Paint event. RDForms keeps the drawing either

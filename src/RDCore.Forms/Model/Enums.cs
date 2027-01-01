@@ -888,6 +888,22 @@ public enum ControlOrientation
 }
 
 /// <summary>
+/// Which way a StackPanel or a WrapPanel places its children, one after the other: its <c>Orientation</c>. The numbers are those of
+/// <see cref="ControlOrientation"/>.
+/// </summary>
+public enum PanelOrientation
+{
+    /// <summary>
+    /// From top to bottom.
+    /// </summary>
+    Vertical = 0,
+    /// <summary>
+    /// From left to right.
+    /// </summary>
+    Horizontal = 1,
+}
+
+/// <summary>
 /// What scrolled a form or a Frame, across or down: the <c>ActionX</c> and <c>ActionY</c> of its <c>ViewScroll</c> event.
 /// </summary>
 public enum ScrollAction

@@ -54,6 +54,15 @@
   <data name="Margin" xml:space="preserve">
     <value>Entrez un nombre pour les quatre côtés, ou quatre nombres séparés par des virgules : gauche, haut, droite, bas.</value>
   </data>
+  <data name="Padding" xml:space="preserve">
+    <value>Entrez un nombre pour les quatre côtés, ou quatre nombres séparés par des virgules : gauche, haut, droite, bas. Aucun ne peut être négatif.</value>
+  </data>
+  <data name="Distance" xml:space="preserve">
+    <value>Entrez un nombre, 0 ou plus.</value>
+  </data>
+  <data name="GridLengths" xml:space="preserve">
+    <value>Entrez un nombre de pixels, Auto ou * pour chacune, séparés par des virgules, tels 96, Auto, 2*.</value>
+  </data>
   <data name="NotAsText" xml:space="preserve">
     <value>Cette propriété s'écrit en éléments dans le .xaml, et non en texte.</value>
   </data>

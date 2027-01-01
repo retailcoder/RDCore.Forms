@@ -147,10 +147,30 @@ A control with no `Width` or no `Height` has its class's usual one. In a former 
 |`MultiPage`, `TabStrip`|240 x 160|`StatusBar`|240 x 24|
 |`ScrollBar`|17 x 85, or 85 x 17 when `Horizontal`|`SpinButton`|17 x 34, or 34 x 17 when `Horizontal`|
 |`ProgressBar`|160 x 24, or 24 x 160 when `Vertical`|`Form`, `MDIForm`, `UserControl`, `PropertyPage`|480 x 320|
+|`StackPanel`, `WrapPanel`|288 x 192|`DockPanel`, `GridPanel`|288 x 192|
+
+#### Panels
+
+A panel places the controls it holds.
+
+|Element|Places its controls|Its own attributes|
+|---|---|---|
+|`StackPanel`|One after the other, in the document's order|`Orientation` (`Vertical`), `Spacing`, `Padding`|
+|`WrapPanel`|The same, starting a new line where one is full. A line is as high as its highest control|`Orientation` (`Horizontal`), `Spacing`, `Padding`|
+|`DockPanel`|On its edges, by their `Dock`, and the others as on a form|`Padding`|
+|`GridPanel`|In cells, by their `Row` and `Column`, from 0|`RowHeights`, `ColumnWidths`, `Padding`|
+
+- `RowHeights` and `ColumnWidths` are numbers of pixels, `Auto` and `*`, with commas between them: `ColumnWidths="96, Auto, 2*, *"`. An `Auto` one is as large as its largest control asks for, and `*` is a share of the rest. A `Row` or a `Column` past the last one is the last one.
+- `Left` and `Top` count from the corner of the cell, or of the panel that has no cells, inside its `Padding`.
+- A `StackPanel` and a `WrapPanel` read a control's `Anchor` across the line only, and no `Left`, `Top` or `Dock`. Code that sets `Left` or `Top` there gets error 387. They hold no `Line`.
+- A hidden control takes no room.
+
+A panel without a `Name` only arranges controls, and code never sees it. The controls in it belong to the form or the container around it: that is their `Container`. `Left` and `Top` still count from the panel, or from the cell the control is in. A panel that code hides, colours or adds controls to needs a name, and is then the `Container` of the controls in it.
+
+The first `GridPanel` without a name directly in a form, a UserControl, a PropertyPage, a Frame, a PictureBox or a page is that container's own area, where it has `Anchor="Left, Top, Right, Bottom"` and nothing else than `RowHeights`, `ColumnWidths` and `Padding`. It gives the container its rows, its columns and its padding. A control beside it is read as if it were in it, and a control that code adds to the container goes in it.
 
 These are reserved for a later version of RDForms, and a form that uses one is not shown:
 
-- the elements `StackPanel`, `WrapPanel`, `DockPanel` and `GridPanel`;
 - the attributes `ViewModel` and `BindingContext`;
 - a value that starts with `{`. For a text that really does, write `{}` before it: `Caption="{}{draft}"` shows `{draft}`.
 

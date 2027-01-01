@@ -142,7 +142,8 @@ public sealed class AlignLayout
     /// <summary>
     /// The error VB6 raises for a program's assignment of <paramref name="property"/> on <paramref name="component"/>, where its
     /// alignment refuses it: the <c>Left</c> and <c>Width</c> of a box docked to the top or the bottom, the <c>Top</c> and
-    /// <c>Height</c> of one docked to the left or the right. A control that its <c>Dock</c> docks refuses the same.
+    /// <c>Height</c> of one docked to the left or the right. A control that its <c>Dock</c> docks refuses the same. One that a StackPanel or a WrapPanel
+    /// places refuses its <c>Left</c> and its <c>Top</c>.
     /// </summary>
     /// <param name="component">The component assigned.</param>
     /// <param name="property">The property assigned.</param>
@@ -155,6 +156,11 @@ public sealed class AlignLayout
     {
         ArgumentNullException.ThrowIfNull(component);
         ArgumentNullException.ThrowIfNull(property);
+        // A program cannot see a panel without a name, so the error names it.
+        if (IsPlacedInLine(component, property))
+            return component.Holder is { IsUnnamed: true } panel
+                ? FormError.PropertyCantBeSetInPanel(property.Name, panel.Class.ClassName)
+                : FormError.PropertyCantBeSetOnThisControl(property.Name);
         if (!IsDocked(component))
             return null;
         var refused = FormLayout.EdgeOf(component) is DockSide.Top or DockSide.Bottom
@@ -164,9 +170,11 @@ public sealed class AlignLayout
     }
 
     // What a docked box holds when a coordinate is set: its own, except its height for a top or bottom box and its width for a left
-    // or right one.
+    // or right one. What a StackPanel or a WrapPanel places keeps its Left and its Top.
     internal static double Kept(ComponentInstance component, PropertyDefinition<double> property, double value)
     {
+        if (IsPlacedInLine(component, property))
+            return component.Get(property);
         if (!IsDocked(component))
             return value;
         var free = FormLayout.EdgeOf(component) is DockSide.Top or DockSide.Bottom ? P.Height : P.Width;
@@ -186,6 +194,9 @@ public sealed class AlignLayout
     // and not InvisibleAtRuntime.
     private static bool IsBox(ComponentInstance component) =>
         component.Class is { Kind: ComponentKind.Control, HasExtent: true } type && type.Has(P.Align);
+
+    private static bool IsPlacedInLine(ComponentInstance component, PropertyDefinition property) =>
+        (ReferenceEquals(property, P.Left) || ReferenceEquals(property, P.Top)) && FormLayout.IsInLine(component);
 
     private static bool IsDocked(ComponentInstance component) =>
         component.Container is { } container && (component.Format == FormFormat.V2026_1

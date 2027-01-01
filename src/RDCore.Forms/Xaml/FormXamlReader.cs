@@ -17,8 +17,7 @@ internal sealed class FormXamlReader(
     FormXamlDiagnosticBag diagnostics, Action<XAttribute, ComponentInstance>? named = null, Action<XAttribute>? referred = null,
     Action<ComponentInstance, PropertyDefinition, XObject>? written = null)
 {
-    // The elements of the format 2026.1 that this version cannot show, and the attributes.
-    private static readonly HashSet<string> ReservedElements = ["StackPanel", "WrapPanel", "DockPanel", "GridPanel"];
+    // The attributes of the format 2026.1 that this version cannot show.
     private static readonly HashSet<string> ReservedAttributes = new(StringComparer.OrdinalIgnoreCase) { "ViewModel", "BindingContext" };
 
     // The most of a reserved value that the message shows.
@@ -219,9 +218,29 @@ internal sealed class FormXamlReader(
         {
             foreach (var attribute in element.Attributes())
                 ReadAttribute(attribute, instance);
+            if (instance.IsUnnamed && IsOwnArea(element, instance))
+                instance.Container!.TakeAsOwnArea(instance);
             pending.Push((element.Elements().GetEnumerator(), element, instance, depth));
         }
     }
+
+    // Whether a GridPanel without a name is the own area of what holds it: the first one directly in a form, a Frame, a PictureBox or a page that is held to
+    // all four sides, and writes nothing else than rows, columns and padding.
+    private static bool IsOwnArea(XElement element, ComponentInstance panel) =>
+        ReferenceEquals(panel.Class, ComponentClasses.GridPanel) && panel.Holder is { IsUnnamed: false, OwnArea: null } holder
+        && (ReferenceEquals(holder.Class, ComponentClasses.Form) || ReferenceEquals(holder.Class, ComponentClasses.UserControl)
+            || ReferenceEquals(holder.Class, ComponentClasses.PropertyPage) || ReferenceEquals(holder.Class, ComponentClasses.Frame)
+            || ReferenceEquals(holder.Class, ComponentClasses.PictureBox) || ReferenceEquals(holder.Class, ComponentClasses.Page))
+        && panel.Get(P.Anchor) == (AnchorSides.Left | AnchorSides.Top | AnchorSides.Right | AnchorSides.Bottom)
+        && panel.Index is null && panel.UnmodelledProperties.Count == 0
+        && panel.SetValues.Keys.All(property => property == P.Anchor || property == P.RowHeights || property == P.ColumnWidths || property == P.Padding)
+        && element.Elements().All(child => !child.Name.LocalName.StartsWith("GridPanel.", StringComparison.Ordinal));
+
+    // What holds the children of an element: an own area's are its holder's.
+    private static ComponentInstance HolderFor(ComponentInstance instance) => instance.IsOwnArea ? instance.Container! : instance;
+
+    // What a message calls a component.
+    private static string NameFor(ComponentInstance instance) => instance.IsUnnamed ? instance.Class.ClassName : instance.Name;
 
     private void ReadAttribute(XAttribute attribute, ComponentInstance instance)
     {
@@ -279,7 +298,7 @@ internal sealed class FormXamlReader(
 
         if (property is null or { RunTimeOnly: true })
         {
-            diagnostics.Add(K.UnknownProperty, LineOf(at), instance.Name, name);
+            diagnostics.Add(K.UnknownProperty, LineOf(at), NameFor(instance), name);
             instance.UnmodelledProperties.Add(new UnmodelledProperty(name, text));
         }
         else if (!FormXamlValues.TryParse(property.ValueType, value, out var parsed) || !instance.TryRead(property, parsed))
@@ -290,7 +309,7 @@ internal sealed class FormXamlReader(
 
     private void Invalid(ComponentInstance instance, string property, string text, XObject at)
     {
-        diagnostics.Add(K.InvalidValue, LineOf(at), instance.Name, property, text);
+        diagnostics.Add(K.InvalidValue, LineOf(at), NameFor(instance), property, text);
         instance.UnmodelledProperties.Add(new UnmodelledProperty(property, text));
     }
 
@@ -316,22 +335,26 @@ internal sealed class FormXamlReader(
 
         if (local == "UnmodelledComponent")
         {
-            instance.UnmodelledContents.Add(new UnmodelledComponent((string?)child.Attribute("TypeName") ?? "", (string?)child.Attribute("Name") ?? "",
-                instance.Contents.Count, child.Value));
+            var holder = HolderFor(instance);
+            holder.UnmodelledContents.Add(new UnmodelledComponent((string?)child.Attribute("TypeName") ?? "", (string?)child.Attribute("Name") ?? "",
+                holder.Arranged.Count, child.Value));
             return null;
         }
 
         var orientation = ControlOrientation.Auto;
         var isFormerScrollBar = format == FormFormat.Former && FormerScrollBars.TryGetValue(local, out orientation);
         var componentClass = isFormerScrollBar ? ComponentClasses.ScrollBar : ClassOf(local);
-        if (componentClass is null || componentClass.Kind == ComponentKind.Root)
+        var isPanel = componentClass is not null && ComponentClasses.IsPanel(componentClass);
+        if (componentClass is null || componentClass.Kind == ComponentKind.Root || isPanel && format != FormFormat.V2026_1)
         {
             Unmodelled(child, instance);
             return null;
         }
 
         var name = NameOf(child);
-        if (string.IsNullOrWhiteSpace(name))
+        var isUnnamed = string.IsNullOrWhiteSpace(name);
+        // A panel only arranges what it holds, and can do without a name.
+        if (isUnnamed && !isPanel)
         {
             diagnostics.Add(K.NamelessComponent, LineOf(child), componentClass.ClassName);
             Keep(child, componentClass.TypeName, "", instance);
@@ -340,28 +363,35 @@ internal sealed class FormXamlReader(
 
         if (depth >= FormXaml.MaxNestingDepth)
         {
-            diagnostics.Add(K.NestingTooDeep, LineOf(child), name, FormXaml.MaxNestingDepth);
-            Keep(child, componentClass.TypeName, name, instance);
+            diagnostics.Add(K.NestingTooDeep, LineOf(child), isUnnamed ? componentClass.ClassName : name!, FormXaml.MaxNestingDepth);
+            Keep(child, componentClass.TypeName, name ?? "", instance);
             return null;
         }
 
-        var component = new ComponentInstance(componentClass, name);
+        var component = isUnnamed ? ComponentInstance.Unnamed(componentClass) : new ComponentInstance(componentClass, name!);
         if (isFormerScrollBar)
             component.Set(P.Orientation, orientation);
-        ComponentInstance? container = instance;
+        // The component or the panel without a name that directly holds it.
+        var given = HolderFor(instance);
+        var container = given;
         while (container is not null && !CanHold(container, component))
-            container = container.Container;
+            container = container.Holder;
         if (container is null)
         {
-            diagnostics.Add(K.UnplaceableComponent, LineOf(child), name);
-            Keep(child, componentClass.TypeName, name, instance);
+            diagnostics.Add(K.UnplaceableComponent, LineOf(child), NameFor(component));
+            Keep(child, componentClass.TypeName, name ?? "", instance);
             return null;
         }
 
-        if (!ReferenceEquals(container, instance))
-            diagnostics.Add(K.MisplacedComponent, LineOf(child), name, instance.Name, container.Name);
-        component.SetContainer(container);
-        named?.Invoke(child.Attribute("Name")!, component);
+        // A menu item written in a form's own area, or in another panel without a name, is the form's all the same.
+        if (!ReferenceEquals(container, given))
+            diagnostics.Add(K.MisplacedComponent, LineOf(child), NameFor(component), NameFor(given), NameFor(container));
+        if (!isUnnamed)
+            component.SetContainer(container.IsUnnamed ? container.Container : container);
+        if (isUnnamed || container.IsUnnamed)
+            component.ArrangeIn(container);
+        if (!isUnnamed)
+            named?.Invoke(child.Attribute("Name")!, component);
         return component;
     }
 
@@ -738,18 +768,15 @@ internal sealed class FormXamlReader(
     // An element the format does not have in this place: reported, and kept as the component's text. A panel is reserved, wherever it is reached.
     private void Unmodelled(XElement element, ComponentInstance instance)
     {
-        if (format == FormFormat.V2026_1 && element.Name.Namespace == ns && ReservedElements.Contains(element.Name.LocalName))
-        {
-            Reserve(element.Name.LocalName, element);
-            return;
-        }
-
         diagnostics.Add(K.UnmodelledElement, LineOf(element), element.Name.ToString());
         Keep(element, element.Name.ToString(), (string?)element.Attribute("Name") ?? "", instance);
     }
 
-    private static void Keep(XElement element, string typeName, string name, ComponentInstance instance) =>
-        instance.UnmodelledContents.Add(new UnmodelledComponent(typeName, name, instance.Contents.Count, element.ToString(SaveOptions.DisableFormatting)));
+    private static void Keep(XElement element, string typeName, string name, ComponentInstance instance)
+    {
+        var holder = HolderFor(instance);
+        holder.UnmodelledContents.Add(new UnmodelledComponent(typeName, name, holder.Arranged.Count, element.ToString(SaveOptions.DisableFormatting)));
+    }
 
     // A class of the catalog, by its name without its library, such as CommandButton.
     private static ComponentClass? ClassOf(string name) =>
