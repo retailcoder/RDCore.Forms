@@ -96,12 +96,23 @@ public sealed partial class DesignForm : IDisposable
     /// </summary>
     /// <param name="document">The document's text.</param>
     /// <returns>What the reader made of the text: its form, which this object never changes, and its diagnostics.</returns>
-    public FormXamlRead Read(string document)
+    public FormXamlRead Read(string document) => Read(document, null);
+
+    /// <summary>
+    /// Shows a document, with the pictures of the files it names. Where it holds no form, the last one stays.
+    /// </summary>
+    /// <remarks>
+    /// The files are asked for when the text is not the one shown, and not for a drag, a drop or a picture drawn at another scale.
+    /// </remarks>
+    /// <param name="document">The document's text.</param>
+    /// <param name="pictures">Gives the picture of each file that the document names by its path; <see langword="null"/> leaves them out.</param>
+    /// <returns>What the reader made of the text: its form, which this object never changes, and its diagnostics.</returns>
+    public FormXamlRead Read(string document, FormPictureOpener? pictures)
     {
         Check();
         if (shownRead is not null && document == text)
             return shownRead;
-        var read = FormXaml.Read(document);
+        var read = pictures is null ? FormXaml.Read(document) : FormXaml.Read(document, pictures);
         if (read.Form is not { } form)
         {
             shownRead = null;
