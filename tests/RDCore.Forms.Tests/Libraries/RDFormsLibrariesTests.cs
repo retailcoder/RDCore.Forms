@@ -438,7 +438,21 @@ public sealed class RDFormsLibrariesTests
             string.Join(", ", RDForms().Enums.Single(declared => declared.Name == name).Members.Select(member => $"{member.Name} {member.Value}"));
     }
 
-    private static readonly string[] Layout = ["Anchor", "Margin", "Dock"];
+    private static readonly string[] Layout = ["Anchor", "Margin", "Dock", "DefaultButtonName", "CancelButtonName"];
+
+    // RDForms names a form's two buttons on the form, and its CommandButton has neither of VB's two members. VB keeps them.
+    [TestMethod]
+    public void TheDefaultAndTheCancelButton_AreNamedOnAnRDFormsForm_AndOnEachButtonInVB()
+    {
+        static string[] Names(LibraryDescription library, string name) =>
+            [.. library.Classes.Single(declared => declared.Name == name).Members.Select(member => member.Name)
+                .Where(member => member is "Default" or "Cancel" or "DefaultButtonName" or "CancelButtonName").Distinct().Order()];
+
+        CollectionAssert.AreEqual(Array.Empty<string>(), Names(RDForms(), "CommandButton"));
+        CollectionAssert.AreEqual(new[] { "CancelButtonName", "DefaultButtonName" }, Names(RDForms(), "Form"));
+        CollectionAssert.AreEqual(new[] { "Cancel", "Default" }, Names(VB(), "CommandButton"));
+        CollectionAssert.AreEqual(Array.Empty<string>(), Names(VB(), "Form"));
+    }
 
     // The step test: a member a running program reaches on a modelled class is in the description, an addition where VB6.OLB lacks it.
     // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name. Nor is what lays out a form of RDForms.
