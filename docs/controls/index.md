@@ -301,7 +301,7 @@ A panel without a name has a number in their place, `DesignControl.OfPanel`: its
 
 |Member|What it gives|
 |---|---|
-|`Read`|Shows a document's text. Where the text holds no form, the last one stays. With a [`FormPictureOpener`](../api/RDCore.Forms.Xaml.FormPictureOpener.yml), it also shows the [pictures the document names by path](../format/index.md#pictures-by-path). It asks for them only where the text is not the one shown.|
+|`Read`|Shows a document's text. Where the text holds no form, the last one stays. With a [`FormPictureOpener`](../api/RDCore.Forms.Model.FormPictureOpener.yml), it also shows the [pictures the document names by path](../format/index.md#pictures-by-path). It asks for them only where the text is not the one shown.|
 |`ShowPage`|Shows a page of a MultiPage. The document doesn't change.|
 |`Draw`|The picture of the form, its menu bar included, at the scale given.|
 |`Places`|Where the form, each control and each panel without a name are in the picture, with the cells of each and what decides where it is.|

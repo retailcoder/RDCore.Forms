@@ -212,7 +212,7 @@ Where the path is refused, or the file is missing, damaged, larger than 16 MiB o
 
 ##### For a host
 
-RDForms opens no picture file itself. `FormXaml.Read(text)` and `ReadFile` keep the paths, show no picture for them and report nothing. To show them, a host gives `FormXaml.Read` or [`DesignForm.Read`](../controls/index.md#for-a-designer) a [`FormPictureOpener`](../api/RDCore.Forms.Xaml.FormPictureOpener.yml). It is asked for each path, once per reading, and returns the bytes of the file, or `null`. With `null`, its `problem` is the sentence to report, which names the path; no sentence, no report. It must not throw.
+RDForms opens no picture file itself. `FormXaml.Read(text)` and `ReadFile` keep the paths, show no picture for them and report nothing. To show them, a host gives `FormXaml.Read` or [`DesignForm.Read`](../controls/index.md#for-a-designer) a [`FormPictureOpener`](../api/RDCore.Forms.Model.FormPictureOpener.yml). It is asked for each path, once per reading, and returns the bytes of the file, or `null`. With `null`, its `problem` is the sentence to report, which names the path; no sentence, no report. It must not throw.
 
 `ProjectFilePaths`, in RDCore.SDK, applies the rules above:
 
