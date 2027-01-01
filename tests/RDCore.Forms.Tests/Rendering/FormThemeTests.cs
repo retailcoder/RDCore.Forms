@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -198,9 +199,9 @@ public sealed class FormThemeTests
                 + string.Concat(boxes.Concat(texts).Select((name, at) => $"<{name} Name=\"{name}1\" Left=\"8\" Top=\"{20 + at * 40}\" Width=\"96\" Height=\"24\" />"))
                 + "</Frame></Form>");
             var held = window.Root.Contents.Single().Contents;
-            var shown = held.Select(component => (TemplatedControl)window.View.ControlOf(component)!).ToArray();
+            var shown = held.Select(component => window.View.ControlOf(component)!).ToArray();
             var looks = held.Select((component, at) =>
-                (component.Name, Back: boxes.Contains(component.Class.ClassName) ? Of(shown[at].Background) : default, Text: Of(shown[at].Foreground))).ToArray();
+                (component.Name, Back: boxes.Contains(component.Class.ClassName) ? Of(((TemplatedControl)shown[at]).Background) : default, Text: Of(shown[at].GetValue(TextElement.ForegroundProperty)))).ToArray();
             window.Close();
             return looks;
         });
