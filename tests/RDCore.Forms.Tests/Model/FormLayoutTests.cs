@@ -131,6 +131,78 @@ public sealed class FormLayoutTests
             string.Join(" | ", PlaceOf(form, "cmdFar"), PlaceOf(form, "cmdPlaced"), PlaceOf(form, "cmdFree")));
     }
 
+    private static readonly ControlMargin Two = new(2, 2, 2, 2);
+    private const AnchorSides AllSides = AnchorSides.Left | AnchorSides.Top | AnchorSides.Right | AnchorSides.Bottom;
+
+    // A margin moves the near side too, unless the document or code says where the control is: an Anchor set by code says nothing of that.
+    [TestMethod]
+    public void AMarginSetAfterAnAnchor_MovesEverySide_ButALeftAndATopThatWereGiven()
+    {
+        var form = Laid("""
+            <CommandButton Name="cmdFree" />
+            <CommandButton Name="cmdWritten" Left="100" Top="8" />
+            <CommandButton Name="cmdSet" />
+            """);
+        form.Find("cmdSet")!.Set(P.Left, 50d);
+
+        foreach (var name in new[] { "cmdFree", "cmdWritten", "cmdSet" })
+            form.Find(name)!.Set(P.Anchor, AllSides).Set(P.Margin, Two);
+
+        string Places() => string.Join(" | ", PlaceOf(form, "cmdFree"), PlaceOf(form, "cmdWritten"), PlaceOf(form, "cmdSet"));
+        Assert.AreEqual("2,2 476x316 | 100,8 378x310 | 50,2 428x316", Places());
+        Resize(form, 500, 330);
+        Assert.AreEqual("2,2 496x326 | 100,8 398x320 | 50,2 448x326", Places());
+    }
+
+    // Code that sets cmd.Margin.Right sets the four distances that the margin reads, with another right one.
+    [TestMethod]
+    public void OneSideOfAMarginSetAfterAnAnchor_LeavesTheOthersWhereTheyAre()
+    {
+        var form = Laid(NotesAndOK);
+        var command = form.Find("cmdOK")!;
+
+        command.Set(P.Anchor, AllSides);
+        Assert.AreEqual(("364,268 96x32", "364, 268, 20, 20"), (PlaceOf(command), command.Get(P.Margin).ToString()));
+        command.Set(P.Margin, command.Get(P.Margin) with { Right = 40 });
+        Assert.AreEqual("364,268 76x32", PlaceOf(command));
+        command.Set(P.Margin, command.Get(P.Margin) with { Left = 300 });
+        Assert.AreEqual("300,268 140x32", PlaceOf(command));
+    }
+
+    [TestMethod]
+    public void AnAnchorSetByCode_KeepsTheDistancesFromTheRoom_AsANeighbourIsDocked()
+    {
+        var form = Laid("<PictureBox Name=\"picTools\" Height=\"40\" Dock=\"Top\" Visible=\"False\" /><CommandButton Name=\"cmd\" />");
+
+        form.Find("cmd")!.Set(P.Anchor, AnchorSides.Left | AnchorSides.Top | AnchorSides.Right);
+        form.Find("picTools")!.Set(P.Visible, true);
+
+        Assert.AreEqual("0,40 96x32", PlaceOf(form, "cmd"));
+    }
+
+    // Undocking a control and giving it another container leave it where it is, and give it no Left of its own.
+    [TestMethod]
+    public void AMarginSetAfterADockOrAContainer_MovesAControlThatWasGivenNoLeft()
+    {
+        var form = Laid("""
+            <PictureBox Name="picTools" Height="40" Dock="Right" Width="60" />
+            <StackPanel Name="stk" Width="200"><CommandButton Name="cmdFirst" /><CommandButton Name="cmd" /></StackPanel>
+            <CommandButton Name="cmdWritten" Left="30" Top="50" />
+            <PictureBox Name="pic" Left="300" Top="60" />
+            """);
+
+        form.Find("picTools")!.Set(P.Dock, DockSide.None);
+        form.SetContainer(form.Find("cmd")!, form.Root);
+        form.SetContainer(form.Find("cmdWritten")!, form.Find("pic"));
+        string Places() => string.Join(" | ", new[] { "picTools", "cmd", "cmdWritten" }.Select(name =>
+            string.Create(CultureInfo.InvariantCulture, $"{form.Find(name)!.Get(P.Left)},{form.Find(name)!.Get(P.Top)}")));
+        Assert.AreEqual("420,0 | 0,32 | 30,50", Places());
+
+        foreach (var name in new[] { "picTools", "cmd", "cmdWritten" })
+            form.Find(name)!.Set(P.Margin, Two);
+        Assert.AreEqual("2,2 | 2,2 | 30,50", Places());
+    }
+
     private const string Bars = """
         <PictureBox Name="picTools" Height="40" Dock="Top" />
         <StatusBar Name="bar" />
