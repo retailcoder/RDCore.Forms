@@ -73,6 +73,49 @@ internal sealed partial class DesignTextEditor(DesignDocument document)
         }
     }
 
+    // The text with each TabStrip of an older version as the MultiPage it is read as: under that name, with its tabs as the pages it holds.
+    public string WithPages(IReadOnlyList<FormerTabStrip> strips)
+    {
+        foreach (var (strip, tabs, pages) in strips)
+        {
+            Rename(strip, FormerTabStrips.ClassName);
+            foreach (var property in strip.Elements().Where(e => e.Name.LocalName.StartsWith("MultiPage.", StringComparison.Ordinal)))
+                Rename(property, FormerTabStrips.ClassName, "MultiPage");
+            if (tabs is null)
+            {
+                var (quote, name) = (QuoteOf(strip), TagName(strip));
+                var prefix = name[..(name.IndexOf(':') + 1)];
+                Insert(strip, LastProperty(strip), indent => string.Join(indent is null ? "" : NewLine + indent,
+                    pages.Select(page => $"<{prefix}Page{string.Concat(page.Attributes().Select(a => $" {a.Name}={quote}{a.Value}{quote}"))} />")));
+                continue;
+            }
+
+            var span = SpanOf(tabs);
+            var held = Changed(span.TagEnd, span.ContentEnd, () =>
+            {
+                foreach (var page in pages)
+                    Rename(page, FormerTabStrips.TabName);
+            });
+            if (string.IsNullOrWhiteSpace(held))
+                Remove(tabs);
+            else
+                edits.Add(new(span.Start, span.End - span.Start,
+                    Indented(held.Trim(' ', '\t', '\r', '\n'), pages.Count > 0 ? IndentAt(SpanOf(pages[0]).Start) : "", IndentAt(span.Start))));
+        }
+
+        return document.Applied(Edits);
+    }
+
+    // Writes an element's name in its tags, where the text has a former one: the whole name, or the class before a property's.
+    private void Rename(XElement element, string former, string? name = null)
+    {
+        var span = SpanOf(element);
+        var prefix = TagName(element).IndexOf(':') + 1;
+        edits.Add(new(span.Start + 1 + prefix, former.Length, name ?? element.Name.LocalName));
+        if (!span.IsSingleTag)
+            edits.Add(new(span.ContentEnd + 2 + prefix, former.Length, name ?? element.Name.LocalName));
+    }
+
     // Writes values of a component's properties, or removes those given as null. A value the document has is replaced where it is, under
     // the name it is written with; any other goes after the start tag's last attribute, spaced and quoted as that one is.
     public void Write(ComponentInstance component, params (PropertyDefinition Property, string? Value)[] values)
@@ -372,8 +415,9 @@ internal sealed partial class DesignTextEditor(DesignDocument document)
         var inner = owner.Elements().Where(IsFirstOnItsLine).Select(e => IndentAt(SpanOf(e).Start)).FirstOrDefault() ?? outer + IndentUnit();
         if (span.IsSingleTag)
         {
-            var end = EndOfAttributes(span);
-            edits.Add(new(end, span.TagEnd - end, $">{NewLine}{inner}{child(inner)}{NewLine}{outer}</{TagName(owner)}>"));
+            var (end, name) = (EndOfAttributes(span), TagName(owner));
+            // The name the element has once the text is changed, which a TabStrip's is not yet.
+            edits.Add(new(end, span.TagEnd - end, $">{NewLine}{inner}{child(inner)}{NewLine}{outer}</{name[..(name.IndexOf(':') + 1)]}{owner.Name.LocalName}>"));
             return;
         }
 
@@ -437,7 +481,7 @@ internal sealed partial class DesignTextEditor(DesignDocument document)
 
     private int SpanOfStart(XElement element) => FormXamlText.OffsetOf(lines, element) - 1;
 
-    private bool IsFirstOnItsLine(XElement element) => IsSpace(StartOfLine(SpanOfStart(element)), SpanOfStart(element));
+    private bool IsFirstOnItsLine(XElement element) => ((IXmlLineInfo)element).HasLineInfo() && IsSpace(StartOfLine(SpanOfStart(element)), SpanOfStart(element));
 
     // The space at the start of the line an offset is on.
     private string IndentAt(int offset)

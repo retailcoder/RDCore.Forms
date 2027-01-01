@@ -1,7 +1,7 @@
 namespace RDCore.Forms.Model;
 
 /// <summary>
-/// One of the items a component holds as data, such as a list's items or a TabStrip's tabs, which a program reaches through an
+/// One of the items a component holds as data, such as a list's items or a StatusBar's, which a program reaches through an
 /// <see cref="ItemCollection{T}"/>. Two are equal where they are of one class and every value of theirs is the same, whatever their
 /// <see cref="Identity"/>.
 /// </summary>

@@ -76,13 +76,11 @@ public sealed class FormEventDefinitionsTests
     }
 
     [TestMethod]
-    public void AMultiPageAndATabStrip_HaveChangedAndValidated_AndAPage_WhoseEventsAreItsMultiPages_HasNone()
+    public void AMultiPage_HasChangedAndValidated_AndAPage_WhoseEventsAreItsMultiPages_HasNone()
     {
-        foreach (var type in new[] { ComponentClasses.MultiPage, ComponentClasses.TabStrip })
-            CollectionAssert.IsSubsetOf(new[] { Events.Validate, Events.Changed, Events.Validated }, type.Events.ToArray(), type.TypeName);
+        CollectionAssert.IsSubsetOf(new[] { Events.Validate, Events.Changed, Events.Validated }, ComponentClasses.MultiPage.Events.ToArray());
         Assert.IsEmpty(ComponentClasses.Page.Events);
         Assert.IsFalse(ComponentClasses.Page.Has(Properties.CausesValidation));
-        Assert.AreSame(Events.Error, ComponentClasses.TabStrip.Event("Error"));
         Assert.AreSame(Events.PageError, ComponentClasses.MultiPage.Event("Error"));
     }
 
@@ -111,11 +109,8 @@ public sealed class FormEventDefinitionsTests
     [DataRow("MultiPage", "RemoveControl", "RDForms.MultiPage", "RemoveControl")]
     [DataRow("MultiPage", "DblClick", "RDForms.MultiPage", "DblClick")]
     [DataRow("MultiPage", "MouseDown", "RDForms.MultiPage", "MouseDown")]
-    [DataRow("TabStrip", "Exit", "RDForms.TabStrip", "Validate")]
-    [DataRow("TabStrip", "BeforeDragOver", "RDForms.TabStrip", "BeforeDragOver")]
-    [DataRow("TabStrip", "BeforeDropOrPaste", "RDForms.TabStrip", "BeforeDropOrPaste")]
-    [DataRow("TabStrip", "Error", "RDForms.TabStrip", "Error")]
-    [DataRow("TabStrip", "MouseUp", "RDForms.TabStrip", "MouseUp")]
+    [DataRow("TabStrip", "Exit", "RDForms.MultiPage", "Validate")]
+    [DataRow("TabStrip", "MouseUp", "RDForms.MultiPage", "MouseUp")]
     public void AnMSFormsHandler_PortsToTheEventOfItsClass_WithTheSameParameters(string legacyClass, string legacyEvent, string rdformsClass,
         string rdformsEvent)
     {

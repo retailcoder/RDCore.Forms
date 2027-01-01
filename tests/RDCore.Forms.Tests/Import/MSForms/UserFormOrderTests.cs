@@ -83,6 +83,28 @@ public sealed class UserFormOrderTests
         Assert.AreEqual("inList1 inPages inText inFrame inList2 inLabel List1 Pages Text Frame List2 Label", Names(ported.Controls));
     }
 
+    // A TabStrip is in the layer of a TextBox, whatever it is read as: it stays under what was made after it, and a program's Controls has no tab of it.
+    [TestMethod]
+    public void ATabStrip_StaysUnderTheControlsMadeAfterIt()
+    {
+        var design = Design("U1");
+        var button = design.Form.Children[0];
+        MSFormsControl Made(string name, int id, MSFormsControlKind kind) => button with { Name = name, Id = id, Kind = kind, Children = [] };
+
+        var ported = Ported(new MSFormsDesign(design.Form with
+        {
+            Children =
+            [
+                Made("Frame", 20, MSFormsControlKind.Frame), Made("Under", 21, MSFormsControlKind.Label), Made("Strip", 22, MSFormsControlKind.TabStrip),
+                Made("Text", 23, MSFormsControlKind.TextBox), Made("Button", 24, MSFormsControlKind.CommandButton),
+            ],
+        }));
+
+        Assert.AreEqual("Under Strip Text Button Frame", Names(ported.Root.Contents));
+        Assert.AreEqual("Frame Under Strip Text Button", Names(ported.Controls));
+        Assert.AreSame(C.MultiPage, ported.Find("Strip")!.Class);
+    }
+
     // A control of a class that RDForms has not is kept over the one that it was over.
     [TestMethod]
     public void AControlKeptAsText_StaysOverTheSameControl()

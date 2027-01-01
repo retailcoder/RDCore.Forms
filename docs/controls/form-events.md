@@ -78,9 +78,9 @@ Validated says that a value that changed while its control had the focus has bee
 
 ### Changed
 
-Every control with a value raises Changed when its value has changed, and the control's properties show it, whatever changed it: the user, the program, a handler, or the group of an OptionButton. A list's value is its selection. A scroll bar's Changed comes at the thumb's release, after a drag's Scroll events. It is raised once per change, and not where a value is set to the one it has. It has no `Cancel`: Validate is where a form refuses a value. A CheckBox, an OptionButton, a ToggleButton, a ComboBox, a DataGrid, a MultiPage and a TabStrip raise no Click: Changed tells of a change by the user's click and by code alike. A ListBox and a FileListBox raise Click as well, on every click on an item, the selected one included, after the Changed and SelectionChanged that the click causes: a click on the selected item raises Click alone.
+Every control with a value raises Changed when its value has changed, and the control's properties show it, whatever changed it: the user, the program, a handler, or the group of an OptionButton. A list's value is its selection. A scroll bar's Changed comes at the thumb's release, after a drag's Scroll events. It is raised once per change, and not where a value is set to the one it has. It has no `Cancel`: Validate is where a form refuses a value. A CheckBox, an OptionButton, a ToggleButton, a ComboBox, a DataGrid and a MultiPage raise no Click: Changed tells of a change by the user's click and by code alike. A ListBox and a FileListBox raise Click as well, on every click on an item, the selected one included, after the Changed and SelectionChanged that the click causes: a click on the selected item raises Click alone.
 
-A ListBox, a ComboBox, a DataGrid, a MultiPage and a TabStrip also raise SelectionChanged, after the Changed, when their selected item, row, page or tab changes. A ComboBox raises it too where a text typed or set from code leaves no item selected. A CheckBox, an OptionButton and a ToggleButton raise Changed only. A Label raises Changed as its `Caption` changes, and a PictureBox as its `Picture` changes.
+A ListBox, a ComboBox, a DataGrid and a MultiPage also raise SelectionChanged, after the Changed, when their selected item, row or page changes. A ComboBox raises it too where a text typed or set from code leaves no item selected. A CheckBox, an OptionButton and a ToggleButton raise Changed only. A Label raises Changed as its `Caption` changes, and a PictureBox as its `Picture` changes.
 
 A VB6 form that is not ported hears the events VB6 raises, under VB6's names, from the same controls, and no other:
 
@@ -111,7 +111,7 @@ End Sub
 ```
 
 > [!NOTE]
-> **Not implemented.** BeforeDragOver, BeforeDropOrPaste and Error are declared on the controls and containers MSForms gives them, with `RDForms.DataObject` and `RDForms.ReturnEffect` arguments, and never raised. A MultiPage's and a TabStrip's take the page's or the tab's `Index` first, and a MultiPage's Error does too.
+> **Not implemented.** BeforeDragOver, BeforeDropOrPaste and Error are declared on the controls and containers MSForms gives them, with `RDForms.DataObject` and `RDForms.ReturnEffect` arguments, and never raised. A MultiPage's three take the page's `Index` first.
 
 ## Unloading
 
@@ -136,7 +136,7 @@ A host whose program raises QueryUnload and Unload itself sets the window's `Unl
 |ListBox, FileListBox, DirListBox|Yes|The user clicks an item of the list.|
 |DriveListBox, ComboBox|No|A choice raises Changed, and a ComboBox's SelectionChanged.|
 |CheckBox, OptionButton, ToggleButton|No|A choice raises Changed.|
-|MultiPage, TabStrip, DataGrid|No|A choice raises Changed and SelectionChanged.|
+|MultiPage, DataGrid|No|A choice raises Changed and SelectionChanged.|
 |ScrollBar, SpinButton, ProgressBar|No|A new value raises Changed.|
 |TreeView, StatusBar|No|A click on an item raises ItemClick.|
 |Page, Data, Timer, ImageList, CommonDialog, Shape, Line|No|Nothing to click, or no such event in VB6 or Microsoft Forms.|

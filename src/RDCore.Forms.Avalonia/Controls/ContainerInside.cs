@@ -32,6 +32,13 @@ internal static class ContainerInside
     // Every page has the room its MultiPage's tabs and border leave, the one shown or not.
     private static LayoutArea OfPage(ComponentInstance multiPage)
     {
+        var client = ClientOf(multiPage);
+        return new LayoutArea(0, 0, client.Width, client.Height);
+    }
+
+    // The area a MultiPage's tabs and border leave its pages, from the MultiPage's own corner.
+    public static LayoutArea ClientOf(ComponentInstance multiPage)
+    {
         double width = multiPage.Get(P.Width), height = multiPage.Get(P.Height);
         var side = multiPage.Get(P.TabOrientation);
         var headers = new RDFormsTabHeaders();
@@ -41,11 +48,18 @@ internal static class ContainerInside
             multiPage.Get(P.TabFixedHeight), Brushes.Transparent, null);
         headers.Measure(new Size(width, height));
         var taken = headers.DesiredSize;
+        const double border = RDFormsMultiPage.BorderWidth;
+        double left = border, top = border;
         if (side is TabOrientation.Left or TabOrientation.Right)
+        {
             width -= Math.Ceiling(taken.Width);
+            left += side is TabOrientation.Left ? Math.Ceiling(taken.Width) : 0;
+        }
         else
+        {
             height -= Math.Ceiling(taken.Height);
-        const double borders = 2 * RDFormsMultiPage.BorderWidth;
-        return new LayoutArea(0, 0, Math.Max(0, width - borders), Math.Max(0, height - borders));
+            top += side is TabOrientation.Bottom ? 0 : Math.Ceiling(taken.Height);
+        }
+        return new LayoutArea(left, top, Math.Max(0, width - 2 * border), Math.Max(0, height - 2 * border));
     }
 }

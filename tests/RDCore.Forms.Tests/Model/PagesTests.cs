@@ -4,7 +4,7 @@ using P = RDCore.Forms.Model.Properties;
 namespace RDCore.Forms.Tests.Model;
 
 [TestClass]
-public sealed class PagesAndTabsTests
+public sealed class PagesTests
 {
     private static FormDefinition Form() => new(new ComponentInstance(ComponentClasses.Form, "Form1"));
 
@@ -21,49 +21,34 @@ public sealed class PagesAndTabsTests
     [TestMethod]
     [DataRow("RDForms.MultiPage")]
     [DataRow("RDForms.Page")]
-    [DataRow("RDForms.TabStrip")]
     public void TheCatalog_HasTheClass(string typeName) => Assert.IsNotNull(ComponentClasses.ByTypeName(typeName));
 
     [TestMethod]
-    public void AMultiPageAndATabStrip_DefaultToTheirFirstTab_ShownAsTabsAlongTheTop_InOneRow()
+    public void AMultiPage_DefaultsToItsFirstPage_ShownAsTabsAlongTheTop_InOneRow()
     {
-        foreach (var type in new[] { ComponentClasses.MultiPage, ComponentClasses.TabStrip })
-        {
-            Assert.AreEqual(0, type.DefaultOf(P.SelectedIndex), type.TypeName);
-            Assert.AreEqual(TabStyle.Tabs, type.DefaultOf(P.TabStyle), type.TypeName);
-            Assert.AreEqual(TabOrientation.Top, type.DefaultOf(P.TabOrientation), type.TypeName);
-            Assert.IsFalse(type.DefaultOf(P.MultiRow), type.TypeName);
-            Assert.AreEqual(0d, type.DefaultOf(P.TabFixedWidth), type.TypeName);
-            Assert.AreEqual(0d, type.DefaultOf(P.TabFixedHeight), type.TypeName);
-            Assert.AreEqual("SelectedIndex", type.DefaultMember, type.TypeName);
-            Assert.AreSame(P.SelectedIndex, type.Property("SelectedIndex"), type.TypeName);
-            Assert.AreSame(P.TabStyle, type.Property("TabStyle"), type.TypeName);
-        }
+        var type = ComponentClasses.MultiPage;
+
+        Assert.AreEqual(0, type.DefaultOf(P.SelectedIndex));
+        Assert.AreEqual(TabStyle.Tabs, type.DefaultOf(P.TabStyle));
+        Assert.AreEqual(TabOrientation.Top, type.DefaultOf(P.TabOrientation));
+        Assert.IsFalse(type.DefaultOf(P.MultiRow));
+        Assert.AreEqual(0d, type.DefaultOf(P.TabFixedWidth));
+        Assert.AreEqual(0d, type.DefaultOf(P.TabFixedHeight));
+        Assert.AreEqual("SelectedIndex", type.DefaultMember);
+        Assert.AreSame(P.SelectedIndex, type.Property("SelectedIndex"));
+        Assert.AreSame(P.TabStyle, type.Property("TabStyle"));
     }
 
     [TestMethod]
-    public void ATabStrip_HasTwoTabs_Tab1AndTab2_ByDefault()
+    public void TheEvents_NameThePageTheyAreAboutFirst()
     {
-        var tabs = Tabs.Of(new ComponentInstance(ComponentClasses.TabStrip, "TabStrip1"));
+        var type = ComponentClasses.MultiPage;
+        foreach (var name in new[] { "DblClick", "MouseDown", "MouseMove", "MouseUp" })
+            Assert.AreEqual(new EventParameter("Index", "Long"), type.Event(name)!.Parameters[0], name);
 
-        CollectionAssert.AreEqual(new[] { "Tab1", "Tab2" }, tabs.Select(t => t.Name).ToArray());
-        CollectionAssert.AreEqual(new[] { "Tab1", "Tab2" }, tabs.Select(t => t.Caption).ToArray());
-        Assert.IsTrue(tabs.All(t => t is { Enabled: true, Visible: true, ToolTipText: "", Tag: "" }));
-    }
-
-    [TestMethod]
-    public void TheEvents_NameTheTabTheyAreAboutFirst()
-    {
-        foreach (var type in new[] { ComponentClasses.MultiPage, ComponentClasses.TabStrip })
-        {
-            foreach (var name in new[] { "DblClick", "MouseDown", "MouseMove", "MouseUp" })
-                Assert.AreEqual(new EventParameter("Index", "Long"), type.Event(name)!.Parameters[0], $"{type.TypeName}.{name}");
-            Assert.AreEqual(0, type.Event("Changed")!.Parameters.Count);
-        }
-
-        Assert.AreEqual(new EventParameter("Cancel", "Boolean"), ComponentClasses.MultiPage.Event("DblClick")!.Parameters[1]);
-        Assert.AreEqual(2, ComponentClasses.MultiPage.Event("AddControl")!.Parameters.Count);
-        Assert.IsNull(ComponentClasses.TabStrip.Event("Layout"));
+        Assert.AreEqual(0, type.Event("Changed")!.Parameters.Count);
+        Assert.AreEqual(new EventParameter("Cancel", "Boolean"), type.Event("DblClick")!.Parameters[1]);
+        Assert.AreEqual(2, type.Event("AddControl")!.Parameters.Count);
         Assert.AreEqual(0, ComponentClasses.Page.Events.Count);
     }
 
@@ -76,33 +61,27 @@ public sealed class PagesAndTabsTests
         Assert.IsFalse(P.TabStyle.Accepts((TabStyle)3));
     }
 
-    // As measured in Excel: a program sets a MultiPage's or a TabStrip's Value to -1 or to one of its pages or tabs; any other value is 380,
-    // and the selection stays. With every page or tab removed, only -1 is left.
+    // As measured in MS-VBA: a program sets a MultiPage's Value to -1 or to one of its pages; any other value is 380, and the selection stays. With every
+    // page removed, only -1 is left.
     [TestMethod]
-    public void AProgramsValue_IsMinusOneOrAPageOrATab_AndAnyOtherIs380_TheSelectionStaying()
+    public void AProgramsValue_IsMinusOneOrAPage_AndAnyOtherIs380_TheSelectionStaying()
     {
         var (_, multiPage, pages) = MultiPage();
-        var tabStrip = new ComponentInstance(ComponentClasses.TabStrip, "TabStrip1");
-        foreach (var control in new[] { multiPage, tabStrip })
+        var codes = new List<int>();
+        var values = new List<int>();
+        foreach (var value in new[] { 1, 0, 2, -1, 5, 1 })
         {
-            var codes = new List<int>();
-            var values = new List<int>();
-            foreach (var value in new[] { 1, 0, 2, -1, 5, 1 })
-            {
-                codes.Add(Code(() => RunTime.Assign(control, P.SelectedIndex, value, onAVisualBasic6Form: false)));
-                values.Add(control.Get(P.SelectedIndex));
-            }
-            CollectionAssert.AreEqual(new[] { 0, 0, 380, 0, 380, 0 }, codes, control.Name);
-            CollectionAssert.AreEqual(new[] { 1, 0, 0, -1, -1, 1 }, values, control.Name);
-            Assert.IsFalse(control.TrySet(P.SelectedIndex, 2), control.Name);
+            codes.Add(Code(() => RunTime.Assign(multiPage, P.SelectedIndex, value, onAVisualBasic6Form: false)));
+            values.Add(multiPage.Get(P.SelectedIndex));
         }
 
+        CollectionAssert.AreEqual(new[] { 0, 0, 380, 0, 380, 0 }, codes);
+        CollectionAssert.AreEqual(new[] { 1, 0, 0, -1, -1, 1 }, values);
+        Assert.IsFalse(multiPage.TrySet(P.SelectedIndex, 2));
+
         pages.Clear();
-        Tabs.Of(tabStrip).Clear();
-        foreach (var control in new[] { multiPage, tabStrip })
-            CollectionAssert.AreEqual(new[] { 380, 0 },
-                new[] { Code(() => RunTime.Assign(control, P.SelectedIndex, 0, onAVisualBasic6Form: false)),
-                        Code(() => RunTime.Assign(control, P.SelectedIndex, -1, onAVisualBasic6Form: false)) }, control.Name);
+        Assert.AreEqual(380, Code(() => RunTime.Assign(multiPage, P.SelectedIndex, 0, onAVisualBasic6Form: false)));
+        Assert.AreEqual(0, Code(() => RunTime.Assign(multiPage, P.SelectedIndex, -1, onAVisualBasic6Form: false)));
     }
 
     // The error an action raises, or 0 where it raises none.
@@ -118,10 +97,6 @@ public sealed class PagesAndTabsTests
             return e.Error.Number;
         }
     }
-
-    [TestMethod]
-    public void TabsOfTheSameName_AreRefused_WithoutRegardToCase() =>
-        Assert.IsFalse(P.Tabs.Accepts(new List<Tab> { new("Tab1", "A"), new("TAB1", "B") }));
 
     // Placement
 
@@ -296,47 +271,6 @@ public sealed class PagesAndTabsTests
 
         Assert.ThrowsExactly<ArgumentException>(() => Pages.Of(form, form.AddControl(ComponentClasses.Frame, "Frame1")));
         Assert.ThrowsExactly<ArgumentException>(() => Pages.Of(Form(), new ComponentInstance(ComponentClasses.MultiPage, "MultiPage9")));
-        Assert.ThrowsExactly<ArgumentException>(() => Tabs.Of(new ComponentInstance(ComponentClasses.Frame, "Frame1")));
-    }
-
-    // Tabs
-
-    [TestMethod]
-    public void Tabs_AddFindReplaceAndRemove_AndTheValueFollowsTheSelectedTab()
-    {
-        var tabStrip = new ComponentInstance(ComponentClasses.TabStrip, "TabStrip1").Set(P.SelectedIndex, 1);
-        var tabs = Tabs.Of(tabStrip);
-
-        var added = tabs.Add();
-        tabs.Add("First", "&First", 0);
-        tabs.Replace(1, tabs[1] with { Caption = "One", Enabled = false });
-
-        CollectionAssert.AreEqual(new[] { "First", "Tab1", "Tab2", "Tab3" }, tabs.Select(t => t.Name).ToArray());
-        Assert.AreEqual(new Tab("Tab3", "Tab3"), added);
-        Assert.AreEqual("One", tabs["tab1"].Caption);
-        Assert.IsFalse(tabs[1].Enabled);
-        Assert.AreEqual("Tab2", tabs.SelectedItem!.Name);
-        tabs.Remove("First");
-        Assert.AreEqual("Tab2", tabs.SelectedItem!.Name);
-        tabs.Remove(1);
-        Assert.AreEqual("Tab3", tabs.SelectedItem!.Name);
-        tabs.Clear();
-        Assert.IsNull(tabs.SelectedItem);
-        Assert.AreEqual(-1, tabStrip.Get(P.SelectedIndex));
-    }
-
-    [TestMethod]
-    public void ATabOfAnotherTabsName_Raises5_AndAnUnknownTab381()
-    {
-        var tabs = Tabs.Of(new ComponentInstance(ComponentClasses.TabStrip, "TabStrip1"));
-
-        Assert.AreEqual(5, CodeOf(() => tabs.Add("TAB2")));
-        Assert.AreEqual(5, CodeOf(() => tabs.Replace(0, new Tab("Tab2", "x"))));
-        Assert.AreEqual(381, CodeOf(() => tabs.Add(index: 3)));
-        Assert.AreEqual(381, CodeOf(() => tabs.Replace(2, new Tab("Tab9", "x"))));
-        Assert.AreEqual(381, CodeOf(() => _ = tabs[2]));
-        Assert.AreEqual(381, CodeOf(() => _ = tabs["Tab9"]));
-        Assert.AreEqual(381, CodeOf(() => tabs.Remove("Tab9")));
     }
 
     [TestMethod]

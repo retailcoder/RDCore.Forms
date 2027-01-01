@@ -36,6 +36,10 @@ public sealed class FormsPortMap
     /// </summary>
     public const string ExtenderClass = "Control";
 
+    // The MSForms control that a form is read from as a MultiPage, and one of its tabs: what the component's own class doesn't say.
+    internal const string TabStripClass = "TabStrip";
+    internal const string TabClass = "Tab";
+
     private readonly Dictionary<string, TypePort> types;
     private readonly ILookup<string, TypePort> legacyClasses;
     private readonly Dictionary<string, MemberPort> members;
@@ -145,13 +149,15 @@ public sealed class FormsPortMap
     /// <param name="component">The component, such as an <c>RDForms.ScrollBar</c>.</param>
     /// <returns>
     /// VB6's <c>HScrollBar</c> or <c>VScrollBar</c> for a scroll bar, by its <c>Orientation</c> and, where it is Auto, by its shape:
-    /// <c>HScrollBar</c> where it is wider than it is tall. For any other component, what <see cref="LegacyTypeOf(string)"/> gives for
-    /// its class.
+    /// <c>HScrollBar</c> where it is wider than it is tall. MSForms' <c>TabStrip</c> and <c>Tab</c> for the MultiPage that a UserForm's TabStrip is read
+    /// as, and for its pages. For any other component, what <see cref="LegacyTypeOf(string)"/> gives for its class.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="component"/> is <see langword="null"/>.</exception>
     public TypePort? LegacyTypeOf(ComponentInstance component)
     {
         ArgumentNullException.ThrowIfNull(component);
+        if (component.LegacyClass is { } legacy && types.TryGetValue(legacy, out var known))
+            return known;
         return legacyClasses[component.Class.TypeName].FirstOrDefault(type => type.Orientation is not { } orientation
             || component.IsHorizontal == (orientation == ControlOrientation.Horizontal));
     }

@@ -95,8 +95,6 @@ public static class RDFormsControls
             return new RDFormsMultiPage(instance);
         if (ReferenceEquals(type, ComponentClasses.Page))
             return new RDFormsPage(instance);
-        if (ReferenceEquals(type, ComponentClasses.TabStrip))
-            return new RDFormsTabStrip(instance);
         if (ReferenceEquals(type, ComponentClasses.StatusBar))
             return new RDFormsStatusBar(instance);
         if (ReferenceEquals(type, ComponentClasses.TreeView))

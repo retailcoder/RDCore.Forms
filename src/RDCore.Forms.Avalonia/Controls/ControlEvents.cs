@@ -123,7 +123,7 @@ internal static class ControlEvents
     }
 
     // The Button, Shift, X and Y of a mouse event over the control, as AttachMouse raises them: none for a press or a release of a
-    // button VB has no event for. A MultiPage and a TabStrip raise theirs with the tab's index before them.
+    // button VB has no event for. A MultiPage raises its own with the tab's index before them.
     public static FormValue[]? MouseArguments(Control control, PointerEventArgs e, bool moved)
     {
         var point = e.GetCurrentPoint(control);

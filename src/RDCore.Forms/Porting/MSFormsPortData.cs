@@ -19,15 +19,18 @@ internal static class MSFormsPortData
     // The classes of the same name in RDForms. UserForm is RDForms.Form, NewFont RDForms.Font.
     private static readonly string[] SameNamedClasses =
         [Extender, "CommandButton", "Label", "TextBox", "ComboBox", "ListBox", "CheckBox", "OptionButton", "Frame", "Image", "ToggleButton",
-         "ScrollBar", "SpinButton", "MultiPage", "Page", "TabStrip", "Tab", "Controls", "Pages", "Tabs", "DataObject", "ReturnEffect"];
+         "ScrollBar", "SpinButton", "MultiPage", "Page", "Controls", "Pages", "DataObject", "ReturnEffect"];
+
+    // A TabStrip is a MultiPage whose pages hold nothing.
+    private static readonly (string Class, string RDFormsClass)[] TabStripClasses = [("TabStrip", "MultiPage"), ("Tab", "Page"), ("Tabs", "Pages")];
 
     // The classes Controls.Add creates by ProgID, Forms.<class>.1.
     private static readonly string[] CreatableControls =
         ["CommandButton", "Label", "TextBox", "ListBox", "ComboBox", "CheckBox", "OptionButton", "ToggleButton", "Frame", "Image",
-         "ScrollBar", "SpinButton", "MultiPage", "TabStrip"];
+         "ScrollBar", "SpinButton", "MultiPage"];
 
     // The classes of the map that FM20 declares a Change on, where a control that has a value raises Changed.
-    private static readonly string[] ChangedClasses = [.. SameNamedClasses.Where(c => c != Extender)];
+    private static readonly string[] ChangedClasses = [.. SameNamedClasses.Where(c => c != Extender), "TabStrip"];
 
     private static readonly (string Wrapper, string Type)[] ReturnWrappers =
         [("ReturnInteger", "Integer"), ("ReturnBoolean", "Boolean"), ("ReturnString", "String"), ("ReturnSingle", "Single")];
@@ -39,6 +42,7 @@ internal static class MSFormsPortData
         [
             ("Forms.Form.1", "RDForms.Form"),
             .. CreatableControls.Select(c => ("Forms." + c + ".1", "RDForms." + c)),
+            ("Forms.TabStrip.1", "RDForms.MultiPage"),
         ],
         handlerObjects: [("UserForm", "Form")],
         // RDForms declares the enumerations MSForms' members take, so their constants port unchanged.
@@ -49,6 +53,8 @@ internal static class MSFormsPortData
     [
         new(Library, "UserForm", "RDForms.Form", TypePortKind.Class),
         .. SameNamedClasses.Select(c => new TypePort(Library, c, "RDForms." + c, TypePortKind.Class)),
+        // After the class of the same name, which a class of RDForms is named by on a form that is not ported.
+        .. TabStripClasses.Select(c => new TypePort(Library, c.Class, "RDForms." + c.RDFormsClass, TypePortKind.Class)),
         new(Library, "NewFont", "RDForms.Font", TypePortKind.Class),
         new(Library, "Font", "RDForms.Font", TypePortKind.Class),
         .. ReturnWrappers.Select(r => new TypePort(Library, r.Wrapper, r.Type, TypePortKind.Parameter)),
@@ -83,6 +89,7 @@ internal static class MSFormsPortData
             Member(c, "TabFixedHeight", "TabFixedHeight", Length),
         }),
         .. new[] { "ClientLeft", "ClientTop", "ClientWidth", "ClientHeight" }.Select(m => Member("TabStrip", m, m, Length)),
+        Member("TabStrip", "Tabs", "Pages"),
         .. new[] { "ListBox", "ComboBox" }.Select(c => Member(c, "ListWidth", "ListWidth", Length)),
 
         // TextAlign's left, center and right are VB's Alignment values.

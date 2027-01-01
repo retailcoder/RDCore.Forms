@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using RDCore.Forms.Model;
@@ -15,6 +16,7 @@ internal sealed class DesignDocument
     private XElement root = null!;
 
     private int version;
+    private IReadOnlyList<FormerTabStrip> tabStrips = [];
 
     private DesignDocument(string text)
     {
@@ -30,6 +32,13 @@ internal sealed class DesignDocument
 
     // The components in the document's order, the form's root first, with the panels without a name that a designer numbers.
     public List<ComponentInstance> Components { get; } = [];
+
+    // The form as an edit reads it: each TabStrip of an older version is the MultiPage it is shown as in the text too, which is then `Text`.
+    public static DesignDocument? ReadToEdit(string text, out string? problem)
+    {
+        var read = Read(text, out problem);
+        return read is { tabStrips.Count: > 0 } ? Read(new DesignTextEditor(read).WithPages(read.tabStrips), out problem) : read;
+    }
 
     // Null where the text holds no form, and then `problem` says why.
     public static DesignDocument? Read(string text, out string? problem)
@@ -75,7 +84,17 @@ internal sealed class DesignDocument
         foreach (var panel in document.Components.Where(component => component.IsUnnamed))
             document.panels.Add(document.ElementOf(panel), panel);
         document.version = reader.Version;
+        document.tabStrips = reader.TabStrips;
         return document;
+    }
+
+    // The text with some edits made, which are in the order of their offsets.
+    public string Applied(IReadOnlyList<DesignTextEdit> edits)
+    {
+        var changed = new StringBuilder(Text);
+        foreach (var edit in edits.Reverse())
+            changed.Remove(edit.Offset, edit.Length).Insert(edit.Offset, edit.Text);
+        return changed.ToString();
     }
 
     // A value of the form's as this document writes it: version 1 has the ends of a Line in a Frame or a page in twips, where the form has pixels.
@@ -88,6 +107,9 @@ internal sealed class DesignDocument
         diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity == FormXamlSeverity.Error)?.Message;
 
     public XElement ElementOf(ComponentInstance component) => elements[component];
+
+    // Whether the text writes a component: the pages of a TabStrip that wrote no tabs are in the form alone.
+    public bool IsWritten(ComponentInstance component) => ((IXmlLineInfo)ElementOf(component)).HasLineInfo();
 
     // How a designer names a component. A panel without a name has the number of its element's place among the others, also once the element is moved.
     public DesignControl ControlOf(ComponentInstance component) => component.IsUnnamed

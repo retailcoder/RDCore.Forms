@@ -441,9 +441,6 @@
   <data name="ListImages" xml:space="preserve">
     <value>Les images qu'il garde pour d'autres contrôles.</value>
   </data>
-  <data name="Tabs" xml:space="preserve">
-    <value>Chaque onglet, avec son nom et son texte.</value>
-  </data>
   <data name="Connect" xml:space="preserve">
     <value>Le genre de base de données. Conservée seulement : RDForms n'ouvre aucune base de données.</value>
   </data>

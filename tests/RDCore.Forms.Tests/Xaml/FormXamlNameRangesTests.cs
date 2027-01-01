@@ -78,6 +78,19 @@ public sealed class FormXamlNameRangesTests
         Assert.AreEqual((8, 18), (ranges.Single().Line, ranges.Single().Column));
     }
 
+    // A page can have a control's name, which the code names; a page's own is found where nothing else has it.
+    [TestMethod]
+    public void APagesName_IsFoundWhereNothingElseHasIt()
+    {
+        var document = Document("""
+              <MultiPage Name="Book"><Page Name="Text1" /><Page Name="Last" /></MultiPage>
+              <TextBox Name="Text1" />
+            """);
+
+        Assert.AreEqual(3, FormXaml.NameRangesOf(document, "Text1").Single().Line);
+        Assert.AreEqual("Last", Texts(document, FormXaml.NameRangesOf(document, "Last")).Single());
+    }
+
     [TestMethod]
     [DataRow("\n", DisplayName = "LF")]
     [DataRow("\r\n", DisplayName = "CR LF")]

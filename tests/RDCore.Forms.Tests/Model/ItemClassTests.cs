@@ -19,7 +19,6 @@ public sealed class ItemClassTests
         ["TreeItem"] = () => new ComponentInstance(ComponentClasses.TreeView, "Tree1") { LetCoercion = TestLetCoercion.Instance }.Set(P.TreeItems, new TreeItem[] { new("a") { Name = "a" }, new("b") { Name = "b" } }),
         ["ListImage"] = () => new ComponentInstance(ComponentClasses.ImageList, "Images1") { LetCoercion = TestLetCoercion.Instance }
             .Set(P.ListImages, new ListImage[] { new(TestPictures.Gif1x1) { Name = "a" }, new(TestPictures.Gif1x1) { Name = "b" } }),
-        ["Tab"] = () => new ComponentInstance(ComponentClasses.TabStrip, "Tabs1") { LetCoercion = TestLetCoercion.Instance }.Set(P.Tabs, new Tab[] { new("a", "a"), new("b", "b") }),
     };
 
     private static int CodeOf(Action action) => Assert.ThrowsExactly<FormErrorException>(action).Error.Number;
@@ -49,7 +48,6 @@ public sealed class ItemClassTests
     [DataRow("StatusBarItem")]
     [DataRow("TreeItem")]
     [DataRow("ListImage")]
-    [DataRow("Tab")]
     public void AMember_IsReadAsItsType_AndAssignedWhereTheLibrarySaysSo_AndOnThatItemAlone(string className)
     {
         Assert.IsTrue(RDFormsLibraries.Instance.TryGet(RDFormsLibraries.RDForms, out var library));
@@ -93,7 +91,6 @@ public sealed class ItemClassTests
     [DataRow("StatusBarItem")]
     [DataRow("TreeItem")]
     [DataRow("ListImage")]
-    [DataRow("Tab")]
     public void AnItemThatWasRemoved_KeepsItsValues_HasNoIndex_AndTakesNone(string className)
     {
         var component = Components[className]();
@@ -116,7 +113,6 @@ public sealed class ItemClassTests
     [DataRow("StatusBarItem", "Caption")]
     [DataRow("TreeItem", "Text")]
     [DataRow("ListImage", "Picture")]
-    [DataRow("Tab", "Caption")]
     public void AnItem_IsAddedWithWhatItShows_AndRemoved_ByTheCallsOfEveryClass(string className, string shownBy)
     {
         var component = Components[className]();
@@ -199,7 +195,6 @@ public sealed class ItemClassTests
     [DataRow("StatusBarItem")]
     [DataRow("TreeItem")]
     [DataRow("ListImage")]
-    [DataRow("Tab")]
     public void AnAssignment_GivesItsItem_WhereAHandlerAddsOneBeforeIt(string className)
     {
         var component = Components[className]();
@@ -221,33 +216,6 @@ public sealed class ItemClassTests
         Assert.AreEqual("new a b", string.Join(" ", Enumerable.Range(0, ItemsOf(component).Count).Select(index => ItemsOf(component)[index].Name)));
         Assert.AreSame(held.Identity, assigned.Identity);
         Assert.AreEqual("x", assigned.Tag);
-    }
-
-    // The names of the tabs, the selected index, then the properties that changed.
-    [TestMethod]
-    [DataRow(0, 2, "b c a", 0, "Tabs SelectedIndex")]
-    [DataRow(2, 0, "c a b", 2, "Tabs SelectedIndex")]
-    [DataRow(1, 2, "a c b", 2, "Tabs SelectedIndex")]
-    [DataRow(0, 0, "a b c", 1, "")]
-    public void ATabsIndex_MovesIt_AndTheSelectedTabStaysSelected(int from, int to, string names, int selectedIndex, string changed)
-    {
-        var strip = new ComponentInstance(ComponentClasses.TabStrip, "Tabs1")
-            .Set(P.Tabs, new Tab[] { new("a", "a"), new("b", "b"), new("c", "c") }).Set(P.SelectedIndex, 1);
-        var tab = ItemsOf(strip)[from];
-        var index = ItemClass.Of(tab).Member("Index")!;
-        var raised = new List<string>();
-        strip.PropertyChanged += (_, e) => raised.Add(e.Property.Name);
-
-        var moved = index.Assign(strip, tab, FormValue.FromLong(to));
-
-        Assert.AreSame(tab, moved);
-        Assert.AreEqual(names, string.Join(" ", strip.Get(P.Tabs).Select(each => each.Name)));
-        Assert.AreEqual(selectedIndex, strip.Get(P.SelectedIndex));
-        Assert.AreEqual(changed, string.Join(" ", raised));
-        foreach (var outside in new[] { -1, 3 })
-            Assert.AreEqual(380, CodeOf(() => index.Assign(strip, tab, FormValue.FromLong(outside))));
-        index.Assign(strip, tab, FormValue.FromLong(from));
-        Assert.AreEqual("a b c 1", $"{string.Join(" ", strip.Get(P.Tabs).Select(each => each.Name))} {strip.Get(P.SelectedIndex)}");
     }
 
     // What a removal takes out, asked for before it: the item as it is now, then those under it, each before its own.
@@ -280,7 +248,6 @@ public sealed class ItemClassTests
     [DataRow("ListItem")]
     [DataRow("StatusBarItem")]
     [DataRow("ListImage")]
-    [DataRow("Tab")]
     public void AnItemOfAFlatList_IsAlone_AndOneOfAnotherCollectionIsNone(string className)
     {
         var items = ItemsOf(Components[className]());
@@ -288,27 +255,6 @@ public sealed class ItemClassTests
         Assert.AreSame(items[1], items.WithThoseUnder(items[1]).Single());
         Assert.IsEmpty(items.WithThoseUnder(ItemsOf(Components[className]())[1]));
         Assert.IsEmpty(items.WithThoseUnder(ItemsOf(Components["TreeItem"]())[1]));
-    }
-
-    // The tabs a TabStrip has by default, and those a copy of it has, are its own.
-    [TestMethod]
-    public void TwoTabStrips_HaveNoTabOfTheSameIdentity()
-    {
-        var first = Tabs.Of(new ComponentInstance(ComponentClasses.TabStrip, "Tabs1"));
-        var second = Tabs.Of(new ComponentInstance(ComponentClasses.TabStrip, "Tabs2"));
-        var held = first[0];
-        var root = new ComponentInstance(ComponentClasses.Form, "Form1");
-        var strip = Components["Tab"]();
-        strip.SetContainer(root);
-        var copy = new FormDefinition(root).Copy().Find("Tabs1")!;
-
-        Assert.AreNotSame(held.Identity, second[0].Identity);
-        Assert.AreSame(held.Identity, first[0].Identity);
-        Assert.IsFalse(first.Component.IsSet(P.Tabs), "reading the default tabs sets them, and the form's file would have them");
-        first.Add();
-        Assert.AreSame(held.Identity, first[0].Identity);
-        Assert.AreEqual(strip.Get(P.Tabs)[0], copy.Get(P.Tabs)[0]);
-        Assert.AreNotSame(strip.Get(P.Tabs)[0].Identity, copy.Get(P.Tabs)[0].Identity);
     }
 
     // A For Each that reads a member of each item looks at a few items for each, not at all those before it.

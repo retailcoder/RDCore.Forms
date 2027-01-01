@@ -6,7 +6,7 @@ using P = RDCore.Forms.Model.Properties;
 namespace RDCore.Forms.Tests.Xaml;
 
 [TestClass]
-public sealed class PagesAndTabsXamlTests
+public sealed class FormerTabStripXamlTests
 {
     private const string Ns = FormXaml.Namespace;
 
@@ -49,44 +49,57 @@ public sealed class PagesAndTabsXamlTests
         StringAssert.Contains(written, " SelectedIndex=\"1\"");
     }
 
+    // A TabStrip that an older version wrote is read as a MultiPage whose pages hold nothing, in every format, and is written as one.
     [TestMethod]
-    public void ATabStripsTabs_AreWrittenAndReadBack_WithWhatIsNotATabsDefault()
+    [DataRow("FormatVersion=\"1\"")]
+    [DataRow("FormatVersion=\"2\"")]
+    [DataRow("")]
+    public void ATabStrip_IsReadAsAMultiPage_WithAPageForEachTab(string version)
     {
-        var root = new ComponentInstance(ComponentClasses.Form, "Form1");
-        var tabStrip = Placed(root, new ComponentInstance(ComponentClasses.TabStrip, "TabStrip1"));
-        tabStrip.Set(P.Tabs, [new Tab("Tab1", "&One"), new Tab("Tab2", "Two") { ToolTipText = "Second", Enabled = false, Visible = false, Tag = "t" }]);
-        var written = FormXaml.Write(new FormDefinition(root));
-
-        var read = FormXaml.Read(written);
+        var ns = version.Length == 0 ? FormXaml.Namespace2026_1 : Ns;
+        var read = FormXaml.Read($"<Form xmlns=\"{ns}\" {version} Name=\"Form1\"><TabStrip Name=\"TabStrip1\" Left=\"8\" TabStyle=\"Buttons\" SelectedIndex=\"1\"><TabStrip.Tabs>"
+            + "<Tab Name=\"Tab1\" Caption=\"&amp;One\" /><Tab Name=\"Tab2\" Caption=\"Two\" ToolTipText=\"Second\" Enabled=\"False\" Visible=\"False\" Tag=\"t\" />"
+            + "</TabStrip.Tabs><TabStrip.Tag>kept</TabStrip.Tag></TabStrip></Form>");
 
         Assert.IsEmpty(read.Diagnostics, string.Join(Environment.NewLine, read.Diagnostics));
-        Assert.AreEqual(written, FormXaml.Write(read.Form!));
-        CollectionAssert.AreEqual(tabStrip.Get(P.Tabs).ToArray(), read.Form!.Root.Contents.Single().Get(P.Tabs).ToArray());
-        StringAssert.Contains(written, "<TabStrip.Tabs>");
-        StringAssert.Contains(written, "Name=\"Tab1\" Caption=\"&amp;One\"");
+        var strip = read.Form!.Root.Contents.Single();
+        Assert.AreSame(ComponentClasses.MultiPage, strip.Class);
+        Assert.AreEqual(("TabStrip1", 8d, TabStyle.Buttons, 1, "kept"),
+            (strip.Name, strip.Get(P.Left), strip.Get(P.TabStyle), strip.Get(P.SelectedIndex), strip.Get(P.Tag)));
+        Assert.AreEqual("Tab1|&One||True|True| Tab2|Two|Second|False|False|t", string.Join(" ", strip.Contents.Select(page => string.Join("|",
+            page.Name, page.Get(P.Caption), page.Get(P.ToolTipText), page.Get(P.Enabled), page.Get(P.Visible), page.Get(P.Tag)))));
+        Assert.IsTrue(strip.Contents.All(page => page.Class == ComponentClasses.Page && page.Contents.Count == 0));
+
+        var back = Model.FormModelAssert.RoundTripsThroughXaml(read.Form);
+        Assert.HasCount(2, back.Root.Contents.Single().Contents);
+        Assert.DoesNotContain("TabStrip.", FormXaml.Write(read.Form));
+        Assert.DoesNotContain("<TabStrip", FormXaml.Write(read.Form));
     }
 
     [TestMethod]
-    public void ATabStripWithNoTabsWritten_HasTheDefaultTwo_AndOneWithAnEmptyList_HasNone()
+    public void ATabStripWithNoTabsWritten_HasTheTwoItHad_AndOneWithAnEmptyList_HasNone()
     {
-        var unwritten = Read("<TabStrip Name=\"TabStrip1\" />").Form!.Root.Contents.Single();
-        var empty = Read("<TabStrip Name=\"TabStrip1\"><TabStrip.Tabs /></TabStrip>").Form!.Root.Contents.Single();
+        var unwritten = Read("<TabStrip Name=\"TabStrip1\" SelectedIndex=\"1\" />");
+        var empty = Read("<TabStrip Name=\"TabStrip1\"><TabStrip.Tabs /></TabStrip>");
 
-        Assert.AreEqual(2, unwritten.Get(P.Tabs).Count);
-        Assert.IsFalse(unwritten.IsSet(P.Tabs));
-        Assert.AreEqual(0, empty.Get(P.Tabs).Count);
+        Assert.IsEmpty(unwritten.Diagnostics);
+        Assert.IsEmpty(empty.Diagnostics);
+        var strip = unwritten.Form!.Root.Contents.Single();
+        Assert.AreEqual("Tab1 Tab2", string.Join(" ", strip.Contents.Select(page => page.Name)));
+        Assert.AreEqual("Tab1 Tab2", string.Join(" ", strip.Contents.Select(page => page.Get(P.Caption))));
+        Assert.AreEqual(1, strip.Get(P.SelectedIndex));
+        Assert.IsEmpty(empty.Form!.Root.Contents.Single().Contents);
     }
 
     [TestMethod]
-    public void ATabWithNoName_OrAnotherTabsName_OrAFlagThatIsNotOne_IsKeptAsText()
+    public void ATabsFlagThatIsNotOne_IsKeptAsTextOnItsPage_WithItsLine()
     {
-        var read = Read("<TabStrip Name=\"TabStrip1\"><TabStrip.Tabs><Tab Name=\"A\" Caption=\"a\" Enabled=\"maybe\" /><Tab Caption=\"b\" />"
-                        + "<Tab Name=\"a\" Caption=\"c\" /></TabStrip.Tabs></TabStrip>");
-        var tabStrip = read.Form!.Root.Contents.Single();
+        var read = Read("\n<TabStrip Name=\"TabStrip1\"><TabStrip.Tabs>\n<Tab Name=\"A\" Caption=\"a\" Enabled=\"maybe\" /></TabStrip.Tabs></TabStrip>");
+        var page = read.Form!.Root.Contents.Single().Contents.Single();
 
-        Assert.AreEqual(new Tab("A", "a"), tabStrip.Get(P.Tabs).Single());
-        CollectionAssert.AreEqual(new[] { K.InvalidValue, K.UnmodelledElement, K.UnmodelledElement }, read.Diagnostics.Select(d => d.Kind).ToArray());
-        Assert.AreEqual("Tabs(0).Enabled", tabStrip.UnmodelledProperties.Single().Name);
+        Assert.AreEqual(("A", "a"), (page.Name, page.Get(P.Caption)));
+        Assert.AreEqual((K.InvalidValue, 3), (read.Diagnostics.Single().Kind, read.Diagnostics.Single().Line));
+        Assert.AreEqual("Enabled", page.UnmodelledProperties.Single().Name);
     }
 
     [TestMethod]

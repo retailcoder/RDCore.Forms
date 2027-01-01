@@ -878,6 +878,10 @@ Menu._Default get let
 MultiPage.Anchor get let
 MultiPage.BackColor get let
 MultiPage.CausesValidation get let
+MultiPage.ClientHeight get
+MultiPage.ClientLeft get
+MultiPage.ClientTop get
+MultiPage.ClientWidth get
 MultiPage.Container get set
 MultiPage.Dock get let
 MultiPage.Enabled get let
@@ -896,6 +900,8 @@ MultiPage.Index get
 MultiPage.Left get let
 MultiPage.Margin get let
 MultiPage.Modified get
+MultiPage.MouseIcon get let set
+MultiPage.MousePointer get let
 MultiPage.Move call
 MultiPage.MultiRow get let
 MultiPage.Name get let
@@ -1282,68 +1288,6 @@ StatusBarItems.Count get
 StatusBarItems.Item get
 StatusBarItems.Remove call
 StatusBarItems._NewEnum get
-Tab.Caption get let
-Tab.Enabled get let
-Tab.Index get let
-Tab.Name get let
-Tab.Tag get let
-Tab.ToolTipText get let
-Tab.Visible get let
-TabStrip.Anchor get let
-TabStrip.BackColor get let
-TabStrip.CausesValidation get let
-TabStrip.ClientHeight get
-TabStrip.ClientLeft get
-TabStrip.ClientTop get
-TabStrip.ClientWidth get
-TabStrip.Container get set
-TabStrip.Dock get let
-TabStrip.Enabled get let
-TabStrip.Font get set
-TabStrip.FontBold get let
-TabStrip.FontItalic get let
-TabStrip.FontName get let
-TabStrip.FontSize get let
-TabStrip.FontStrikethru get let
-TabStrip.FontUnderline get let
-TabStrip.ForeColor get let
-TabStrip.GridColumn get let
-TabStrip.GridRow get let
-TabStrip.Height get let
-TabStrip.Index get
-TabStrip.Left get let
-TabStrip.Margin get let
-TabStrip.Modified get
-TabStrip.MouseIcon get let set
-TabStrip.MousePointer get let
-TabStrip.Move call
-TabStrip.MultiRow get let
-TabStrip.Name get let
-TabStrip.Opacity get let
-TabStrip.Parent get
-TabStrip.Refresh call
-TabStrip.SelectedIndex get let
-TabStrip.SelectedItem get
-TabStrip.SetFocus call
-TabStrip.TabFixedHeight get let
-TabStrip.TabFixedWidth get let
-TabStrip.TabIndex get let
-TabStrip.TabOrientation get let
-TabStrip.TabStop get let
-TabStrip.TabStyle get let
-TabStrip.Tabs get
-TabStrip.Tag get let
-TabStrip.ToolTipText get let
-TabStrip.Top get let
-TabStrip.Visible get let
-TabStrip.Width get let
-TabStrip.ZOrder call
-Tabs.Add call
-Tabs.Clear call
-Tabs.Count get
-Tabs.Item get
-Tabs.Remove call
-Tabs._NewEnum get
 TextBox.Alignment get let
 TextBox.Anchor get let
 TextBox.Appearance get let

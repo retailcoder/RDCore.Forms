@@ -97,6 +97,10 @@ public sealed class ComponentInstance
     // does not hear it (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's controls set it for each event they raise.
     internal bool ClickByRemoval { get; set; }
 
+    // The class of the legacy control that the component was read from, where several are read as one class and no property says which: a UserForm's
+    // TabStrip or one of its tabs. No document writes it.
+    internal string? LegacyClass { get; init; }
+
     private FormFormat format;
 
     // The format of the component's form, which its root holds: FormXamlReader sets it from the document's namespace, and VB6FormReader for a form that

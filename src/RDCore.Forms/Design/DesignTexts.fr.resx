@@ -66,9 +66,6 @@
   <data name="Class.Page" xml:space="preserve">
     <value>Page</value>
   </data>
-  <data name="Class.TabStrip" xml:space="preserve">
-    <value>Onglets</value>
-  </data>
   <data name="Class.StackPanel" xml:space="preserve">
     <value>Panneau en pile</value>
   </data>

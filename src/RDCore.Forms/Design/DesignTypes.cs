@@ -180,12 +180,6 @@ public sealed record DesignClass(
     /// Whether it is one of the four panels: StackPanel, WrapPanel, GridPanel and DockPanel. Only a form of the format 2026.1 holds them.
     /// </summary>
     public bool IsPanel { get; init; }
-
-    /// <summary>
-    /// Whether a toolbox offers it for a new control. It is <see langword="false"/> for a <c>TabStrip</c> alone, whose place a <c>MultiPage</c> takes: a form that
-    /// has one is shown and edited as any other.
-    /// </summary>
-    public bool IsOffered { get; init; } = true;
 }
 
 /// <summary>

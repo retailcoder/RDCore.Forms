@@ -181,7 +181,8 @@ public sealed class FormDefinition
         {
             if (copies.TryGetValue(component, out var made))
                 return made;
-            var copy = component.IsUnnamed ? ComponentInstance.Unnamed(component.Class) : new ComponentInstance(component.Class, component.Name);
+            var copy = component.IsUnnamed ? ComponentInstance.Unnamed(component.Class)
+                : new ComponentInstance(component.Class, component.Name) { LegacyClass = component.LegacyClass };
             copy.Index = component.Index;
             copy.ControlsIndex = component.ControlsIndex;
             foreach (var (property, value) in component.SetValues)

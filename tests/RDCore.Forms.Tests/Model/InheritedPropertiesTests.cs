@@ -31,9 +31,9 @@ public sealed class InheritedPropertiesTests
 
     // The table of the format, written out: the classes that take each property from their container.
     [TestMethod]
-    [DataRow("Font", "UserControl", "CheckBox ComboBox CommandButton Data DataGrid DirListBox DriveListBox FileListBox Frame Label ListBox MultiPage OptionButton PictureBox StatusBar TabStrip TextBox ToggleButton TreeView")]
-    [DataRow("BackColor", "UserControl", "CheckBox Frame Label MultiPage OptionButton PictureBox TabStrip")]
-    [DataRow("ForeColor", "UserControl", "CheckBox Frame Label MultiPage OptionButton PictureBox TabStrip")]
+    [DataRow("Font", "UserControl", "CheckBox ComboBox CommandButton Data DataGrid DirListBox DriveListBox FileListBox Frame Label ListBox MultiPage OptionButton PictureBox StatusBar TextBox ToggleButton TreeView")]
+    [DataRow("BackColor", "UserControl", "CheckBox Frame Label MultiPage OptionButton PictureBox")]
+    [DataRow("ForeColor", "UserControl", "CheckBox Frame Label MultiPage OptionButton PictureBox")]
     [DataRow("RightToLeft", "UserControl", "CheckBox ComboBox Data Label ListBox OptionButton")]
     [DataRow("RightToLeft", "MDIForm", "CheckBox ComboBox Data Label ListBox OptionButton")]
     [DataRow("BackColor", "MDIForm", "")]

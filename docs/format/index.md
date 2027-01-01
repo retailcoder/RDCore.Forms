@@ -67,7 +67,6 @@ A property element is named for its component's element and the property, such a
 |`<Class>.Items`|One `ListItem` for each item of a ListBox or ComboBox: its `Text`, and its `Name`, `Tag`, `Value` and `Icon` where it has them. A `Value` written exactly as a Long is one, such as `12`, and any other is a String, such as `007`. An item with no `Value` has its `Text` for one, and an item with no `Icon` has none. A `Name` another item has, without regard to case, is kept as text, and the item has none.|
 |`StatusBar.Items`|One `StatusBarItem` for each item of a StatusBar: its `Caption`, and its `Name`, `ToolTipText`, `Tag`, `Icon`, `Enabled`, `Visible`, `Width`, `AutoSize`, `Spring` and `Alignment` where they differ from an item's default. A `Name` another item has, without regard to case, is kept as text, and the item has none.|
 |`TreeView.Items`|One `TreeItem` for each item of a TreeView, and in it one for each item under it, up to 2,500 deep: its `Text`, and its `Name`, `Tag`, `Value` and `Expanded` where they differ from an item's default. Its `Value` is written as a ListItem's is. A `Name` another item of the tree has, without regard to case, is kept as text, and the item has none.|
-|`<Class>.Tabs`|One `Tab` for each tab of a TabStrip: its `Name` and `Caption`, and its `ToolTipText`, `Enabled`, `Visible` and `Tag` where they differ from a tab's default. A TabStrip with no `Tabs` element has the two default tabs, and an empty one has none.|
 |`ImageList.ListImages`|One `ListImage` for each picture of an ImageList: its `Picture`, and its `Name` and `Tag` where it has them. A `ListImage` with no picture is kept as text. A `Name` another one has, without regard to case, is kept as text, and the picture has none.|
 |`<Class>.Columns`|One `Column` for each column of a DataGrid, a ListBox or a ComboBox, with its `Name`, `Caption`, `Alignment`, `Width` and `Tag` where it has them. A column with another column's `Name` is kept as text.|
 |`<Root>.ControlLibraries`|One `ControlLibrary` for each control library the form lists: its `Id`, `Version` and `FileName`.|
@@ -136,7 +135,7 @@ A control that does not set one of these properties has its container's value, i
 |Property|Taken from the container by|
 |---|---|
 |`Font`, each part on its own|Every control that shows text, and the panels|
-|`BackColor`, `ForeColor`|`Label`, `CheckBox`, `OptionButton`, `Frame`, `PictureBox`, `MultiPage`, `TabStrip`, the panels; not from an `MDIForm`|
+|`BackColor`, `ForeColor`|`Label`, `CheckBox`, `OptionButton`, `Frame`, `PictureBox`, `MultiPage`, the panels; not from an `MDIForm`|
 |`RightToLeft`|`Label`, `CheckBox`, `OptionButton`, `ListBox`, `ComboBox`, `Data`|
 
 `<Font Weight="700" />` is the container's font in bold, and `Weight="400"` is a normal font on a bold form. A value that is written, or set by code, is the control's own, even where it is the same as the container's. `Label1.Font.Bold = True` sets the weight alone, and `Set Label1.Font = NewFont` sets every part.
@@ -150,7 +149,7 @@ A control with no `Width` or no `Height` has its class's usual one. In a former 
 |`CheckBox`, `OptionButton`|144 x 24|`DriveListBox`, `Data`|160 x 24|
 |`ListBox`, `PictureBox`, `Image`|96 x 96|`DirListBox`, `FileListBox`|160 x 120|
 |`Frame`|288 x 192|`Shape`|96 x 64|
-|`MultiPage`, `TabStrip`|240 x 160|`StatusBar`|240 x 24|
+|`MultiPage`|240 x 160|`StatusBar`|240 x 24|
 |`ScrollBar`|17 x 85, or 85 x 17 when `Horizontal`|`SpinButton`|17 x 34, or 34 x 17 when `Horizontal`|
 |`ProgressBar`|160 x 24, or 24 x 160 when `Vertical`|`Form`, `MDIForm`, `UserControl`, `PropertyPage`|480 x 320|
 |`StackPanel`, `WrapPanel`|288 x 192|`DockPanel`, `GridPanel`|288 x 192|
@@ -275,6 +274,8 @@ A TextBox's or a ComboBox's `Text` in a document that RDCore.Forms 0.3 or earlie
 
 The `Key` of a `ListImage` in a document that RDCore.Forms 0.3 or earlier wrote is read as its `Name`, with nothing reported, and is written as `Name`. RDCore.Forms 0.3 does not read a `ListImage`'s `Name`.
 
+A `TabStrip` in a document that RDCore.Forms 0.6 or earlier wrote, in any format, is read as a `MultiPage` with an empty `Page` for each `Tab` of its `TabStrip.Tabs`, with nothing reported, and is written as one. A `TabStrip` with no `TabStrip.Tabs` has the pages `Tab1` and `Tab2`. A designer writes the `MultiPage` with the first change made to the form.
+
 A document that RDCore.Forms 0.3 or earlier wrote can use the former names below. Each is read as the current one, with nothing reported, and is written with the current name. Where an element has both, the current name wins.
 
 |Element|Former name|Current name|
@@ -282,7 +283,7 @@ A document that RDCore.Forms 0.3 or earlier wrote can use the former names below
 |`ComboBox`|`Style`|`DropDownStyle`|
 |`CommandButton`, `CheckBox`, `OptionButton`|`Style`|`ButtonStyle`|
 |`CheckBox`, `OptionButton`|`Alignment`, a number. A name, such as `RightJustify`, is their `Alignment`, the side of the caption.|`CheckAlign`|
-|`MultiPage`, `TabStrip`|`Style`, `Value`|`TabStyle`, `SelectedIndex`|
+|`MultiPage`|`Style`, `Value`|`TabStyle`, `SelectedIndex`|
 |`Shape`, `Line`|`BorderStyle`, `BorderWidth`|`LineStyle`, `LineWidth`|
 |`Form`, `PictureBox`, `UserControl`|`DrawWidth`|`LineWidth`|
 |`ListBox`, `FileListBox`|`MultiSelect`: `None`, `Simple`, `Extended`|`SelectionMode`: `Single`, `Multiple`, `Extended`|

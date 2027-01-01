@@ -13,7 +13,7 @@ using UI = RDCore.Forms.Tests.Headless.Headless;
 namespace RDCore.Forms.Tests.Controls;
 
 [TestClass]
-public sealed class PagesAndTabsControlTests
+public sealed class MultiPageTests
 {
     // A form with a MultiPage of two pages, General and More, each holding a TextBox.
     private static (FormDefinition Form, ComponentInstance MultiPage) TwoPages()
@@ -195,46 +195,63 @@ public sealed class PagesAndTabsControlTests
         CollectionAssert.AreEqual(new[] { "More" }, captions);
     }
 
-    // TabStrip
-
-    private static ComponentInstance TabStrip() => new(ComponentClasses.TabStrip, "TabStrip1");
-
+    // The client area a program reads is where the pages are, before the form is shown and after.
     [TestMethod]
-    public void ClickingATabStripsTab_SelectsIt_AndRaisesChangeThenClick()
+    [DataRow(TabOrientation.Top, TabStyle.Tabs, false, 0d)]
+    [DataRow(TabOrientation.Bottom, TabStyle.Tabs, false, 0d)]
+    [DataRow(TabOrientation.Left, TabStyle.Tabs, false, 0d)]
+    [DataRow(TabOrientation.Right, TabStyle.Buttons, false, 0d)]
+    [DataRow(TabOrientation.Top, TabStyle.Buttons, true, 150d)]
+    [DataRow(TabOrientation.Top, TabStyle.None, false, 0d)]
+    public void TheClientArea_IsWhereThePagesAre(TabOrientation side, TabStyle style, bool multiRow, double fixedWidth)
     {
-        var (value, raised) = UI.Run(() =>
+        var (before, after, page) = UI.Run(() =>
         {
-            var instance = TabStrip();
-            var strip = new RDFormsTabStrip(instance);
-            var (window, sink) = ControlHost.Show((strip, new Rect(10, 10, 200, 100)));
-            ClickTab(window, strip, "Tab2");
-            var result = (instance.Get(P.SelectedIndex), NotTheMouse(sink));
+            var (form, multiPage) = TwoPages();
+            multiPage.Set(P.TabOrientation, side).Set(P.TabStyle, style).Set(P.MultiRow, multiRow).Set(P.TabFixedWidth, fixedWidth);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
+            double Of(MethodDefinition member) => window.Invoke(multiPage, member, []).AsDouble();
+            Rect Client() => new(Of(Methods.ClientLeft), Of(Methods.ClientTop), Of(Methods.ClientWidth), Of(Methods.ClientHeight));
+            var before = Client();
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            var view = (RDFormsMultiPage)window.View.ControlOf(multiPage)!;
+            var shown = view.ShownPage!;
+            var result = (before, Client(), new Rect(shown.TranslatePoint(default, view)!.Value, shown.Bounds.Size));
             window.Close();
             return result;
         });
 
-        Assert.AreEqual(1, value);
-        Expect.Lines(["TabStrip1.Changed", "TabStrip1.SelectionChanged", "TabStrip1.Click(Long 1)"], raised);
+        Assert.AreEqual(page, after);
+        Assert.AreEqual(after, before);
+        if (style == TabStyle.None)
+            Assert.AreEqual(new Rect(1, 1, 238, 158), after);
     }
 
     [TestMethod]
-    public void TheClientArea_IsUnderTheTabs_AndTheWholeStrip_WithStyleNone()
+    public void TheClientArea_IsReadOnly_AndSoArePagesAndSelectedItem()
     {
-        var (tabs, none) = UI.Run(() =>
+        var (pages, selected, none, errors) = UI.Run(() =>
         {
-            var instance = TabStrip();
-            var strip = new RDFormsTabStrip(instance);
-            var (window, _) = ControlHost.Show((strip, new Rect(10, 10, 200, 100)));
-            var withTabs = new Rect(strip.ClientLeft, strip.ClientTop, strip.ClientWidth, strip.ClientHeight);
-            instance.Set(P.TabStyle, TabStyle.None);
-            Dispatcher.UIThread.RunJobs();
-            var withNone = new Rect(strip.ClientLeft, strip.ClientTop, strip.ClientWidth, strip.ClientHeight);
-            window.Close();
-            return (withTabs, withNone);
+            var (form, multiPage) = TwoPages();
+            multiPage.Set(P.SelectedIndex, 1);
+            var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
+            object? Read(string member) => window.Invoke(multiPage, multiPage.Class.Method(member)!, []).AsObject();
+            int Error(string member) => Assert.ThrowsExactly<FormErrorException>(
+                () => window.Assign(multiPage, multiPage.Class.Method(member)!, [], FormValue.Nothing)).Error.Number;
+
+            var pages = ((Pages)Read("Pages")!).Count;
+            var selected = (Read("SelectedItem") as ComponentInstance)?.Name;
+            var errors = $"{Error("Pages")} {Error("SelectedItem")} {Error("ClientLeft")} {Error("ClientTop")} {Error("ClientWidth")} {Error("ClientHeight")}";
+            Pages.Of(form, multiPage).Clear();
+            return (pages, selected, Read("SelectedItem"), errors);
         });
 
-        Assert.IsTrue(tabs.Top > 10, $"The client area is {tabs}.");
-        Assert.AreEqual(new Rect(1, 1, 198, 98), none);
+        Assert.AreEqual(2, pages);
+        Assert.AreEqual("Page2", selected);
+        Assert.IsNull(none);
+        Assert.AreEqual("383 383 383 383 383 383", errors);
     }
 
     [TestMethod]
@@ -242,10 +259,9 @@ public sealed class PagesAndTabsControlTests
     {
         var (value, raised) = UI.Run(() =>
         {
-            var instance = TabStrip();
-            var strip = new RDFormsTabStrip(instance);
-            var (window, sink) = ControlHost.Show((strip, new Rect(10, 10, 200, 100)));
-            strip.Focus();
+            var (form, instance) = TwoPages();
+            var (window, sink) = Show(form);
+            window.View.ControlOf(instance)!.Focus();
             Dispatcher.UIThread.RunJobs();
             sink.Raised.Clear();
             window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
@@ -257,55 +273,8 @@ public sealed class PagesAndTabsControlTests
             return result;
         });
 
-        // The last tab is the last: a second arrow goes no further.
+        // The last page is the last: a second arrow goes no further.
         Assert.AreEqual(1, value);
-        Expect.Lines(["TabStrip1.Changed", "TabStrip1.SelectionChanged", "TabStrip1.Click(Long 1)"], raised);
-    }
-
-    [TestMethod]
-    public void ATabStripsTabs_FollowItsTabs()
-    {
-        var captions = UI.Run(() =>
-        {
-            var instance = TabStrip();
-            var strip = new RDFormsTabStrip(instance);
-            var (window, _) = ControlHost.Show((strip, new Rect(10, 10, 200, 100)));
-            var tabs = Tabs.Of(instance);
-            tabs.Add(caption: "&Third");
-            tabs.Replace(0, tabs[0] with { Visible = false });
-            Dispatcher.UIThread.RunJobs();
-            var result = strip.TabCaptions.ToArray();
-            window.Close();
-            return result;
-        });
-
-        CollectionAssert.AreEqual(new[] { "Tab2", "Third" }, captions);
-    }
-
-    // A program's TabStrip1.Tabs and TabStrip1.SelectedItem, which the form's window answers.
-    [TestMethod]
-    public void ATabStripsTabsAndSelectedItem_AreObjects_AndCannotBeAssigned()
-    {
-        var (tabs, selected, none, errors) = UI.Run(() =>
-        {
-            var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
-            var instance = TabStrip().Set(P.SelectedIndex, 1);
-            instance.SetContainer(root);
-            var window = new RDFormsFormWindow(new FormDefinition(root), TestLetCoercion.Instance);
-            object? Read(string member) => window.Invoke(instance, instance.Class.Method(member)!, []).AsObject();
-            int Error(string member) => Assert.ThrowsExactly<FormErrorException>(
-                () => window.Assign(instance, instance.Class.Method(member)!, [], FormValue.Nothing)).Error.Number;
-
-            var tabs = ((Tabs)Read("Tabs")!).Component;
-            var selected = Read("SelectedItem");
-            var errors = $"{Error("Tabs")} {Error("SelectedItem")}";
-            Tabs.Of(instance).Clear();
-            return (ReferenceEquals(tabs, instance), (selected as Tab)?.Name, Read("SelectedItem"), errors);
-        });
-
-        Assert.IsTrue(tabs);
-        Assert.AreEqual("Tab2", selected);
-        Assert.IsNull(none);
-        Assert.AreEqual("383 383", errors);
+        Expect.Lines(["MultiPage1.Changed", "MultiPage1.SelectionChanged", "MultiPage1.Click(Long 1)"], raised);
     }
 }

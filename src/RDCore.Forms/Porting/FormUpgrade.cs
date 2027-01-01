@@ -246,7 +246,9 @@ internal static class FormUpgrade
         }
     }
 
-    private static int LayerOf(ComponentInstance control) => ReferenceEquals(control.Class, ComponentClasses.ListBox) ? 2
+    // A UserForm's TabStrip is in the layer of a TextBox, though it is read as a MultiPage.
+    private static int LayerOf(ComponentInstance control) => control.LegacyClass == FormsPortMap.TabStripClass ? 0
+        : ReferenceEquals(control.Class, ComponentClasses.ListBox) ? 2
         : ReferenceEquals(control.Class, ComponentClasses.Frame) || ReferenceEquals(control.Class, ComponentClasses.MultiPage) ? 1 : 0;
 
     private static List<ComponentInstance> Containers(FormDefinition form) => [.. form.Components.Where(component => component.Contents.Count > 0)];

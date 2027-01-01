@@ -23,14 +23,13 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 |PictureBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
 |Label, Image, ProgressBar, Shape|`Move`, `Refresh`, `ZOrder`|
 |Frame|`Move`, `Refresh`, `ZOrder`, `Controls`, `ActiveControl`: see [The controls of a container](containers.md#the-controls-of-a-container)|
-|MultiPage|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Pages`, `SelectedItem`: see [MultiPage](containers.md#multipage)|
+|MultiPage|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Pages`, `SelectedItem`, `ClientLeft`, `ClientTop`, `ClientWidth`, `ClientHeight`: see [MultiPage](containers.md#multipage)|
 |Page|`Index`, `Controls`, `ActiveControl`: see [MultiPage](containers.md#multipage)|
 |Line|`Refresh`, `ZOrder`|
 |Data|`Move`, `Refresh`, `ZOrder`, `UpdateRecord`, `UpdateControls`: see [Data control](data.md#members-a-running-program-uses)|
 |ListBox, ComboBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, and the list members: see [Lists](lists.md#a-programs-calls)|
 |StatusBar|`Move`, `Refresh`, `ZOrder`, `Items`: see [StatusBar](status-bar.md#items)|
 |TreeView|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Items`, `FindItem`, `SelectedItem`, `SelectedValue`: see [TreeView](tree-view.md#the-tree)|
-|TabStrip|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Tabs`, `SelectedItem`: see [TabStrip](containers.md#tabstrip)|
 |ImageList|`ListImages`: see [ImageList](image-list.md#listimages)|
 |CommonDialog|`ShowOpen`, `ShowSave`, `ShowPrinter`, `FileTitle`: see [CommonDialog](common-dialog.md)|
 |Timer, Menu|None|
@@ -39,7 +38,7 @@ Every control, a page and a menu item also have [`Parent`](#parent). A placed Us
 
 ## Items
 
-The items of a list, a StatusBar, a TreeView, an ImageList and a TabStrip are data, and a host serves them all to a program with the same calls. `Invoke` gives `Items`, `ListImages` or `Tabs` as an [`ItemCollection`](../api/RDCore.Forms.Model.ItemCollection.yml), and `SelectedItem`, `FindItem` or an event's `Item` as a [`ComponentItem`](../api/RDCore.Forms.Model.ComponentItem.yml).
+The items of a list, a StatusBar, a TreeView and an ImageList are data, and a host serves them all to a program with the same calls. `Invoke` gives `Items` or `ListImages` as an [`ItemCollection`](../api/RDCore.Forms.Model.ItemCollection.yml), and `SelectedItem`, `FindItem` or an event's `Item` as a [`ComponentItem`](../api/RDCore.Forms.Model.ComponentItem.yml).
 
 |A program|A host|
 |---|---|

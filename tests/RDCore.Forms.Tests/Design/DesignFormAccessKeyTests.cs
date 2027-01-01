@@ -31,8 +31,7 @@ public sealed class DesignFormAccessKeyTests
           <OptionButton Name="go" ButtonStyle="Graphical" Caption="O&amp;pted{suffix}" Left="100" Top="140" Width="90" Height="24" />
           <ToggleButton Name="t" Caption="&amp;Toggle{suffix}" Left="0" Top="170" Width="90" Height="24" />
           <Frame Name="f" Caption="&amp;Frame{suffix}" Left="0" Top="200" Width="120" Height="50" />
-          <TabStrip Name="ts" Left="0" Top="260" Width="160" Height="50"><TabStrip.Tabs><Tab Name="t1" Caption="&amp;Strip{suffix}" /></TabStrip.Tabs></TabStrip>
-          <MultiPage Name="mp" Left="180" Top="260" Width="160" Height="60"><Page Name="p1" Caption="&amp;Page{suffix}" /></MultiPage>
+          <MultiPage Name="mp" Left="180" Top="260" Width="160" Height="60"><Page Name="p1" Caption="&amp;Page{suffix}" /><Page Name="p2" Caption="&amp;Strip{suffix}" /></MultiPage>
         </Form>
         """;
 

@@ -359,7 +359,6 @@ public sealed class ValueChangeTests
     [DataRow("RDForms.SpinButton")]
     [DataRow("RDForms.ScrollBar")]
     [DataRow("RDForms.MultiPage")]
-    [DataRow("RDForms.TabStrip")]
     [DataRow("RDForms.DataGrid")]
     [DataRow("RDForms.TreeView")]
     public void AClassWithAValue_HasChanged_AndNeitherChangeNorBeforeUpdateNorAfterUpdateNorClick(string typeName)
@@ -393,7 +392,6 @@ public sealed class ValueChangeTests
     [DataRow("RDForms.ListBox", true)]
     [DataRow("RDForms.ComboBox", true)]
     [DataRow("RDForms.MultiPage", true)]
-    [DataRow("RDForms.TabStrip", true)]
     [DataRow("RDForms.DataGrid", true)]
     [DataRow("RDForms.TreeView", true)]
     [DataRow("RDForms.CheckBox", false)]

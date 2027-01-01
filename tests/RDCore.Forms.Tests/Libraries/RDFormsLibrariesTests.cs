@@ -280,10 +280,6 @@ public sealed class RDFormsLibrariesTests
         + "Icon PropertyGet stdole.StdPicture, Icon PropertyLet stdole.StdPicture, Icon PropertySet stdole.StdPicture, Index PropertyGet Long")]
     [DataRow("ListImage", "Name PropertyGet String, Name PropertyLet String, Tag PropertyGet String, Tag PropertyLet String, "
         + "Picture PropertyGet stdole.StdPicture, Picture PropertyLet stdole.StdPicture, Picture PropertySet stdole.StdPicture, Index PropertyGet Long")]
-    [DataRow("Tab", "Name PropertyGet String, Name PropertyLet String, Tag PropertyGet String, Tag PropertyLet String, "
-        + "Caption PropertyGet String, Caption PropertyLet String, ToolTipText PropertyGet String, ToolTipText PropertyLet String, "
-        + "Enabled PropertyGet Boolean, Enabled PropertyLet Boolean, Visible PropertyGet Boolean, Visible PropertyLet Boolean, "
-        + "Index PropertyGet Long, Index PropertyLet Long")]
     public void AnItemsClass_HasTheMembersAProgramReaches(string className, string expected)
         => Assert.AreEqual(expected, string.Join(", ", Own(className).Members.Select(member =>
             $"{member.Name} {member.Kind} {(member.Kind == MemberKind.PropertyGet ? member.Type : member.Parameters.Single().Type)}"
@@ -309,12 +305,10 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     [DataRow("TreeItems", "Count PropertyGet() Long, Item PropertyGet(Index) TreeItem, _NewEnum PropertyGet() Object, Add Method([Name] [Text] [Index]) TreeItem, "
         + "Remove Method(Index), Clear Method()")]
-    [DataRow("Tabs", "Count PropertyGet() Long, Item PropertyGet(Index) Tab, _NewEnum PropertyGet() Object, Add Method([Name] [Caption] [Index]) Tab, "
-        + "Remove Method(Index), Clear Method()")]
     [DataRow("TreeItem", "Name PropertyGet() String, Name PropertyLet(Value), Tag PropertyGet() String, Tag PropertyLet(Value), Text PropertyGet() String, Text PropertyLet(Value), "
         + "Value PropertyGet() Variant, Value PropertyLet(Value), Expanded PropertyGet() Boolean, Expanded PropertyLet(Value), Items PropertyGet() TreeItems, "
         + "Parent PropertyGet() TreeItem, FullPath PropertyGet() String, EnsureVisible Method(), Index PropertyGet() Long")]
-    public void ATreesOrATabStripsItems_HaveTheMembersAProgramReaches(string className, string expected) =>
+    public void ATreesItems_HaveTheMembersAProgramReaches(string className, string expected) =>
         Assert.AreEqual(expected, string.Join(", ", Own(className).Members.Select(Shape)));
 
     [TestMethod]
@@ -399,11 +393,9 @@ public sealed class RDFormsLibrariesTests
     }
 
     [TestMethod]
-    [DataRow("MultiPage")]
-    [DataRow("TabStrip")]
-    public void ATabControls_StyleAndValue_AreTabStyleAndSelectedIndex(string className)
+    public void AMultiPagesStyleAndValue_AreTabStyleAndSelectedIndex()
     {
-        var own = Own(className);
+        var own = Own("MultiPage");
         (MemberKind, string?)[] Accessors(string member) => [.. own.Members.Where(candidate => candidate.Name == member)
             .Select(candidate => (candidate.Kind, candidate.Kind == MemberKind.PropertyGet ? candidate.Type : candidate.Parameters.Single().Type))];
 
@@ -831,7 +823,7 @@ public sealed class RDFormsLibrariesTests
 
         Assert.AreSame(library, RDForms());
         CollectionAssert.AreEqual(ComponentClasses.All.Select(modelled => modelled.ClassName).ToArray(), names.Take(ComponentClasses.All.Count).ToArray());
-        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem", "TreeItems", "TreeItem", "ListImages", "ListImage", "Screen", "Margin" },
+        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem", "TreeItems", "TreeItem", "ListImages", "ListImage", "Screen", "Margin" },
             names.Skip(ComponentClasses.All.Count).ToArray());
         Assert.IsNull(library.Origin);
         Assert.IsTrue(library.Classes.All(declared => declared.DefaultInterface is null));
@@ -947,7 +939,7 @@ public sealed class RDFormsLibrariesTests
     [DataRow("ToggleButton", "Left Top Width Height")]
     [DataRow("Control", "Left Top Width Height")]
     [DataRow("Frame", "ScrollLeft ScrollTop ScrollWidth ScrollHeight")]
-    [DataRow("TabStrip", "TabFixedWidth TabFixedHeight")]
+    [DataRow("MultiPage", "TabFixedWidth TabFixedHeight")]
     public void ALengthInPixels_IsADouble_ReadAndAssigned(string className, string members)
     {
         foreach (var name in members.Split(' '))
@@ -1054,7 +1046,6 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     [DataRow("DataObject", "Clear GetFormat GetText SetText")]
     [DataRow("ReturnEffect", "Value")]
-    [DataRow("Tab", "Name Tag Caption ToolTipText Enabled Visible Index")]
     [DataRow("Font", "Name Size Bold Italic Underline Strikethrough Weight Charset")]
     public void AHelperClassOfMSForms_HasFM20sMembers(string className, string members)
         => Assert.AreEqual(members, string.Join(" ", Own(className).Members.Select(member => member.Name).Distinct()));

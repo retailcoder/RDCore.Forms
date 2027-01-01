@@ -270,7 +270,7 @@ public static class MSFormsFormReader
                 return;
             }
 
-            var instance = new ComponentInstance(componentClass, control.Name);
+            var instance = new ComponentInstance(componentClass, control.Name) { LegacyClass = legacyClass == FormsPortMap.TabStripClass ? legacyClass : null };
             instance.SetContainer(container);
             if (FormDefinition.IsStacked(instance))
                 made.Add((control.Id, instance));
@@ -435,7 +435,7 @@ public static class MSFormsFormReader
                 case "width" or "height" when legacyClass == "Page":
                     return;
 
-                case "tabs" when value is IReadOnlyList<MSFormsTab> tabs && instance.Class.Has(P.Tabs):
+                case "tabs" when value is IReadOnlyList<MSFormsTab> tabs && legacyClass == FormsPortMap.TabStripClass:
                     PortTabs(instance, tabs);
                     return;
 
@@ -644,10 +644,10 @@ public static class MSFormsFormReader
             }
         }
 
-        // A TabStrip's tabs, in their order: each caption takes its accelerator, as a control's does.
+        // A TabStrip's tabs, in their order, as the pages of the MultiPage it is read as: each caption takes its accelerator, as a control's does. They hold
+        // nothing, and a UserForm's Controls has none of them.
         private void PortTabs(ComponentInstance instance, IReadOnlyList<MSFormsTab> tabs)
         {
-            var ported = new List<Tab>(tabs.Count);
             foreach (var tab in tabs)
             {
                 var (caption, found) = WithAccessKey(tab.Caption, tab.Accelerator);
@@ -656,13 +656,20 @@ public static class MSFormsFormReader
                     diagnostics.Add(MSFormsImportDiagnosticKind.AcceleratorNotInCaption, instance.Name, "Tabs", tab.Name, Text(tab.Accelerator));
                 }
 
-                ported.Add(new Tab(tab.Name, caption) { ToolTipText = tab.ControlTipText, Enabled = tab.Enabled, Visible = tab.Visible, Tag = tab.Tag });
+                var name = string.IsNullOrWhiteSpace(tab.Name) ? FreeName() : tab.Name;
+                var page = new ComponentInstance(ComponentClasses.Page, name) { LegacyClass = FormsPortMap.TabClass };
+                page.SetContainer(instance);
+                SetIfChanged(page, P.Caption, caption);
+                SetIfChanged(page, P.ToolTipText, tab.ControlTipText);
+                SetIfChanged(page, P.Enabled, tab.Enabled);
+                SetIfChanged(page, P.Visible, tab.Visible);
+                SetIfChanged(page, P.Tag, tab.Tag);
             }
 
-            if (!ported.SequenceEqual(instance.Class.DefaultOf(P.Tabs)) && !instance.TryRead(P.Tabs, ported))
-            {
-                Invalid(instance, "Tabs", tabs);
-            }
+            // A component of a form has a name, which a tab can do without.
+            string FreeName() => Enumerable.Range(1, tabs.Count + 1).Select(number => "Tab" + number.ToString(CultureInfo.InvariantCulture))
+                .First(free => !tabs.Any(tab => string.Equals(tab.Name, free, StringComparison.OrdinalIgnoreCase))
+                    && !instance.Contents.Any(page => string.Equals(page.Name, free, StringComparison.OrdinalIgnoreCase)));
         }
 
         private static (string Caption, bool Found) WithAccessKey(string caption, char key)
