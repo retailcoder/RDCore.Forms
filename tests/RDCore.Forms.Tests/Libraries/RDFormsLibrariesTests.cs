@@ -26,7 +26,7 @@ public sealed class RDFormsLibrariesTests
         "Frame.CausesValidation", "Frame.ScrollBars", "Frame.KeepScrollBarsVisible", "Frame.ScrollHeight", "Frame.ScrollWidth", "Frame.ScrollLeft",
         "Frame.ScrollTop", "Frame.Opacity", "Frame.ContextMenu",
         "CommandButton.PicturePosition", "CommandButton.ForeColor", "CommandButton.AutoSize", "CommandButton.BackStyle", "CommandButton.WordWrap",
-        "CommandButton.TakeFocusOnClick", "CommandButton.Locked", "CommandButton.Opacity", "CommandButton.ContextMenu",
+        "CommandButton.TakeFocusOnClick", "CommandButton.Locked", "CommandButton.Alignment", "CommandButton.Opacity", "CommandButton.ContextMenu",
         "CheckBox.Modified", "CheckBox.TripleState", "CheckBox.ControlSource", "CheckBox.AutoSize", "CheckBox.BackStyle", "CheckBox.Locked",
         "CheckBox.WordWrap", "CheckBox.Opacity", "CheckBox.ContextMenu",
         "OptionButton.Modified", "OptionButton.ControlSource", "OptionButton.GroupName", "OptionButton.AutoSize", "OptionButton.BackStyle",

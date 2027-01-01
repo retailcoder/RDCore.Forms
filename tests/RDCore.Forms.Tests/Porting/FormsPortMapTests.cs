@@ -25,6 +25,19 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
+    [DataRow("CheckBox", "Alignment", "CheckAlign")]
+    [DataRow("OptionButton", "alignment", "CheckAlign")]
+    [DataRow("Label", "Alignment", null)]
+    [DataRow("TextBox", "Alignment", null)]
+    [DataRow("CommandButton", "Alignment", null)]
+    public void AnUnportedVB6Program_ReachesABoxsCheckAlign_ByTheNameAlignment(string legacyClass, string member, string? reached)
+    {
+        var modelled = ComponentClasses.ByTypeName("RDForms." + legacyClass)!;
+
+        Assert.AreEqual(reached, VB6.UnportedMemberOf(modelled, legacyClass, member)?.RDFormsName);
+    }
+
+    [TestMethod]
     public void TheMSFormsMap_NamesTheUserFormWindowClass_AndTheVB6MapNone()
     {
         Assert.AreEqual("ThunderDFrame", MSForms.FormWindowClass);

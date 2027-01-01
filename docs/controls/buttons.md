@@ -107,10 +107,10 @@ These members come from MSForms. Their effect is RDForms' own, not measured with
 |Member|Default|Behaviour|
 |---|---|---|
 |`WordWrap`|True on a ToggleButton, False on the others|True: a line of the caption wider than its room wraps. False: each line stays whole.|
-|`Alignment` of a CheckBox, an OptionButton or a ToggleButton|Center on a ToggleButton, LeftJustify on the others|The side of its room the caption is on. In a button that shows a picture, the picture and the caption stay a centred block, and `Alignment` only aligns the caption's lines with each other.|
+|`Alignment`|Center on a CommandButton and a ToggleButton, LeftJustify on the others|The side of its room the caption is on. In a ToggleButton that shows a picture, the picture and the caption stay a centred block, and `Alignment` only aligns the caption's lines with each other. A Graphical CommandButton, CheckBox or OptionButton centres its caption under its picture.|
 |`AutoSize`|False|True: the control takes the size of its caption, with its box, its circle or its picture. Where `WordWrap` is True, it keeps its `Width` and only its `Height` changes.|
 
-An AutoSize control is fitted as a program sets its `AutoSize`, `Caption`, `Font`, `WordWrap`, `Picture` or `PicturePosition`. Its `Left` and `Top` stay. It keeps the size its form's file gives it until then, and a size a program gives it afterwards.
+An AutoSize control is fitted as a program sets its `AutoSize`, `Caption`, `Font`, `WordWrap`, `Picture` or `PicturePosition`. Its `Left` and `Top` stay. It keeps the size its form's file gives it until then, and a size a program gives it afterwards. On a form in the format 2026.1, a `Width` or a `Height` that the document doesn't write is fitted as the form loads, unless its `Anchor` or its `Dock` gives it.
 
 ## CheckAlign
 

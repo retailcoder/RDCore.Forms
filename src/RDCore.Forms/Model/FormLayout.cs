@@ -102,6 +102,16 @@ internal sealed class FormLayout
         return IsPlaceable(component) && component.Class.Has(P.Dock) ? component.Stored(P.Dock) : DockSide.None;
     }
 
+    // Whether the layout gives a control its width (across) or its height: it is docked along that side, or held to both of its edges.
+    public static bool Stretches(ComponentInstance component, bool across)
+    {
+        var edge = EdgeOf(component);
+        if (edge != DockSide.None)
+            return across ? edge is DockSide.Top or DockSide.Bottom : edge is DockSide.Left or DockSide.Right;
+        var (near, far) = SidesOf(component, across);
+        return near && far;
+    }
+
     // The edge a control keeps as its Dock is set: a box of an MDI form is always docked.
     public static DockSide Taken(ComponentInstance component, DockSide value)
     {
