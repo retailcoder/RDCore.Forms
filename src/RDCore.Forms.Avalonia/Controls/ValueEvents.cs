@@ -24,14 +24,7 @@ internal static class ValueEvents
     // A change of the component's property that moves the selected item, where the value differs.
     public static void Selected(Control control, ComponentPropertyChangedEventArgs e, bool click = false)
     {
-        var raises = !Equals(e.Before, e.After);
-        if (RDFormsControl.GetInstance(control) is { RaisesSelection: { } asked } instance)
-        {
-            raises = asked;
-            // For this change only: a handler's own assignment of the index is one like any other.
-            instance.RaisesSelection = null;
-        }
-        if (raises)
+        if (!Equals(e.Before, e.After))
             Selected(control, click);
     }
 

@@ -268,30 +268,6 @@ public readonly record struct FormError(int Number, string Description)
     /// </summary>
     public static FormError ControlRemoved => Standard(735);
 
-    // What Microsoft Forms 2.0 gives the program of a UserForm that is not ported, as measured with MS-VBA, where an RDForms form's gets another number. The
-    // French texts are Microsoft Forms' own.
-    private const int InvalidArgument = unchecked((int)0x80070057);
-
-    internal static FormError UserFormInvalidArgument => UserForm(InvalidArgument, "UserFormInvalidArgument");
-
-    internal static FormError UserFormObjectNotFound => UserForm(InvalidArgument, "UserFormObjectNotFound");
-
-    internal static FormError UserFormNoItem => UserForm(InvalidArgument, "UserFormNoItem");
-
-    internal static FormError UserFormNotInserted => UserForm(InvalidArgument, "UserFormNotInserted");
-
-    internal static FormError UserFormNotDeleted => UserForm(InvalidArgument, "UserFormNotDeleted");
-
-    internal static FormError UserFormDesignTimeControls => UserForm(444, "UserFormDesignTimeControls");
-
-    internal static FormError UserFormNeedsTheFocus(string property)
-    {
-        var error = UserForm(2185, "UserFormNeedsTheFocus");
-        return error with { Description = string.Format(CultureInfo.CurrentUICulture, error.Description, property) };
-    }
-
-    private static FormError UserForm(int number, string text) => new(number, Descriptions.GetString(text, CultureInfo.CurrentUICulture) ?? $"Error {number}");
-
     /// <summary>
     /// Error 740, "Controls.Remove can only remove container controls that contain controls added with Controls.Add. '<paramref
     /// name="name"/>' was not added with Controls.Add.": a container that holds a control placed at design time.
@@ -316,11 +292,6 @@ public readonly record struct FormError(int Number, string Description)
     /// Validate handler refused, by setting its <c>Cancel</c> to True.
     /// </summary>
     public static FormError UnspecifiedError => Standard(unchecked((int)0x80004005));
-
-    // MSForms' own type mismatch and invalid argument, DISP_E_TYPEMISMATCH and E_INVALIDARG: a program reads their numbers, not 13 and 5.
-    internal static FormError HostedTypeMismatch => Standard(unchecked((int)0x80020005));
-
-    internal static FormError HostedInvalidArgument => Standard(unchecked((int)0x80070057));
 
     /// <summary>
     /// The error's number and description, such as <c>380: Invalid property value</c>.

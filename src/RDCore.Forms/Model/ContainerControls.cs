@@ -7,13 +7,7 @@ namespace RDCore.Forms.Model;
 /// <see cref="FormDefinition.Controls"/> that are in the container, in the same order, and each is one of the form's controls too.
 /// </summary>
 /// <remarks>
-/// <para>
 /// The collection reads the form at each call: it holds no control itself, and follows the controls added, removed and moved.
-/// </para>
-/// <para>
-/// On a UserForm that is not ported, the errors are Microsoft Forms 2.0's: -2147024809 where a name or an index finds no control, and 444 where a
-/// control of the form's file would be removed.
-/// </para>
 /// </remarks>
 public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
 {
@@ -59,7 +53,7 @@ public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
     /// <returns>The control.</returns>
     /// <exception cref="FormErrorException">No control has the index: 5, Invalid procedure call or argument.</exception>
     public ComponentInstance this[int index] =>
-        Find(index) ?? throw new FormErrorException(Container.IsOnUserForm ? FormError.UserFormInvalidArgument : FormError.InvalidProcedureCall);
+        Find(index) ?? throw new FormErrorException(FormError.InvalidProcedureCall);
 
     /// <summary>
     /// The control of a name, compared without regard to case.
@@ -70,7 +64,7 @@ public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
     /// No control in the container has the name, though one elsewhere on the form may: 730, Control not found.
     /// </exception>
     public ComponentInstance this[string name] =>
-        Find(name) ?? throw new FormErrorException(Container.IsOnUserForm ? FormError.UserFormObjectNotFound : FormError.ControlNotFound(name));
+        Find(name) ?? throw new FormErrorException(FormError.ControlNotFound(name));
 
     /// <summary>
     /// Adds a control to the container, as <see cref="FormDefinition.AddControl(string, string, ComponentInstance?)"/> does: hidden, and under
@@ -108,8 +102,7 @@ public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
     /// <see cref="FormDefinition.RemoveControl(ComponentInstance)"/>.
     /// </exception>
     public void Remove(string name) =>
-        form.RemoveControl(Find(name) ?? throw new FormErrorException(Container.IsOnUserForm
-            ? FormError.UserFormInvalidArgument : FormError.ControlNotFound(name)));
+        form.RemoveControl(Find(name) ?? throw new FormErrorException(FormError.ControlNotFound(name)));
 
     /// <summary>
     /// Removes every control the container holds.
@@ -120,7 +113,7 @@ public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
     public void Clear()
     {
         if (All.Any(control => !form.IsAddedAtRunTime(control) || control.Index is not null))
-            throw new FormErrorException(Container.IsOnUserForm ? FormError.UserFormDesignTimeControls : FormError.CanOnlyRemoveAddedControls);
+            throw new FormErrorException(FormError.CanOnlyRemoveAddedControls);
         foreach (var control in Container.Contents.Reverse().ToList())
             form.RemoveControl(control);
     }

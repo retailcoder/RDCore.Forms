@@ -169,24 +169,6 @@ public sealed class FormsPortMap
         members.GetValueOrDefault(Key(Unqualified(legacyClass), member)) ?? members.GetValueOrDefault(Key(ExtenderClass, member));
 
     /// <summary>
-    /// The definition of a legacy member that a form of legacy code calls on its window as the legacy library declares it, where a host runs the
-    /// form without porting it: MSForms' <c>List(row, column)</c>, <c>Column</c>, <c>ColumnCount</c>, <c>ColumnWidths</c>, <c>ColumnHeads</c>,
-    /// <c>BoundColumn</c>, <c>TextColumn</c>, <c>Value</c>, <c>Text</c> and <c>AddItem</c> of a ListBox and a ComboBox. RDForms' own classes do not have the
-    /// definition among their <see cref="ComponentClass.Methods"/>, and a host looks for it before <see cref="MemberOf"/>.
-    /// </summary>
-    /// <param name="legacyClass">The class the member is used on, such as <c>ListBox</c> or <c>MSForms.ListBox</c>.</param>
-    /// <param name="member">The member's legacy name, such as <c>ColumnCount</c>.</param>
-    /// <returns>
-    /// The definition, which the form's window takes as it takes one of the component's class, or <see langword="null"/> where the member is
-    /// reached as <see cref="MemberOf"/> says. The whole <c>List</c> or <c>Column</c> is read and assigned as an object, a two-dimensional
-    /// array of <see cref="FormValue"/>. Each takes a <see cref="FormArray"/> too: one column for <c>List</c>, one row for <c>Column</c>.
-    /// </returns>
-    public MethodDefinition? HostedMemberOf(string legacyClass, string member) =>
-        string.Equals(Library, RDFormsLibraries.MSForms, StringComparison.OrdinalIgnoreCase)
-            ? MSFormsListMembers.Find(Unqualified(legacyClass), member)
-            : null;
-
-    /// <summary>
     /// How a handler of a legacy event of a class ports.
     /// </summary>
     /// <param name="legacyClass">The class that raises the event, such as <c>TextBox</c> or <c>MSForms.UserForm</c>.</param>
