@@ -8,7 +8,7 @@
 
 ## Aperçu
 
-RDCore.Forms est RDForms, la bibliothèque de formulaires de la plateforme [RDCore](https://github.com/rubberduck-vba/RDCore). Elle décrit les formulaires, leurs contrôles et leurs événements, et importe les formulaires des projets Visual Basic 6.0 (fichiers `.frm` et `.frx`). Son moteur de rendu affiche ces formulaires avec [Avalonia](https://avaloniaui.net) sous Windows, Linux et macOS, et le _runtime_ de RDCore exécute le code qui les accompagne. Le paquet contient deux assemblages : **RDCore.Forms**, le modèle des formulaires sans dépendance d'interface, et **RDCore.Forms.Avalonia**, les contrôles et le rendu.
+RDCore.Forms est RDForms, la bibliothèque de formulaires de la plateforme [RDCore](https://github.com/rubberduck-vba/RDCore). Elle décrit les formulaires, leurs contrôles et leurs événements, et importe les formulaires des projets Visual Basic 6.0 et les UserForms des projets VBA (fichiers `.frm` et `.frx`). Son moteur de rendu affiche ces formulaires avec [Avalonia](https://avaloniaui.net) sous Windows, Linux et macOS, et le _runtime_ de RDCore exécute le code qui les accompagne. Le paquet contient deux assemblages : **RDCore.Forms**, le modèle des formulaires sans dépendance d'interface, et **RDCore.Forms.Avalonia**, les contrôles et le rendu.
 
 [![NuGet](https://img.shields.io/nuget/vpre/RDCore.Forms)](https://www.nuget.org/packages/RDCore.Forms)
 [![Build and Test](https://github.com/rubberduck-vba/RDCore.Forms/actions/workflows/build.yml/badge.svg)](https://github.com/rubberduck-vba/RDCore.Forms/actions/workflows/build.yml)

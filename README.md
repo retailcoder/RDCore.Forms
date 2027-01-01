@@ -8,7 +8,7 @@
 
 ## Overview
 
-RDCore.Forms is RDForms, the form toolkit of the [RDCore](https://github.com/rubberduck-vba/RDCore) platform. It describes forms, their controls and their events, and imports the forms of Visual Basic 6.0 projects (`.frm` and `.frx` files). Its renderer shows those forms with [Avalonia](https://avaloniaui.net) on Windows, Linux and macOS, and the RDCore runtime runs the code behind them. The package holds two assemblies: **RDCore.Forms**, the form model with no UI dependency, and **RDCore.Forms.Avalonia**, the controls and the renderer.
+RDCore.Forms is RDForms, the form toolkit of the [RDCore](https://github.com/rubberduck-vba/RDCore) platform. It describes forms, their controls and their events, and imports the forms of Visual Basic 6.0 projects and the UserForms of VBA projects (`.frm` and `.frx` files). Its renderer shows those forms with [Avalonia](https://avaloniaui.net) on Windows, Linux and macOS, and the RDCore runtime runs the code behind them. The package holds two assemblies: **RDCore.Forms**, the form model with no UI dependency, and **RDCore.Forms.Avalonia**, the controls and the renderer.
 
 [![NuGet](https://img.shields.io/nuget/vpre/RDCore.Forms)](https://www.nuget.org/packages/RDCore.Forms)
 [![Build and Test](https://github.com/rubberduck-vba/RDCore.Forms/actions/workflows/build.yml/badge.svg)](https://github.com/rubberduck-vba/RDCore.Forms/actions/workflows/build.yml)
