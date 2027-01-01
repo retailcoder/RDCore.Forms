@@ -60,7 +60,7 @@ internal struct LayoutAxis()
 // It goes from the form in: a container is sized, its inside is asked, and what it holds is placed.
 //
 // It goes over the layout's tree (ComponentInstance.Arranged), which has the panels without a name. A StackPanel and a WrapPanel place their children in
-// PlaceInLines; every other container docks them first, and PlaceChildren places the others in the room that is left, or in the part of it that is in their cell.
+// PlaceInLines; every other container docks them first, and PlaceChildren places the others in the room that is left, or in the part of it in their cell.
 // A Left and a Top count from the corner of what directly holds the control, and OriginOf says where that corner is for what draws it.
 internal sealed class FormLayout
 {
@@ -105,7 +105,8 @@ internal sealed class FormLayout
     }
 
     // The layout of a form in the format 2026.1, made and laid out the first time it is asked for; null for any other form. inside gives the area of a container
-    // whose edges the drawing decides, such as a Frame's caption or a MultiPage's tabs, in its children's coordinates: null where the model knows it. A designer shows hidden controls, which take their room there.
+    // whose edges the drawing decides, such as a Frame's caption or a MultiPage's tabs, in its children's coordinates:
+    // null where the model knows it. A designer shows hidden controls, which take their room there.
     public static FormLayout? Of(FormDefinition form, Func<ComponentInstance, LayoutArea?>? inside = null, bool showsHidden = false) =>
         form.Format == FormFormat.V2026_1 ? form.Root.Layout ?? new FormLayout(form, inside, showsHidden) : null;
 
@@ -296,7 +297,7 @@ internal sealed class FormLayout
             Mark(container);
             return;
         }
-        // What a control makes of the size it was given is no size of its own.
+        // A size that a control takes in place of the one it was given isn't its own.
         if (!ReferenceEquals(placed, component))
         {
             if (ReferenceEquals(property, P.Width))
@@ -666,8 +667,8 @@ internal sealed class FormLayout
         rows.Share(area.Height);
     }
 
-    // What a control asks of an Auto column, or row: its size and its margins, with its Left in place of the left one where it was put there. How far it was
-    // found to be from the other side is no margin, and a size it is stretched to is not its own.
+    // What a control asks of an Auto column, or row: its size and its margins, with its Left in place of the left one where it was put there. The
+    // distance measured to the other side isn't asked for, nor a size it is stretched to.
     private static double AskOf(in LayoutAxis axis, bool isLoaded, (bool Near, bool Far) sides, double nearMargin, double farMargin, double at, double size,
         bool isAtWritten)
     {
@@ -700,15 +701,16 @@ internal sealed class FormLayout
                 if (!IsShown(control))
                     continue;
                 var margin = MarginsOf(control);
+                var sides = SidesOf(control, across: isDown);
                 double x, y, width = control.Get(P.Width), height = control.Get(P.Height);
                 if (isDown)
                 {
-                    (x, width) = PlaceAcross(ref place.X, SidesOf(control, across: true), start, lineEnd, margin.Left, margin.Right, control.Get(P.Left), width);
+                    (x, width) = PlaceAcross(ref place.X, sides, start, lineEnd, margin.Left, margin.Right, control.Get(P.Left), width);
                     y = PlaceAlong(ref place.Y, ref at, margin.Top, margin.Bottom, height);
                 }
                 else
                 {
-                    (y, height) = PlaceAcross(ref place.Y, SidesOf(control, across: false), start, lineEnd, margin.Top, margin.Bottom, control.Get(P.Top), height);
+                    (y, height) = PlaceAcross(ref place.Y, sides, start, lineEnd, margin.Top, margin.Bottom, control.Get(P.Top), height);
                     x = PlaceAlong(ref place.X, ref at, margin.Left, margin.Right, width);
                 }
                 at += spacing;
