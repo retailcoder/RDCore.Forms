@@ -26,7 +26,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <para>
 /// Where <c>AutoSize</c> is set, it takes its picture's size inside its border as its <c>Picture</c> changes or its <c>AutoSize</c>
 /// is set. It keeps its size where its <c>Picture</c> is cleared or its <c>AutoSize</c> is cleared, and a size set by code also when
-/// the same picture is set again.
+/// the same picture is set again. On a form in the format 2026.1, it also keeps a width or a height that its <c>Anchor</c> or its <c>Dock</c> gives it.
 /// </para>
 /// <para>
 /// It raises Resize inside the change, as its size in whole pixels or its border's width changes after it is made: one for a
@@ -153,15 +153,20 @@ public sealed class RDFormsPictureBox : Control, IRDFormsContainer, IRaisesKeyEv
     }
 
     // A PictureBox whose AutoSize is set takes its picture's size inside its border, as its picture changes or its AutoSize is set.
-    // It keeps its size where it has no picture. It reads AutoSize, BorderStyle and Appearance from its component, whatever order
+    // It keeps its size where it has no picture, and a width or a height that the layout gives it. It reads AutoSize, BorderStyle and Appearance from its component, whatever order
     // they are applied in.
     private void FitToPicture()
     {
         if (!instance.Get(P.AutoSize) || picture.Picture is not { } shown)
             return;
         var border = 2 * RDFormsEdge.WidthOf(RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.Appearance)));
-        Resizing(() => FormLayout.Together(instance,
-            () => instance.Set(P.Width, shown.PixelSize.Width + border).Set(P.Height, shown.PixelSize.Height + border)));
+        Resizing(() => FormLayout.Together(instance, () =>
+        {
+            if (!FormLayout.Stretches(instance, across: true))
+                instance.Set(P.Width, shown.PixelSize.Width + border);
+            if (!FormLayout.Stretches(instance, across: false))
+                instance.Set(P.Height, shown.PixelSize.Height + border);
+        }));
     }
 
     // Makes the changes, a Move's or a fit's, and raises one Resize at most for them all.

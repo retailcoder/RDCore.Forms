@@ -111,6 +111,41 @@ public sealed class StretchedAutoSizeTests
         Assert.AreEqual((300d, 300d, 300d, 300d), (opened, narrowed, back, openedNarrow));
     }
 
+    // The layout gives a stretched picture's width, and the picture its height.
+    [TestMethod]
+    [DataRow("Image", 30d)]
+    [DataRow("PictureBox", 34d)]
+    public void AStretchedPicture_KeepsTheWidthTheLayoutGives(string type, double high)
+    {
+        var (opened, narrowed) = UI.Run(() =>
+        {
+            var picture = Convert.ToBase64String(PictureControlTests.Png(50, 30));
+            var form = FormXaml.Read(Document($"<{type} Name=\"x\" AutoSize=\"True\" Anchor=\"Left, Top, Right\" Picture=\"{picture}\" />", 300)).Form!;
+            _ = new RDFormsFormWindow(form);
+            var opened = (form.Find("x")!.Get(P.Width), Height(form));
+            form.Root.Set(P.Width, 180d);
+            return (opened, (form.Find("x")!.Get(P.Width), Height(form)));
+        });
+
+        Assert.AreEqual((300d, high), opened);
+        Assert.AreEqual((180d, high), narrowed);
+    }
+
+    // A box in a column that the others leave nothing doesn't make its row as high as a line for each letter.
+    [TestMethod]
+    public void ABoxWithNoWidthLeft_IsOneLineHigh()
+    {
+        var (none, one) = UI.Run(() =>
+        {
+            var form = FormXaml.Read(Document($"<GridPanel Anchor=\"Left, Top, Right, Bottom\" RowHeights=\"Auto\" ColumnWidths=\"*, 300\"><CheckBox Name=\"x\" {Caption} Anchor=\"Left, Top, Right\" />"
+                + "<CheckBox Name=\"one\" Column=\"1\" Caption=\"a\" AutoSize=\"True\" /></GridPanel>", 300)).Form!;
+            _ = new RDFormsFormWindow(form);
+            return (Height(form), form.Find("one")!.Get(P.Height));
+        });
+
+        Assert.AreEqual(one, none);
+    }
+
     // A size that isn't written is fitted, and a written one stays.
     [TestMethod]
     [DataRow("", false, false)]

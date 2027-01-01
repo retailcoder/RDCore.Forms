@@ -138,6 +138,8 @@ An Image whose `PictureSizeMode` is Clip and whose `AutoSize` is True, as they a
 
 An Image imported from a VBA UserForm has an `AutoSize` of False, as MSForms gives it, so it keeps its size.
 
+On a form in the format [2026.1](../format/index.md#20261), a `Width` or a `Height` that the control's `Anchor` or its `Dock` gives it stays, and only the other one is the picture's.
+
 ## An Image's border and background
 
 By default an Image draws no background, and its border is sunken, as VB6's. These members come from MSForms:

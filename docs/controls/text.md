@@ -36,6 +36,12 @@ A Label whose `AutoSize` is set fits itself to its caption, in its `Font` and in
 - The label keeps its left edge, its right edge where `Alignment` is right, or its centre where it is centred.
 - A `Height` set by a program, or a `Width` without `WordWrap`, stays until the next fit.
 
+On a form in the format [2026.1](../format/index.md#20261), a label is also fitted as the form loads:
+
+- A `Width` or a `Height` that the document doesn't write is fitted to the caption.
+- Where `WordWrap` is set and the `Anchor` or the `Dock` gives the label its width, its height is that of its lines at that width, whatever `Height` the document writes.
+- A height that the `Anchor` or the `Dock` gives stays.
+
 ### Picture
 
 A Label's `Picture` and `PicturePosition` are an RD-VBA addition: VB6's Label has neither. They follow MSForms' Label, as measured in Excel.

@@ -70,6 +70,9 @@ internal static class ButtonFit
         var inside = button.Get(P.Width) - frame.Across;
         var wraps = button.Get(P.WordWrap);
         var room = wraps ? Math.Max(0, inside - frame.TextAcross - (beside ? pictureWidth + Gap : 0)) : double.PositiveInfinity;
+        // Where the layout leaves it no room for its text, it doesn't get as high as a line for each letter.
+        if (room == 0 && !width)
+            room = double.PositiveInfinity;
         var text = TextSize(button.Get(P.Font), shown, room);
         var (textWidth, textHeight) = (text.Width + frame.TextAcross, text.Height + frame.TextDown);
         var across = beside ? pictureWidth + Gap + textWidth : Math.Max(pictureWidth, textWidth);

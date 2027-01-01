@@ -211,6 +211,8 @@ internal sealed class FormLayout
     // WrapPanel give neither along their lines.
     public static bool Stretches(ComponentInstance component, bool across)
     {
+        if (component.LayoutOfForm is null)
+            return false;
         if (IsInLine(component) && across != (component.Holder!.Get(P.PanelOrientation) == PanelOrientation.Vertical))
             return false;
         var edge = EdgeOf(component);
