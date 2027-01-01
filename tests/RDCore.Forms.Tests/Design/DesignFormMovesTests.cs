@@ -416,6 +416,66 @@ public sealed class DesignFormMovesTests
             .Replace("Height=\"46\"", "Height=\"40\""), edited);
     }
 
+    // A container takes what it holds along: what is dragged with it stays where it is in it.
+    [TestMethod]
+    [DataRow("fra,lbl", "fra", DisplayName = "a Frame and its control")]
+    [DataRow("lbl,fra", "fra", DisplayName = "its control first")]
+    [DataRow("fra,inner,cmd", "fra", DisplayName = "a Frame in a Frame")]
+    [DataRow("cmd,inner,fra", "fra", DisplayName = "the innermost first")]
+    [DataRow("fra,cmd", "fra", DisplayName = "the Frame between them not dragged")]
+    [DataRow("#1,txt", "#1", DisplayName = "a panel without a name, and the control in its cell")]
+    [DataRow("txt,#1", "#1", DisplayName = "the control in its cell first")]
+    [DataRow("#0,held,chk", "#0", DisplayName = "a stack, a Frame it places, and the control in that")]
+    [DataRow("chk,held,#0", "#0", DisplayName = "the same, the innermost first")]
+    public void WhatIsDraggedWithItsContainer_StaysWhereItIsInIt(string names, string outermost)
+    {
+        const string text = $"""
+            <Form xmlns="{FormXaml.Namespace2026_1}" Name="f" Width="600" Height="500">
+              <Frame Name="fra" Left="10" Top="20" Width="200" Height="160">
+                <Label Name="lbl" Left="5" Top="6" Width="40" Height="17" />
+                <Frame Name="inner" Left="20" Top="30" Width="120" Height="90"><CommandButton Name="cmd" Left="7" Top="8" Width="50" Height="24" /></Frame>
+              </Frame>
+              <StackPanel Left="300" Top="20" Width="150" Height="160">
+                <Frame Name="held" Height="90"><CheckBox Name="chk" Left="9" Top="10" Width="60" Height="17" /></Frame>
+              </StackPanel>
+              <GridPanel Left="10" Top="250" Width="200" Height="100" ColumnWidths="80, *"><TextBox Name="txt" Column="1" Left="3" Top="4" Width="60" Height="22" /></GridPanel>
+            </Form>
+            """;
+        IReadOnlyList<DesignControl> dragged = [.. names.Split(',').Select(name => Of(name)!)];
+
+        var (placed, moved, alone) = With(text, design =>
+        {
+            DesignMove By(DesignControl control)
+            {
+                var at = design.Places.Single(p => p.Control == control).Bounds;
+                return new(control, at.X + 30, at.Y + 5, at.Width, at.Height);
+            }
+
+            var all = design.Places.Where(p => p.Control is not null && dragged.Contains(p.Control)).Select(p => p.Bounds).ToList();
+            return (Applied(text, design.Place(text, [.. dragged.Select(By)], English)),
+                Applied(text, design.Move(text, dragged, null, null, 0, all.Min(b => b.X) + 30, all.Min(b => b.Y) + 5, English)),
+                Applied(text, design.Place(text, [By(Of(outermost)!)], English)));
+        });
+
+        Assert.AreNotEqual(text, alone);
+        Assert.AreEqual(alone, placed);
+        Assert.AreEqual(alone, moved);
+    }
+
+    [TestMethod]
+    public void AControl_GoesWhereItIsAsked_ThoughItsContainerGoesElsewhere()
+    {
+        var text = Form("""<Frame Name="fra" Left="10" Top="20" Width="200" Height="160"><Label Name="lbl" Left="5" Top="6" Width="40" Height="17" /></Frame>""");
+
+        var edited = With(text, design =>
+        {
+            Rect At(string name) => design.Places.Single(p => p.Name == name).Bounds;
+            return Applied(text, design.Place(text, [new(Of("lbl"), At("lbl").X + 1, At("lbl").Y, 40, 17), new(Of("fra"), At("fra").X - 4, At("fra").Y + 2, 200, 160)], English));
+        });
+
+        Assert.AreEqual(text.Replace("Left=\"10\" Top=\"20\"", "Left=\"6\" Top=\"22\"").Replace("Left=\"5\" Top=\"6\"", "Left=\"10\" Top=\"4\""), edited);
+    }
+
     [TestMethod]
     public void APlace_SaysWhatItsContainerMakesOfIt()
     {

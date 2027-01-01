@@ -124,16 +124,39 @@ public sealed partial class DesignForm
     public DesignEdit Place(string document, IReadOnlyList<DesignMove> moves, CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(moves);
-        return Ask(document, culture, () => FormDesign.Place(document, [.. moves.Select(InContainer)], culture))!;
+        return Ask(document, culture, () =>
+        {
+            // How far each goes in the picture. What its container places stays there, whatever is asked.
+            var going = new Dictionary<ComponentInstance, Vector>(ReferenceEqualityComparer.Instance);
+            foreach (var move in moves)
+            {
+                if (PlaceOf(move) is var (written, place) && !place.IsPlaced)
+                    going[written] = new Point(move.Left, move.Top) - place.Bounds.Position;
+            }
+            return FormDesign.Place(document, [.. moves.Select(move => InContainer(move, going))], culture);
+        })!;
     }
 
-    // A place in the picture as the control's container counts it. One that the form does not have is refused later.
-    private DesignMove InContainer(DesignMove move)
+    // The control that is to be placed, and where it is. None for the form, and for one that the form does not have, which is refused later.
+    private (ComponentInstance Written, DesignPlace Place)? PlaceOf(DesignMove move) =>
+        move.Control is not null && Source.TryFind([move.Control], out var found, out _) && placeOf.TryGetValue(Slots[found[0]], out var place) ? (found[0], place) : null;
+
+    // A place in the picture as the control's container counts it, once the containers that go too are where they are asked to be.
+    private DesignMove InContainer(DesignMove move, Dictionary<ComponentInstance, Vector> going)
     {
-        if (move.Control is null || !Source.TryFind([move.Control], out var found, out _) || !placeOf.TryGetValue(Slots[found[0]], out var place))
+        if (PlaceOf(move) is not var (written, place))
             return move;
-        var (written, live) = (found[0], Slots[found[0]]);
+        var live = Slots[written];
         var corner = CanvasOf(live.Holder!).Corner;
+        // The nearest one that goes says where its contents are: its own containers are counted in its place.
+        for (var around = written.Holder; around is not null; around = around.Holder)
+        {
+            if (going.TryGetValue(around, out var by))
+            {
+                corner += by;
+                break;
+            }
+        }
         var (x, y) = FormLayout.OriginOf(live);
         // A size that the container decides is not the control's own.
         if (place.IsPlaced && written.Class.Has(P.Width))
