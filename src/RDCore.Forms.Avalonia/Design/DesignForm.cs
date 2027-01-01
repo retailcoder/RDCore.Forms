@@ -565,7 +565,7 @@ public sealed partial class DesignForm : IDisposable
                 selected = index >= 0 && index < pages.Count ? index : null;
             }
             var self = new DesignControl(component.Name, component.Index);
-            Rect? held = container is null ? null : isEmptyPanel ? bounds.Intersect(shown) : ClientOf(control, container.ChildHost);
+            Rect? held = container is null ? null : (isEmptyPanel ? bounds : ClientOf(control, container.ChildHost)).Intersect(shown);
             placeOf[component] = WithLayout(new DesignPlace(component.Name, component.Index, component.Class.ClassName, bounds, isShown,
                 failures.GetValueOrDefault(component), directly, onPage, container is null ? canvas : canvas + InsideOf(component), pages, selected)
             {

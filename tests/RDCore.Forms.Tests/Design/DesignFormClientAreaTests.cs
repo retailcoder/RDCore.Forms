@@ -1,6 +1,7 @@
 using Avalonia;
 using RDCore.Forms.Avalonia.Design;
 using RDCore.Forms.Tests.Headless;
+using RDCore.Forms.Xaml;
 
 namespace RDCore.Forms.Tests.Design;
 
@@ -101,6 +102,23 @@ public sealed class DesignFormClientAreaTests
     [DataRow("<PictureBox Name=\"c\" BorderStyle=\"None\" Left=\"250\" Top=\"150\" Width=\"100\" Height=\"100\" />", 250, 150, 50, 50, DisplayName = "past the form's edges")]
     public void AContainer_HasTheClientAreaThatShows(string form, double left, double top, double width, double height) =>
         Assert.AreEqual(new Rect(left, top, width, height), ClientOf(form, "c"));
+
+    [TestMethod]
+    [DataRow("<GridPanel Left=\"10\" Top=\"20\" Width=\"100\" Height=\"80\">" + Inner + "</GridPanel>", 70, 60, 40, 40, DisplayName = "in a panel")]
+    [DataRow("<DockPanel Left=\"10\" Top=\"20\" Width=\"80\" Height=\"80\"><GridPanel Left=\"0\" Top=\"0\" Width=\"200\" Height=\"200\">" + Inner + "</GridPanel></DockPanel>", 70, 60, 20, 40, DisplayName = "in a panel in a panel")]
+    public void APanelWithoutAName_CutsTheClientArea(string panel, double left, double top, double width, double height)
+    {
+        var document = $"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"frm\" Width=\"300\" Height=\"200\">{panel}</Form>";
+
+        var client = Headless.Headless.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(document);
+            return design.Places.Single(p => p.Name == "c").Client;
+        });
+
+        Assert.AreEqual(new Rect(left, top, width, height), client);
+    }
 
     [TestMethod]
     public void TheForm_AndAControlThatHoldsNone_HaveNone() =>
