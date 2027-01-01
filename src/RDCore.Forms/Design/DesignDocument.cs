@@ -11,6 +11,8 @@ internal sealed class DesignDocument
 {
     private readonly Dictionary<ComponentInstance, XElement> elements = [];
     private readonly Dictionary<(ComponentInstance, PropertyDefinition), List<XObject>> written = [];
+    private readonly Dictionary<XElement, ComponentInstance> panels = [];
+    private XElement root = null!;
 
     private int version;
 
@@ -26,7 +28,7 @@ internal sealed class DesignDocument
 
     public FormDefinition Form { get; private set; } = null!;
 
-    // The components in the document's order, the form's root first.
+    // The components in the document's order, the form's root first, with the panels without a name that a designer numbers.
     public List<ComponentInstance> Components { get; } = [];
 
     // Null where the text holds no form, and then `problem` says why.
@@ -48,10 +50,10 @@ internal sealed class DesignDocument
         var document = new DesignDocument(text);
         var diagnostics = new FormXamlDiagnosticBag();
         var reader = new FormXamlReader(diagnostics,
-            named: (attribute, component) =>
+            read: (element, component) =>
             {
                 document.Components.Add(component);
-                document.elements[component] = attribute.Parent!;
+                document.elements[component] = element;
             },
             written: (component, property, at) =>
             {
@@ -67,6 +69,11 @@ internal sealed class DesignDocument
         }
 
         document.Form = form;
+        document.root = xml.Root!;
+        // The form or the control stands for its own area. No designer names a page, so a page's has a number.
+        document.Components.RemoveAll(component => component.IsOwnArea && component.Container!.Class != ComponentClasses.Page);
+        foreach (var panel in document.Components.Where(component => component.IsUnnamed))
+            document.panels.Add(document.ElementOf(panel), panel);
         document.version = reader.Version;
         return document;
     }
@@ -82,6 +89,25 @@ internal sealed class DesignDocument
 
     public XElement ElementOf(ComponentInstance component) => elements[component];
 
+    // How a designer names a component. A panel without a name has the number of its element's place among the others, also once the element is moved.
+    public DesignControl ControlOf(ComponentInstance component) => component.IsUnnamed
+        ? DesignControl.OfPanel(root.Descendants().Where(panels.ContainsKey).TakeWhile(element => element != ElementOf(component)).Count())
+        : new(component.Name, component.Index);
+
+    // Puts a component's element where an edit puts its text, so that the panels without a name have the numbers of the text after the edit.
+    public void Put(ComponentInstance component, XElement element, XElement owner, XElement? after)
+    {
+        if (element.Parent is not null)
+            element.Remove();
+        if (after is null)
+            owner.AddFirst(element);
+        else
+            after.AddAfterSelf(element);
+        elements[component] = element;
+        if (component.IsUnnamed)
+            panels[element] = component;
+    }
+
     // The attributes and the property elements that write a property, in the document's order.
     public IReadOnlyList<XObject> Written(ComponentInstance component, PropertyDefinition property) =>
         written.TryGetValue((component, property), out var places) ? places : [];
@@ -96,7 +122,10 @@ internal sealed class DesignDocument
         missing = null;
         foreach (var control in controls)
         {
-            if (Form.Find(control.Name, control.Index) is not { } component)
+            var component = control.Panel is { } number
+                ? root.Descendants().Where(panels.ContainsKey).Skip(number).Take(number < 0 ? 0 : 1).Select(element => panels[element]).FirstOrDefault()
+                : Form.Find(control.Name, control.Index);
+            if (component is null)
             {
                 missing = control;
                 return false;

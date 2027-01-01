@@ -33,6 +33,10 @@ public static partial class FormDesign
         new(C.MultiPage, "Containers", Icons.MultiPage),
         new(C.Page, "Containers", 0, 0, Icons.Page),
         new(C.TabStrip, "Containers", Icons.TabStrip),
+        new(C.StackPanel, "Containers", Icons.StackPanel),
+        new(C.WrapPanel, "Containers", Icons.WrapPanel),
+        new(C.DockPanel, "Containers", Icons.DockPanel),
+        new(C.GridPanel, "Containers", Icons.GridPanel),
         new(C.ScrollBar, "Numbers", Icons.ScrollBar),
         new(C.SpinButton, "Numbers", Icons.SpinButton),
         new(C.ProgressBar, "Numbers", Icons.ProgressBar),
@@ -54,7 +58,8 @@ public static partial class FormDesign
     /// The classes of the toolbox: every control a designer can add, group by group.
     /// </summary>
     /// <param name="culture">The culture of the labels and of the groups' titles.</param>
-    /// <returns>The classes. A <c>Page</c> goes in a MultiPage alone, and every other class anywhere but there.</returns>
+    /// <returns>The classes. A <c>Page</c> goes in a MultiPage alone, and every other class anywhere but there. The four panels go only
+    /// in a form of the format 2026.1.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="culture"/> is <see langword="null"/>.</exception>
     public static IReadOnlyList<DesignClass> Classes(CultureInfo culture) => DesignTexts.In(culture, () =>
         (IReadOnlyList<DesignClass>)[.. Toolbox.Select(entry => new DesignClass(entry.Class.ClassName,

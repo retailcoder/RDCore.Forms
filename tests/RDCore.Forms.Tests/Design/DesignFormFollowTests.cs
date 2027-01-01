@@ -40,7 +40,8 @@ public sealed class DesignFormFollowTests
     // Every property of every class a designer adds, and of the form; for those that take a value on the control shown, and for a Label, which
     // fits itself, from the other value of each of its yes and no properties too.
     public static IEnumerable<object[]> Rows() =>
-        from name in FormDesign.Classes(System.Globalization.CultureInfo.InvariantCulture).Select(c => c.ClassName).Append("Form")
+        from name in FormDesign.Classes(System.Globalization.CultureInfo.InvariantCulture).Select(c => c.ClassName)
+            .Where(name => !name.EndsWith("Panel", StringComparison.Ordinal)).Append("Form")
         from flipped in name is "Form" or "Frame" or "PictureBox" or "MultiPage" or "Page" or "Label" ? new[] { false, true } : [false]
         from part in Enumerable.Range(0, (PropertiesOf(name).Length + PropertiesOfARow - 1) / PropertiesOfARow)
         select new object[] { name, flipped, part };

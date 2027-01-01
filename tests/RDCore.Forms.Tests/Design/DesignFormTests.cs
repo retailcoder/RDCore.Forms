@@ -57,7 +57,7 @@ public sealed class DesignFormTests
     public void AControlPutWhereItIs_StaysThere()
     {
         var culture = CultureInfo.GetCultureInfo("en-CA");
-        var inside = FormDesign.Classes(culture).Where(c => c.ClassName != "Page" && c.CanMove).ToArray();
+        var inside = FormDesign.Classes(culture).Where(c => c.ClassName != "Page" && !c.ClassName.EndsWith("Panel", StringComparison.Ordinal) && c.CanMove).ToArray();
         var document = Form("<Line Name=\"level\" X1=\"50\" Y1=\"100\" X2=\"150\" Y2=\"100\" /><Line Name=\"back\" X1=\"90\" Y1=\"20\" X2=\"30\" Y2=\"60\" />"
             + "<Frame Name=\"box\" Left=\"20\" Top=\"30\" Width=\"100\" Height=\"90\"><Line Name=\"held\" X1=\"5\" Y1=\"6\" X2=\"5\" Y2=\"40\" /></Frame>");
         foreach (var added in inside)

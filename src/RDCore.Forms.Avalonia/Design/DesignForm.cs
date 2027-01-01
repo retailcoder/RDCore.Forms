@@ -50,6 +50,11 @@ public sealed partial class DesignForm : IDisposable
     private readonly Dictionary<Control, ComponentInstance> components = [];
     private readonly Dictionary<Control, UnmodelledComponent> unmodelled = [];
     private readonly Dictionary<ComponentInstance, string> failures = new(ReferenceEqualityComparer.Instance);
+    // Where each of the form's components is in the picture, and what a designer calls its panels without a name.
+    private readonly Dictionary<ComponentInstance, DesignPlace> placeOf = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<ComponentInstance, DesignControl> panels = new(ReferenceEqualityComparer.Instance);
+    // The canvas of each container that has a name, and the part of it that shows.
+    private readonly Dictionary<ComponentInstance, (Point Corner, Rect Client)> canvases = new(ReferenceEqualityComparer.Instance);
     private DockPanel? root;
     private RDFormsFormView? view;
     // The picture of the form as it is now, once it was drawn.
@@ -79,7 +84,7 @@ public sealed partial class DesignForm : IDisposable
 
     /// <summary>
     /// Where the form and each of its controls are in its picture: the form first, then the controls as they are drawn, back to front, a
-    /// container before what it holds. Empty before a first form.
+    /// container before what it holds, a panel without a name included. Empty before a first form.
     /// </summary>
     public IReadOnlyList<DesignPlace> Places { get; private set; } = [];
 
@@ -91,18 +96,33 @@ public sealed partial class DesignForm : IDisposable
     public FormXamlRead Read(string document)
     {
         Check();
+        if (shownRead is not null && document == text)
+            return shownRead;
         var read = FormXaml.Read(document);
         if (read.Form is not { } form)
-            return read;
-
-        if (!TryFollow(form))
         {
-            // the controls write to their component, so they are given a copy.
-            last = null;
-            Show(form.Copy());
-            last = form.Copy();
+            shownRead = null;
+            return read;
         }
-        return read;
+
+        (text, shownRead, source, slots) = (document, null, null, null);
+        try
+        {
+            if (!TryFollow(form))
+            {
+                // the controls write to their component, so they are given a copy.
+                last = null;
+                Show(form.Copy());
+                last = form.Copy();
+            }
+        }
+        catch
+        {
+            // Nothing is asked of a text that could not be shown.
+            text = null;
+            throw;
+        }
+        return shownRead = read;
     }
 
     /// <summary>
@@ -177,6 +197,10 @@ public sealed partial class DesignForm : IDisposable
         root = null;
         last = null;
         drawn = null;
+        (text, shownRead, source, slots) = (null, null, null, null);
+        placeOf.Clear();
+        canvases.Clear();
+        panels.Clear();
         Places = [];
     }
 
@@ -312,11 +336,21 @@ public sealed partial class DesignForm : IDisposable
         // the scroller is the client area; the view in it moves as it scrolls.
         var scroller = root!.Children[1];
         var client = new Rect(scroller.TranslatePoint(default, root) ?? default, new Size(component.Get(P.Width), component.Get(P.Height)));
+        var corner = view.TranslatePoint(default, root) ?? default;
+        placeOf.Clear();
+        canvases.Clear();
+        // The form can be another copy than the slots were found in.
+        slots = null;
+        NumberPanels();
         var places = new List<DesignPlace>
         {
-            new(null, null, component.Class.ClassName, client, true, null, null, null, view.TranslatePoint(default, root) ?? default, [], null),
+            new(null, null, component.Class.ClassName, client, true, null, null, null, corner + InsideOf(component), [], null)
+            {
+                Cells = CellsOf(component, corner),
+            },
         };
-        AddPlaces(places, view, null, null, true);
+        placeOf[component] = places[0];
+        AddPlaces(places, view, component, null, null, client, true);
         Places = places;
     }
 
@@ -336,12 +370,87 @@ public sealed partial class DesignForm : IDisposable
 
     private Rect InPicture(Visual visual, Rect area) => area.Translate(visual.TranslatePoint(default, root!) ?? default);
 
-    private void AddPlaces(List<DesignPlace> places, Canvas host, DesignControl? parent, int? page, bool isShown)
+    // The number of each panel without a name, which the text says: the document's order, with what is written beside an own area.
+    private void NumberPanels()
+    {
+        panels.Clear();
+        if (view!.Form.Root.ArrangedDescendants().Any(component => component.IsUnnamed || component.OwnArea is not null))
+        {
+            var number = 0;
+            foreach (var panel in Source.Components.Where(component => component.IsUnnamed))
+                panels[Slots[panel]] = DesignControl.OfPanel(number++);
+        }
+    }
+
+    // Where the children of a container count from, on the canvas they are drawn on.
+    private static Point InsideOf(ComponentInstance container) => FormLayout.CornerOf(container) is var (x, y) ? new(x, y) : default;
+
+    private static Rect Seen(Rect area, bool isEmpty) => DesignSlots.Seen(AreaOf(area), isEmpty) is var seen ? new(seen.X, seen.Y, seen.Width, seen.Height) : area;
+
+    private static IReadOnlyList<Rect> CellsOf(ComponentInstance container, Point corner)
+    {
+        var used = container.Arranged.Select(FormLayout.CellOf).OfType<(int Row, int Column, int Columns)>().Select(cell => cell.Row * cell.Columns + cell.Column).ToHashSet();
+        return [.. FormLayout.CellsOf(container).Select((cell, at) => Seen(new Rect(corner.X + cell.X, corner.Y + cell.Y, cell.Width, cell.Height), !used.Contains(at)))];
+    }
+
+    // What the layout says of a control, a panel without a name included.
+    private static DesignPlace WithLayout(DesignPlace place, ComponentInstance component)
+    {
+        var edge = component.LayoutOfForm is null ? DockSide.None : FormLayout.EdgeOf(component);
+        return place with
+        {
+            IsPanel = ComponentClasses.IsPanel(component.Class),
+            PlacesControls = ComponentClasses.IsStackOrWrap(component.Class),
+            Cell = FormLayout.CellOf(component) is var (row, column, columns) ? row * columns + column : null,
+            IsPlaced = FormLayout.IsInLine(component) || edge != DockSide.None,
+            Dock = edge,
+        };
+    }
+
+    // Adds a panel without a name, on the canvas of its container: client is the part of what holds it that shows.
+    private void AddPanel(List<DesignPlace> places, ComponentInstance panel, Point corner, DesignControl? parent, int? page, Rect client, bool isShown)
+    {
+        // A page's own area fills the page, and has its cells.
+        var holder = panel.IsOwnArea ? panel.Container! : panel;
+        var bounds = panel.IsOwnArea ? client : Seen(LaidOut(panel, corner), panel.Arranged.Count == 0);
+        placeOf[panel] = WithLayout(new("", null, panel.Class.ClassName, bounds, isShown, null, parent, page, corner + InsideOf(holder), [], null)
+        {
+            Control = panels[panel],
+            Client = bounds.Intersect(client),
+            Label = FormDesign.LabelOf(panel),
+            Cells = CellsOf(holder, corner),
+        }, panel);
+        places.Add(placeOf[panel]);
+    }
+
+    // Where the layout puts a control, or a panel, whose container's canvas has its corner there.
+    private static Rect LaidOut(ComponentInstance component, Point corner)
+    {
+        var (x, y) = FormLayout.OriginOf(component);
+        return new(corner.X + x + component.Get(P.Left), corner.Y + y + component.Get(P.Top), component.Get(P.Width), component.Get(P.Height));
+    }
+
+    // The places of what a container holds, whose canvas is host: client is the part of the picture they show in.
+    private void AddPlaces(List<DesignPlace> places, Canvas host, ComponentInstance holder, DesignControl? parent, int? page, Rect client, bool isShown)
     {
         // the order they are drawn in: by ZIndex, and for one ZIndex as the canvas holds them.
         var corner = host.TranslatePoint(default, root!) ?? default;
+        canvases[holder] = (corner, client);
+        if (holder.OwnArea is { } area && panels.TryGetValue(area, out var own))
+        {
+            AddPanel(places, area, corner, parent, page, client, isShown);
+            (parent, page) = (own, null);
+        }
+        // The panels without a name on this canvas, each before the first control that the document has after it.
+        var order = new Dictionary<ComponentInstance, int>(ReferenceEqualityComparer.Instance);
+        var waiting = new Queue<ComponentInstance>();
+        if (panels.Count > 0)
+            Order(holder);
+
         foreach (var control in host.Children.OrderBy(child => child.ZIndex))
         {
+            if (waiting.Count > 0 && components.TryGetValue(control, out var next) && order.TryGetValue(next, out var at))
+                AddPanels(at);
             var origin = control.TranslatePoint(default, root!) ?? default;
             // a Line is where its ends are, which is what a move of it writes: the control is larger, by its pen.
             var bounds = control is RDFormsLine line
@@ -354,6 +463,7 @@ public sealed partial class DesignForm : IDisposable
             }
             if (!components.TryGetValue(control, out var component))
                 continue;
+            var (directly, onPage, shown) = HolderOf(component);
             var from = FormLayout.OriginOf(component);
             if (component.Class.Has(P.Left) && component.Class.Has(P.Width))
                 bounds = new Rect(corner.X + Written(bounds.X - corner.X, component.Get(P.Left) + from.X),
@@ -361,7 +471,9 @@ public sealed partial class DesignForm : IDisposable
                     Written(bounds.Width, component.Get(P.Width)), Written(bounds.Height, component.Get(P.Height)));
 
             var container = control as IRDFormsContainer;
-            var inside = container?.ChildHost.TranslatePoint(default, root!) ?? origin;
+            var canvas = container?.ChildHost.TranslatePoint(default, root!) ?? origin;
+            var isEmptyPanel = ComponentClasses.IsPanel(component.Class) && component.Arranged.Count == 0;
+            bounds = Seen(bounds, isEmptyPanel);
             IReadOnlyList<string> pages = [];
             int? selected = null;
             if (ReferenceEquals(component.Class, ComponentClasses.MultiPage))
@@ -371,21 +483,51 @@ public sealed partial class DesignForm : IDisposable
                 selected = index >= 0 && index < pages.Count ? index : null;
             }
             var self = new DesignControl(component.Name, component.Index);
-            places.Add(new DesignPlace(component.Name, component.Index, component.Class.ClassName, bounds, isShown,
-                failures.GetValueOrDefault(component), parent, page, inside, pages, selected)
+            Rect? held = container is null ? null : (isEmptyPanel ? bounds : ClientOf(control, container.ChildHost)).Intersect(shown);
+            placeOf[component] = WithLayout(new DesignPlace(component.Name, component.Index, component.Class.ClassName, bounds, isShown,
+                failures.GetValueOrDefault(component), directly, onPage, container is null ? canvas : canvas + InsideOf(component), pages, selected)
             {
-                Client = container is null ? null : ClientOf(control, container.ChildHost),
-            });
+                Control = self,
+                Client = held,
+                Cells = container is null ? [] : CellsOf(component, canvas),
+            }, component);
+            places.Add(placeOf[component]);
             if (container is null)
                 continue;
             if (ReferenceEquals(component.Class, ComponentClasses.MultiPage))
             {
                 for (var number = 0; number < component.Contents.Count; number++)
-                    if (view!.ControlOf(component.Contents[number]) is IRDFormsContainer held)
-                        AddPlaces(places, held.ChildHost, self, number, isShown && number == selected);
+                    if (view!.ControlOf(component.Contents[number]) is IRDFormsContainer sheet)
+                        AddPlaces(places, sheet.ChildHost, component.Contents[number], self, number, held!.Value, isShown && number == selected);
             }
             else
-                AddPlaces(places, container.ChildHost, self, null, isShown);
+                AddPlaces(places, container.ChildHost, component, self, null, held!.Value, isShown);
         }
+        AddPanels(int.MaxValue);
+
+        void Order(ComponentInstance directly)
+        {
+            foreach (var component in directly.Arranged)
+            {
+                order[component] = order.Count;
+                if (!component.IsUnnamed)
+                    continue;
+                waiting.Enqueue(component);
+                Order(component);
+            }
+        }
+
+        void AddPanels(int before)
+        {
+            while (waiting.TryPeek(out var panel) && order[panel] < before)
+            {
+                var (directly, onPage, shown) = HolderOf(waiting.Dequeue());
+                AddPanel(places, panel, corner, directly, onPage, shown, isShown);
+            }
+        }
+
+        // What directly holds a component on this canvas, and the part of it that shows.
+        (DesignControl?, int?, Rect) HolderOf(ComponentInstance component) =>
+            component.Holder is { IsUnnamed: true } panel ? (panels[panel], null, placeOf[panel].Client!.Value) : (parent, page, client);
     }
 }

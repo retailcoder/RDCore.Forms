@@ -61,7 +61,7 @@ public enum DesignEditor
 /// <param name="Editor">How it is edited.</param>
 /// <param name="Choices">The values to choose from; empty where there is no list of them.</param>
 /// <param name="IsReadOnly">
-/// Whether a list shows it without a field to change it: the control's name and index, a picture and a list.
+/// Whether a list shows it without a field to change it: the name of a control that has one, its index, a picture and a list.
 /// </param>
 /// <param name="Display">
 /// The text to read for the value, in the culture of the request, where <paramref name="Value"/> does not read well: a font's is
