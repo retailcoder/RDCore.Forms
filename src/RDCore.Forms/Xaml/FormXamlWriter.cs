@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using System.Xml;
 using RDCore.Forms.Model;
+using RDCore.Forms.Porting;
 using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Xaml;
@@ -10,13 +11,17 @@ internal static class FormXamlWriter
 {
     private const string Ns = FormXaml.Namespace;
 
-    public static void Write(XmlWriter writer, FormDefinition form)
+    public static void Write(XmlWriter writer, FormDefinition form, bool wholePixels = false)
     {
-        // A document holds a form of RDForms: a VB6 form's Lines in a Frame are in twips, and the document's in pixels.
-        if (form.Root.CodeUnit == CodeUnit.VB6)
+        // A document holds a form of RDForms: a VB6 form's Lines in a Frame are in twips, and the document's in pixels. The form given stays.
+        var isVB6 = form.Root.CodeUnit == CodeUnit.VB6;
+        if (isVB6 || wholePixels)
         {
             form = form.Copy();
-            form.LinesFromTwips();
+            if (isVB6)
+                form.LinesFromTwips();
+            if (wholePixels)
+                WholePixels.Round(form);
         }
 
         var root = form.Root;
@@ -266,7 +271,7 @@ internal static class FormXamlWriter
         writer.WriteEndElement();
     }
 
-    // One Column for each column, with its Caption, and its other members where they are not a column's defaults.
+    // One Column for each column, with its members where they are not a column's defaults.
     private static void WriteColumns(XmlWriter writer, ComponentInstance component, string owner)
     {
         writer.WriteStartElement($"{owner}.Columns", Ns);
@@ -274,7 +279,7 @@ internal static class FormXamlWriter
         {
             writer.WriteStartElement("Column", Ns);
             WriteMember(writer, "Name", column.Name, "");
-            writer.WriteAttributeString("Caption", column.Caption);
+            WriteMember(writer, "Caption", column.Caption, "");
             WriteMember(writer, "Alignment", column.Alignment, TextAlignment.LeftJustify);
             WriteMember(writer, "Width", column.Width, 0d);
             WriteMember(writer, "Tag", column.Tag, "");

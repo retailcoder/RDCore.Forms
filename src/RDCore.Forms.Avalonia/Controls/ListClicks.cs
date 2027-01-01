@@ -12,6 +12,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 internal interface IMultiSelectList
 {
     MultiSelection? Multi { get; }
+
+    // Whether the user is kept from changing the selection.
+    bool IsLocked => false;
 }
 
 // The Click of a list, as a ListBox raises it:
@@ -21,7 +24,7 @@ internal interface IMultiSelectList
 //    A ListBox and a FileListBox move as KeyTarget says.
 //  - A character typed selects the next item whose text starts with it, without regard to case, and raises Click.
 // On a multi-select list the press, the drag and the keys go to its MultiSelection instead, every key it takes raises Click, and a
-// character typed does nothing.
+// character typed does nothing. On a locked list none of them selects anything or raises Click.
 internal static class ListClicks
 {
     private static readonly ConditionalWeakTable<ListBox, object> pressedOnItem = [];
@@ -36,6 +39,11 @@ internal static class ListClicks
         {
             if (!e.GetCurrentPoint(list).Properties.IsLeftButtonPressed)
                 e.Handled = true;
+            else if (IsLocked(list) && IndexAt(list, e.Source) >= 0)
+            {
+                e.Handled = true;
+                list.Focus(NavigationMethod.Pointer);
+            }
             else if (Multi(list) is { } multi)
             {
                 multi.Press(IndexAt(list, e.Source), e.KeyModifiers, e.ClickCount);
@@ -46,7 +54,9 @@ internal static class ListClicks
         // PageDown. A single-select ListBox's and FileListBox's navigation keys too, for the scroll viewer's sake.
         InputElement.KeyDownEvent.AddClassHandler<T>((list, e) =>
         {
-            if (Multi(list) is { } multi)
+            if (IsLocked(list))
+                e.Handled |= e.Key == Key.Space || KeyTarget(list, e.Key, 0) is not null;
+            else if (Multi(list) is { } multi)
             {
                 if (!multi.KeyDown(e.Key, e.KeyModifiers))
                     return;
@@ -58,7 +68,8 @@ internal static class ListClicks
         }, RoutingStrategies.Tunnel);
         InputElement.PointerPressedEvent.AddClassHandler<T>((list, e) =>
         {
-            if (e.GetCurrentPoint(list).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed && IndexAt(list, e.Source) >= 0)
+            if (e.GetCurrentPoint(list).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed && IndexAt(list, e.Source) >= 0
+                && !IsLocked(list))
                 pressedOnItem.AddOrUpdate(list, marker);
             else
                 pressedOnItem.Remove(list);
@@ -171,6 +182,8 @@ internal static class ListClicks
                 return list.IndexFromContainer(item);
         return -1;
     }
+
+    private static bool IsLocked(ListBox list) => list is IMultiSelectList { IsLocked: true };
 
     private static MultiSelection? Multi(ListBox list) => (list as IMultiSelectList)?.Multi;
 }

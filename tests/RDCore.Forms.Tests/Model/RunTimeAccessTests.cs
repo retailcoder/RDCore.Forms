@@ -19,13 +19,13 @@ public sealed class RunTimeAccessTests
         "ListBox.Sorted", "ComboBox.Sorted",
         "Menu.WindowList", "Menu.Shortcut", "Menu.NegotiatePosition", "Timer.Left", "Timer.Top", "Data.Negotiate",
         "ImageList.Left", "ImageList.Top", "ImageList.ListImages", "CommonDialog.Left", "CommonDialog.Top", "DataGrid.Columns", "ListBox.Items",
-        "ComboBox.Items", "StatusBar.Items", "TreeView.Items",
+        "ComboBox.Items", "StatusBar.Items", "TreeView.Items", "ListBox.Columns", "ComboBox.Columns",
     ];
 
     private static readonly string[] NotAvailable =
         ["Menu.Shortcut", "Menu.NegotiatePosition", "Timer.Left", "Timer.Top", "Data.Negotiate", "ImageList.Left", "ImageList.Top",
             "ImageList.ListImages", "CommonDialog.Left", "CommonDialog.Top", "DataGrid.Columns", "ListBox.Items", "ComboBox.Items",
-            "StatusBar.Items", "TreeView.Items"];
+            "StatusBar.Items", "TreeView.Items", "ListBox.Columns", "ComboBox.Columns"];
 
     private static IEnumerable<string> Where(Func<ComponentClass, PropertyDefinition, bool> flagged) =>
         ComponentClasses.All.SelectMany(c => c.Properties.Where(p => flagged(c, p)).Select(p => $"{c.ClassName}.{p.Name}")).Order();

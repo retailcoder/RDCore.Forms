@@ -1,6 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -37,7 +38,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <c>BackColor</c> on a form. <see cref="CurrentX"/> and <see cref="CurrentY"/> are kept.
 /// </para>
 /// <para>
-/// From its creation until it leaves a window that showed it, <see cref="DrawingSurfaces.Of"/> gives it for its component. It takes no
+/// From its creation until its window closes, or it leaves the window, <see cref="DrawingSurfaces.Of"/> gives it for its component. It takes no
 /// input. From its creation, its component's scale follows <see cref="ScaleRules"/>.
 /// </para>
 /// </remarks>
@@ -72,8 +73,30 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
         ScaleRules.Follow(component);
         SizeToInside();
         // A form loaded and not shown is drawn on, as VB6's is.
+        Follow();
+    }
+
+    private void Follow()
+    {
+        Component.PropertyChanged -= OnComponentChanged;
         Component.PropertyChanged += OnComponentChanged;
         DrawingSurfaces.Register(this);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToLogicalTree(e);
+        Follow();
+    }
+
+    // It leaves the logical tree of a window that closes whether the window was shown or not, and the visual tree of a shown one alone.
+    /// <inheritdoc/>
+    protected override void OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e)
+    {
+        Component.PropertyChanged -= OnComponentChanged;
+        DrawingSurfaces.Unregister(this);
+        base.OnDetachedFromLogicalTree(e);
     }
 
     // Set by the form's view that made it while no window shows it, and cleared as one does.
@@ -543,9 +566,6 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
         base.OnAttachedToVisualTree(e);
         attached = true;
         awaitingWindow = false;
-        Component.PropertyChanged -= OnComponentChanged;
-        Component.PropertyChanged += OnComponentChanged;
-        DrawingSurfaces.Register(this);
         SizeToInside();
         PostPaint();
     }
@@ -554,8 +574,6 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         attached = false;
-        Component.PropertyChanged -= OnComponentChanged;
-        DrawingSurfaces.Unregister(this);
         base.OnDetachedFromVisualTree(e);
     }
 

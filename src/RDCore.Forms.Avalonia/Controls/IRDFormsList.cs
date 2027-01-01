@@ -102,6 +102,21 @@ internal static class ListMembers
         items.Replace(index, change(items[index]));
     }
 
+    // The items as they are with others in the place of one, each as its list shows it.
+    public static IReadOnlyList<ListItem> With(ComponentInstance instance, int index, ListItem item)
+    {
+        var items = instance.Get(Properties.Items);
+        return [.. items.Take(index), item.In(instance), .. items.Skip(index + 1)];
+    }
+
+    // The items as their list's Columns, ValueMember and DisplayMember make them now, or null where none is another.
+    public static IReadOnlyList<ListItem>? Refitted(ComponentInstance instance)
+    {
+        var items = instance.Get(Properties.Items);
+        ListItem[] fitted = [.. items.Select(item => item.In(instance))];
+        return fitted.Where((item, at) => !ReferenceEquals(item, items[at])).Any() ? fitted : null;
+    }
+
     // Whether items have the texts a list shows, in the order it shows them.
     public static bool AreShown(IReadOnlyList<ListItem> items, ItemCollection shown) =>
         items.Count == shown.Count && items.Select(item => item.Text).SequenceEqual(shown.Cast<string>());

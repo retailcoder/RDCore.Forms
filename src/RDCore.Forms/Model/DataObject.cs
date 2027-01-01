@@ -10,7 +10,7 @@ namespace RDCore.Forms.Model;
 /// </remarks>
 public sealed class DataObject
 {
-    private readonly Dictionary<string, string> texts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> texts = new(Names.Comparer);
 
     // The key of the text format, which no custom format's name can be: a custom format's name is never empty.
     private const string TextFormat = "";

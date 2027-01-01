@@ -31,14 +31,21 @@ public static class Methods
     public static readonly MethodDefinition Parent = new("Parent") { Value = new MethodParameter("Parent", "Object"), IsReadOnly = true };
 
     /// <summary>
-    /// <c>ActiveControl</c>, a read-only property: the control of a form that has the focus, or had it last, or <c>Nothing</c>. The window
-    /// gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="ComponentInstance"/>.
+    /// <c>ActiveControl</c>, a read-only property: the control of a form that has the focus, or had it last, or <c>Nothing</c>. A Frame's and a
+    /// page's is that control where it is in them, at any depth, or else <c>Nothing</c>. The window gives it as an object
+    /// (<see cref="FormValue.FromObject"/>): a <see cref="ComponentInstance"/>.
     /// </summary>
     public static readonly MethodDefinition ActiveControl = new("ActiveControl")
     {
         Value = new MethodParameter("ActiveControl", "Control"),
         IsReadOnly = true,
     };
+
+    /// <summary>
+    /// <c>Controls</c>, a read-only property: the controls a Frame or a page holds, at any depth. The window gives it as an object
+    /// (<see cref="FormValue.FromObject"/>): a <see cref="ContainerControls"/>.
+    /// </summary>
+    public static readonly MethodDefinition Controls = new("Controls") { Value = new MethodParameter("Controls", "Controls"), IsReadOnly = true };
 
     /// <summary>
     /// <c>Count</c>, a read-only property: the number of controls and menu items of a form, as its <c>Controls</c> collection counts them.
@@ -183,6 +190,24 @@ public static class Methods
     public static readonly MethodDefinition SelectedTab = new("SelectedItem") { Value = new MethodParameter("SelectedItem", "Tab"), IsReadOnly = true };
 
     /// <summary>
+    /// <c>Pages</c>, a read-only property: the pages of a MultiPage. The window gives it as an object (<see cref="FormValue.FromObject"/>): a
+    /// <see cref="Model.Pages"/>.
+    /// </summary>
+    public static readonly MethodDefinition Pages = new("Pages") { Value = new MethodParameter("Pages", "Pages"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>SelectedItem</c>, a read-only property: the page of a MultiPage at its <c>SelectedIndex</c>, or <c>Nothing</c> where that is -1. The window
+    /// gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="ComponentInstance"/>.
+    /// </summary>
+    public static readonly MethodDefinition SelectedPage = new("SelectedItem") { Value = new MethodParameter("SelectedItem", "Page"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>Index</c>, a property: the place of a page among its MultiPage's pages, from 0. An assignment moves the page there
+    /// (<see cref="Model.Pages.Move"/>).
+    /// </summary>
+    public static readonly MethodDefinition PageIndex = new("Index") { Value = new MethodParameter("Index", "Long") };
+
+    /// <summary>
     /// <c>SelectedItem</c>, a read-only property, an RD-VBA addition: the item of a ListBox or ComboBox at its <c>SelectedIndex</c>, or
     /// <c>Nothing</c> where that is -1. The window gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="ListItem"/>.
     /// </summary>
@@ -242,6 +267,49 @@ public static class Methods
     /// <see cref="Events.Validated"/> has not been raised for it since. It is False for a control that has no focus.
     /// </summary>
     public static readonly MethodDefinition Modified = new("Modified") { Value = new MethodParameter("Modified", "Boolean"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>DropDown</c>: opens the list of a ComboBox. It does nothing where the list is open, on a Simple Combo, whose list always shows, on a
+    /// combo that is locked, and while its form is not shown. A combo that is disabled opens its list, and
+    /// one that is hidden raises DropDown, with no list to show.
+    /// </summary>
+    public static readonly MethodDefinition DropDown = new("DropDown");
+
+    /// <summary>
+    /// <c>MatchFound</c>, a read-only property: whether the text of a ComboBox is that of one of its items, without regard to case.
+    /// </summary>
+    public static readonly MethodDefinition MatchFound = new("MatchFound") { Value = new MethodParameter("MatchFound", "Boolean"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>ClientLeft</c>, a read-only property: the left of the area a TabStrip's tabs leave, from the TabStrip's left, in pixels.
+    /// </summary>
+    public static readonly MethodDefinition ClientLeft = new("ClientLeft") { Value = new MethodParameter("ClientLeft", "Double"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>ClientTop</c>, a read-only property: the top of the area a TabStrip's tabs leave, from the TabStrip's top, in pixels.
+    /// </summary>
+    public static readonly MethodDefinition ClientTop = new("ClientTop") { Value = new MethodParameter("ClientTop", "Double"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>ClientWidth</c>, a read-only property: the width of the area a TabStrip's tabs leave, in pixels.
+    /// </summary>
+    public static readonly MethodDefinition ClientWidth = new("ClientWidth") { Value = new MethodParameter("ClientWidth", "Double"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>ClientHeight</c>, a read-only property: the height of the area a TabStrip's tabs leave, in pixels.
+    /// </summary>
+    public static readonly MethodDefinition ClientHeight = new("ClientHeight") { Value = new MethodParameter("ClientHeight", "Double"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>TextLength</c>, a read-only property: the number of characters of a TextBox's or a ComboBox's text. A new line is two, CR and LF.
+    /// </summary>
+    public static readonly MethodDefinition TextLength = new("TextLength") { Value = new MethodParameter("TextLength", "Long"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>LineCount</c>, a read-only property: the number of lines a TextBox's text takes, the ones it wraps included, or 1 for a ComboBox and
+    /// for a TextBox that is not multi-line. An empty text is one line, and one that ends with a new line has an empty line after it.
+    /// </summary>
+    public static readonly MethodDefinition LineCount = new("LineCount") { Value = new MethodParameter("LineCount", "Long"), IsReadOnly = true };
 
     /// <summary>
     /// <c>SelCount</c>, a read-only property: the number of items of a ListBox that are selected.

@@ -1,12 +1,15 @@
 ﻿// Derived from HexIDE (https://github.com/hexide-io/HexIDE), commit ae17f1db.
 // Copyright (c) 2024 Bartosz Korczyński. Copyright (c) 2026 The HexIDE Authors. MIT License; see NOTICE.md.
 
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Rendering;
 using RDCore.Forms.Model;
+using ModelTextAlignment = RDCore.Forms.Model.TextAlignment;
 using P = RDCore.Forms.Model.Properties;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -16,7 +19,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The option buttons in one container are a group, and selecting one clears the others. The component's <c>Value</c> is the
+/// The option buttons in one container with the same <c>GroupName</c> are a group, the ones with none included, and selecting one clears the
+/// others. The component's <c>Value</c> is the
 /// button's. Setting it to False from code on the selected button leaves the group with none selected. <c>Changed</c>, then <c>Click</c>
 /// are raised as a button becomes selected, whichever way: by a click, by the focus, or by code. A button that is
 /// cleared, by its group or by code, raises Changed and no Click. Selecting the selected one again raises nothing. The Click is the one a
@@ -37,6 +41,12 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// Its <c>CheckAlign</c> puts a Standard button's circle on the left of the caption or on the right. A Graphical button ignores it.
+/// </para>
+/// <para>
+/// Its <c>Alignment</c> puts the caption at the left, the centre or the right of the room beside the circle, and a caption wider than that room
+/// wraps where <c>WordWrap</c> is True. Where <c>AutoSize</c> is True, the control takes the size of its circle and its caption as a program sets
+/// its caption or its font, or grows down at its width where <c>WordWrap</c> is True. A <c>BackStyle</c> of Transparent paints no background, and
+/// a <c>Locked</c> one keeps its <c>Value</c> through a click, and the focus does not select it.
 /// </para>
 /// <para>
 /// The circle of a Standard OptionButton has the theme's size. In a control lower or narrower than that circle, the circle and its mark shrink to fit in the
@@ -62,7 +72,7 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
         GotFocusEvent.AddClassHandler<RDFormsOptionButton>((option, e) =>
         {
             if (!ReferenceEquals(e.Source, option) || e is not FocusChangedEventArgs { NavigationMethod: not NavigationMethod.Pointer }
-                || option.IsChecked == true)
+                || option.IsChecked == true || option.instance.Get(P.Locked))
                 return;
             option.clickAfterFocus = true;
             option.IsChecked = true;
@@ -113,10 +123,30 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
     protected override Type StyleKeyOverride => face is null ? typeof(RadioButton) : typeof(ToggleButton);
 
     /// <inheritdoc/>
+    protected override void OnClick()
+    {
+        if (!instance.Get(P.Locked))
+            base.OnClick();
+    }
+
+    /// <inheritdoc/>
     public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
 
-    // The other option buttons of its container.
-    private IEnumerable<RDFormsOptionButton> Group => (Parent as Panel)?.Children.OfType<RDFormsOptionButton>() ?? [this];
+    // The option buttons of its group, itself included: the ones of its container with its GroupName.
+    private IEnumerable<RDFormsOptionButton> Group => GroupOf(instance.Get(P.GroupName));
+
+    private IEnumerable<RDFormsOptionButton> GroupOf(string name) =>
+        (Parent as Panel)?.Children.OfType<RDFormsOptionButton>().Where(o => Names.Same(o.instance.Get(P.GroupName), name)) ?? [this];
+
+    // What tells a container's groups from another's.
+    private static readonly ConditionalWeakTable<Panel, string> ContainerIds = [];
+
+    // Avalonia's group of a name is the whole window's, and regards case, where this one is its container's, and does not. Its group of no name is its
+    // container's.
+    private void ShowGroupName() =>
+        GroupName = instance.Get(P.GroupName) is { Length: > 0 } name && Parent is Panel container
+            ? ContainerIds.GetValue(container, _ => Guid.NewGuid().ToString("N")) + name.ToUpperInvariant()
+            : null;
 
     /// <inheritdoc/>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -156,6 +186,12 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
 
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
+        Show(e);
+        ButtonFit.Follow(instance, e, face is null ? ButtonFit.WithABox(Padding) : ButtonFit.PushButton, face?.PictureSize);
+    }
+
+    private void Show(ComponentPropertyChangedEventArgs e)
+    {
         if (ReferenceEquals(e.Property, P.OptionButtonValue))
         {
             var selected = (bool)e.After!;
@@ -179,6 +215,18 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
             if (!selected || !clickAfterFocus)
                 ValueEvents.Changed(this, e, click: selected);
         }
+        else if (ReferenceEquals(e.Property, P.WordWrap))
+            TextBlock.SetTextWrapping(this, (bool)e.After! ? TextWrapping.Wrap : TextWrapping.NoWrap);
+        else if (ReferenceEquals(e.Property, P.Alignment))
+        {
+            // A graphical one centres its caption under its picture.
+            if (face is not null)
+                return;
+            TextBlock.SetTextAlignment(this, RDFormsTextBox.ToAvalonia((ModelTextAlignment)e.After!));
+            HorizontalContentAlignment = ButtonFit.SideOf((ModelTextAlignment)e.After!);
+        }
+        else if (ReferenceEquals(e.Property, P.BackColor) || ReferenceEquals(e.Property, P.BackStyle))
+            Background = instance.Get(P.BackStyle) == BackStyle.Opaque ? ComponentBinding.Brush(this, instance.Get(P.BackColor)) : Brushes.Transparent;
         else if (ReferenceEquals(e.Property, P.CheckAlign))
             CheckSide.Place(this, (CheckAlign)e.After!);
         else if (ReferenceEquals(e.Property, P.Caption))
@@ -188,6 +236,14 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
         else if (ReferenceEquals(e.Property, P.ButtonStyle))
         {
             // Kept as the button was made.
+        }
+        else if (ReferenceEquals(e.Property, P.GroupName))
+        {
+            ShowGroupName();
+            UpdateGroupTabStops();
+            // The group it left may have lost its selected button.
+            if (e.Before is string left && !Names.Same(left, (string)e.After!))
+                GroupOf(left).FirstOrDefault()?.UpdateGroupTabStops();
         }
         else if (ReferenceEquals(e.Property, P.TabStop))
         {

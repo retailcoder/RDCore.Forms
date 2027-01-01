@@ -374,6 +374,16 @@ public static class MSFormsFormReader
             }
 
             PortCaption(instance, legacyClass, properties);
+            PortColumns(instance, legacyClass, properties);
+
+            // MSForms draws a SpecialEffect other than flat (0) where BorderStyle is None (0), as a new TextBox's: RDForms draws no edge where its
+            // BorderStyle is None, so the control takes FixedSingle.
+            var borderStyle = instance.Class.Has(P.InsideBorderStyle) ? P.InsideBorderStyle : P.BorderStyle;
+            if (instance.Class.Has(borderStyle) && properties.TryGet<int>("SpecialEffect", out var effect) && effect != 0
+                && properties.TryGet<int>("BorderStyle", out var border) && border == 0)
+            {
+                instance.TryRead(borderStyle, BorderStyle.FixedSingle);
+            }
 
             // MSForms' CommandButton lays its picture out by its PicturePosition, 7 where its file has none: set, the port keeps that layout.
             if (instance.Class.Has(P.CommandButtonValue) && instance.Class.Has(P.PicturePosition) && !instance.IsSet(P.PicturePosition))
@@ -389,6 +399,7 @@ public static class MSFormsFormReader
             {
                 // the caption takes its accelerator; a UserForm's caption is its designer block's.
                 case "caption" or "accelerator":
+                case "columncount" or "columnwidths" or "boundcolumn" or "textcolumn" when instance.Class.Has(P.ValueMember):
                 case "insidewidth" or "insideheight" when legacyClass == "UserForm":
                     return;
 
@@ -416,11 +427,6 @@ public static class MSFormsFormReader
 
                 case "picturesizemode":
                     PortPictureSizeMode(instance, legacyClass, value, stored);
-                    return;
-
-                case "groupname" when value is string { Length: > 0 }:
-                    diagnostics.Add(MSFormsImportDiagnosticKind.ValueNotPorted, component, name, component, name, Text(value));
-                    Keep(instance, name, value);
                     return;
 
                 case "picture" or "mouseicon" when value is MSFormsPicture picture:
@@ -464,15 +470,15 @@ public static class MSFormsFormReader
             }
         }
 
-        // MSForms' edge to RDForms': flat and sunken are Appearance's two; a Frame is drawn etched. Any other has no equivalent. A class with
-        // no Appearance reports only an edge its form stores: a ToggleButton has the format's default sunken edge, though MSForms gives it no
-        // SpecialEffect.
+        // MSForms' edge to RDForms' Appearance, where the class draws it; a Frame is drawn etched. A class with no Appearance reports only an edge its
+        // form stores: a ToggleButton has the format's default sunken edge, though MSForms gives it no SpecialEffect.
         private void PortSpecialEffect(ComponentInstance instance, string legacyClass, object value, bool stored)
         {
-            const int Flat = 0, Sunken = 2, Etched = 3;
-            if (instance.Class.Has(P.Appearance) && value is Flat or Sunken)
+            const int Flat = 0, Etched = 3;
+            if (instance.Class.Has(P.Appearance) && value is int effect && MSFormsPortData.AppearanceOf(effect) is { } appearance
+                && P.Appearance.AcceptsOn(instance, appearance))
             {
-                SetIfChanged(instance, P.Appearance, value is Flat ? Appearance.Flat : Appearance.ThreeD);
+                SetIfChanged(instance, P.Appearance, appearance);
             }
             else if ((stored || instance.Class.Has(P.Appearance)) && (legacyClass == "Frame" ? value is not Etched : value is not Flat))
             {
@@ -497,6 +503,32 @@ public static class MSFormsFormReader
             {
                 KeepUnported(instance, legacyClass, "PictureSizeMode", value, stored);
             }
+        }
+
+        // A list's columns, from the four properties that say them. A number that RDForms has no equivalent of is kept as text and reported: a
+        // BoundColumn or a TextColumn of 0, the row's index, and a ColumnCount of -1, as many columns as the rows have.
+        private void PortColumns(ComponentInstance instance, string legacyClass, MSFormsProperties properties)
+        {
+            if (!instance.Class.Has(P.ValueMember))
+                return;
+
+            int NumberOf(string name, int otherwise) =>
+                properties.TryGet(name, out var value) && value is IConvertible and not string ? Convert.ToInt32(value, CultureInfo.InvariantCulture) : otherwise;
+            var widths = properties.TryGet("ColumnWidths", out var stored) && stored is IReadOnlyList<double> points ? points : [];
+            var columns = new MSFormsColumns
+            {
+                Count = Math.Max(-1, NumberOf("ColumnCount", 1)),
+                Widths = [.. widths.Select(width => width < 0 ? (double?)null : width)],
+                Bound = Math.Max(0, NumberOf("BoundColumn", 1)),
+                Text = Math.Max(-1, NumberOf("TextColumn", -1)),
+            };
+            columns.ApplyTo(instance);
+            if (columns.Count == -1)
+                KeepUnported(instance, legacyClass, "ColumnCount", -1, stored: true);
+            if (columns.Bound == 0)
+                KeepUnported(instance, legacyClass, "BoundColumn", 0, stored: true);
+            if (columns.Text == 0)
+                KeepUnported(instance, legacyClass, "TextColumn", 0, stored: true);
         }
 
         // A property of a control or of the form's data that its RDForms class does not have. It is reported where MSForms declares it,
@@ -704,9 +736,6 @@ public static class MSFormsFormReader
             uint ole => string.Create(CultureInfo.InvariantCulture, $"&H{ole:X8}&"),
             MSFormsFont font => string.Create(CultureInfo.InvariantCulture, $"{font.Name} {font.Size}"),
             MSFormsPicture picture => string.Create(CultureInfo.InvariantCulture, $"{picture.Format} ({picture.Data.Length} bytes)"),
-            // ColumnWidths as the designer writes it: a column whose width is not set is empty.
-            IReadOnlyList<double> widths => string.Join(";", widths.Select(width =>
-                width < 0 ? "" : string.Create(CultureInfo.InvariantCulture, $"{width:0.##} pt"))),
             System.Collections.ICollection items => string.Create(CultureInfo.InvariantCulture, $"({items.Count})"),
             IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
             _ => value.ToString() ?? "",

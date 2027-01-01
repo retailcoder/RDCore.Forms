@@ -4,8 +4,14 @@
 namespace RDCore.Forms.Model;
 
 /// <summary>
-/// Whether a VB control is drawn flat or with a three-dimensional edge: its <c>Appearance</c>.
+/// The edge a control is drawn with: its <c>Appearance</c>. VB's is flat or three-dimensional, and MSForms names five in a <c>SpecialEffect</c>.
 /// </summary>
+/// <remarks>
+/// A border two pixels wide is drawn <see cref="ThreeD"/>, <see cref="Raised"/>, <see cref="Etched"/> or <see cref="Bump"/>, and a single line
+/// <see cref="Flat"/>. A TextBox, a ListBox, a ComboBox and a form read back <see cref="Raised"/>, <see cref="Etched"/> and <see cref="Bump"/>, and
+/// draw their border the same for each. A class with no border takes <see cref="Flat"/> and <see cref="ThreeD"/> only: see
+/// <see cref="Properties.Appearance"/>.
+/// </remarks>
 public enum Appearance
 {
     /// <summary>
@@ -13,9 +19,21 @@ public enum Appearance
     /// </summary>
     Flat = 0,
     /// <summary>
-    /// Three-dimensional, the default.
+    /// Three-dimensional, the default: a border is sunken, as MSForms' <c>fmSpecialEffectSunken</c>.
     /// </summary>
     ThreeD = 1,
+    /// <summary>
+    /// A border that stands out from what is behind it, as MSForms' <c>fmSpecialEffectRaised</c>.
+    /// </summary>
+    Raised = 2,
+    /// <summary>
+    /// A border that is a line cut in, as MSForms' <c>fmSpecialEffectEtched</c>.
+    /// </summary>
+    Etched = 3,
+    /// <summary>
+    /// A border that is a ridge, as MSForms' <c>fmSpecialEffectBump</c>.
+    /// </summary>
+    Bump = 4,
 }
 
 /// <summary>
@@ -53,7 +71,7 @@ public enum BorderStyle
 }
 
 /// <summary>
-/// Whether a VB Label's or Shape's background is drawn: its <c>BackStyle</c>.
+/// Whether a control's background is drawn: its <c>BackStyle</c>.
 /// </summary>
 public enum BackStyle
 {
@@ -521,6 +539,27 @@ public enum OLEDropMode
     /// 1, Manual.
     /// </summary>
     Manual = 1,
+}
+
+/// <summary>
+/// What the characters typed in a ListBox or a ComboBox are matched with: its <c>MatchEntry</c>. The values are those of MSForms'
+/// <c>fmMatchEntry</c>.
+/// </summary>
+public enum MatchEntry
+{
+    /// <summary>
+    /// The first letter: the items that start with the character typed, a ListBox's default.
+    /// </summary>
+    FirstLetter = 0,
+    /// <summary>
+    /// The characters typed add up into a word, and the items it matches are the ones that start with it, then the ones whose humps it
+    /// matches. A ComboBox's default.
+    /// </summary>
+    Complete = 1,
+    /// <summary>
+    /// Typing selects and matches no item.
+    /// </summary>
+    None = 2,
 }
 
 /// <summary>

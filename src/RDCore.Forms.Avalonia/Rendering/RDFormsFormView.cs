@@ -113,9 +113,9 @@ public sealed class RDFormsFormView : Canvas
         Children.Add(Drawing);
         Drawing.AwaitWindow();
         Place(form.Root, this);
-        form.ControlAdded += (_, e) => Added(e);
-        form.ControlRemoved += (_, e) => Removed(e);
-        form.ContainerChanged += (_, e) => Moved(e);
+        form.ControlAdded += Added;
+        form.ControlRemoved += Removed;
+        form.ContainerChanged += Moved;
         SetValue(ThemeVariantScope.ActualThemeVariantProperty, ThemeVariant.Light);
         ComponentBinding.Bind(this, form.Root, form.Root.Class, Apply);
         AddHandler(KeyDownEvent, OnKeyDown);
@@ -182,6 +182,19 @@ public sealed class RDFormsFormView : Canvas
     /// <returns>The control, or <see langword="null"/> where the component is not shown.</returns>
     public Control? ControlOf(ComponentInstance component) => controls.GetValueOrDefault(component);
 
+    // Its window closed, or the placed UserControl that holds it left its form, for good: the form it shows, which outlives it, holds it no more. Its
+    // controls let their components go as they leave the window.
+    internal void LetGo()
+    {
+        Form.ControlAdded -= Added;
+        Form.ControlRemoved -= Removed;
+        Form.ContainerChanged -= Moved;
+        foreach (var control in controls.Values)
+            LetGo(control);
+    }
+
+    private static void LetGo(Control control) => (control as RDFormsUserControl)?.View?.LetGo();
+
     private void Place(ComponentInstance container, Canvas host)
     {
         int windowed = 0, windowless = WindowlessTop;
@@ -219,7 +232,7 @@ public sealed class RDFormsFormView : Canvas
 
     // A control added at run time: last in its container, so under the controls of its plane already there, and last in the form's
     // order, which breaks a tie of TabIndex.
-    private void Added(FormControlEventArgs e)
+    private void Added(object? sender, FormControlEventArgs e)
     {
         var host = ReferenceEquals(e.Container, Form.Root) ? this : (controls.GetValueOrDefault(e.Container) as IRDFormsContainer)?.ChildHost;
         if (host is null || create(e.Control) is not { } control)
@@ -239,7 +252,7 @@ public sealed class RDFormsFormView : Canvas
 
     // A control removed at run time, with what it holds. Where the focus was in it, it goes to the first control of the tab order that
     // can take it.
-    private void Removed(FormControlEventArgs e)
+    private void Removed(object? sender, FormControlEventArgs e)
     {
         if (!controls.TryGetValue(e.Control, out var control))
             return;
@@ -248,7 +261,8 @@ public sealed class RDFormsFormView : Canvas
         (control.Parent as Panel)?.Children.Remove(control);
         foreach (var component in e.Control.Descendants().Prepend(e.Control))
         {
-            controls.Remove(component);
+            if (controls.Remove(component, out var gone))
+                LetGo(gone);
             shown.Remove(component);
         }
         if (hadTheFocus)
@@ -257,7 +271,7 @@ public sealed class RDFormsFormView : Canvas
 
     // A control a program placed in a container, the one it was in included: on top of its plane there, with what it holds. Where the
     // focus was in it, it stays there, and VB raises no LostFocus and no GotFocus for the move.
-    private void Moved(FormContainerChangedEventArgs e)
+    private void Moved(object? sender, FormContainerChangedEventArgs e)
     {
         if (!controls.TryGetValue(e.Control, out var control))
             return;
@@ -308,8 +322,13 @@ public sealed class RDFormsFormView : Canvas
         if (e.Handled || e.Key != Key.Tab || e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift)
             || this.GetVisualAncestors().TakeWhile(ancestor => ancestor is not IFormFrame).Any(ancestor => ancestor is RDFormsFormView))
             return;
+        e.Handled = MoveTheFocus(e.KeyModifiers == KeyModifiers.None, e.KeyModifiers);
+    }
+
+    // The focus goes to the next control of the tab order that can take it, or to the previous one. Returns whether one could.
+    private bool MoveTheFocus(bool forward, KeyModifiers modifiers)
+    {
         var order = TabOrderOf().Select(c => controls[c]).ToList();
-        var forward = e.KeyModifiers == KeyModifiers.None;
         var from = Focused(order);
         // From the control after the focused one, round to the focused one itself; from the first, where none has the focus.
         var start = from is null ? (forward ? 0 : order.Count - 1) : order.IndexOf(from) + (forward ? 1 : -1);
@@ -318,11 +337,16 @@ public sealed class RDFormsFormView : Canvas
             var candidate = order[((start + (forward ? step : -step)) % order.Count + order.Count) % order.Count];
             if (!CanTakeTheFocus(candidate))
                 continue;
-            e.Handled = true;
-            candidate.Focus(NavigationMethod.Tab, e.KeyModifiers);
-            return;
+            candidate.Focus(NavigationMethod.Tab, modifiers);
+            return true;
         }
+        return false;
     }
+
+    // The focus goes from a control to the next one of its form, as with Tab. A placed UserControl's view leaves it to the form it is on.
+    internal static void MoveTheFocusFrom(Control control) =>
+        control.GetVisualAncestors().TakeWhile(ancestor => ancestor is not IFormFrame).OfType<RDFormsFormView>().LastOrDefault()
+            ?.MoveTheFocus(forward: true, KeyModifiers.None);
 
     // The control of the order that has the focus, or one of whose parts has it, such as a ComboBox's text box.
     private Control? Focused(List<Control> order)

@@ -16,7 +16,7 @@
     <value>The edge of the form it is docked to. None leaves it where you put it.</value>
   </data>
   <data name="AutoSize" xml:space="preserve">
-    <value>Resizes a label or a PictureBox to fit its text or picture. A ToggleButton does not act on it.</value>
+    <value>Resizes the control to fit its caption, its text or its picture.</value>
   </data>
   <data name="Height" xml:space="preserve">
     <value>How tall it is, in pixels.</value>
@@ -79,7 +79,7 @@
     <value>Which side the text is aligned to: left, right or center.</value>
   </data>
   <data name="Appearance" xml:space="preserve">
-    <value>Draws edges flat or in 3D (ThreeD). No effect on a TextBox, a button, a check box, an option button or a list.</value>
+    <value>Draws edges flat or in 3D: sunken (ThreeD), raised, etched or as a ridge. No effect on a button or a check box.</value>
   </data>
   <data name="BackColor" xml:space="preserve">
     <value>The colour behind the text or the picture.</value>
@@ -88,7 +88,7 @@
     <value>Whether the background is filled, or lets what is behind show through. A ToggleButton that is down stays filled.</value>
   </data>
   <data name="BorderColor" xml:space="preserve">
-    <value>The colour of the line, or of the outline of the shape.</value>
+    <value>The colour of the line, of the outline of the shape, or of a flat border.</value>
   </data>
   <data name="BorderStyle" xml:space="preserve">
     <value>Whether a border is drawn around the control.</value>
@@ -211,7 +211,7 @@
     <value>Uses &amp; in the caption to mark the Alt key. False shows the &amp; itself.</value>
   </data>
   <data name="WordWrap" xml:space="preserve">
-    <value>Continues a long caption on the next line, on a ToggleButton and a label. A label also does so when AutoSize is False.</value>
+    <value>Continues a long line on the next one. A TextBox does so if MultiLine is True, and a label also when AutoSize is False.</value>
   </data>
   <data name="Archive" xml:space="preserve">
     <value>Kept from VB6. It has no effect.</value>
@@ -300,6 +300,18 @@
   <data name="Max" xml:space="preserve">
     <value>The end value: at the right or bottom of a scroll bar, a spin button's up or right arrow, or a full bar.</value>
   </data>
+  <data name="EnterKeyBehavior" xml:space="preserve">
+    <value>True: Enter stays in the box, and types a new line if MultiLine is True. False: Enter moves to the next control.</value>
+  </data>
+  <data name="GroupName" xml:space="preserve">
+    <value>The option buttons of one container with the same name are a group. Selecting one clears the others.</value>
+  </data>
+  <data name="ListRows" xml:space="preserve">
+    <value>The most rows the open list shows. A list with more items scrolls.</value>
+  </data>
+  <data name="MatchEntry" xml:space="preserve">
+    <value>What typing finds: an item by its first letter (FirstLetter) or by all that is typed (Complete), or nothing (None).</value>
+  </data>
   <data name="MaxLength" xml:space="preserve">
     <value>The most characters the user can type. 0 sets no limit.</value>
   </data>
@@ -370,7 +382,13 @@
     <value>Shows it when the program runs. The designer shows it either way.</value>
   </data>
   <data name="Columns" xml:space="preserve">
-    <value>The columns, with their titles and widths. With none, every column of the data is shown.</value>
+    <value>The columns, with their titles and widths. With none, a grid shows all of its data, and a list its texts.</value>
+  </data>
+  <data name="ValueMember" xml:space="preserve">
+    <value>The name of the column whose cell is the value of an item.</value>
+  </data>
+  <data name="DisplayMember" xml:space="preserve">
+    <value>The name of the column whose cell is the text of an item. With none, it is the first column shown.</value>
   </data>
   <data name="Items" xml:space="preserve">
     <value>What the control lists, in order.</value>
@@ -446,5 +464,23 @@
   </data>
   <data name="Category.Position" xml:space="preserve">
     <value>Position</value>
+  </data>
+  <data name="TakeFocusOnClick" xml:space="preserve">
+    <value>True: a click gives the button the focus. False: the control that has the focus keeps it.</value>
+  </data>
+  <data name="AutoTab" xml:space="preserve">
+    <value>True: the focus moves to the next control as the text reaches its MaxLength.</value>
+  </data>
+  <data name="TabKeyBehavior" xml:space="preserve">
+    <value>True: the Tab key types a tab, where MultiLine is True. False: it moves the focus.</value>
+  </data>
+  <data name="MatchRequired" xml:space="preserve">
+    <value>True: the focus stays in the box while its text is not an item of the list.</value>
+  </data>
+  <data name="ListWidth" xml:space="preserve">
+    <value>The width of the open list, in pixels. 0 gives it the width of the box.</value>
+  </data>
+  <data name="InsideBorderStyle" xml:space="preserve">
+    <value>The border inside the form, from a UserForm. The form keeps it and does not draw it.</value>
   </data>
 </root>

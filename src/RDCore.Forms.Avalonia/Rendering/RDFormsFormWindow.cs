@@ -422,7 +422,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// </para>
     /// <para>
     /// <c>ActiveControl</c> and <c>Parent</c> are objects (<see cref="FormValue.FromObject"/>): a <see cref="ComponentInstance"/>, or
-    /// <c>Nothing</c> where <see cref="ActiveControl"/> is <see langword="null"/>. <c>Parent</c> is what holds the component directly, its
+    /// <c>Nothing</c> where <see cref="ActiveControl"/> is <see langword="null"/>. A Frame's and a page's <c>ActiveControl</c> is the form's where
+    /// it is in them, or else <c>Nothing</c>. <c>Parent</c> is what holds the component directly, its
     /// <see cref="ComponentInstance.Container"/>; in <see cref="CodeUnit.VB6"/>, the unit of a VB6 form's code, it is the root, whatever holds
     /// the component. A component the window does not show, such as a Timer or a menu item, has it too. <c>Count</c> is the number of
     /// components in <see cref="FormDefinition.Controls"/>, an Integer. A CommonDialog's <c>FileTitle</c> is a String, the name in its
@@ -487,6 +488,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// A StatusBar's <c>Items</c> is an object (<see cref="FormValue.FromObject"/>), its <see cref="StatusBarItems"/>, and so are an ImageList's
     /// <c>ListImages</c>, its <see cref="ListImages"/>, and a TabStrip's <c>Tabs</c>, its <see cref="Tabs"/>. A TabStrip's <c>SelectedItem</c> is
     /// the <see cref="Tab"/> at its <c>SelectedIndex</c>, or <c>Nothing</c> where that is -1.
+    /// </para>
+    /// <para>
+    /// A MultiPage's <c>Pages</c> is an object, its <see cref="Pages"/>, and its <c>SelectedItem</c> the page at its <c>SelectedIndex</c>, a
+    /// <see cref="ComponentInstance"/>, or <c>Nothing</c>. A page's <c>Index</c> is a Long, and an assignment moves the page: error 380 for an index no
+    /// page has. A Frame's and a page's <c>Controls</c> is an object, their <see cref="ContainerControls"/>.
     /// </para>
     /// <para>
     /// A TreeView's members are as <see cref="RDFormsTreeView"/> and <see cref="TreeItems"/> have them. <c>Items</c>, <c>SelectedItem</c> and what
@@ -598,7 +604,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// The assignment is refused with VB's error, and changes nothing: the errors of <see cref="Invoke"/> for the arguments and for the
     /// value, 380 for a <c>WindowState</c> outside 0 to 2, then 383 for a read-only property, and those of the list members,
     /// a DataGrid's, a TreeView's and a file system list's (see <see cref="Invoke"/>). <c>Items</c>, <c>ListImages</c>, <c>Tabs</c>, a list's or a
-    /// TabStrip's <c>SelectedItem</c>, <c>ActiveControl</c>, <c>Parent</c> and <c>FileTitle</c> are 383 whatever the value.
+    /// TabStrip's <c>SelectedItem</c>, a MultiPage's <c>Pages</c> and <c>SelectedItem</c>, <c>Controls</c>, <c>ActiveControl</c>, <c>Parent</c> and <c>FileTitle</c> are 383 whatever the value.
     /// </exception>
     public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value) =>
         inside.Assign(component, property, arguments, value);
@@ -608,9 +614,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        // A host's own handler of Opened can have hidden it.
+        // A host's own handler of Opened can have closed it, or hidden it.
+        if (IsClosed)
+            return;
         shown = IsVisible;
         MenuHosts.Register(this);
+        FocusFrame.Follow(this, inside);
         Root.PropertyChanged -= OnRootChanged;
         Root.PropertyChanged += OnRootChanged;
         inside.FollowControls();
@@ -673,15 +682,18 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         base.OnClosing(e);
     }
 
+    // Whether it has closed, for good: nothing that comes later puts it in a list or an event again.
+    internal bool IsClosed => inside.IsClosed;
+
     /// <inheritdoc/>
     protected override void OnClosed(EventArgs e)
     {
+        inside.Closed();
         Root.PropertyChanged -= OnRootChanged;
         Aligned.FollowsTheForm = true;
         MenuHosts.Unregister(this);
         ProgressDrawing.Forget(this);
         Program.IsClosed(this);
-        inside.Closed();
         base.OnClosed(e);
     }
 

@@ -326,6 +326,7 @@ public sealed class RDFormsLibraries : ILibrarySource
     internal static readonly HashSet<string> PixelLengths = new(StringComparer.OrdinalIgnoreCase)
     {
         "Left", "Top", "Width", "Height", "Move", "ScrollLeft", "ScrollTop", "ScrollWidth", "ScrollHeight", "TabFixedWidth", "TabFixedHeight",
+        "ListWidth", "ClientLeft", "ClientTop", "ClientWidth", "ClientHeight",
     };
 
     private static MemberDescription WithDoubleLengths(MemberDescription member)
@@ -398,7 +399,8 @@ public sealed class RDFormsLibraries : ILibrarySource
         {
             var declared = members.Select(member => member.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             members.RemoveAll(member =>
-                FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name) is { IsRenamed: true } port && declared.Contains(port.RDFormsName));
+                FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name) is { IsRenamed: true } port && declared.Contains(port.RDFormsName)
+                && !(string.Equals(member.Name, P.Alignment.Name, StringComparison.OrdinalIgnoreCase) && modelled?.Property(member.Name) is not null));
         }
 
         // VB's hidden default member of a String is the member RDForms names Value: code that writes the access out in full names it.
@@ -441,11 +443,13 @@ public sealed class RDFormsLibraries : ILibrarySource
     private static bool IsCreated(string msformsClass) => FormsPortMap.MSForms.ProgIdOf($"Forms.{msformsClass}.1") is not null;
 
     // Whether a legacy member is the model's property of another name, which the model's class has no property of the member's own name for: VB's Style
-    // of a ListBox is RDForms' CheckBoxes, and its ListIndex the SelectedIndex that the window answers.
+    // of a ListBox is RDForms' CheckBoxes, and its ListIndex the SelectedIndex that the window answers. The Alignment of a CheckBox and an OptionButton is
+    // their CheckAlign, though the model has an Alignment, which aligns their caption.
     private static bool IsPortedToAnotherProperty([NotNullWhen(true)] MemberPort? port, string legacyName, ComponentClass modelled)
     {
         bool IsModelled(string name) => modelled.Property(name) is not null || modelled.Method(name) is { IsProperty: true };
-        return port is not null && port.IsRenamed && !IsModelled(legacyName) && IsModelled(port.RDFormsName);
+        return port is not null && port.IsRenamed && IsModelled(port.RDFormsName)
+            && (!IsModelled(legacyName) || string.Equals(legacyName, P.Alignment.Name, StringComparison.OrdinalIgnoreCase));
     }
 
     // Whether RDForms renames a member of VB6.OLB's class to the name, or holds in a property of the name what VB says by its class: a scroll
@@ -472,6 +476,9 @@ public sealed class RDFormsLibraries : ILibrarySource
             // SelectedValue, though the model has a Value of its own.
             if (modelled is not null && port is { IsRenamed: true } && (modelled.Method(port.RDFormsName) is { IsProperty: true }
                 || port.Value is not null && IsPortedToAnotherProperty(port, accessors.Key, modelled)))
+                continue;
+            // MSForms declares an Alignment of a ToggleButton, which has no box to put on a side: RDForms' has no CheckAlign.
+            if (modelled is not null && port?.RDFormsName == P.CheckAlign.Name && modelled.Property(P.CheckAlign.Name) is null)
                 continue;
 
             var name = port?.RDFormsName ?? accessors.Key;
@@ -612,14 +619,17 @@ public sealed class RDFormsLibraries : ILibrarySource
         var members = declared.Members.ToList();
         bool Declared(string name) => members.Any(member => string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase));
         // A method the window answers for comes first: a running program reaches it where a model property has its name. What a list's Items,
-        // SelectedItem and SelectedValue give is RDForms' own, which VB does not declare.
+        // SelectedItem and SelectedValue give is RDForms' own, which VB does not declare, and so are its ValueMember and DisplayMember; a Frame's
+        // Controls and ActiveControl are MSForms'.
         foreach (var modelledClass in modelled)
         {
             foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name) && !IsRDFormsNewName(declared.Name, method.Name)
-                && !ReferenceEquals(method, Methods.Items) && !ReferenceEquals(method, Methods.SelectedItem) && !ReferenceEquals(method, Methods.SelectedValue)))
+                && !ReferenceEquals(method, Methods.Items) && !ReferenceEquals(method, Methods.SelectedItem) && !ReferenceEquals(method, Methods.SelectedValue)
+                && !ReferenceEquals(method, Methods.Controls) && !ReferenceEquals(method, Methods.ActiveControl)))
                 members.AddRange(Added(MethodMembers(method, exported)));
             var settings = DesignerSettings.GetValueOrDefault(declared.Name) ?? [];
             foreach (var property in modelledClass.Properties.Where(property => !modelledClass.IsNotAvailableAtRunTime(property) && !Declared(property.Name)
+                && !ReferenceEquals(property, P.ValueMember) && !ReferenceEquals(property, P.DisplayMember)
                 && !IsRDFormsNewName(declared.Name, property.Name) && !settings.Contains(property.Name, StringComparer.OrdinalIgnoreCase)))
                 members.AddRange(Added(PropertyAccessors(property, modelledClass.IsReadOnlyAtRunTimeOnAVisualBasic6Form(property), exported)));
         }
@@ -731,6 +741,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         // The model's enums whose values an fm enum has are typed as it, so one concept has one type on every class.
         var type when type == typeof(PictureSizeMode) => "fmPictureSizeMode",
         var type when type == typeof(PicturePosition) => "fmPicturePosition",
+        var type when type == typeof(MatchEntry) => "fmMatchEntry",
         var type when type == typeof(ControlOrientation) => "fmOrientation",
         var type when type.IsEnum => "Long",
         _ => "Variant",

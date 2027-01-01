@@ -235,6 +235,40 @@ public sealed class PagesAndTabsTests
         Assert.AreEqual(0, multiPage.Get(P.SelectedIndex));
     }
 
+    // Four pages, A to D, with D selected unless the row says otherwise.
+    [TestMethod]
+    [DataRow("A", 2, "B C A D", 3, 3)]
+    [DataRow("D", 0, "D A B C", 3, 0)]
+    [DataRow("A", 3, "B C D A", 2, 1)]
+    [DataRow("C", 1, "A C B D", 1, 2)]
+    [DataRow("B", 1, "A B C D", 1, 1)]
+    public void Move_PutsThePageAtTheIndex_TheOthersKeepTheirOrder_AndTheSelectedPageStaysSelected(
+        string page, int index, string expected, int selected, int selectedAfter)
+    {
+        var (_, multiPage, pages) = MultiPage();
+        pages.Clear();
+        foreach (var name in new[] { "A", "B", "C", "D" })
+            pages.Add(name);
+        multiPage.Set(P.SelectedIndex, selected);
+
+        pages.Move(pages[page], index);
+
+        Assert.AreEqual(expected, string.Join(" ", pages.Select(p => p.Name)));
+        Assert.AreEqual(selectedAfter, multiPage.Get(P.SelectedIndex));
+    }
+
+    [TestMethod]
+    public void Move_OutsideThePages_Raises380_AndMovesNothing()
+    {
+        var (form, _, pages) = MultiPage();
+        var other = Pages.Of(form, form.AddControl(ComponentClasses.MultiPage, "MultiPage2"));
+
+        Assert.AreEqual(380, CodeOf(() => pages.Move(pages[0], -1)));
+        Assert.AreEqual(380, CodeOf(() => pages.Move(pages[0], 2)));
+        Assert.ThrowsExactly<ArgumentException>(() => pages.Move(other[0], 1));
+        Assert.AreEqual("Page1 Page2", string.Join(" ", pages.Select(p => p.Name)));
+    }
+
     [TestMethod]
     public void Remove_TakesAPagePlacedAtDesignTime_WithTheControlsOnIt_AndRaisesControlRemoved()
     {

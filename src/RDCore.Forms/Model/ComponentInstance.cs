@@ -49,6 +49,9 @@ public sealed class ComponentInstance
     /// </summary>
     public event EventHandler<ComponentPropertyChangedEventArgs>? PropertyChanged;
 
+    // What handles PropertyChanged: whoever holds this component keeps it alive.
+    internal IEnumerable<object> Followers => PropertyChanged?.GetInvocationList().Select(handler => handler.Target).OfType<object>() ?? [];
+
     /// <summary>
     /// The instance's class.
     /// </summary>

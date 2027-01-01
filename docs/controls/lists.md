@@ -57,6 +57,8 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |`SelCount` As Integer|Read-only property|yes|no|
 |`Value` As String|Property|yes|yes|
 |`TopIndex` As Integer|Property|yes|yes|
+|`DropDown`|Method|no|yes|
+|`TextLength`, `LineCount` As Long|Read-only properties|no|yes|
 
 |Rule|Behaviour|
 |---|---|
@@ -68,6 +70,8 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |`ItemIcon`|An object (`FormValue.FromObject`): the bytes of the item's picture file, or `Nothing` for none. Assigning anything else is error 13, and a picture that is refused error 481 (see [Item icons](#item-icons)).|
 |`Column`|Error 438: VB6's ListBox has no `Column`, which is an MSForms ListBox's.|
 |`TopIndex`|Error 380 outside 0 to `ItemCount` - 1: see [TopIndex](#topindex).|
+|`DropDown`|Opens the list and raises DropDown. It does nothing where the list is open, on a Simple Combo, on a combo that is locked, and while its form is not shown. As in MS-VBA, a combo that is disabled opens its list, and one that is hidden, by the DropDown handler too, raises DropDown once and shows no list.|
+|`TextLength`, `LineCount`|The number of characters of the combo's text, and 1.|
 
 The index and argument rules follow RDForms' own rules, as a method's do. A ListBox or ComboBox that `Controls.Add` adds takes the same members as one of the form's file.
 
@@ -144,6 +148,48 @@ Two values are the same where their texts are, without regard to case: `Selected
 
 VB6's `ItemData(Index)` is the item's `Value` as a Long. `ItemData(0) = 12` sets it, and an item that was given no value has an `ItemData` of 0. A VB6 form that is not ported has `ItemData`, and neither `Value` nor `SelectedValue`.
 
+## Columns
+
+**RD-VBA addition.** A ListBox and a ComboBox show several columns where the form's file gives them `Columns`:
+
+```xml
+<ComboBox Name="cboWood" ValueMember="Id" DisplayMember="Wood" Width="160" Height="24">
+  <ComboBox.Columns>
+    <Column Name="Id" />
+    <Column Name="Wood" Width="120" />
+    <Column Name="Price" Width="60" Alignment="RightJustify" />
+  </ComboBox.Columns>
+</ComboBox>
+```
+
+|Property|Behaviour|
+|---|---|
+|`Columns`|The columns, set in the form's file only. A column with no `Width` is hidden. With no `Columns`, the list shows its items' texts.|
+|`ValueMember` As String|The name of the column whose cell is an item's `Value`, so that `SelectedValue` gives it. Assigning the item's `Value` assigns the cell. With "", the default, an item has the value it was given, or its text.|
+|`DisplayMember` As String|The name of the column whose cell is an item's `Text`: what a closed ComboBox shows, and what typing finds. With "", the default, it is the first column that has a width.|
+
+Both names are compared without regard to case, and a name no column has is the same as "".
+
+|Part|What shows|
+|---|---|
+|A row|Its cells, each in its column. A row can have fewer cells than there are columns.|
+|A ListBox narrower than its columns|It scrolls sideways.|
+|A ComboBox's open list|It is as wide as its columns, and never narrower than the ComboBox.|
+|An item's icon|It is drawn before the first cell that shows.|
+|A screen reader|Reads the cells that show, in order. A hidden cell is not read out.|
+
+`AddItem`, and `List(Index)` when it is assigned, give a row's first cell, whether its column shows or not. The form's file holds no other cell: the `Text` of an item in it is its row's first cell.
+
+A .NET host gives a row its cells with the item's `Cells`:
+
+```csharp
+var items = ListItems.Of(form.Find("cboWood")!);
+items.Replace(0, items[0] with { Cells = [FormValue.FromLong(12), FormValue.FromString("Oak"), FormValue.FromDouble(4.5)] });
+```
+
+> [!NOTE]
+> **Not implemented.** A program of an RDForms form reaches no cell but a row's first. A list draws no headers: the `Caption` of its columns is kept and not shown.
+
 ## Sorted
 
 A ListBox or ComboBox whose file sets `Sorted` to True keeps its items in order, as VB6's does. A program reads `Sorted`, and an assignment is error 382, "'Sorted' property cannot be set at run time".
@@ -158,7 +204,7 @@ An item keeps its value, its name, its tag and its icon as items go in before it
 
 ## TopIndex
 
-`TopIndex` is the item in the list's top row, from 0. A ListBox shows the rows its height takes, a Simple Combo's list the rows under its edit box, and a Dropdown Combo's and a Dropdown List's list 8. The top is at most the item in the top row where the last item fills the last row: with 30 items and 10 rows, 20.
+`TopIndex` is the item in the list's top row, from 0. A ListBox shows the rows its height takes, a Simple Combo's list the rows under its edit box, and a Dropdown Combo's and a Dropdown List's list `ListRows`, 8 by default. The top is at most the item in the top row where the last item fills the last row: with 30 items and 10 rows, 20.
 
 |Case|Behaviour|
 |---|---|
@@ -193,7 +239,7 @@ list.SetItemIcon(0, File.ReadAllBytes("open.png"));
 |Changed|Raised as the selection changes, whatever changes it: at the press, at each item a drag reaches, before the Click of a key or of code, and where the selected item goes. `RemoveItem` of it raises Click too, as Excel's does, and `Clear` doesn't. VB6's ListBox has none.|
 |SelectionChanged|After each Changed: a list's value is its selection.|
 |A key or code that moves the selection|Raises Changed, with `SelectedIndex` already the new value. Setting it again, a key that can go no further, and another change to the items raise none. A key's Click comes before its KeyUp: see [A control's key events](form-events.md#a-controls-key-events).|
-|A character typed|Where `SelectionMode` is Single, selects the next item that starts with it, after the selected one and from the top again past the last, without regard to case.|
+|A character typed|Where `SelectionMode` is Single, selects the next item that starts with it, after the selected one and from the top again past the last, without regard to case. That is `MatchEntry`'s `FirstLetter`, a ListBox's default. `Complete` adds the characters up into a word, as a Dropdown List does: see [Completion](#completion). `None` selects nothing.|
 |`GetSelected`, `SetSelected`|Read and set an item's selection; 381 for an index outside the items. `SetSelected` raises Changed when it changes something.|
 |`SelCount`|The number of items selected.|
 |`Value`|The text of the item at `SelectedIndex`, or "". `SetText` selects the first item whose whole text it is, without regard to case. It raises Changed where the selection moves, and Click always; on a multi-select list it raises Click and changes nothing.|
@@ -255,7 +301,7 @@ On an RDForms form, a program can set `DropDownStyle` (see [Properties set only 
 
 ### Dropped list
 
-A Dropdown Combo's and a Dropdown List's list drops under the combo, as wide as the combo whatever its items. It shows a row of a line of the combo's font for each item, 8 at most, with a scroll bar where it has more, and one row where it has none, in a border of a pixel on each side: 8 rows are 106 pixels high at MS Sans Serif 8, and 162 at MS Sans Serif 12. Where it opens and how it scrolls: see [TopIndex](#topindex).
+A Dropdown Combo's and a Dropdown List's list drops under the combo, as wide as the combo whatever its items, or as its `ListWidth` where that is not 0. It shows a row of a line of the combo's font for each item, `ListRows` at most (0 is 8 rows, as the default), with a scroll bar where it has more, and one row where it has none, in a border of a pixel on each side: 8 rows are 106 pixels high at MS Sans Serif 8, and 162 at MS Sans Serif 12. Where it opens and how it scrolls: see [TopIndex](#topindex).
 
 ### Simple Combo
 
@@ -284,13 +330,31 @@ MS Sans Serif's rows are VB6's at each size it is drawn at, its line height in [
 |Up and Down|Changed, as in the other styles.|
 |F4 and Alt+Down|Nothing: the list never drops, and there is no DropDown.|
 
+### A combo's members from MSForms
+
+These members come from MSForms. Their effect follows its documentation, and was not measured.
+
+|Member|Behaviour|
+|---|---|
+|`ListWidth`|The width of the list that drops, in pixels. 0, the default, is the combo's width.|
+|`MaxLength`|The most characters typed in the edit box, 0 for no limit. A `Value` from code and an item chosen are whole.|
+|`AutoTab`|True: typing the last character `MaxLength` allows moves the focus to the next control in the tab order.|
+|`MatchFound`|Read-only: whether the text is an item's, without regard to case.|
+|`MatchRequired`|True: the focus stays in the combo while none of its items has its text, as where its Validate is cancelled, and a `SetFocus` elsewhere raises an error. It can leave with an empty text, and to a control whose `CausesValidation` is False.|
+|`Alignment`|The side the text of the edit box and of the items is on.|
+|`AutoSize`|True: a Dropdown Combo and a Dropdown List take the width of their text and the height of a line as the text or the `Font` changes. A Simple Combo takes the width only.|
+|`BackStyle`|Opaque by default. Transparent paints no `BackColor`.|
+|`BorderStyle`, `BorderColor`|None draws no border. The colour is that of the border where `Appearance` is Flat. `Appearance` reads back Raised, Etched and Bump, which draw nothing of their own.|
+
+A ListBox has `Alignment`, `BorderStyle` and `BorderColor` too, and a `Locked` one keeps its selection: the pointer, the keys and typing change nothing and raise no Click, and code still does.
+
 ### Locked
 
 A `Locked` combo keeps out the user, not code. Its edit box takes no typing, its list does not drop, and neither the keys nor the pointer pick an item. It still raises its key events, and code's `Value` and `SelectedIndex` set it as they do any combo. These rules are RDForms' own, not measured with VB6.
 
 ### Completion
 
-**RD-VBA addition.** Typing in a combo completes an item's text as RD-VBA's code completion completes a name. What is typed matches an item, without regard to case:
+**RD-VBA addition.** Where a combo's `MatchEntry` is `Complete`, its default, typing completes an item's text as RD-VBA's code completion completes a name. What is typed matches an item, without regard to case:
 
 - by its start: `mu` matches `MultiPlayer`;
 - or by its humps, each part of what is typed starting the next one, from the first hump: `MP` and `MuPl` match `MultiPlayer`, `Pl` does not. A hump starts at the first letter, at a capital after a lowercase letter or a digit, at the last capital of a run that a lowercase letter follows (`IOError` is `IO`, `Error`), at a run of digits (`Win32Api` is `Win`, `32`, `Api`), and after an underscore.
@@ -302,6 +366,13 @@ An item matched by its start is a better match than one matched by its humps; be
 |Dropdown Combo|Opens the list on the items the text matches, best first, and highlights the best. Up and Down move the highlight; Enter chooses the highlighted item, as a click does, and raises Click. Until then the text stays what was typed, and no item is selected. Where no item matches, the list closes.|
 |Dropdown List|The characters typed add up into a word, which selects its best match and raises Click. A character that no item matches with the word starts a new word, which selects the next item it matches after the selected one, as a ListBox's character does. The word starts again after any other change of the selection.|
 |Simple Combo|No completion: the text stays what was typed, and the list shows every item.|
+
+The other values of `MatchEntry`, which has the names and the numbers of MSForms' `fmMatchEntry`:
+
+|DropDownStyle|`FirstLetter`, 0|`None`, 2|
+|---|---|---|
+|Dropdown Combo|The list opens on the items that start with the text's first character, in their order.|The list does not open, and the text stays what was typed.|
+|Dropdown List|A character selects the next item that starts with it, as in a ListBox.|A character selects nothing.|
 
 ## DataGrid
 
@@ -350,6 +421,7 @@ The names an MSForms ListBox and ComboBox take in RDForms (see [Converting from 
 |---|---|
 |`TextAlign`|`Alignment`, with VB's values: `fmTextAlignLeft` (1) is 0, `fmTextAlignCenter` (2) is 2, and `fmTextAlignRight` (3) is 1.|
 |`ListWidth`, in points|`ListWidth`, in pixels.|
+|`SpecialEffect`|`Appearance`.|
 |`BorderStyle`, `fmBorderStyleNone` and `fmBorderStyleSingle`|`BorderStyle`, 0 and 1.|
 |A ListBox's `ListStyle`, `fmListStylePlain` (0) and `fmListStyleOption` (1)|`CheckBoxes`, False and True.|
 |`Text`|`Value`.|

@@ -5,7 +5,6 @@ using Avalonia.Media;
 using Avalonia.Rendering;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
-using DrawnAlignment = Avalonia.Media.TextAlignment;
 
 namespace RDCore.Forms.Avalonia.Controls;
 
@@ -33,7 +32,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// down than its text. A bitmap's lower-left pixel is transparent. While the button is down, both are drawn one pixel right and down.
 /// </para>
 /// <para>
-/// Each line of the caption is centred, and a line wider than the button wraps where <c>WordWrap</c> is True. A <c>BackStyle</c> of
+/// Each line of the caption is centred, or on the side its <c>Alignment</c> names, and a line wider than the button wraps where <c>WordWrap</c>
+/// is True. Where <c>AutoSize</c> is True, the button takes the size of its caption and its picture as a program sets one of them, or grows
+/// down at its width where <c>WordWrap</c> is True. A <c>BackStyle</c> of
 /// Transparent paints no background, except where the theme colours the button, as while it is down.
 /// </para>
 /// </remarks>
@@ -61,8 +62,6 @@ public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesK
         ArgumentNullException.ThrowIfNull(instance);
         this.instance = instance;
         Padding = GraphicalFace.CaptionInset;
-        // Inherited by the caption's text block, the theme's or the face's.
-        TextBlock.SetTextAlignment(this, DrawnAlignment.Center);
         ComponentBinding.Bind(this, instance, ComponentClasses.ToggleButton, Apply);
     }
 
@@ -106,6 +105,12 @@ public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesK
 
     private void Apply(ComponentPropertyChangedEventArgs e)
     {
+        Show(e);
+        ButtonFit.Follow(instance, e, ButtonFit.PushButton, face.PictureSize);
+    }
+
+    private void Show(ComponentPropertyChangedEventArgs e)
+    {
         if (ReferenceEquals(e.Property, P.TriStateValue))
         {
             // A Null button is drawn up.
@@ -120,6 +125,8 @@ public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesK
         }
         else if (ReferenceEquals(e.Property, P.PicturePosition))
             face.Position = (PicturePosition)e.After!;
+        else if (ReferenceEquals(e.Property, P.Alignment))
+            AlignCaption();
         else if (ReferenceEquals(e.Property, P.WordWrap))
             TextBlock.SetTextWrapping(this, (bool)e.After! ? TextWrapping.Wrap : TextWrapping.NoWrap);
         else if (ReferenceEquals(e.Property, P.BackColor) || ReferenceEquals(e.Property, P.BackStyle))
@@ -148,9 +155,19 @@ public sealed class RDFormsToggleButton : ToggleButton, ICustomHitTest, IRaisesK
             Content = null;
             ClearValue(OpacityProperty);
             Padding = GraphicalFace.CaptionInset;
-            ClearValue(HorizontalContentAlignmentProperty);
             ClearValue(VerticalContentAlignmentProperty);
+            AlignCaption();
         }
         RDFormsCaption.ShowIn(this, caption);
+    }
+
+    // The caption alone goes to its side of the button. With a picture, the two are one centred block, and only the caption's lines are aligned.
+    private void AlignCaption()
+    {
+        var alignment = instance.Get(P.Alignment);
+        // Inherited by the caption's text block, the theme's or the face's.
+        TextBlock.SetTextAlignment(this, RDFormsTextBox.ToAvalonia(alignment));
+        if (!face.HasPicture)
+            HorizontalContentAlignment = ButtonFit.SideOf(alignment);
     }
 }

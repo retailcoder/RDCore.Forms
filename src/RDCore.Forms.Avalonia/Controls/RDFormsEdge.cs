@@ -30,6 +30,17 @@ public enum RDFormsEdgeStyle
     /// An etched line two pixels wide: a Frame's border. The button shadow, with the button highlight inside it.
     /// </summary>
     Etched,
+
+    /// <summary>
+    /// A raised edge two pixels wide: the 3-D light over the button highlight at the top and left, and the dark shadow outside the button
+    /// shadow at the bottom and right.
+    /// </summary>
+    Raised,
+
+    /// <summary>
+    /// A ridge two pixels wide: the etched line's colours, the other way round.
+    /// </summary>
+    Bump,
 }
 
 /// <summary>
@@ -67,7 +78,7 @@ public sealed class RDFormsEdge : Decorator
     public static double WidthOf(RDFormsEdgeStyle edge) => edge switch
     {
         RDFormsEdgeStyle.Single => 1,
-        RDFormsEdgeStyle.Sunken or RDFormsEdgeStyle.Etched => 2,
+        RDFormsEdgeStyle.Sunken or RDFormsEdgeStyle.Etched or RDFormsEdgeStyle.Raised or RDFormsEdgeStyle.Bump => 2,
         _ => 0,
     };
 
@@ -81,7 +92,7 @@ public sealed class RDFormsEdge : Decorator
         switch (Edge)
         {
             case RDFormsEdgeStyle.Single:
-                Ring(context, 0, w, h, SystemColor.WindowFrame, SystemColor.WindowFrame);
+                Ring(context, 0, w, h, LineColor, LineColor);
                 break;
             case RDFormsEdgeStyle.Sunken:
                 Ring(context, 0, w, h, SystemColor.ButtonShadow, SystemColor.ButtonHighlight);
@@ -91,11 +102,35 @@ public sealed class RDFormsEdge : Decorator
                 Ring(context, 0, w, h, SystemColor.ButtonShadow, SystemColor.ButtonHighlight);
                 Ring(context, 1, w, h, SystemColor.ButtonHighlight, SystemColor.ButtonShadow);
                 break;
+            case RDFormsEdgeStyle.Raised:
+                Ring(context, 0, w, h, SystemColor.ThreeDLight, SystemColor.ThreeDDarkShadow);
+                Ring(context, 1, w, h, SystemColor.ButtonHighlight, SystemColor.ButtonShadow);
+                break;
+            case RDFormsEdgeStyle.Bump:
+                Ring(context, 0, w, h, SystemColor.ButtonHighlight, SystemColor.ButtonShadow);
+                Ring(context, 1, w, h, SystemColor.ButtonShadow, SystemColor.ButtonHighlight);
+                break;
         }
     }
 
+    // The colour of a Single edge: its control's BorderColor, where it has one.
+    internal FormColor LineColor
+    {
+        get => lineColor;
+        set
+        {
+            lineColor = value;
+            InvalidateVisual();
+        }
+    }
+
+    private FormColor lineColor = FormColor.FromSystem(SystemColor.WindowFrame);
+
+    private void Ring(DrawingContext context, double at, double w, double h, SystemColor topLeft, SystemColor bottomRight) =>
+        Ring(context, at, w, h, FormColor.FromSystem(topLeft), FormColor.FromSystem(bottomRight));
+
     // One pixel ring, inset by `at`: its top and left in one colour, its bottom and right in another.
-    private void Ring(DrawingContext context, double at, double w, double h, SystemColor topLeft, SystemColor bottomRight)
+    private void Ring(DrawingContext context, double at, double w, double h, FormColor topLeft, FormColor bottomRight)
     {
         var light = ComponentBinding.Brush(this, topLeft);
         var dark = ComponentBinding.Brush(this, bottomRight);
@@ -105,9 +140,14 @@ public sealed class RDFormsEdge : Decorator
         context.FillRectangle(dark, new Rect(w - at - 1, at, 1, Math.Max(0, h - 2 * at)));
     }
 
-    // The edge of a control's BorderStyle and Appearance: a single border is sunken when 3-D and one pixel when flat.
+    // The edge of a control's BorderStyle and Appearance: a single border is one pixel when flat, and sunken, raised, etched or a ridge otherwise.
     internal static RDFormsEdgeStyle Of(Model.BorderStyle border, Model.Appearance appearance) =>
-        border == Model.BorderStyle.None ? RDFormsEdgeStyle.None
-        : appearance == Model.Appearance.Flat ? RDFormsEdgeStyle.Single
-        : RDFormsEdgeStyle.Sunken;
+        border == Model.BorderStyle.None ? RDFormsEdgeStyle.None : appearance switch
+        {
+            Model.Appearance.Flat => RDFormsEdgeStyle.Single,
+            Model.Appearance.Raised => RDFormsEdgeStyle.Raised,
+            Model.Appearance.Etched => RDFormsEdgeStyle.Etched,
+            Model.Appearance.Bump => RDFormsEdgeStyle.Bump,
+            _ => RDFormsEdgeStyle.Sunken,
+        };
 }

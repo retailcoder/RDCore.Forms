@@ -25,7 +25,11 @@ internal sealed class FormXamlReader(
 
     // Names RDForms gave properties before, which a file saved by an older version holds: the class and the name written, the property
     // now, and the new name of each value that was renamed. RDForms' own old names, so not the port map's.
-    private sealed record FormerName(ComponentClass Class, string Name, PropertyDefinition Property, IReadOnlyDictionary<string, string>? Values = null);
+    private sealed record FormerName(ComponentClass Class, string Name, PropertyDefinition Property, IReadOnlyDictionary<string, string>? Values = null)
+    {
+        // Whether the class has another property of the former name now. The older versions wrote a number there, where this one writes a name.
+        public bool IsTaken => Class.Property(Name) is not null;
+    }
 
     // MultiSelect's members by the names a file holds, read as an enumeration's are: without regard to case. A number stays as it is.
     // Declared before FormerNames, which holds it.
@@ -169,7 +173,8 @@ internal sealed class FormXamlReader(
         var value = text;
         // What is kept as text keeps the name the file wrote for a former one.
         var kept = property?.Name ?? name;
-        if (property is null && Array.Find(FormerNames, f => f.Class == instance.Class && f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } former)
+        if (Array.Find(FormerNames, f => f.Class == instance.Class && f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } former
+            && (!former.IsTaken || int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)))
         {
             written?.Invoke(instance, former.Property, at);
             // Where the file has the new name too, it wins: read later, it overwrites this one; read earlier, it is set already.
@@ -566,15 +571,14 @@ internal sealed class FormXamlReader(
         instance.Set(P.ListImages, [.. images]);
     }
 
-    // One Column for each column, with its Caption, and its Name, Alignment, Width and Tag where it has them. A column with no
-    // Caption, or with another column's name, is kept as text, and a value that is not one is reported and left at its default.
+    // One Column for each column, with its Name, Caption, Alignment, Width and Tag where it has them. A column with another column's name is kept as text, and a value that is not one is reported and left at its default.
     private void ReadColumns(XElement element, ComponentInstance instance)
     {
         var columns = new List<Column>();
         foreach (var item in element.Elements())
         {
             var name = (string?)item.Attribute("Name") ?? "";
-            if (item.Name != Ns + "Column" || (string?)item.Attribute("Caption") is not { } text
+            if (item.Name != Ns + "Column"
                 || name.Length > 0 && columns.Any(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
                 Unmodelled(item, instance);
@@ -596,7 +600,7 @@ internal sealed class FormXamlReader(
                 width = 0;
             }
 
-            columns.Add(new Column(text)
+            columns.Add(new Column((string?)item.Attribute("Caption") ?? "")
             {
                 Name = name,
                 Alignment = alignment,

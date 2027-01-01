@@ -59,6 +59,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// Its rows are a line of its font high, inside a border of 2 pixels on each side. Where <c>IntegralHeight</c> is True, its height is
 /// snapped to whole rows, at least one, as measured with VB6.
 /// </para>
+/// <para>
+/// A <c>Locked</c> list takes the focus, scrolls and raises its mouse and key events, and neither the pointer nor a key changes its selection. Code does.
+/// </para>
 /// </remarks>
 public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList, IRDFormsList
 {
@@ -177,6 +180,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
 
     MultiSelection? IMultiSelectList.Multi => multi;
 
+    bool IMultiSelectList.IsLocked => instance.Get(P.Locked);
+
     /// <summary>
     /// The number of items.
     /// </summary>
@@ -258,20 +263,42 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     {
         ArgumentNullException.ThrowIfNull(text);
         RequireItem(index);
-        var selected = multi?.IsSelected(index) ?? index == SelectedIndex;
+        var item = instance.Get(P.Items)[index];
+        Show(ListMembers.With(instance, index, item.Cells.Count > 0 ? item.WithCell(0, FormValue.FromString(text)) : item with { Text = text }));
+    }
+
+    // As many items as there are, in their places: each keeps its selection, and the list raises nothing.
+    private void Show(IReadOnlyList<ListItem> items)
+    {
         var focus = multi?.Focus;
         Quietly(() =>
         {
-            Items[index] = text;
-            if (multi is null && selected)
-                SelectedIndex = index;
-            else if (selected)
-                Selection.Select(index);
+            for (var index = 0; index < items.Count; index++)
+            {
+                if (Items[index] as string == items[index].Text)
+                    continue;
+                var selected = multi?.IsSelected(index) ?? index == SelectedIndex;
+                Items[index] = items[index].Text;
+                if (multi is null && selected)
+                    SelectedIndex = index;
+                else if (selected)
+                    Selection.Select(index);
+            }
         });
         if (multi is not null)
             multi.Focus = focus!.Value;
-        var items = instance.Get(P.Items);
-        Write([.. items.Take(index), items[index] with { Text = text }, .. items.Skip(index + 1)]);
+        Write(items);
+    }
+
+    // The columns it shows, and each item's text and value by them.
+    private void ShowColumns()
+    {
+        var columns = instance.Get(P.Columns);
+        ScrollViewer.SetHorizontalScrollBarVisibility(this, columns.Count > 0 ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
+        if (Items.Count == instance.Get(P.Items).Count && ListMembers.Refitted(instance) is { } items)
+            Show(items);
+        icons.TakeRows(columns, instance.Get(P.Items));
+        icons.ShowAll(this);
     }
 
     /// <summary>
@@ -354,9 +381,10 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     {
         ArgumentNullException.ThrowIfNull(item);
         var at = ListMembers.PlaceOf(instance, item, index);
-        Items.Insert(at, item);
+        var added = new ListItem(item).In(instance);
+        Items.Insert(at, added.Text);
         var items = instance.Get(P.Items);
-        Write([.. items.Take(at), new ListItem(item), .. items.Skip(at)]);
+        Write([.. items.Take(at), added, .. items.Skip(at)]);
         newIndex = at;
     }
 
@@ -449,19 +477,40 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     protected override void OnTextInput(TextInputEventArgs e)
     {
         base.OnTextInput(e);
-        if (e.Handled || IsMultiSelect || string.IsNullOrEmpty(e.Text) || ItemCount == 0)
+        if (e.Handled || IsMultiSelect || string.IsNullOrEmpty(e.Text) || ItemCount == 0 || instance.Get(P.Locked))
             return;
         e.Handled = true;
         foreach (var character in e.Text)
             Search(character);
     }
 
+    // The word its characters add up where its MatchEntry is Complete, and set while it selects an item.
+    private readonly TypedWord word = new();
+    private bool searching;
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // Any other change of the selection starts the word again. A property set as the list is made comes before its word is.
+        if (change.Property == SelectedIndexProperty && !searching)
+            word?.Forget();
+    }
+
     // The item a character selects takes the keyboard focus, so that an arrow moves on from it.
     private void Search(char character)
     {
-        if (ListSearch.NextStartingWith(Items, SelectedIndex, character) is not { } index)
+        if (word.Next(Items, SelectedIndex, character, instance.Get(P.MatchEntry)) is not { } index)
             return;
-        SelectedIndex = index;
+        searching = true;
+        try
+        {
+            SelectedIndex = index;
+        }
+        finally
+        {
+            searching = false;
+        }
         ScrollIntoView(index);
         ContainerFromIndex(index)?.Focus(NavigationMethod.Unspecified);
         RDFormsControl.Raise(this, Events.Click);
@@ -473,6 +522,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
         {
             var items = (IReadOnlyList<ListItem>)e.After!;
             icons.Take([.. items.Select(item => item.Icon)]);
+            icons.TakeRows(instance.Get(P.Columns), items);
             icons.ShowAll(this);
             // With the texts it shows, as an item takes another tag or icon, or as the list joins a tree or takes a new theme, it keeps its
             // selection.
@@ -503,6 +553,12 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
                 container.Height = Row;
             Snap(instance.Get(P.Height));
         }
+        else if (ReferenceEquals(e.Property, P.Columns) || ReferenceEquals(e.Property, P.ValueMember) || ReferenceEquals(e.Property, P.DisplayMember))
+            ShowColumns();
+        else if (ReferenceEquals(e.Property, P.MatchEntry))
+        {
+            // Read as a character is typed.
+        }
         else if (ReferenceEquals(e.Property, P.IntegralHeight))
             Snap(instance.Get(P.Height));
         else if (ReferenceEquals(e.Property, P.SelectionMode))
@@ -513,6 +569,11 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
             if (SelCount != selected)
                 Selected();
         }
+        else if (ReferenceEquals(e.Property, P.Alignment))
+            BoxLook.Align(this, (Model.TextAlignment)e.After!);
+        else if (BoxLook.Apply(this, instance, e.Property))
+            // Its rows stay where they are, with a border or without.
+            Padding = new Thickness(2 - BorderThickness.Left);
         else
             ComponentBinding.ApplyCommon(this, e.Property, e.After);
     }
