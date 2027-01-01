@@ -10,6 +10,7 @@ internal readonly record struct LayoutArea(double X, double Y, double Width, dou
 internal sealed class LayoutPlace
 {
     // Whether the distances were taken from the form as it was read, or as the control was added.
+    // Also set for a docked control, which has none: it is measured where it is as it is undocked.
     public bool IsLoaded;
     public LayoutAxis X = new();
     public LayoutAxis Y = new();
