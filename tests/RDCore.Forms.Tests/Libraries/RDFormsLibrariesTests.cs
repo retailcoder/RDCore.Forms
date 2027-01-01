@@ -435,6 +435,8 @@ public sealed class RDFormsLibrariesTests
         }
         Assert.IsFalse(VB().Classes.Single(declared => declared.Name == "Form").Members.Any(member => Limits.Contains(member.Name)));
         Assert.IsFalse(RDForms().Classes.Any(declared => declared.Members.Any(member => member.Name == "Align")));
+        foreach (var name in new[] { "PictureBox", "Data" })
+            Assert.AreEqual("PropertyGet Integer, PropertyLet Integer", Declared(VB().Classes.Single(declared => declared.Name == name), "Align"), name);
         // The library's own list of SQL words, a hidden class, has Left and Column among them.
         var placed = VB().Classes.Where(declared => !declared.Name.StartsWith('_') && declared.Members.Any(member => member.Name == "Left")).ToList();
         Assert.IsNotEmpty(placed);
