@@ -296,6 +296,13 @@ public sealed class DesignFormMovesTests
         "<StackPanel Orientation='Horizontal' Width='100' Height='80'><Label Name='a' Height='20' Anchor='Left, Right' Width='340' /><Label Name='b' /></StackPanel>",
         DisplayName = "into a stack that gives it no width")]
     [DataRow("<Label Name='a' Left='1' />", "a", null, 0, "<Label Name='a' Left='30' />", 0, DisplayName = "along one side only")]
+    // An Auto cell is as wide as the margin asks too: one that a user gave the control stays, and one that said where it was does not.
+    [DataRow("<Label Name='a' Height='20' Anchor='Left, Right' Left='10' Margin='0, 0, 50, 0' /><GridPanel Width='200' Height='80' ColumnWidths='Auto, *'><Label Name='b' /></GridPanel>", "a", "#0", 0,
+        "<GridPanel Width='200' Height='80' ColumnWidths='Auto, *'><Label Name='b' /><Label Name='a' Height='20' Anchor='Left, Right' Left='30' Width='340' Top='40' /></GridPanel>", DisplayName = "into an Auto cell, from the form")]
+    [DataRow("<StackPanel><Label Name='a' Height='20' Anchor='Left, Right' Margin='0, 0, 6, 0' /></StackPanel><GridPanel Width='200' Height='80' ColumnWidths='Auto, *'><Label Name='b' /></GridPanel>", "a", "#1", 0,
+        "<StackPanel></StackPanel><GridPanel Width='200' Height='80' ColumnWidths='Auto, *'><Label Name='b' /><Label Name='a' Height='20' Anchor='Left, Right' Margin='0, 0, 6, 0' Left='30' Width='96' Top='40' /></GridPanel>", DisplayName = "into an Auto cell, from a stack")]
+    [DataRow("<GridPanel Width='200' Height='80' ColumnWidths='Auto, *'><Label Name='a' Height='20' Anchor='Left, Right' Left='10' Margin='0, 0, 6, 0' /></GridPanel>", "a", "#0", 0,
+        "<GridPanel Width='200' Height='80' ColumnWidths='Auto, *'><Label Name='a' Height='20' Anchor='Left, Right' Left='30' Margin='0, 0, 6, 0' Width='96' Top='40' /></GridPanel>", DisplayName = "within an Auto cell")]
     public void AMove_WritesWhatPlacesTheControl(string inner, string name, string? into, int slot, string moved, double top = 40)
     {
         string Line(string line) => $"<Form xmlns='{FormXaml.Namespace2026_1}' Name='f' Width='400' Height='300'>{line}</Form>";
