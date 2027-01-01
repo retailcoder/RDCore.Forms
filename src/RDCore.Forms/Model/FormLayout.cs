@@ -52,10 +52,11 @@ internal sealed class LayoutPlace
 // One direction of a control's place: left to right, or top to bottom.
 internal struct LayoutAxis()
 {
-    // Whether the control's Left, or its Top, says where it is; if not, its margin does.
+    // Whether the document or code gave the control's Left, or its Top, which then says where it is; if not, its distance from the near side does.
     public bool Counts;
-    // Whether Distance is to be measured from where the control is.
+    // Whether Distance is to be measured from where the control is, and whether Near is, where the control has no Left that counts.
     public bool IsToMeasure;
+    public bool IsNearToMeasure;
     // From the control to the far side of the room, where it is held to that side; from the middle of the room to the control's, where it is held to neither.
     // Not rounded, so that a size that comes back brings everything back.
     public double Distance;
