@@ -44,7 +44,6 @@ public sealed class RDFormsPanel : Control, IRDFormsContainer, ICustomHitTest
     public Canvas ChildHost { get; } = new();
 
     /// <inheritdoc/>
-    /// <returns><see langword="false"/>: only the controls in the panel take the mouse.</returns>
     public bool HitTest(Point point) => false;
 
     // The canvas of the nearest container around a control that is not a panel: the controls that it and its panels hold are one group.

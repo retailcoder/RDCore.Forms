@@ -32,7 +32,8 @@ namespace RDCore.Forms.Avalonia.Design;
 /// </para>
 /// <para>
 /// It differs from a running form on purpose: a hidden control shows, a control with no look of its own is a named box, any page can be shown,
-/// captions underline their access keys, panels have an outline and show their cells and their padding, and no event, timer or file list reaches the program or the machine.
+/// captions underline their access keys, panels have an outline and show their cells and their padding, and no event, timer or file list reaches
+/// the program or the machine.
 /// </para>
 /// </remarks>
 public sealed partial class DesignForm : IDisposable
