@@ -61,6 +61,17 @@ internal static class FormXamlValues
             (part, part.ToString(), (font.Inherited & part) != 0 || omitDefaults && isDefault ? null : value);
     }
 
+    // Whether the text of a picture is the path of its file. Base64 has no point, and a picture's file has an extension.
+    public static bool IsPicturePath(string text, FormFormat format) => format == FormFormat.V2026_1 && text.Contains('.');
+
+    // What a document writes for a picture: the path of its file, where it has one, or its bytes. Null for no picture.
+    public static string? FormatPicture(string? path, byte[]? picture) => path ?? Format(picture);
+
+    // What a document writes as the attribute of a property of a component, or null where it writes none.
+    public static string? AttributeOf(ComponentInstance component, PropertyDefinition property) =>
+        property.RunTimeOnly ? null
+        : component.PicturePath(property) ?? (component.IsSet(property) ? Format(property.ValueType, component.GetBoxed(property)) : null);
+
     // A system colour by its name, an RGB colour as #RRGGBB.
     private static string Format(FormColor color) =>
         color.SystemColor is { } system

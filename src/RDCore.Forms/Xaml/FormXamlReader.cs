@@ -4,6 +4,7 @@ using System.Xml;
 using System.Xml.Linq;
 using RDCore.Forms.Model;
 using RDCore.SDK.Workspace.Forms;
+using RDCore.SDK.Workspace.Pictures;
 using K = RDCore.Forms.Xaml.FormXamlDiagnosticKind;
 using P = RDCore.Forms.Model.Properties;
 
@@ -13,10 +14,11 @@ namespace RDCore.Forms.Xaml;
 // the model holds, in the document's order, and with the component; `referred` with each ContextMenu, DefaultButtonName and CancelButtonName
 // attribute a component sets, which names a component of the form; `read` with the element of each
 // component, a panel without a name included, as `named`; `written` with each attribute or property element that writes a property of the model as text, or its font, and the
-// component, also where its value is refused.
+// component, also where its value is refused. `pictures` gives the picture of a file that the document names; without it, only the path is read.
 internal sealed class FormXamlReader(
     FormXamlDiagnosticBag diagnostics, Action<XAttribute, ComponentInstance>? named = null, Action<XAttribute>? referred = null,
-    Action<ComponentInstance, PropertyDefinition, XObject>? written = null, Action<XElement, ComponentInstance>? read = null)
+    Action<ComponentInstance, PropertyDefinition, XObject>? written = null, Action<XElement, ComponentInstance>? read = null,
+    FormPictureOpener? pictures = null)
 {
     // The attributes of the format 2026.1 that this version cannot show.
     private static readonly HashSet<string> ReservedAttributes = new(StringComparer.OrdinalIgnoreCase) { "ViewModel", "BindingContext" };
@@ -30,6 +32,9 @@ internal sealed class FormXamlReader(
 
     // Where the root names its default and cancel buttons, checked once every button is read.
     private readonly List<(PropertyDefinition<string> Property, XObject At)> buttonNames = [];
+
+    // What each path of the document gave: a file is asked for once, however many controls show it.
+    private readonly Dictionary<string, (byte[]? Picture, string? Problem)> opened = new(StringComparer.Ordinal);
 
     // A former document's FormatVersion, or 0 where it has none that can be read.
     public int Version { get; private set; }
@@ -307,6 +312,8 @@ internal sealed class FormXamlReader(
             diagnostics.Add(K.UnknownProperty, LineOf(at), NameFor(instance), name);
             instance.UnmodelledProperties.Add(new UnmodelledProperty(name, text));
         }
+        else if (property.ValueType == typeof(byte[]) && FormXamlValues.IsPicturePath(value, format))
+            instance.ReadPicture(property, value, OpenPicture(value, instance, property.Name, at, property));
         else if (!FormXamlValues.TryParse(property.ValueType, value, out var parsed) || !instance.TryRead(property, parsed))
             Invalid(instance, kept, text, at);
         else if (property == P.ContextMenu && at is XAttribute reference)
@@ -317,6 +324,34 @@ internal sealed class FormXamlReader(
             if (at is XAttribute button)
                 referred?.Invoke(button);
         }
+    }
+
+    // The picture of a file that the document names, or null where there is none to show, which is reported where the reader was given the files. `place` is
+    // what names it in the component: a property, or a member of an item.
+    private byte[]? OpenPicture(string path, ComponentInstance instance, string place, XObject at, PropertyDefinition? property = null)
+    {
+        if (pictures is null)
+            return null;
+        if (!opened.TryGetValue(path, out var file))
+        {
+            var bytes = pictures(path, out var problem);
+            opened[path] = file = (bytes, problem);
+        }
+
+        var (picture, why) = file;
+        if (picture is not null)
+        {
+            if (FormPictures.Inspect(picture, out _) is not null)
+                why = FormXamlDiagnosticBag.Text("PictureRefused", path, PictureHeader.MaxBytes / (1024 * 1024));
+            else if (property?.Accepts(picture) == false)
+                why = FormXamlDiagnosticBag.Text("IconRefused", path);
+            else
+                return picture;
+        }
+
+        if (why is not null)
+            diagnostics.Add(K.PictureNotRead, LineOf(at), NameFor(instance), place, why);
+        return null;
     }
 
     // A name no button of the form has is reported and kept as text, as any value a property cannot take.
@@ -569,7 +604,9 @@ internal sealed class FormXamlReader(
 
             if (written.Attribute(iconName) is { } itemIcon)
             {
-                if (FormXamlValues.ParsePicture(itemIcon.Value) is { } icon)
+                if (FormXamlValues.IsPicturePath(itemIcon.Value, format))
+                    item = item with { Icon = OpenPicture(itemIcon.Value, instance, Kept(iconName), itemIcon), IconPath = itemIcon.Value };
+                else if (FormXamlValues.ParsePicture(itemIcon.Value) is { } icon)
                     item = item with { Icon = icon };
                 else
                     Invalid(instance, Kept(iconName), itemIcon.Value, itemIcon);
@@ -597,6 +634,7 @@ internal sealed class FormXamlReader(
             Item(written);
             T Value<T>(string member, T byDefault, Func<T, bool>? isValid = null) =>
                 Member(written, member, byDefault, $"Items({items.Count})", instance, isValid);
+            var icon = written.Attribute("Icon") is { } at && FormXamlValues.IsPicturePath(at.Value, format) ? at : null;
             items.Add(new StatusBarItem
             {
                 Name = Value("Name", "", name => name.Length == 0 || !items.Any(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))),
@@ -609,7 +647,8 @@ internal sealed class FormXamlReader(
                 AutoSize = Value("AutoSize", false),
                 Spring = Value("Spring", false),
                 Alignment = Value("Alignment", TextAlignment.LeftJustify, Enum.IsDefined),
-                Icon = Value<byte[]?>("Icon", null),
+                Icon = icon is null ? Value<byte[]?>("Icon", null) : OpenPicture(icon.Value, instance, $"Items({items.Count}).Icon", icon),
+                IconPath = icon?.Value,
             });
         }
 
@@ -714,8 +753,12 @@ internal sealed class FormXamlReader(
         var images = new List<ListImage>();
         foreach (var item in element.Elements())
         {
-            if (item.Name != ns + "ListImage" || Item(item).Attribute("Picture") is not { } attribute
-                || FormXamlValues.ParsePicture(attribute.Value) is not { Length: > 0 } picture)
+            var attribute = item.Name == ns + "ListImage" ? Item(item).Attribute("Picture") : null;
+            var path = attribute is not null && FormXamlValues.IsPicturePath(attribute.Value, format) ? attribute.Value : null;
+            // A file that gives no picture leaves the item at its place, so that a program finds the others by their index.
+            var picture = path is not null ? OpenPicture(path, instance, $"ListImages({images.Count}).Picture", attribute!) ?? []
+                : attribute is not null ? FormXamlValues.ParsePicture(attribute.Value) : null;
+            if (picture is null || path is null && picture.Length == 0)
             {
                 Unmodelled(item, instance);
                 continue;
@@ -723,6 +766,7 @@ internal sealed class FormXamlReader(
 
             images.Add(new ListImage(picture)
             {
+                PicturePath = path,
                 Name = Member(item, format == FormFormat.Former && item.Attribute("Name") is null ? "Key" : "Name", "", $"ListImages({images.Count})", instance,
                     name => name.Length == 0 || !images.Any(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))),
                 Tag = (string?)item.Attribute("Tag") ?? "",

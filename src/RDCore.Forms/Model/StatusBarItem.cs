@@ -2,7 +2,7 @@ namespace RDCore.Forms.Model;
 
 /// <summary>
 /// One item of a StatusBar, which a program reaches through <see cref="StatusBarItems"/>. It is data, not a control, and the StatusBar raises
-/// its <c>ItemClick</c>. Two are equal where every value of theirs is the same, icons compared by their bytes.
+/// its <c>ItemClick</c>. Two are equal where every value of theirs is the same, icons compared by their bytes, whatever file each is from.
 /// </summary>
 public sealed record StatusBarItem : ComponentItem
 {
@@ -49,7 +49,22 @@ public sealed record StatusBarItem : ComponentItem
     /// <summary>
     /// The picture shown before the item's text, as the bytes of its file, or <see langword="null"/> for none.
     /// </summary>
-    public byte[]? Icon { get; init; }
+    public byte[]? Icon
+    {
+        get;
+        init
+        {
+            if (!ReferenceEquals(field, value))
+                IconPath = null;
+            field = value;
+        }
+    }
+
+    /// <summary>
+    /// The path of the file that the form's document names for the <see cref="Icon"/>, such as <c>assets/save.png</c>, as the document writes it, or
+    /// <see langword="null"/> where it names none. An item given another icon has none.
+    /// </summary>
+    public string? IconPath { get; internal init; }
 
     internal const double DefaultWidth = 96;
 

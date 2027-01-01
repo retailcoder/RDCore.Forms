@@ -52,4 +52,16 @@
     <value>{0} cannot be placed in any of the components it is written in, so it is kept as text.</value>
     <comment>{0} is the component's name.</comment>
   </data>
+  <data name="PictureNotRead" xml:space="preserve">
+    <value>{0}.{1} has no picture. {2}</value>
+    <comment>{0} is the component's name; {1} is the property's name; {2} is a whole sentence that says why, and names the file: PictureRefused, IconRefused, or the platform's own.</comment>
+  </data>
+  <data name="PictureRefused" xml:space="preserve">
+    <value>'{0}' is damaged, is larger than {1} MB, or is not a picture.</value>
+    <comment>{0} is the path of the file, as the document writes it; {1} is a number.</comment>
+  </data>
+  <data name="IconRefused" xml:space="preserve">
+    <value>'{0}' is not an icon or a cursor (.ico or .cur).</value>
+    <comment>{0} is the path of the file, as the document writes it.</comment>
+  </data>
 </root>
