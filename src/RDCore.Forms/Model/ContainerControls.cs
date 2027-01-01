@@ -7,9 +7,7 @@ namespace RDCore.Forms.Model;
 /// <see cref="FormDefinition.Controls"/> that are in the container, in the same order, and each is one of the form's controls too.
 /// </summary>
 /// <remarks>
-/// <para>
 /// The collection reads the form at each call: it holds no control itself, and follows the controls added, removed and moved.
-/// </para>
 /// </remarks>
 public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
 {
