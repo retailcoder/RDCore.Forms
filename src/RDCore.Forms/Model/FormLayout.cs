@@ -3,7 +3,15 @@ using P = RDCore.Forms.Model.Properties;
 namespace RDCore.Forms.Model;
 
 // An area in the coordinates that a container's children have their Left and Top in, in pixels.
-internal readonly record struct LayoutArea(double X, double Y, double Width, double Height);
+internal readonly record struct LayoutArea(double X, double Y, double Width, double Height)
+{
+    // The part of this area that is in another one, which can be empty.
+    public LayoutArea In(LayoutArea other)
+    {
+        var (x, y) = (Math.Max(X, other.X), Math.Max(Y, other.Y));
+        return new(x, y, Math.Max(0, Math.Min(X + Width, other.X + other.Width) - x), Math.Max(0, Math.Min(Y + Height, other.Y + other.Height) - y));
+    }
+}
 
 // What the layout of a form knows of one of its components: how far a control is from the sides of its container that it is held to, and for a container
 // the area its children were last placed in.
@@ -16,6 +24,8 @@ internal sealed class LayoutPlace
     // The corner that the control's Left and Top count from, in the coordinates its container's controls are drawn in.
     public double OriginX;
     public double OriginY;
+    // What a panel without a name shows of the control, in the same coordinates: null where no such panel holds it.
+    public LayoutArea? Shown;
     public LayoutArea Area;
     // The corner that the children count from, where no cell says otherwise, and the area less its padding, from that corner.
     public double CornerX;
@@ -120,6 +130,32 @@ internal sealed class FormLayout
     // The corner that a component's Left and Top, or the ends of a Line, count from, in the coordinates its container's controls are drawn in.
     public static (double X, double Y) OriginOf(ComponentInstance component) => component.Held is { } held ? (held.OriginX, held.OriginY) : default;
 
+    // What the panels without a name around a component show of it, in the coordinates its container's controls are drawn in; null where none holds it.
+    public static LayoutArea? ShownOf(ComponentInstance component) => component.Held?.Shown;
+
+    // What a panel without a name shows of what it holds, in the same coordinates: what is in it, and in the ones around it.
+    public static LayoutArea ShownIn(ComponentInstance panel)
+    {
+        var area = AreaDrawn(panel);
+        return ShownOf(panel) is { } around ? area.In(around) : area;
+    }
+
+    // Where a panel is drawn, in the coordinates its container's controls are drawn in.
+    public static LayoutArea AreaDrawn(ComponentInstance panel)
+    {
+        var (x, y) = OriginOf(panel);
+        return new(x + panel.Get(P.Left), y + panel.Get(P.Top), panel.Get(P.Width), panel.Get(P.Height));
+    }
+
+    // The area of a container less its padding, in the coordinates the container's controls are drawn in.
+    public static LayoutArea InsideOf(ComponentInstance container)
+    {
+        if (container.Held is not { } held)
+            return default;
+        var (x, y) = CornerOf(container, held);
+        return held.Inside with { X = x + held.Inside.X, Y = y + held.Inside.Y };
+    }
+
     // The size that a control has of its own, whatever stretches it now: what it takes along to another place.
     public static (double Width, double Height) OwnSizeOf(ComponentInstance component) =>
         (Own(component.Held?.X.Own, component.Get(P.Width)), Own(component.Held?.Y.Own, component.Get(P.Height)));
@@ -139,6 +175,15 @@ internal sealed class FormLayout
                 cells.Add(new(x + columns.Starts[column], y + rows.Starts[row], columns.Sizes[column], rows.Sizes[row]));
         }
         return cells;
+    }
+
+    // The place of a control's cell among the CellsOf its container; -1 where it is in none.
+    public static int CellOf(ComponentInstance control)
+    {
+        if (control.Holder?.Held is not { Rows: { } rows, Columns: { } columns } || !IsPlaceable(control) || EdgeOf(control) != DockSide.None)
+            return -1;
+        var (row, column) = CellOf(control, rows, columns);
+        return row * columns.Count + column;
     }
 
     // Where a container's corner is drawn: what a panel without a name holds is drawn on the container around it.
@@ -451,11 +496,13 @@ internal sealed class FormLayout
         held.Area = AreaOf(container, held.Area);
         Pad(container, held);
         var (x, y) = CornerOf(container, held);
+        LayoutArea? shown = container.IsUnnamed ? ShownIn(container) : null;
         for (var i = 0; i < container.Arranged.Count; i++)
         {
             var control = container.Arranged[i];
             if (IsPlaceable(control))
                 Meet(control);
+            CutOff(control, shown);
             // What is in a cell counts from it: PlaceChildren says where that is.
             if (held.Columns is null || !IsPlaceable(control) || EdgeOf(control) != DockSide.None)
                 CountFrom(control, x, y);
@@ -502,6 +549,18 @@ internal sealed class FormLayout
             held.X.Own = control.Get(P.Width);
         if (double.IsNaN(held.Y.Own))
             held.Y.Own = control.Get(P.Height);
+    }
+
+    // Says what the panels without a name around a control show of it.
+    private void CutOff(ComponentInstance control, LayoutArea? shown)
+    {
+        if (ShownOf(control) == shown)
+            return;
+        HeldOf(control).Shown = shown;
+        if (control.IsUnnamed)
+            Mark(control);
+        else
+            control.RaiseMoved(across: true);
     }
 
     // Says which corner a control's Left and Top count from.

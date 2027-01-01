@@ -8,6 +8,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 
 // The arrow keys on an OptionButton, a CheckBox or a CommandButton move the focus to the previous or next control in its own
 // container, as measured with VB6:
+//  - A panel is no container of its own here: see RDFormsPanel.CanvasAround.
 //  - Up and Left go to the previous control, Down and Right to the next, by TabIndex, wrapping within the container.
 //  - The control reached need not be a button, and its TabStop does not matter. A control that cannot take the focus is passed
 //    over: a disabled one, a Label, and a Frame, without going into it.
@@ -37,9 +38,9 @@ internal static class ArrowNavigation
     // The sort is stable, so two controls with one TabIndex keep their order.
     private static InputElement? Next(Control from, int step)
     {
-        if (from.Parent is not Panel container)
+        if (RDFormsPanel.CanvasAround(from) is not { } container)
             return null;
-        var order = container.Children.OfType<InputElement>()
+        var order = RDFormsPanel.ControlsOn(container)
             .Where(c => ReferenceEquals(c, from) || c is { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true })
             .OrderBy(KeyboardNavigation.GetTabIndex)
             .ToList();

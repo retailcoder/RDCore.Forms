@@ -32,13 +32,15 @@ namespace RDCore.Forms.Avalonia.Design;
 /// </para>
 /// <para>
 /// It differs from a running form on purpose: a hidden control shows, a control with no look of its own is a named box, any page can be shown,
-/// captions underline their access keys, and no event, timer or file list reaches the program or the machine.
+/// captions underline their access keys, panels have an outline and show their cells and their padding, and no event, timer or file list reaches the program or the machine.
 /// </para>
 /// </remarks>
 public sealed partial class DesignForm : IDisposable
 {
     private const double BoxWidth = 80;
     private const double BoxHeight = 32;
+    // An empty cell, and a panel, that is smaller than this is drawn as large as this, over the controls.
+    private const double SmallestPanel = 16;
 
     private readonly Func<ComponentInstance, IFileSystem, Control?> make;
     private readonly EmptyFileSystem fileSystem = new();
@@ -50,6 +52,8 @@ public sealed partial class DesignForm : IDisposable
     private readonly Dictionary<Control, ComponentInstance> components = [];
     private readonly Dictionary<Control, UnmodelledComponent> unmodelled = [];
     private readonly Dictionary<ComponentInstance, string> failures = new(ReferenceEqualityComparer.Instance);
+    // The lines drawn for the panels: under the controls of a container, and over them.
+    private readonly List<(ComponentInstance Container, PanelLines Under, PanelLines Over)> lines = [];
     private DockPanel? root;
     private RDFormsFormView? view;
     // The picture of the form as it is now, once it was drawn.
@@ -195,6 +199,7 @@ public sealed partial class DesignForm : IDisposable
         components.Clear();
         unmodelled.Clear();
         failures.Clear();
+        lines.Clear();
         // The picture shows hidden controls, which take their room in it.
         _ = FormLayout.Of(form, showsHidden: true);
         var shown = new RDFormsFormView(form, fileSystem, Make);
@@ -215,6 +220,10 @@ public sealed partial class DesignForm : IDisposable
         foreach (var (control, component) in components)
             if (control is IRDFormsContainer container)
                 AddUnmodelled(component, container.ChildHost);
+        AddLines(form.Root, shown);
+        foreach (var (control, component) in components)
+            if (control is IRDFormsContainer container)
+                AddLines(component, container.ChildHost);
 
         view = shown;
         root = panel;
@@ -253,6 +262,8 @@ public sealed partial class DesignForm : IDisposable
             Canvas.SetLeft(box, component.Get(P.Left) + origin.X);
         if (component.Class.Has(P.Top))
             Canvas.SetTop(box, component.Get(P.Top) + origin.Y);
+        if (component.Class.Has(P.Left) && component.Class.Has(P.Top))
+            ComponentBinding.CutOff(box, component, component.Get(P.Left) + origin.X, component.Get(P.Top) + origin.Y);
         if (failures.ContainsKey(component))
         {
             box.Width = component.Class.Has(P.Width) ? component.Get(P.Width) : BoxWidth;
@@ -294,6 +305,78 @@ public sealed partial class DesignForm : IDisposable
             && double.IsFinite(value) && value >= 0 ? value : otherwise;
     }
 
+    private void AddLines(ComponentInstance container, Canvas host)
+    {
+        if (!ComponentClasses.IsPanel(container.Class) && container.OwnArea is null && !container.Arranged.Any(held => ComponentClasses.IsPanel(held.Class)))
+            return;
+        var (under, over) = (new PanelLines { ZIndex = int.MinValue }, new PanelLines { ZIndex = int.MaxValue });
+        host.Children.Add(under);
+        host.Children.Add(over);
+        lines.Add((container, under, over));
+    }
+
+    // The lines of a container's own cells and padding, of its panels, and of the cells and padding of those without a name, which are drawn on it. A panel
+    // with a name draws its own outline, over its BackColor.
+    private static void ShowLines(ComponentInstance container, PanelLines under, PanelLines over)
+    {
+        List<PanelLines.Box> below = [], above = [];
+        if (ComponentClasses.IsPanel(container.Class))
+            below.Add(new(new Rect(0, 0, container.Get(P.Width), container.Get(P.Height)), null));
+        AddInside(container, null);
+        AddPanels(container);
+        under.Boxes = below;
+        over.Boxes = above;
+
+        void AddPanels(ComponentInstance holder)
+        {
+            foreach (var panel in holder.Arranged.Where(held => ComponentClasses.IsPanel(held.Class)))
+            {
+                var area = ToRect(FormLayout.AreaDrawn(panel));
+                Rect? shown = FormLayout.ShownOf(panel) is { } around ? ToRect(around) : null;
+                if (area.Width < SmallestPanel || area.Height < SmallestPanel)
+                    above.Add(new(Enlarged(area, null), shown));
+                else if (panel.IsUnnamed)
+                    below.Add(new(area, shown));
+                if (!panel.IsUnnamed)
+                    continue;
+                AddInside(panel, ToRect(FormLayout.ShownIn(panel)));
+                AddPanels(panel);
+            }
+        }
+
+        void AddInside(ComponentInstance holder, Rect? shown)
+        {
+            var arranger = ComponentClasses.IsPanel(holder.Class) ? holder : holder.OwnArea;
+            var inside = ToRect(FormLayout.InsideOf(holder));
+            if (arranger is not null && arranger.Get(P.Padding) != default)
+                below.Add(new(inside, shown));
+            var cells = FormLayout.CellsOf(holder);
+            var taken = cells.Count == 0 ? [] : holder.Arranged.Select(FormLayout.CellOf).ToHashSet();
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var cell = ToRect(cells[i]);
+                // The line between two cells is the last pixel of the first one, which a control held to the left and the top leaves free.
+                if (cell.X > inside.X)
+                    below.Add(new(new Rect(cell.X - 1, cell.Y, 1, cell.Height), shown));
+                if (cell.Y > inside.Y)
+                    below.Add(new(new Rect(cell.X, cell.Y - 1, cell.Width, 1), shown));
+                if ((cell.Width < SmallestPanel || cell.Height < SmallestPanel) && !taken.Contains(i))
+                    above.Add(new(Enlarged(cell, inside), shown));
+            }
+        }
+
+        static Rect ToRect(LayoutArea area) => new(area.X, area.Y, area.Width, area.Height);
+
+        // At the far side of what it is in, it grows the other way.
+        static Rect Enlarged(Rect area, Rect? within)
+        {
+            var (width, height) = (Math.Max(area.Width, SmallestPanel), Math.Max(area.Height, SmallestPanel));
+            return within is { } around
+                ? new Rect(Math.Max(around.X, Math.Min(area.X, around.Right - width)), Math.Max(around.Y, Math.Min(area.Y, around.Bottom - height)), width, height)
+                : new Rect(area.X, area.Y, width, height);
+        }
+    }
+
     // Lays the form out, with what the controls post as they are laid out, and finds the places.
     private void Pump()
     {
@@ -308,6 +391,8 @@ public sealed partial class DesignForm : IDisposable
     {
         drawn = null;
         Pump();
+        foreach (var (container, under, over) in lines)
+            ShowLines(container, under, over);
         var component = view!.Form.Root;
         // the scroller is the client area; the view in it moves as it scrolls.
         var scroller = root!.Children[1];
@@ -329,8 +414,13 @@ public sealed partial class DesignForm : IDisposable
     {
         var area = control is RDFormsFrame frame ? InPicture(frame, frame.Client) : InPicture(host, new Rect(host.Bounds.Size));
         for (Visual? around = host; around is not null && !ReferenceEquals(around, root); around = around.GetVisualParent())
+        {
             if (around.ClipToBounds)
                 area = area.Intersect(InPicture(around, new Rect(around.Bounds.Size)));
+            // what the panels without a name show of it.
+            if (around.Clip is { } clip)
+                area = area.Intersect(InPicture(around, clip.Bounds));
+        }
         return area;
     }
 

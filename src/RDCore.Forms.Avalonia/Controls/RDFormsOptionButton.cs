@@ -20,7 +20,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <remarks>
 /// <para>
 /// The option buttons in one container with the same <c>GroupName</c> are a group, the ones with none included, and selecting one clears the
-/// others. The component's <c>Value</c> is the
+/// others. A panel is no such container: two StackPanels in one Frame hold one group. The component's <c>Value</c> is the
 /// button's. Setting it to False from code on the selected button leaves the group with none selected. <c>Changed</c>, then <c>Click</c>
 /// are raised as a button becomes selected, whichever way: by a click, by the focus, or by code. A button that is
 /// cleared, by its group or by code, raises Changed and no Click. Selecting the selected one again raises nothing. The Click is the one a
@@ -63,6 +63,8 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
     // The TabStop of the component, apart from the stop the group allows.
     private bool tabStop = true;
     private bool settingTabStop;
+    // The canvas of the container whose groups it is in, while it is shown.
+    private Panel? canvas;
 
     static RDFormsOptionButton()
     {
@@ -132,19 +134,23 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
     /// <inheritdoc/>
     public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
 
-    // The option buttons of its group, itself included: the ones of its container with its GroupName.
+    // The option buttons of its group, itself included: the ones of its container, and of the panels there, with its GroupName.
     private IEnumerable<RDFormsOptionButton> Group => GroupOf(instance.Get(P.GroupName));
 
     private IEnumerable<RDFormsOptionButton> GroupOf(string name) =>
-        (Parent as Panel)?.Children.OfType<RDFormsOptionButton>().Where(o => Names.Same(o.instance.Get(P.GroupName), name)) ?? [this];
+        GroupOn(RDFormsPanel.CanvasAround(this), name) ?? [this];
+
+    private static IEnumerable<RDFormsOptionButton>? GroupOn(Panel? canvas, string name) => canvas is null
+        ? null
+        : RDFormsPanel.ControlsOn(canvas).OfType<RDFormsOptionButton>().Where(o => Names.Same(o.instance.Get(P.GroupName), name));
 
     // What tells a container's groups from another's.
     private static readonly ConditionalWeakTable<Panel, string> ContainerIds = [];
 
     // Avalonia's group of a name is the whole window's, and regards case, where this one is its container's, and does not. Its group of no name is its
-    // container's.
+    // panel's, or its container's: OnPropertyChanged clears the ones in the other panels.
     private void ShowGroupName() =>
-        GroupName = instance.Get(P.GroupName) is { Length: > 0 } name && Parent is Panel container
+        GroupName = instance.Get(P.GroupName) is { Length: > 0 } name && RDFormsPanel.CanvasAround(this) is { } container
             ? ContainerIds.GetValue(container, _ => Guid.NewGuid().ToString("N")) + name.ToUpperInvariant()
             : null;
 
@@ -158,6 +164,10 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
             face.IsDown = IsPressed || IsChecked == true;
         if (change.Property != IsCheckedProperty)
             return;
+        // What Avalonia's own group has not cleared: a button in another panel of the container.
+        if (IsChecked == true)
+            foreach (var other in Group.Where(o => !ReferenceEquals(o, this) && o.IsChecked == true).ToList())
+                other.IsChecked = false;
         // A selection by a click, by the focus or by the group clearing it goes to the component, which raises its events from it.
         if (!showing)
             instance.Set(P.OptionButtonValue, IsChecked == true);
@@ -171,6 +181,7 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        canvas = RDFormsPanel.CanvasAround(this);
         UpdateGroupTabStops();
     }
 
@@ -178,10 +189,10 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         // The group it leaves may have lost its selected button, which makes the others tab stops again.
-        var group = Group.Where(o => !ReferenceEquals(o, this)).ToList();
+        var left = canvas;
+        canvas = null;
         base.OnDetachedFromVisualTree(e);
-        if (group.Count > 0)
-            group[0].UpdateGroupTabStops();
+        GroupOn(left, instance.Get(P.GroupName))?.FirstOrDefault(o => !ReferenceEquals(o, this))?.UpdateGroupTabStops();
     }
 
     private void Apply(ComponentPropertyChangedEventArgs e)
@@ -206,10 +217,6 @@ public sealed class RDFormsOptionButton : RadioButton, ICustomHitTest, IRaisesKe
                 {
                     showing = false;
                 }
-                // Selecting it from code clears the button it replaces, which tells its own component.
-                if (selected)
-                    foreach (var other in Group.Where(o => !ReferenceEquals(o, this) && o.instance.Get(P.OptionButtonValue)))
-                        other.instance.Set(P.OptionButtonValue, false);
             }
             // A button the focus selects raises them after its GotFocus. One that is cleared raises no Click.
             if (!selected || !clickAfterFocus)
