@@ -26,15 +26,16 @@ internal sealed class FormXamlWriter
         var format = form.Format == FormFormat.VB6 ? FormXaml.NewFormat : form.Format;
         // A document holds a form of RDForms: a VB6 form's Lines in a Frame are in twips, and the document's in pixels. The form given stays.
         var isVB6 = form.Root.CodeUnit == CodeUnit.VB6;
-        // A ported form looks as before: it is light, whatever the desktop's theme.
-        var isPorted = isVB6 || form.Root.IsOnUserForm;
-        if (isPorted || wholePixels)
+        if (isVB6 || wholePixels)
         {
             form = form.Copy();
-            if (isPorted && form.Root.Class.Has(Properties.Theme) && !form.Root.IsSet(Properties.Theme))
-                form.Root.Set(Properties.Theme, FormTheme.Light);
             if (isVB6)
+            {
+                // A ported form looks as before: it is light, whatever the desktop's theme.
+                if (form.Root.Class.Has(Properties.Theme) && !form.Root.IsSet(Properties.Theme))
+                    form.Root.Set(Properties.Theme, FormTheme.Light);
                 form.LinesFromTwips();
+            }
             if (wholePixels)
                 WholePixels.Round(form);
         }

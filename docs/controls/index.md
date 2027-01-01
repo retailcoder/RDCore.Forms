@@ -289,6 +289,8 @@ The model says of each class and property what a visual designer needs to show a
 |`Elements`|Where each control's element is in the text, its place in the tab order, and whether Tab stops at it.|
 |`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is. `Set` takes a font as a `FormFont`, or as the document writes it.|
 |`SetItems`|The same, for the items of a ListBox or a ComboBox. `PropertiesOf` gives them as the rows of a table, and they come back in their new order. An item keeps what no column shows, such as its icon.|
+|`Order`|The same, to bring controls to the front or send them to the back of their container.|
+|`Copy`, `Paste`|The elements of controls as a text, and the replacements that add such a text to a container. A control whose name the form has gets the next free one.|
 
 A panel without a name has a number in their place, `DesignControl.OfPanel`: its place among those of the document, from 0. An edit can change it, and says the new one of what it selects.
 
@@ -303,6 +305,8 @@ A panel without a name has a number in their place, `DesignControl.OfPanel`: its
 |`IsDark`|Set to true where the editor is in a dark theme: a form whose [`Theme`](#theme) is `System` is then drawn dark.|
 |`Drop`|The slots of a container for the controls that are dragged, or for a new one: where the mouse means each, where the controls land, and where the others go.|
 |`Move`, `Add`, `Place`, `Step`|The replacements that put controls in a slot, add one, place and size them, or move them by an arrow key. Places are the picture's.|
+|`Arrange`|The replacements that align controls with the last one, give them its size, or make the gaps between them equal.|
+|`SetAnchor`|The replacements that hold controls to other sides of their container, where they are. `FormDesign.SetsWithPicture` is true for `Anchor`.|
 
 These answer for the text that is shown, and refuse any other: a slot's number and a place in the picture are good for one text. They don't read the form again.
 
