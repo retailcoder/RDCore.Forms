@@ -483,7 +483,7 @@ public sealed partial class DesignForm : IDisposable
             var inside = FormLayout.InsideOf(holder);
             if (arranger is not null && arranger.Get(P.Padding) != default)
                 below.Add(new(ToRect(inside), shown, of));
-            var cells = FormLayout.CellsOf(holder);
+            var (cells, within) = (FormLayout.CellsOf(holder), FormLayout.CellAreaOf(holder));
             var used = UsedCellsOf(holder);
             for (var i = 0; i < cells.Count; i++)
             {
@@ -493,7 +493,7 @@ public sealed partial class DesignForm : IDisposable
                     below.Add(new(new Rect(cell.X - 1, cell.Y, 1, cell.Height), shown, of));
                 if (cell.Y > inside.Y)
                     below.Add(new(new Rect(cell.X, cell.Y - 1, cell.Width, 1), shown, of));
-                if (DesignSlots.Seen(cells[i], !used.Contains(i), inside) is var seen && seen != cells[i])
+                if (DesignSlots.Seen(cells[i], !used.Contains(i), within) is var seen && seen != cells[i])
                     above.Add(new(ToRect(seen), shown, of));
             }
         }
@@ -583,7 +583,7 @@ public sealed partial class DesignForm : IDisposable
 
     private static IReadOnlyList<Rect> CellsOf(ComponentInstance container, Point corner)
     {
-        var (used, inside) = (UsedCellsOf(container), FormLayout.InsideOf(container));
+        var (used, inside) = (UsedCellsOf(container), FormLayout.CellAreaOf(container));
         return [.. FormLayout.CellsOf(container).Select((cell, at) => ToRect(DesignSlots.Seen(cell, !used.Contains(at), inside)).Translate(corner))];
     }
 

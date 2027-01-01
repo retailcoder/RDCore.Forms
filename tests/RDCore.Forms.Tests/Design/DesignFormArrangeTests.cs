@@ -118,6 +118,42 @@ public sealed class DesignFormArrangeTests
         CollectionAssert.AreEquivalent(was.ToArray(), now.ToArray());
     }
 
+    // An Auto column is as wide as its controls ask for, and the button past the edge has no distance from it.
+    [TestMethod]
+    [DataRow("small", "Left, Top, Right")]
+    [DataRow("small", "Top, Right")]
+    [DataRow("large", "Left, Top, Right")]
+    [DataRow("large", "Top, Right")]
+    [DataRow("over", "Left, Top, Right")]
+    [DataRow("over", "Top, Right")]
+    public void SetAnchor_InAnAutoColumnAndPastTheEdge_MovesNothing(string control, string sides)
+    {
+        var text = $"""
+            <Form xmlns="{FormXaml.Namespace2026_1}" Name="F" Width="400" Height="300">
+              <GridPanel Anchor="Left, Top, Right, Bottom" ColumnWidths="Auto, *">
+                <CommandButton Name="small" Left="5" Width="60" />
+                <CommandButton Name="large" Left="20" Top="40" Width="150" />
+                <CommandButton Name="beside" GridColumn="1" />
+                <CommandButton Name="over" GridColumn="1" Left="200" Top="40" Width="90" />
+              </GridPanel>
+            </Form>
+            """;
+
+        var (was, now, after) = UI.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(text);
+            var before = design.Places.Select(place => (place.Name, place.Bounds)).ToArray();
+            var changed = Applied(text, design.SetAnchor(text, Named(control), sides, English));
+            design.Read(changed);
+            return (before, design.Places.Select(place => (place.Name, place.Bounds)).ToArray(), changed);
+        });
+
+        Assert.Contains($"Anchor=\"{sides}\"", after);
+        Assert.DoesNotContain("-", after);
+        CollectionAssert.AreEqual(was, now);
+    }
+
     [TestMethod]
     public void SetAnchor_ThenAnotherSizeOfTheForm_KeepsTheDistance()
     {

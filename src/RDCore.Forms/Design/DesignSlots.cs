@@ -84,7 +84,7 @@ internal sealed class DesignSlots
     {
         var columns = shown[into].Held!.Columns!.Count;
         var used = into.Arranged.Select(control => FormLayout.CellOf(shown[control])).OfType<(int Row, int Column, int)>().Select(cell => (cell.Row, cell.Column)).ToHashSet();
-        var inside = FormLayout.InsideOf(shown[into]);
+        var inside = FormLayout.CellAreaOf(shown[into]);
         var slots = cells.Select((cell, number) =>
         {
             var (row, column) = (number / columns, number % columns);
@@ -276,10 +276,11 @@ internal sealed class DesignSlots
         }
 
         var anchor = control.Class.Has(P.Anchor) ? control.Get(P.Anchor) : AnchorSides.Left | AnchorSides.Top;
+        var cells = shown[into].Held;
         var (left, right) = Along(P.Left, P.Width, to.X - slot.X, width, ownWidth, margin.Left, margin.Right, anchor.HasFlag(AnchorSides.Left),
-            anchor.HasFlag(AnchorSides.Right), isLine ? IsDown(into) : edge is DockSide.Top or DockSide.Bottom, room?.Right);
+            anchor.HasFlag(AnchorSides.Right), isLine ? IsDown(into) : edge is DockSide.Top or DockSide.Bottom, room?.Right, cells?.Columns?.IsAuto(slot.Column) is true);
         var (top, bottom) = Along(P.Top, P.Height, to.Y - slot.Y, height, ownHeight, margin.Top, margin.Bottom, anchor.HasFlag(AnchorSides.Top),
-            anchor.HasFlag(AnchorSides.Bottom), isLine ? !IsDown(into) : edge is DockSide.Left or DockSide.Right, room?.Bottom);
+            anchor.HasFlag(AnchorSides.Bottom), isLine ? !IsDown(into) : edge is DockSide.Left or DockSide.Right, room?.Bottom, cells?.Rows?.IsAuto(slot.Row) is true);
         if (control.Class.Has(P.Margin))
         {
             var changed = new ControlMargin(left, top, right, bottom);
@@ -290,7 +291,7 @@ internal sealed class DesignSlots
 
         // One direction of its place; gives its margins.
         (double Near, double Far) Along(PropertyDefinition<double> place, PropertyDefinition<double> size, double at, double length, double own, double nearMargin,
-            double farMargin, bool near, bool far, bool isStretchedThere, double? end)
+            double farMargin, bool near, bool far, bool isStretchedThere, double? end, bool isAuto)
         {
             if (!isFree)
             {
@@ -307,8 +308,18 @@ internal sealed class DesignSlots
                 return (nearMargin, farMargin);
             // Held to the far side alone by its margin, and not by where its document says that it is.
             var isByMargin = far && (near ? !control.IsSet(size) : !(wasFree && control.IsSet(place)));
+            var distance = isByMargin && end is { } side ? Math.Round(side - at - length, 2) + 0.0 : farMargin;
+            // An Auto cell would grow with the distance from its far side, and a cell that ends before the control does has none: the document says the place
+            // and the size instead.
+            if (far && (isAuto || isByMargin && distance < 0))
+            {
+                Set(place, at);
+                if (near && !control.IsSet(size))
+                    Set(size, length);
+                return (nearMargin, isAuto && (stays || !wasFree) ? farMargin : 0);
+            }
             Set(place, isByMargin && !near ? null : at);
-            return (nearMargin, isByMargin && end is { } side ? Math.Round(side - at - length, 2) + 0.0 : farMargin);
+            return (nearMargin, distance);
         }
 
         void Set(PropertyDefinition property, object? value)

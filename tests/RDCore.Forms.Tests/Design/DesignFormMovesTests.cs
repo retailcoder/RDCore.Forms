@@ -82,13 +82,16 @@ public sealed class DesignFormMovesTests
 
     // The picture draws the same box: DesignFormPanelTests.
     [TestMethod]
-    public void AnEmptyLastRow_TakesTheMouse_WhereItIsDrawn()
+    [DataRow("", 184)]
+    [DataRow("<StatusBar Name='bar' Height='24' />", 160, DisplayName = "above a StatusBar")]
+    public void AnEmptyLastRow_TakesTheMouse_WhereItIsDrawn(string bar, double top)
     {
-        var document = $"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"F\" Width=\"300\" Height=\"200\"><GridPanel Anchor=\"Left, Top, Right, Bottom\" RowHeights=\"*, Auto\" /></Form>";
+        var document = $"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"F\" Width=\"300\" Height=\"200\"><GridPanel Anchor=\"Left, Top, Right, Bottom\" RowHeights=\"*, Auto\" />{bar}</Form>";
         var (form, slots) = With(document, design => (design.Places[0], design.Drop(document, null, null, [], "TextBox", English).Slots));
-        var expected = new Rect(form.Bounds.X, form.Bounds.Y + 184, 300, 16);
+        var expected = new Rect(form.Bounds.X, form.Bounds.Y + top, 300, 16);
 
-        Assert.AreEqual((expected, expected), (form.Cells[1], slots.Single(slot => slot.Number == 1).Zone));
+        // What is below the last row is its own too.
+        Assert.AreEqual((expected, expected.WithHeight(200 - top)), (form.Cells[1], slots.Single(slot => slot.Number == 1).Zone));
         // It lies over the end of the row before it, and the first slot that has the mouse is meant.
         Assert.AreEqual(1, slots.First(slot => slot.Zone.Contains(expected.Center)).Number);
     }
@@ -293,6 +296,13 @@ public sealed class DesignFormMovesTests
         "<StackPanel Orientation='Horizontal' Width='100' Height='80'><Label Name='a' Height='20' Anchor='Left, Right' Width='340' /><Label Name='b' /></StackPanel>",
         DisplayName = "into a stack that gives it no width")]
     [DataRow("<Label Name='a' Left='1' />", "a", null, 0, "<Label Name='a' Left='30' />", 0, DisplayName = "along one side only")]
+    // An Auto cell is as wide as the margin asks too: one that a user gave the control stays, and one that said where it was does not.
+    [DataRow("<Label Name='a' Height='20' Anchor='Left, Right' Left='10' Margin='0, 0, 50, 0' /><GridPanel Width='200' Height='80' ColumnWidths='Auto, *'><Label Name='b' /></GridPanel>", "a", "#0", 0,
+        "<GridPanel Width='200' Height='80' ColumnWidths='Auto, *'><Label Name='b' /><Label Name='a' Height='20' Anchor='Left, Right' Left='30' Width='340' Top='40' /></GridPanel>", DisplayName = "into an Auto cell, from the form")]
+    [DataRow("<StackPanel><Label Name='a' Height='20' Anchor='Left, Right' Margin='0, 0, 6, 0' /></StackPanel><GridPanel Width='200' Height='80' ColumnWidths='Auto, *'><Label Name='b' /></GridPanel>", "a", "#1", 0,
+        "<StackPanel></StackPanel><GridPanel Width='200' Height='80' ColumnWidths='Auto, *'><Label Name='b' /><Label Name='a' Height='20' Anchor='Left, Right' Margin='0, 0, 6, 0' Left='30' Width='96' Top='40' /></GridPanel>", DisplayName = "into an Auto cell, from a stack")]
+    [DataRow("<GridPanel Width='200' Height='80' ColumnWidths='Auto, *'><Label Name='a' Height='20' Anchor='Left, Right' Left='10' Margin='0, 0, 6, 0' /></GridPanel>", "a", "#0", 0,
+        "<GridPanel Width='200' Height='80' ColumnWidths='Auto, *'><Label Name='a' Height='20' Anchor='Left, Right' Left='30' Margin='0, 0, 6, 0' Width='96' Top='40' /></GridPanel>", DisplayName = "within an Auto cell")]
     public void AMove_WritesWhatPlacesTheControl(string inner, string name, string? into, int slot, string moved, double top = 40)
     {
         string Line(string line) => $"<Form xmlns='{FormXaml.Namespace2026_1}' Name='f' Width='400' Height='300'>{line}</Form>";
@@ -435,6 +445,113 @@ public sealed class DesignFormMovesTests
             .Replace("Left=\"120\" Top=\"64\"", "Left=\"124\" Top=\"60\"")
             .Replace("GridRow=\"1\" Left=\"8\" Top=\"8\"", "GridRow=\"1\" Left=\"9\" Top=\"10\"")
             .Replace("Height=\"46\"", "Height=\"40\""), edited);
+    }
+
+    // A list takes whole rows of the height it is given, which is not what the document says.
+    [TestMethod]
+    public void AMovedControl_KeepsTheSizeThatItsDocumentWrites()
+    {
+        var text = Form("""
+            <ListBox Name="lst" Left="8" Top="8" Width="90" Height="96" />
+            <TextBox Name="wide" Left="8" Top="150" Height="24" Anchor="Left, Top, Right" Margin="0, 0, 40, 0" />
+            """);
+
+        var (shown, moved, sized) = With(text, design =>
+        {
+            Rect At(string name) => design.Places.Single(p => p.Name == name).Bounds;
+            DesignMove By(string name, double wider) => At(name) is var at ? new(Of(name), at.X + 4, at.Y + 5, at.Width + wider, at.Height) : default!;
+            return (At("lst").Height, Applied(text, design.Place(text, [By("lst", 0), By("wide", 0)], English)),
+                Applied(text, design.Place(text, [By("lst", 10)], English)));
+        });
+
+        Assert.AreNotEqual(96, shown);
+        Assert.AreEqual(text.Replace("Left=\"8\" Top=\"8\"", "Left=\"12\" Top=\"13\"")
+            .Replace("Left=\"8\" Top=\"150\"", "Left=\"12\" Top=\"155\"").Replace("Margin=\"0, 0, 40, 0\"", "Margin=\"0, 0, 40, 0\" Width=\"352\""), moved);
+        Assert.AreEqual(text.Replace("Left=\"8\" Top=\"8\" Width=\"90\"", "Left=\"12\" Top=\"13\" Width=\"100\""), sized);
+    }
+
+    private const string Held = """
+        <TextBox Name="wide" Left="10" Top="10" Height="24" Anchor="Left, Top, Right" Margin="0, 0, 190, 0" />
+        <StackPanel Left="10" Top="40" Anchor="Left, Top, Right, Bottom" Margin="0, 0, 230, 200"><Label Name="inner" Height="20" /></StackPanel>
+        <CommandButton Name="right" Top="110" Width="60" Height="24" Anchor="Top, Right" Margin="0, 0, 120, 0" />
+        <StackPanel Left="300" Top="10" Width="90" Height="60"><Label Name="stacked" Height="20" Anchor="Left, Right" Margin="0, 0, 6, 0" /></StackPanel>
+        """;
+
+    // What is let go in a cell has the size it was dragged in and the place in the cell it was let go at, in the designer and in the program, and again once it
+    // is moved a little. No margin is written that is less than nothing.
+    [TestMethod]
+    [DataRow("Auto, *", "", DisplayName = "an empty Auto column before a share")]
+    [DataRow("*, Auto", "", DisplayName = "an empty Auto column after a share")]
+    [DataRow("60, Auto, 30", "", DisplayName = "an Auto column between fixed ones")]
+    [DataRow("Auto, *", "<Label Name='x' Width='230' Height='16' /><Label Name='y' GridRow='1' Width='40' Height='90' />", DisplayName = "an Auto column with controls larger than it")]
+    [DataRow("Auto, *", "<Label Name='x' Left='2' Width='30' Height='8' />", DisplayName = "an Auto column with a smaller control")]
+    public void WhatIsDroppedInACell_HasTheSizeItWasDraggedIn(string columns, string others)
+    {
+        var grid = $"<GridPanel Name=\"grid\" Left=\"10\" Top=\"150\" Width=\"300\" Height=\"140\" Padding=\"4\" ColumnWidths=\"{columns}\" RowHeights=\"Auto, *\">{others}</GridPanel>";
+        var wrong = new List<string>();
+        foreach (var around in new[] { grid, $"<DockPanel Left=\"2\" Top=\"3\" Width=\"380\" Height=\"295\">{grid}</DockPanel>" })
+        {
+            var text = Form(Held + around);
+            foreach (var dragged in new[] { "wide", "#0", "right", "stacked" })
+            {
+                UI.Run(() =>
+                {
+                    using var design = new DesignForm();
+                    design.Read(text);
+                    foreach (var slot in design.Drop(text, Of("grid"), null, [Of(dragged)!], null, English).Slots)
+                    {
+                        design.Read(text);
+                        var size = slot.Place[0].Bounds.Size;
+                        var at = new Point(7, 3);
+                        var edit = design.Move(text, [Of(dragged)!], Of("grid"), null, slot.Number, slot.Origin!.Value.X + at.X, slot.Origin.Value.Y + at.Y, English);
+                        var dropped = Applied(text, edit);
+                        Check("dropped", dropped, edit.Select[0], at);
+
+                        design.Read(dropped);
+                        var bounds = design.Places.Single(p => p.Control == edit.Select[0]).Bounds;
+                        edit = design.Move(dropped, edit.Select, Of("grid"), null, slot.Number, bounds.X + 5, bounds.Y, English);
+                        Check("moved", Applied(dropped, edit), edit.Select[0], at + new Point(5, 0));
+
+                        void Check(string step, string after, DesignControl control, Point expected)
+                        {
+                            design.Read(after);
+                            var shown = design.Places.Single(p => p.Control == control).Bounds.Size;
+                            var program = FormXaml.Read(after).Form!;
+                            FormLayout.Of(program);
+                            var run = dragged == "#0" ? program.Find("inner")!.Holder! : program.Find(dragged)!;
+                            var place = (run.Get(Properties.Left), run.Get(Properties.Top), run.Get(Properties.Width), run.Get(Properties.Height));
+                            if (shown != size || place != (expected.X, expected.Y, size.Width, size.Height) || after.Contains("-", StringComparison.Ordinal))
+                                wrong.Add($"{dragged} {step} in {slot.Number}: {shown} and {place}, not {expected} {size}: {after[after.IndexOf("<GridPanel", StringComparison.Ordinal)..]}");
+                        }
+                    }
+                });
+            }
+        }
+
+        Assert.AreEqual("", string.Join(Environment.NewLine, wrong));
+    }
+
+    // Past the far edge of the form, where no distance from it says where the control is.
+    [TestMethod]
+    [DataRow("wide", 200d, "Width=\"200\"")]
+    [DataRow("right", 200d, "Left=\"350\"")]
+    public void WhatHangsOverTheEdge_HasNoMarginLessThanNothing(string dragged, double width, string written)
+    {
+        var text = Form(Held);
+
+        var (after, bounds) = UI.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(text);
+            var origin = design.Places[0].Bounds.Position;
+            var moved = Applied(text, design.Move(text, [Of(dragged)!], null, null, 0, origin.X + 350, origin.Y + 110, English));
+            design.Read(moved);
+            return (moved, design.Places.Single(p => p.Name == dragged).Bounds.Translate(-(Vector)origin));
+        });
+
+        Assert.AreEqual(new Rect(350, 110, dragged == "right" ? 60 : width, 24), bounds);
+        Assert.Contains(written, after);
+        Assert.DoesNotContain("-", after);
     }
 
     // A container takes what it holds along: what is dragged with it stays where it is in it.

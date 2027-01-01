@@ -140,7 +140,7 @@ It works as a form with docked controls does (see [Dock](#dock)), for a part of 
 
 ### A StatusBar and a grid
 
-A docked control is in no cell, and the rows divide the whole panel. A StatusBar docked in a grid, or on a form that has rows, therefore lies over the end of the last row. Put the bar and the grid in a DockPanel, the bar first, as in the form below: the grid then ends where the bar starts.
+On a form that has rows, or in a grid, the last row ends where a StatusBar at the bottom starts, and takes the bar's place while the bar is hidden. Any other docked control is in no cell either, and lies over the rows and columns at its edge. To keep it beside them, put it and the grid in a DockPanel, the docked control first.
 
 ### A panel without a name
 
