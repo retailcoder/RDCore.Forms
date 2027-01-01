@@ -20,7 +20,7 @@ The `Controls` of a Frame, of a page and of a panel that has a name is a [`Conta
 |Member|Behaviour|
 |---|---|
 |`Count`, `Item`|The controls, by index from 0 or by name without regard to case. A name is error 730 where no control in the container has it, even where another control of the form does. An index outside them is error 5.|
-|`Add`|Adds a control to the container, hidden, under the controls already there. Its name must be free on the whole form (727). With no name, it takes its class's and the first free number, such as `Text1`.|
+|`Add`|Adds a control to the container, hidden. On a form in the format [2026.1](../format/index.md#20261), it is on top of the controls already there, and on any other form, under them. Its name must be free on the whole form (727). With no name, it takes its class's and the first free number, such as `Text1`.|
 |`Remove`|Removes a control a program added, with the controls it holds. A control of the form's file is error 729.|
 |`Clear`|Removes them all. Where one is of the form's file, it is error 729 and none is removed.|
 
@@ -64,7 +64,7 @@ Each scroll that moves the inside raises `ViewScroll(ActionX, ActionY, RequestDx
 - Its border is a sunken edge when 3-D, and one pixel when flat. The controls it holds are placed inside the border, from its client origin.
 - Its `Picture` is drawn at its own size in pixels from the client origin, clipped, under the controls it holds.
 - Where `AutoSize` is set, it takes its picture's size: see [A size from the picture](#a-size-from-the-picture).
-- Where `Align` is set, it is docked to an edge of its form: see [An aligned PictureBox](#an-aligned-picturebox).
+- It can be docked to an edge, by its [`Dock`](layout.md#dock). On a VB6 form that is not ported, this is its `Align`: see [An aligned PictureBox](#an-aligned-picturebox).
 - It raises Resize as its size changes: see [A PictureBox's Resize](#a-pictureboxs-resize).
 - Its drawing statements draw over its `Picture` and under its controls; see [Drawing](drawing.md). It raises Paint as its drawing surface does.
 - It takes the focus, whether or not it holds controls. It raises MouseUp before Click, and Click only where the release is over the PictureBox again. Its mouse events' X and Y are in its own scale: its `ScaleMode`, from its `ScaleLeft` and `ScaleTop`, inside its border.
@@ -168,6 +168,11 @@ A PictureBox raises Resize inside the statement that changes its size in whole p
 It raises Resize whether or not it or its form is shown.
 
 ## An aligned PictureBox
+
+> [!NOTE]
+> This section is about a form that is not in the format [2026.1](../format/index.md#20261), such as a VB6 form. In 2026.1, any control can be docked, in any container, the first of the document is the outermost, and the boxes are in their places before the form's Resize: see [Dock](layout.md#dock) and [The order of the layout and Resize](form-events.md#the-order-of-the-layout-and-resize). The errors below are the same.
+
+The code of a form made for RDForms reads and sets `Align` by the name `Dock`. The code of a VB6 form that is not ported keeps `Align`.
 
 A PictureBox on the form itself whose `Align` is set is docked to that edge of the form's client area, as measured with VB6. [`AlignLayout`](../api/RDCore.Forms.Model.AlignLayout.yml) lays the boxes out. A Data control, a [ProgressBar](timers-scrollbars-shapes.md#progressbar), a [StatusBar](status-bar.md) and an `Alignable` [UserControl](usercontrols.md) are docked by the same rules.
 

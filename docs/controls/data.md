@@ -18,7 +18,7 @@ A Data control shows four buttons that move through a database's records, with i
 The buttons keep their colours whatever `BackColor`, `ForeColor` and `Enabled` are.
 
 > [!NOTE]
-> **Not implemented.** The buttons are not drawn pressed, and the control raises no mouse event, drag event or OLE event. It raises no Resize as its size changes. An aligned one raises Resize once, when its form is first shown, after the form's and in the order of the [aligned PictureBoxes](containers.md#an-aligned-picturebox).
+> **Not implemented.** The buttons are not drawn pressed, and the control raises no mouse event, drag event or OLE event. It raises no Resize as its size changes. On a form that is not in the format [2026.1](../format/index.md#20261), an aligned one raises Resize once, when its form is first shown, after the form's and in the order of the [aligned PictureBoxes](containers.md#an-aligned-picturebox).
 
 ## Properties
 

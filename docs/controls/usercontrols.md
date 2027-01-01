@@ -67,7 +67,7 @@ A placed control has no `Enabled`, `hWnd` or data-binding member (438 in VB6). I
 
 A UserControl placed in another one is shown with its own controls. A UserControl that holds itself, at any depth, is shown once, with a box that names its class, such as `Project1.Gauge`, where it holds itself (RDForms' own).
 
-A placed UserControl that is `Alignable`, on the form itself, is docked to the edge its `Align` names, as an [aligned PictureBox](containers.md#an-aligned-picturebox) is. It raises no Resize when it is.
+On a form in the format [2026.1](../format/index.md#20261), a placed UserControl can be docked as any control can: see [Dock](layout.md#dock). On any other form, one that is `Alignable`, on the form itself, is docked to the edge its `Align` names, as an [aligned PictureBox](containers.md#an-aligned-picturebox) is. It raises no Resize in either case.
 
 A placed UserControl takes no focus, and Tab passes over it; a press on one of its controls gives that control the focus, and Tab from there goes to the form's next control. Its root and its controls raise their events to the window's sink, each with its component of the copy as the source.
 
