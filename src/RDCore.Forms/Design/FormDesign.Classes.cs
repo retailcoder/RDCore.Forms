@@ -57,8 +57,8 @@ public static partial class FormDesign
     ];
 
     /// <summary>
-    /// The classes of the toolbox: every control a designer can add, group by group, and the <c>TabStrip</c>, which a designer shows and edits but no longer
-    /// offers (<see cref="DesignClass.IsOffered"/>).
+    /// The classes of the toolbox: every control a designer can add, group by group, and the <c>TabStrip</c>, which a designer shows and edits but does not
+    /// offer (<see cref="DesignClass.IsOffered"/>).
     /// </summary>
     /// <param name="culture">The culture of the labels and of the groups' titles.</param>
     /// <returns>The classes. A <c>Page</c> goes in a MultiPage alone, and every other class anywhere but there. The four panels go only

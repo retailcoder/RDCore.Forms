@@ -116,7 +116,7 @@ internal static class ListMembers
         return FormValue.FromObject(rows);
     }
 
-    // The items that an ItemsSource gives a list, in order in a Sorted list: none for Empty and Nothing. A value that is no rows is 380, and a cell that is an
+    // The items that an ItemsSource gives a list, in order in a Sorted list: none for Empty and Nothing. A value that is not rows is 380, and a cell that is an
     // object or an array 13.
     public static IReadOnlyList<ListItem> ItemsOf(ComponentInstance instance, FormValue value)
     {
