@@ -1061,6 +1061,17 @@ public sealed class RDFormsLibrariesTests
     public void AMembersType_IsRDFormsOwn_OrQualifiedWithItsLibrary(string className, string member, string type)
         => Assert.AreEqual(type, Own(className).Members.First(candidate => candidate.Name == member).Type);
 
+    // the controls of a container are of one class, so that code completes their members on each. A form's are As Object, as VB6 declares them.
+    [TestMethod]
+    public void EveryContainersControls_AreOfTheClassControls()
+    {
+        var containers = RDForms().Classes.Where(declared => Has(declared, "Controls") && declared.Name is not ("Form" or "MDIForm" or "UserControl" or "PropertyPage"))
+            .ToDictionary(declared => declared.Name, declared => declared.Members.Single(member => member.Name == "Controls").Type);
+
+        CollectionAssert.IsSubsetOf(new[] { "Frame", "Page", "StackPanel", "WrapPanel", "DockPanel", "GridPanel" }, containers.Keys);
+        Assert.IsTrue(containers.Values.All(type => type == "Controls"), string.Join(", ", containers));
+    }
+
     // One edge property: Appearance, with VB's Integer. A ToggleButton has no Appearance, and keeps MSForms' SpecialEffect.
     [TestMethod]
     public void SpecialEffect_IsNoMemberButAToggleButtons_AndAppearanceIsAnInteger()

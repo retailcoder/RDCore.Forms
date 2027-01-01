@@ -755,7 +755,8 @@ public sealed class RDFormsLibraries : ILibrarySource
 
     // A method, or a property the window answers for, as code calls it. A property whose value the window types as a property of VB6.OLB
     // (ItemIcon's Picture) has that property's accessors and type, after its own parameters: VB6's Picture is a stdole.StdPicture that is
-    // read, let and set. ItemsSource is set as well as let: it takes Nothing. A TreeView's SelectedItem, an object alone, is set.
+    // read, let and set. ItemsSource is set as well as let: it takes Nothing. A TreeView's SelectedItem, an object alone, is set. A container's
+    // Controls is of RDForms' class, where a form of VB6.OLB gives its own As Object.
     private static IEnumerable<MemberDescription> MethodMembers(MethodDefinition method, LibraryDescription exported)
     {
         var parameters = method.Parameters.Select(parameter => Parameter(parameter.Name, parameter.TypeName, optional: parameter.IsOptional)).ToImmutableArray();
@@ -768,6 +769,7 @@ public sealed class RDFormsLibraries : ILibrarySource
                 Name = method.Name,
                 DispId = null,
                 Description = null,
+                Type = ReferenceEquals(method, Methods.Controls) ? value.TypeName : accessor.Type,
                 Parameters = [.. parameters, .. accessor.Parameters],
             });
 
