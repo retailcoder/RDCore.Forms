@@ -497,6 +497,28 @@ public sealed class FormsPortMapTests
         Assert.IsNull(VB6.MemberOf("Label", "Alignment"));
     }
 
+    // The numbers of Align and of Dock are the same. No class of MSForms has either.
+    [TestMethod]
+    [DataRow("PictureBox")]
+    [DataRow("Data")]
+    [DataRow("MSComctlLib.ProgressBar")]
+    public void AVBControlsAlign_IsDock_WithItsValuesUnchanged(string legacyClass)
+    {
+        var port = VB6.MemberOf(legacyClass, "Align");
+
+        Assert.AreEqual(("Dock", PortUnit.None, null, null), (port?.RDFormsName, port?.Unit, port?.Value, port?.Diagnostic));
+        foreach (var align in Enum.GetValues<Align>())
+            Assert.AreEqual(align.ToString(), ((DockSide)align).ToString());
+    }
+
+    // The program of a form that is not ported reaches the control's own Align, which the model keeps for it.
+    [TestMethod]
+    [DataRow("PictureBox")]
+    [DataRow("Data")]
+    [DataRow("ProgressBar")]
+    public void AnUnportedVB6Program_ReachesAControlsAlign_ByItsOwnName(string legacyClass)
+        => Assert.IsNull(VB6.UnportedMemberOf(ComponentClasses.ByTypeName("RDForms." + legacyClass)!, legacyClass, "Align"));
+
     // RDForms' PropertyPage models no line width, so that its DrawWidth is still VB's.
     [TestMethod]
     public void APropertyPagesDrawWidth_PortsUnchanged() => Assert.IsNull(VB6.MemberOf("PropertyPage", "DrawWidth"));
