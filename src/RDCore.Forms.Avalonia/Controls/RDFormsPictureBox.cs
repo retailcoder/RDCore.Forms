@@ -56,6 +56,8 @@ public sealed class RDFormsPictureBox : Control, IRDFormsContainer, IRaisesKeyEv
     // them. As it is made, it is in no window yet, and the Resizes its values raise reach no handler.
     private (double Width, double Height, double Border) extent;
     private int resizing;
+    // Whether its Resize waits for the rest of its form.
+    private bool waits;
 
     static RDFormsPictureBox()
     {
@@ -177,21 +179,28 @@ public sealed class RDFormsPictureBox : Control, IRDFormsContainer, IRaisesKeyEv
         Resized();
     }
 
-    // Raises Resize where its extent differs from its last one: a value applied again raises nothing. Its view asks again where it is too early.
-    internal void Resized()
+    // Raises Resize where its extent differs from its last one: a value applied again raises nothing. Where it is too early, its view asks it again.
+    private void Resized()
     {
         if (resizing > 0)
             return;
-        var now = Extent();
-        if (now == extent || this.FindLogicalAncestorOfType<RDFormsFormView>()?.HoldsResize() == true)
-            return;
-        RaiseResize();
+        waits = Extent() != extent && this.FindLogicalAncestorOfType<RDFormsFormView>()?.HoldsResize() == true;
+        if (!waits && Extent() != extent)
+            RaiseResize();
+    }
+
+    // Its turn came. One that code is sizing waits for nothing: it raises its own as the change ends.
+    internal void RaiseHeldResize()
+    {
+        if (waits)
+            Resized();
     }
 
     // Raises Resize whatever its size, as its form is first shown.
     internal void RaiseResize()
     {
         extent = Extent();
+        waits = false;
         RDFormsControl.Raise(this, Events.Resize);
     }
 

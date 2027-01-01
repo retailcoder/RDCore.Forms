@@ -252,7 +252,7 @@ public sealed class RDFormsFormView : Canvas
             switch (ControlOf(component))
             {
                 case RDFormsPictureBox box:
-                    box.Resized();
+                    box.RaiseHeldResize();
                     break;
                 case RDFormsUserControl { View: { } inner }:
                     inner.RaiseHeldResizes();

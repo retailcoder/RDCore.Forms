@@ -867,6 +867,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
             if (state == PlatformState.Maximized)
             {
                 FollowSize(null, whole);
+                if (Layout is not null)
+                    LimitTheWindow();
                 return;
             }
             SetFollowing(P.Width, 0);
@@ -965,13 +967,16 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         LimitTheWindow();
     }
 
-    // The window system stops the user at the root's limits.
+    // The window system stops the user at the root's limits. A maximised window that it made larger than them keeps its size: Avalonia would take the limit,
+    // and the form would raise a second Resize.
     private void LimitTheWindow()
     {
         var (across, down) = (FormLimits.Of(Root, P.Width), FormLimits.Of(Root, P.Height));
-        (MinWidth, MaxWidth) = across;
+        var isMaximised = state == PlatformState.Maximized;
+        (MinWidth, MaxWidth) = (across.Min, isMaximised && clientAt.Width > across.Max ? double.PositiveInfinity : across.Max);
         var bar = down == (0, double.PositiveInfinity) ? 0 : BarHeight();
-        (MinHeight, MaxHeight) = (down.Min == 0 ? 0 : down.Min + bar, down.Max + bar);
+        (MinHeight, MaxHeight) = (down.Min == 0 ? 0 : down.Min + bar,
+            isMaximised && clientAt.Height > down.Max + bar ? double.PositiveInfinity : down.Max + bar);
     }
 
     private static bool IsSize(PropertyDefinition property) => ReferenceEquals(property, P.Width) || ReferenceEquals(property, P.Height);

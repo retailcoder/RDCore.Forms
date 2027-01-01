@@ -229,6 +229,7 @@ public sealed class FormSizeLimitTests
             Step("limited");
             Tell(window, new Size(480, 320), PlatformState.Normal);
             Step("restored");
+            result.Add($"no wider than {window.MaxWidth}");
             window.Close();
             return result;
         });
@@ -236,7 +237,7 @@ public sealed class FormSizeLimitTests
         Expect.Lines(
         [
             "shown: 480x320, 300, 1", "minimised: 0x0, 300, 1", "restored: 480x320, 300, 1", "maximised: 1024x700, 300, 1", "limited: 1024x700, 300, 0",
-            "restored: 400x320, 300, 1",
+            "restored: 400x320, 300, 1", "no wider than 400",
         ], steps);
     }
 
