@@ -438,7 +438,7 @@ public sealed class RDFormsLibrariesTests
             string.Join(", ", RDForms().Enums.Single(declared => declared.Name == name).Members.Select(member => $"{member.Name} {member.Value}"));
     }
 
-    private static readonly string[] Layout = ["Anchor", "Margin", "Dock"];
+    private static readonly string[] Layout = ["Anchor", "Margin", "Dock", "Row", "Column"];
 
     // The step test: a member a running program reaches on a modelled class is in the description, an addition where VB6.OLB lacks it.
     // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name. Nor is what lays out a form of RDForms.

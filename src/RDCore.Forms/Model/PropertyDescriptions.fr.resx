@@ -202,7 +202,7 @@
     <value>L'opacité du contrôle, de 0 (invisible) à 1 (opaque). À 0, il reçoit encore la souris.</value>
   </data>
   <data name="Orientation" xml:space="preserve">
-    <value>Horizontale ou verticale. Auto suit la forme du contrôle.</value>
+    <value>Horizontale ou verticale. Là où Auto est offert, il suit la forme du contrôle.</value>
   </data>
   <data name="Picture" xml:space="preserve">
     <value>L'image affichée. CommandButton, CheckBox et OptionButton : style Graphical seulement. Une Page ne la dessine pas.</value>

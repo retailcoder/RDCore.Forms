@@ -386,7 +386,7 @@ public static class Properties
     /// from left to right.
     /// </summary>
     public static readonly PropertyDefinition<PanelOrientation> PanelOrientation =
-        new("Orientation", PropertyCategory.Position, Model.PanelOrientation.Vertical) { Valid = Enum.IsDefined };
+        new("Orientation", PropertyCategory.Appearance, Model.PanelOrientation.Vertical) { Valid = Enum.IsDefined };
 
     /// <summary>
     /// The heights of a GridPanel's rows, with commas between them: a number of pixels, <c>Auto</c> for the height its controls ask for, or <c>*</c> for a

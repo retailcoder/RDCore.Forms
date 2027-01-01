@@ -98,7 +98,7 @@ public sealed class GoldenRoundTripTests
             return (new FormDefinition(only), only);
         }
 
-        var root = new ComponentInstance(ComponentClasses.Form, "Form1");
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1") { Format = ComponentClasses.IsPanel(type) ? FormFormat.V2026_1 : FormFormat.Former };
         var component = new ComponentInstance(type, "Sample1");
         if (!TryPlace(component, root))
         {
@@ -179,6 +179,8 @@ public sealed class GoldenRoundTripTests
             return [.. new[] { 3, 1, 2, 100 }.Select(d => (object)(short)((origin is short o ? o : 0) + d)), (short)-1];
         if (type == typeof(byte))
             return [.. new[] { 3, 1, 2 }.Select(d => (object)(byte)((origin is byte o ? o : 0) + d))];
+        if (type == typeof(ControlMargin))
+            return [new ControlMargin(1, 2, 3, 4.5)];
         if (type == typeof(FormColor))
             return [FormColor.FromRgb(0x12, 0x34, 0x56), FormColor.FromSystem(SystemColor.Highlight)];
         if (type == typeof(FormFont))

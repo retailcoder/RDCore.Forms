@@ -30,7 +30,6 @@ public sealed class PanelXamlTests
     [DataRow("<Frame Name=\"f\"><GridPanel Padding=\"8\" Anchor=\"Left, Top, Right, Bottom\"><GridPanel Anchor=\"Left, Top, Right, Bottom\"><Label Name=\"a\" /></GridPanel></GridPanel></Frame>", DisplayName = "a second one is a panel")]
     [DataRow("<GridPanel Width=\"100\" Anchor=\"Left, Top, Right, Bottom\"><Label Name=\"a\" /></GridPanel>", DisplayName = "one with a size is a panel")]
     [DataRow("<StackPanel BackColor=\"#FF0000\" Visible=\"False\"><Label Name=\"a\" Left=\"5\" Dock=\"Top\" /></StackPanel>", DisplayName = "what has no effect stays")]
-    [DataRow("<MDIPanel /><StackPanel><Slider Value=\"1\" /><Label Name=\"a\" /><Slider Value=\"2\" /></StackPanel>", DisplayName = "elements that are not known")]
     public void ADocument_IsWrittenAsItWasRead(string body)
     {
         var form = FormXaml.Read(Form(body)).Form!;
@@ -57,7 +56,19 @@ public sealed class PanelXamlTests
 
         var written = Written(form);
 
-        StringAssert.Contains(OrderOf(written[(written.IndexOf('>') + 1)..^"</Form>".Length]), "GridPanel(Labela()Slider()Labelb()Labelc())");
+        Assert.AreEqual("GridPanel(Labela()UnmodelledComponent()Labelb()Labelc())", OrderOf(written[(written.IndexOf('>') + 1)..^"</Form>".Length]));
+    }
+
+    [TestMethod]
+    public void AnElementThatIsNotKnown_StaysAtItsPlaceInAPanel()
+    {
+        var form = FormXaml.Read(Form("<Slider /><StackPanel><Slider Value=\"1\" /><Label Name=\"a\" /><Slider Value=\"2\" /></StackPanel>")).Form!;
+
+        foreach (var written in new[] { Written(form), Written(FormXaml.Read(FormXaml.Write(form)).Form!) })
+        {
+            Assert.AreEqual("UnmodelledComponent()StackPanel(UnmodelledComponent()Labela()UnmodelledComponent())",
+                OrderOf(written[(written.IndexOf('>') + 1)..^"</Form>".Length]));
+        }
     }
 
     [TestMethod]

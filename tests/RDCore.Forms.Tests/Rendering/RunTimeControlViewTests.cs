@@ -182,7 +182,8 @@ public sealed class RunTimeControlViewTests
         {
             var (window, form, _) = Open(format);
             var left = new List<string>();
-            foreach (var type in ComponentClasses.All.Where(c => c.Kind == ComponentKind.Control && !ReferenceEquals(c, ComponentClasses.Page)))
+            foreach (var type in ComponentClasses.All.Where(c => c.Kind == ComponentKind.Control && !ReferenceEquals(c, ComponentClasses.Page)
+                && (format == FormFormat.V2026_1 || !ComponentClasses.IsPanel(c))))
             {
                 var frame = form.AddControl(ComponentClasses.Frame, "fraNew").Set(P.Visible, true);
                 var control = form.AddControl(type, "ctlNew", frame);
