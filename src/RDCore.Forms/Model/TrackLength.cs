@@ -75,12 +75,15 @@ internal sealed class GridTracks
     // The one that a control's GridRow, or its GridColumn, names.
     public int IndexOf(int written) => Math.Min(written, Count - 1);
 
+    // Whether one is as large as its controls ask for.
+    public bool IsAuto(int index) => index < lengths.Length && lengths[index].Kind == TrackLengthKind.Auto;
+
     // Before the controls of the Auto ones ask.
     public void Clear() => Array.Clear(Sizes);
 
     public void Ask(int index, double size)
     {
-        if (index < lengths.Length && lengths[index].Kind == TrackLengthKind.Auto)
+        if (IsAuto(index))
             Sizes[index] = Math.Max(Sizes[index], Math.Ceiling(size));
     }
 

@@ -764,6 +764,10 @@ internal sealed class FormLayout
         return (row, column, columns.Count);
     }
 
+    // Whether the column of a control's cell, and its row, are as large as their controls ask for.
+    public static (bool Column, bool Row) IsInAuto(ComponentInstance control) =>
+        CellOf(control) is var (row, column, _) && control.Holder!.Held is { Rows: { } rows, Columns: { } columns } ? (columns.IsAuto(column), rows.IsAuto(row)) : default;
+
     private static ControlMargin MarginsOf(ComponentInstance control) => control.Class.Has(P.Margin) ? control.Stored(P.Margin) : default;
 
     private static (int Row, int Column) CellOf(ComponentInstance control, GridTracks rows, GridTracks columns) =>
