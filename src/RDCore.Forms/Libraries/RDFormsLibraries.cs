@@ -458,10 +458,20 @@ public sealed class RDFormsLibraries : ILibrarySource
                 if (members[at] is { DispId: 0, IsHidden: true } hidden && TypeOf(hidden) == "String")
                     members[at] = hidden with { WrittenAs = new RDCore.SDK.Semantics.DefaultMemberNames(null, modelled.DefaultMember) };
 
-        // MSForms' Name Let, which renames only a control a program added (FormDefinition.RenameControl).
-        for (var at = 0; at < members.Count; at++)
-            if (members[at] is { Kind: MemberKind.PropertyLet } let && string.Equals(let.Name, NameMember, StringComparison.OrdinalIgnoreCase))
-                members[at] = let with { Description = NameLetDescription };
+        // The Name Let of a control or a menu, which renames only one a program added (FormDefinition.RenameControl).
+        if (modelled is not null && modelled.Kind != ComponentKind.Root)
+        {
+            members.RemoveAll(member => member.Kind == MemberKind.PropertyLet && member.Name == NameMember);
+            var get = members.FindIndex(member => member.Name == NameMember);
+            members.Insert(get + 1, new MemberDescription
+            {
+                Name = NameMember,
+                Kind = MemberKind.PropertyLet,
+                DispId = members[get].DispId,
+                Description = NameLetDescription,
+                Parameters = [Parameter("Value", "String", byVal: true)],
+            });
+        }
 
         // RDForms names what VB calls Align Dock, on every control that has a place, and names a form's default and cancel buttons in its
         // DefaultButtonName and CancelButtonName, in place of each button's Default and Cancel. The model keeps the three for former documents.
@@ -484,6 +494,21 @@ public sealed class RDFormsLibraries : ILibrarySource
 
     // The members of the legacy classes that no class of RDForms has.
     private static readonly HashSet<string> RemovedNames = new(StringComparer.OrdinalIgnoreCase) { P.Align.Name, P.Default.Name, P.Cancel.Name };
+
+    // Whether a program can have an object of the class, to ask what it answers. No form is hosted on the three other roots, and no event gives a ReturnEffect:
+    // these classes keep what the legacy libraries and the model describe.
+    private static bool HasObjects(string name) => name is not ("MDIForm" or "UserControl" or "PropertyPage" or "ReturnEffect");
+
+    // What the host of a form answers on a component beside what the model's class has.
+    private static IEnumerable<string> HostMembers(ComponentClass modelled) =>
+    [
+        NameMember,
+        .. modelled.Kind == ComponentKind.Root ? ["Controls", "Show", "Hide", "PopupMenu"] : new[] { "Index" },
+        .. modelled.HasContainer ? ["Container"] : Array.Empty<string>(),
+        .. modelled.Property(P.Font.Name) is null ? [] : new[] { "FontBold", "FontItalic", "FontName", "FontSize", "FontStrikethru", "FontUnderline" },
+        .. modelled == ComponentClasses.Form || modelled == ComponentClasses.PictureBox
+            ? ["Circle", "Cls", "CurrentX", "CurrentY", "Line", "PaintPicture", "Point", "PSet", "Scale"] : Array.Empty<string>(),
+    ];
 
     private const string ScrollBarDescription = "Provides a scroll bar, horizontal or vertical by its Orientation.";
 
@@ -533,10 +558,10 @@ public sealed class RDFormsLibraries : ILibrarySource
             if (modelled is not null && port is { IsRenamed: true } && (modelled.Method(port.RDFormsName) is { IsProperty: true }
                 || port.Value is not null && IsPortedToAnotherProperty(port, accessors.Key, modelled)))
                 continue;
+
             // MSForms declares an Alignment of a ToggleButton, which has no box to put on a side: RDForms' has no CheckAlign.
             if (modelled is not null && port?.RDFormsName == P.CheckAlign.Name && modelled.Property(P.CheckAlign.Name) is null)
                 continue;
-
             var name = port?.RDFormsName ?? accessors.Key;
             var ported = accessors.Select(member => member with
             {
@@ -652,6 +677,9 @@ public sealed class RDFormsLibraries : ILibrarySource
         foreach (var property in modelled.Properties.Where(property => !modelled.IsNotAvailableAtRunTime(property)
             && !settings.Contains(property.Name, StringComparer.OrdinalIgnoreCase) && known.Add(property.Name)))
             added.AddRange(PropertyAccessors(property, modelled.IsReadOnlyAtRunTime(property), exported));
+        if (HasObjects(modelled.ClassName))
+            foreach (var name in HostMembers(modelled).Where(known.Add))
+                added.AddRange(SharedAccessors(name, exported)!.Select(accessor => accessor with { DispId = null }));
         members.AddRange(defaultMember
             ? added.Select(member => string.Equals(member.Name, modelled.DefaultMember, StringComparison.OrdinalIgnoreCase) ? member with { DispId = 0 } : member)
             : added);
