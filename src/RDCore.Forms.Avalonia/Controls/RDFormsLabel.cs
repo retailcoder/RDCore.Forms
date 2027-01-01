@@ -6,6 +6,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using RDCore.Forms.Model;
@@ -27,6 +28,10 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// Where <c>AutoSize</c> is set, it sets its component's size to its caption's, as VB6 does: as a program sets another caption, sets
 /// <c>AutoSize</c>, or changes its <c>Font</c>, <c>BorderStyle</c> or <c>WordWrap</c>, and, where <c>WordWrap</c> is set, sets its
 /// <c>Width</c>. It does not as its form loads. With <c>WordWrap</c> it keeps its width and grows down, and shows the lines it counted.
+/// </para>
+/// <para>
+/// On a form in the format 2026.1, it also does as it joins its form, where its document doesn't write its <c>Width</c> or its <c>Height</c>, and
+/// where its <c>WordWrap</c> is set and its <c>Anchor</c> or its <c>Dock</c> gives it its width. A height that the layout gives it is never fitted.
 /// </para>
 /// <para>
 /// Its <c>Picture</c>, an RD-VBA addition, is laid out against its caption as MSForms' Label lays it out: the two make one block,
@@ -67,6 +72,19 @@ public sealed class RDFormsLabel : Control
         LogicalChildren.Add(edge);
         edge.Child = face;
         ComponentBinding.Bind(this, instance, ComponentClasses.Label, Apply);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToLogicalTree(e);
+        if (instance.LayoutOfForm is null)
+            return;
+        // The layout stretched it before it was there to follow its width. What is applied next shows the lines it counts here.
+        if (instance.Get(P.WordWrap) && FormLayout.Stretches(instance, across: true))
+            FormLayout.Settle(instance, () => Fit(widthSet: true));
+        else if (!instance.IsSet(P.Width) || !instance.IsSet(P.Height))
+            Fit(widthSet: false, width: !instance.IsSet(P.Width) && !FormLayout.Stretches(instance, across: true), height: !instance.IsSet(P.Height));
     }
 
     /// <inheritdoc/>
@@ -178,8 +196,8 @@ public sealed class RDFormsLabel : Control
     // to its longest line, or, where WordWrap is set, down to its lines wrapped at its width, across only to a line wider than that. A
     // fit from a Width set keeps that width where the lines fit it. Its alignment's edge stays: the left one, the right one or the centre.
     // A label that its Anchor holds to another side than the left one, or than the top one, stays held to it instead.
-    // It answers whether the label was fitted.
-    private bool Fit(bool widthSet)
+    // A height that the layout gives the label stays. It answers whether the label was fitted.
+    private bool Fit(bool widthSet, bool width = true, bool height = true)
     {
         if (fitting || !instance.Get(P.AutoSize))
             return false;
@@ -187,24 +205,27 @@ public sealed class RDFormsLabel : Control
         var caption = instance.Get(P.Caption);
         var shown = instance.Get(P.UseMnemonic) ? RDFormsCaption.Parse(caption).Shown : caption;
         var border = 2 * RDFormsEdge.WidthOf(RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.Appearance)));
-        var (left, top, width) = (instance.Get(P.Left), instance.Get(P.Top), instance.Get(P.Width));
+        var (left, top, had) = (instance.Get(P.Left), instance.Get(P.Top), instance.Get(P.Width));
         var wraps = instance.Get(P.WordWrap);
-        var across = widthSet ? width : Whole(width);
+        var across = widthSet || !width ? had : Whole(had);
         var lines = Wrapped.Of(font, shown, wraps ? across - border : double.PositiveInfinity);
         wrapped = wraps ? lines : null;
         // An empty caption is a space wide.
         var widest = shown.Length == 0 ? font.Width(" ") : lines.Widths.Max();
-        var fitted = !wraps || widest > across - border ? widest + border : across;
+        var fitted = !width ? had : !wraps || widest > across - border ? widest + border : across;
         var at = instance.Get(P.Alignment) switch
         {
-            ModelTextAlignment.RightJustify => Whole(left + width) - fitted,
-            ModelTextAlignment.Center => Whole(left + (width - fitted) / 2),
+            _ when !width => left,
+            ModelTextAlignment.RightJustify => Whole(left + had) - fitted,
+            ModelTextAlignment.Center => Whole(left + (had - fitted) / 2),
             _ => Whole(left),
         };
         fitting = true;
         try
         {
-            instance.Set(P.Width, fitted).Set(P.Height, lines.Widths.Length * font.Line + border);
+            instance.Set(P.Width, fitted);
+            if (height && !FormLayout.Stretches(instance, across: false))
+                instance.Set(P.Height, lines.Widths.Length * font.Line + border);
             // A label its margin places stays placed by it where its edge does not move.
             if (at != left && !FormLayout.Decides(instance, P.Left))
                 instance.Set(P.Left, at);

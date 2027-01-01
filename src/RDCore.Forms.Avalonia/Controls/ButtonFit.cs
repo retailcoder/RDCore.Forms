@@ -11,7 +11,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 // The size a button with AutoSize takes: its caption as shown, in its font, and its picture beside or above it, inside what it draws around them. It
 // takes it as a program or a designer sets one of them, and not as its form loads, so that a form shows at the size its file gives it: only a width
 // or a height that a document in the format 2026.1 does not write is fitted as the form loads. Its top left corner stays. Where WordWrap is True it
-// keeps its width, and grows down to the caption's lines.
+// keeps its width, and grows down to the caption's lines: a height that isn't written does so again as the layout gives the button another width.
 internal static class ButtonFit
 {
     // What a button draws around its caption and its picture, and the room its caption takes around the text, in pixels, and its least height.
@@ -42,6 +42,9 @@ internal static class ButtonFit
                 || ReferenceEquals(e.Property, P.Picture) || ReferenceEquals(e.Property, P.PicturePosition)) && !Equals(e.Before, e.After);
         if (follows)
             Fit(button, frame, picture, width: true, height: true);
+        else if (ReferenceEquals(e.Property, P.Width) && !Equals(e.Before, e.After) && button.Held is { IsHeightFitted: true } && button.Get(P.WordWrap)
+            && FormLayout.Stretches(button, across: true))
+            Fit(button, frame, picture, width: false, height: true);
     }
 
     // As the button joins its form: a width or a height that isn't written, and that the layout does not give it.
@@ -53,6 +56,8 @@ internal static class ButtonFit
         var down = !button.IsSet(P.Height) && !FormLayout.Stretches(button, across: false);
         if (across || down)
             Fit(button, frame, picture, across, down);
+        if (down && button.Held is { } held)
+            held.IsHeightFitted = true;
     }
 
     private static void Fit(ComponentInstance button, Frame frame, PixelSize? picture, bool width, bool height)
@@ -71,8 +76,12 @@ internal static class ButtonFit
         var down = stacked ? pictureHeight + Gap + textHeight : Math.Max(pictureHeight, textHeight);
         if (width && (!wraps || across > inside))
             button.Set(P.Width, across + frame.Across);
-        if (height)
-            button.Set(P.Height, Math.Max(frame.LeastHeight, down + frame.Down));
+        if (!height)
+            return;
+        var isFitted = button.Held is { IsHeightFitted: true };
+        button.Set(P.Height, Math.Max(frame.LeastHeight, down + frame.Down));
+        if (isFitted)
+            button.Held!.IsHeightFitted = true;
     }
 
     // The whole pixels a text takes as Avalonia draws it, wrapped at a width.

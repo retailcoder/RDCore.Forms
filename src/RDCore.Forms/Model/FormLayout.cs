@@ -25,6 +25,8 @@ internal sealed class LayoutPlace
     public bool IsLoaded;
     public LayoutAxis X = new();
     public LayoutAxis Y = new();
+    // Whether the control's height is the one its caption takes, as its document writes none: it follows a width that the layout gives.
+    public bool IsHeightFitted;
     // The corner that the control's Left and Top count from, in the coordinates its container's controls are drawn in.
     public double OriginX;
     public double OriginY;
@@ -248,18 +250,20 @@ internal sealed class FormLayout
             && SidesOf(component, ReferenceEquals(place, P.Left)) is not (true, false));
 
     // The size a control takes of the one it was given, as a list that shows whole rows does: its distances are still those it was given.
-    public static void Settle(ComponentInstance component, PropertyDefinition<double> size, double value)
+    public static void Settle(ComponentInstance component, PropertyDefinition<double> size, double value) => Settle(component, () => component.Set(size, value));
+
+    public static void Settle(ComponentInstance component, Action change)
     {
         if (component.LayoutOfForm is not { } layout)
         {
-            component.Set(size, value);
+            change();
             return;
         }
         var outer = layout.placed;
         layout.placed = component;
         try
         {
-            component.Set(size, value);
+            change();
         }
         finally
         {
@@ -384,7 +388,7 @@ internal sealed class FormLayout
             if (ReferenceEquals(property, P.Width))
                 held.X.Own = component.Get(P.Width);
             else if (ReferenceEquals(property, P.Height))
-                held.Y.Own = component.Get(P.Height);
+                (held.Y.Own, held.IsHeightFitted) = (component.Get(P.Height), false);
         }
         if (IsInLine(component))
         {
