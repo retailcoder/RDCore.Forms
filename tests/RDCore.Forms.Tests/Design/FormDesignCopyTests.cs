@@ -133,7 +133,7 @@ public sealed class FormDesignCopyTests
     [TestMethod]
     public void Paste_OfALine_CountsInTheScaleOfTheForm()
     {
-        const string scale = " ScaleLeft=\"100\" ScaleTop=\"50\" ScaleWidth=\"960\" ScaleHeight=\"320\"";
+        const string scale = " ScaleMode=\"User\" ScaleLeft=\"100\" ScaleTop=\"50\" ScaleWidth=\"960\" ScaleHeight=\"320\"";
         var text = Form("  <Line Name=\"a\" X1=\"110\" Y1=\"60\" X2=\"130\" Y2=\"90\" />", scale);
         Assert.Contains("<Line Name=\"a1\" X1=\"126\" Y1=\"68\" X2=\"146\" Y2=\"98\" />", Applied(text, FormDesign.Paste(text, Copied(text, "a"), null, null, English)));
     }
