@@ -72,7 +72,7 @@ Un contrôle qui n'écrit aucune `Font`, sur un formulaire qui en écrit une, re
 
 - Les contrôles de chaque conteneur vont de celui du dessous à celui du dessus, ceux qui n'ont pas de fenêtre en premier. Avec `ControlsOrder="FrontToBack"`, les `Controls` du formulaire sont dans l'ordre du fichier VB6. Lorsqu'une boîte alignée, ou un contrôle sans fenêtre que le fichier place avant un contrôle qui en a une, oblige le portage à écrire les contrôles dans un autre ordre, chaque contrôle a un [`ControlsIndex`](../format/index.md#20261) qui garde sa place.
 - Une PictureBox alignée sur un bord du formulaire occupe ce bord avec `Dock`, à la même place.
-- `DefaultButtonName` et `CancelButtonName` nomment le premier bouton dont `Default` ou `Cancel` est True.
+- `DefaultButtonName` et `CancelButtonName` nomment le bouton dont `Default` ou `Cancel` est True : si le fichier le dit de deux boutons, le second, comme dans VB6.
 - Un contrôle n'écrit sa police, ses couleurs et son `RightToLeft` que s'ils diffèrent de ceux de son conteneur.
 - Un contrôle qui est au-dessus d'une boîte alignée et au-dessous d'une autre peut être dessiné au-dessus ou au-dessous des deux, car aucun ordre du document ne garde les deux.
 

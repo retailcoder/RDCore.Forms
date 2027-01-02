@@ -432,24 +432,6 @@ public sealed class DefaultCancelTests
     }
 
     [TestMethod]
-    public void OfTwoDefaultButtons_TheFirstTheFormHolds_TakesEnter()
-    {
-        var raised = UI.Run(() =>
-        {
-            var (root, text) = Form("TextBox", buttons: true);
-            root.Contents.Single(component => component.Name == "Command2").Set(P.Default, true);
-            var sink = new RecordingSink();
-            var window = Open(root, text, sink);
-            Press(window, Key.Enter);
-            var result = Raised(sink);
-            window.Close();
-            return result;
-        });
-
-        Expect.Lines(["Control1.KeyDown(Integer 13, Integer 0)", "Command1.Click"], raised);
-    }
-
-    [TestMethod]
     public void OnAFormWithNoControls_EnterAndEsc_RaiseTheFormsKeyDownKeyPressAndKeyUp()
     {
         var raised = UI.Run(() =>

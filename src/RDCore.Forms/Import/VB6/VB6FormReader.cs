@@ -761,6 +761,8 @@ public static partial class VB6FormReader
             if (TryConvert(definition.ValueType, literal, out var value)
                 && instance.TryRead(definition, CodeUnits.IsExtent(definition) && value is double twips ? Units.FromTwips(twips) : value))
             {
+                // Of two default or cancel buttons, VB6 keeps the one that is later in the file.
+                DialogButtons.TakeFromTheOthers(instance, definition, value);
                 return;
             }
 

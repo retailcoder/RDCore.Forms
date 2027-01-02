@@ -144,7 +144,8 @@ public sealed class ComponentInstance
     // What the layout knows of the component.
     internal LayoutPlace? Held { get; set; }
 
-    private ComponentInstance Root
+    // The form's root, or the topmost component this one is in where it is on no form.
+    internal ComponentInstance Root
     {
         get
         {
@@ -637,6 +638,7 @@ public sealed class ComponentInstance
 
     private void Assign(PropertyDefinition property, object? value)
     {
+        DialogButtons.TakeFromTheOthers(this, property, value);
         foreach (var step in property.Assignment(this, value))
             Store(step, property);
     }

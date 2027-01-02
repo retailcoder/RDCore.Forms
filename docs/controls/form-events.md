@@ -208,7 +208,7 @@ A form names its default button in `DefaultButtonName` and its cancel button in 
 - A UserControl whose `DefaultCancel` is True can be named.
 - A program that renames a button it added with `Controls.Add` renames it in these properties too.
 
-A form in the former format can say it on its buttons instead: where it sets no `DefaultButtonName`, it reads the name of the first CommandButton whose `Default` is True, and `CancelButtonName` the one whose `Cancel` is True. A VB6 form that is not ported has `Default` and `Cancel` only. A form in the format 2026.1 has neither: `Default="True"` is an unknown attribute there.
+A form in the former format can say it on its buttons instead: where it sets no `DefaultButtonName`, it reads the name of the first CommandButton whose `Default` is True, and `CancelButtonName` the one whose `Cancel` is True. A VB6 form that is not ported has `Default` and `Cancel` only. As in VB6, code that sets one of them to True on a button makes it False on the button that had it, and one button can have both. A form in the format 2026.1 has neither: `Default="True"` is an unknown attribute there.
 
 > [!NOTE]
 > **Not implemented.** Enter and Esc raise nothing on a placed UserControl that is named.
@@ -235,7 +235,7 @@ Private Sub Text1_KeyDown(KeyCode As Integer, Shift As Integer)
 End Sub
 ```
 
-Where a form names none and more than one CommandButton has `Default` or `Cancel` True, the first the form holds takes the key. A default or cancel button that is hidden or disabled takes no key: Enter and Esc go to the focused control as other keys do. Neither case was measured with VB6: these two rules are RDForms' own.
+Where a VB6 form's file has `Default` or `Cancel` True on two buttons, the later one in the file has it, as in VB6. Where a form file in the former format does, the first one takes the key. A default or cancel button that is hidden or disabled takes no key, as in VB6: Enter and Esc go to the focused control as other keys do.
 
 What a character typed in a ListBox selects is on the [Lists](lists.md) page.
 
