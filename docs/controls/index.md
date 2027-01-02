@@ -148,6 +148,20 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |Tab order|One order across the whole form, by `TabIndex`, the order of `FormDefinition.Controls` deciding a tie. A `TabIndex` past the last place takes the first free place, in the same order.|
 |Focus|Tab skips a control that takes no focus (a Label, a Frame, an Image, a Timer, a Shape, a Line or a Data control), one whose `TabStop` is False, and one that is hidden or disabled or in a hidden or disabled container.|
 
+## The RDForms library
+
+The `RDForms` library declares, for each class, the members that an object of it answers. In code that names the class, as `Dim Box As RDForms.TextBox` does, any other name is an error where the code is compiled. Through an `Object` or a `Control`, it is an error when the line runs, 438 for most names. In a form's own code without `Option Explicit`, a bare name that the form does not have is a new variable, as any unknown name is.
+
+A few names are taken through an `Object` or a `Control` though the class does not declare them: `Default` and `Cancel` of a CommandButton, and `Align` of a PictureBox, a ProgressBar, a Data control and a StatusBar. RDForms names them `DefaultButtonName`, `CancelButtonName` and `Dock`.
+
+Some classes differ:
+
+- A `Form`, an `MDIForm`, a `UserControl` and a `PropertyPage` take names that they do not declare, as their controls are members of them by their names.
+- `Control` holds a control of any class, and takes a name that it does not declare.
+- No program can have an object of an `MDIForm`, a `UserControl`, a `PropertyPage` or a `ReturnEffect`: these classes declare all that the legacy libraries and RDForms' model describe for them.
+
+The `VB`, `MSForms` and `MSComctlLib` libraries describe what is not ported, and declare every member that VB6, Microsoft Forms 2.0 and the Windows Common Controls 6.0 do.
+
 ## RDForms.Units
 
 The `RDForms` library has a module, `Units`, that converts a length in VBA code. A project reaches it when it references `RDForms` or has an RDForms form. The platform that runs the code computes each result; no form is needed.

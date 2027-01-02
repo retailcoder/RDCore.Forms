@@ -54,6 +54,13 @@ namespace RDCore.Forms.Libraries;
 /// <item>the model's methods, the properties a program reaches and the model's events, typed as <c>VB</c> types its additions.</item>
 /// </list>
 /// <para>
+/// A member of <c>VB</c> or <c>MSForms</c> that no object of the class answers is not declared: a TextBox of RDForms has no <c>LinkTopic</c>.
+/// The class is not extensible either (<see cref="ClassDescription.IsExtensible"/>), so a name it does not declare is an error where the code is
+/// compiled. A Form, an MDIForm, a UserControl and a PropertyPage are extensible, as their controls are members of them by their names, and so is
+/// <c>RDForms.Control</c>, whose object is a control of any class. No program can have an object of an MDIForm, a UserControl, a PropertyPage or a
+/// ReturnEffect: these keep every member that the legacy libraries and the model describe for them.
+/// </para>
+/// <para>
 /// A class that no legacy class ports to takes the model's default member as its own. <c>RDForms</c> declares MSForms' enumerations by
 /// their names and values (<c>fmScrollAction</c>, <c>fmScrollActionNoChange</c>), so their members are constants a program names as it names
 /// MSForms'; it does not declare <c>fmPicPosition</c>, which no member takes. A type of MSForms takes the type that MSForms' port map ports it
@@ -237,6 +244,7 @@ public sealed class RDFormsLibraries : ILibrarySource
     private static readonly ClassDescription MarginClass = new()
     {
         Name = "Margin",
+        IsExtensible = false,
         Description = "A control's distances from the sides of the room it is in, in pixels.",
         Members =
         [
@@ -318,6 +326,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         var described = ClassOf(exported, "Screen")!;
         return described with
         {
+            IsExtensible = false,
             Description = "The primary screen, and the mouse pointer.",
             DefaultInterface = null,
             IsDefaultInterfaceHidden = false,
@@ -349,6 +358,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             yield return new ClassDescription
             {
                 Name = items.CollectionName,
+                IsExtensible = false,
                 Description = items.CollectionDescription,
                 Members =
                 [
@@ -361,6 +371,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             yield return new ClassDescription
             {
                 Name = items.Name,
+                IsExtensible = false,
                 Description = items.Description,
                 Members = [.. items.Members.SelectMany(member => MethodMembers(member.Definition, exported))],
             };
@@ -443,14 +454,9 @@ public sealed class RDFormsLibraries : ILibrarySource
         if (modelled is not null)
             AddFromModel(modelled, members, events, exported, defaultMember: head is null);
 
-        // A VB member the port renames is declared once, under its RDForms name: VB's Stretch is the class's PictureSizeMode.
-        if (fromVB is not null)
-        {
-            var declared = members.Select(member => member.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            members.RemoveAll(member =>
-                FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name) is { IsRenamed: true } port && declared.Contains(port.RDFormsName)
-                && !(string.Equals(member.Name, P.Alignment.Name, StringComparison.OrdinalIgnoreCase) && modelled?.Property(member.Name) is not null));
-        }
+        // Only what an object of the class answers is declared, whichever library describes it: VB's Stretch is the class's PictureSizeMode alone.
+        if (HasObjects(name))
+            members.RemoveAll(member => !IsAnswered(name, modelled, member));
 
         // VB's hidden default member of a String is the member RDForms names Value: code that writes the access out in full names it.
         if (modelled?.DefaultMember == P.TextValue.Name)
@@ -458,10 +464,20 @@ public sealed class RDFormsLibraries : ILibrarySource
                 if (members[at] is { DispId: 0, IsHidden: true } hidden && TypeOf(hidden) == "String")
                     members[at] = hidden with { WrittenAs = new RDCore.SDK.Semantics.DefaultMemberNames(null, modelled.DefaultMember) };
 
-        // MSForms' Name Let, which renames only a control a program added (FormDefinition.RenameControl).
-        for (var at = 0; at < members.Count; at++)
-            if (members[at] is { Kind: MemberKind.PropertyLet } let && string.Equals(let.Name, NameMember, StringComparison.OrdinalIgnoreCase))
-                members[at] = let with { Description = NameLetDescription };
+        // The Name Let of a control or a menu, which renames only one a program added (FormDefinition.RenameControl).
+        if (modelled is not null && modelled.Kind != ComponentKind.Root)
+        {
+            members.RemoveAll(member => member.Kind == MemberKind.PropertyLet && member.Name == NameMember);
+            var get = members.FindIndex(member => member.Name == NameMember);
+            members.Insert(get + 1, new MemberDescription
+            {
+                Name = NameMember,
+                Kind = MemberKind.PropertyLet,
+                DispId = members[get].DispId,
+                Description = NameLetDescription,
+                Parameters = [Parameter("Value", "String", byVal: true)],
+            });
+        }
 
         // RDForms names what VB calls Align Dock, on every control that has a place, and names a form's default and cancel buttons in its
         // DefaultButtonName and CancelButtonName, in place of each button's Default and Cancel. The model keeps the three for former documents.
@@ -477,6 +493,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             DefaultInterface = null,
             IsDefaultInterfaceHidden = false,
             Implements = AlsoIs(name),
+            IsExtensible = AnswersOtherNames(name),
             Members = [.. members],
             Events = [.. events],
         };
@@ -484,6 +501,48 @@ public sealed class RDFormsLibraries : ILibrarySource
 
     // The members of the legacy classes that no class of RDForms has.
     private static readonly HashSet<string> RemovedNames = new(StringComparer.OrdinalIgnoreCase) { P.Align.Name, P.Default.Name, P.Cancel.Name };
+
+    // The classes whose objects answer names that the class does not declare: a root's controls, by their names, and whatever control a Control is.
+    private static bool AnswersOtherNames(string name) => name is "Form" or "MDIForm" or "UserControl" or "PropertyPage" or FormsPortMap.ExtenderClass;
+
+    // Whether a program can have an object of the class, to ask what it answers. No form is hosted on the three other roots, and no event gives a ReturnEffect:
+    // these classes keep what the legacy libraries and the model describe.
+    private static bool HasObjects(string name) => name is not ("MDIForm" or "UserControl" or "PropertyPage" or "ReturnEffect");
+
+    // Whether an object of the class answers an accessor that a legacy library describes: one of the model's class, or what the form's host answers beside it.
+    // A property that only a form's file sets is answered: assigning it says so (error 382). A Control answers what any control does.
+    private static bool IsAnswered(string name, ComponentClass? modelled, MemberDescription member)
+    {
+        if (name == FormsPortMap.ExtenderClass)
+            return ComponentClasses.All.Any(control => control.Kind == ComponentKind.Control && IsAnswered(control.ClassName, control, member));
+        if (modelled is null)
+            return !AnsweredMembers.TryGetValue(name, out var answered) || answered.Contains(member.Name, StringComparer.OrdinalIgnoreCase);
+        if (member is { DispId: 0, IsHidden: true })
+            return modelled.DefaultMember is not null;
+        if (modelled.Method(member.Name) is { } method)
+            return member.Kind is MemberKind.PropertyGet or MemberKind.Method || method is { IsProperty: true, IsReadOnly: false };
+        return modelled.Property(member.Name) is { } property ? !modelled.IsNotAvailableAtRunTime(property)
+            : HostMembers(modelled).Contains(member.Name, StringComparer.OrdinalIgnoreCase);
+    }
+
+    // What the host of a form answers on a component beside what the model's class has.
+    private static IEnumerable<string> HostMembers(ComponentClass modelled) =>
+    [
+        NameMember,
+        .. modelled.Kind == ComponentKind.Root ? ["Controls", "Show", "Hide", "PopupMenu"] : new[] { "Index" },
+        .. modelled.HasContainer ? ["Container"] : Array.Empty<string>(),
+        .. modelled.Property(P.Font.Name) is null ? [] : new[] { "FontBold", "FontItalic", "FontName", "FontSize", "FontStrikethru", "FontUnderline" },
+        .. modelled == ComponentClasses.Form || modelled == ComponentClasses.PictureBox
+            ? ["Circle", "Cls", "CurrentX", "CurrentY", "Line", "PaintPicture", "Point", "PSet", "Scale"] : Array.Empty<string>(),
+    ];
+
+    // What the objects of a class that is not a component answer, where MSForms describes more: the rest is its designer's, or a drag's.
+    private static readonly Dictionary<string, string[]> AnsweredMembers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Controls"] = ["Add", "Clear", "Count", "Item", "Remove", "_NewEnum"],
+        ["DataObject"] = ["Clear", "GetFormat", "GetText", "SetText"],
+        ["Pages"] = ["Add", "Clear", "Count", "Enum", "Item", "Remove", "_NewEnum"],
+    };
 
     private const string ScrollBarDescription = "Provides a scroll bar, horizontal or vertical by its Orientation.";
 
@@ -532,9 +591,6 @@ public sealed class RDFormsLibraries : ILibrarySource
             // SelectedValue, though the model has a Value of its own.
             if (modelled is not null && port is { IsRenamed: true } && (modelled.Method(port.RDFormsName) is { IsProperty: true }
                 || port.Value is not null && IsPortedToAnotherProperty(port, accessors.Key, modelled)))
-                continue;
-            // MSForms declares an Alignment of a ToggleButton, which has no box to put on a side: RDForms' has no CheckAlign.
-            if (modelled is not null && port?.RDFormsName == P.CheckAlign.Name && modelled.Property(P.CheckAlign.Name) is null)
                 continue;
 
             var name = port?.RDFormsName ?? accessors.Key;
@@ -652,6 +708,9 @@ public sealed class RDFormsLibraries : ILibrarySource
         foreach (var property in modelled.Properties.Where(property => !modelled.IsNotAvailableAtRunTime(property)
             && !settings.Contains(property.Name, StringComparer.OrdinalIgnoreCase) && known.Add(property.Name)))
             added.AddRange(PropertyAccessors(property, modelled.IsReadOnlyAtRunTime(property), exported));
+        if (HasObjects(modelled.ClassName))
+            foreach (var name in HostMembers(modelled).Where(known.Add))
+                added.AddRange(SharedAccessors(name, exported)!.Select(accessor => accessor with { DispId = null }));
         members.AddRange(defaultMember
             ? added.Select(member => string.Equals(member.Name, modelled.DefaultMember, StringComparison.OrdinalIgnoreCase) ? member with { DispId = 0 } : member)
             : added);

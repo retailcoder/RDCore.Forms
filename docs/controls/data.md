@@ -43,8 +43,6 @@ A Data control has no `TabIndex`, `TabStop`, `BorderStyle`, `BackStyle`, `HelpCo
 
 |Member|Behaviour|Errors|
 |---|---|---|
-|`Database`, `Recordset`|Nothing.|Setting `Database` is 383.|
-|`EditMode`|0.|Setting it is 383.|
 |`Refresh`|Draws the control again.||
 |`UpdateRecord`, `UpdateControls`||91: the control has no recordset.|
 

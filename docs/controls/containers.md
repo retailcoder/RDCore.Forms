@@ -235,7 +235,7 @@ The names an MSForms Frame, MultiPage, Page and TabStrip take in RDForms (see [C
 |MSForms|RDForms|
 |---|---|
 |`InsideWidth` and `InsideHeight` of a Frame or a Page, in points|`ScaleWidth` and `ScaleHeight` in the MSForms port map, in pixels. A Frame and a Page have neither member in RDForms.|
-|`ScrollLeft`, `ScrollTop`, `ScrollWidth` and `ScrollHeight` of a form, a Frame or a Page, in points|The same, in pixels.|
+|`ScrollLeft`, `ScrollTop`, `ScrollWidth` and `ScrollHeight` of a form or a Frame, in points|The same, in pixels. A Page has none of them in RDForms.|
 |`TabFixedWidth` and `TabFixedHeight` of a MultiPage or a TabStrip, in points|The same, in pixels.|
 |`ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` of a TabStrip, in points|The same, in pixels.|
 |`Accelerator` of a Page or a Tab|A `&` before the access key's letter in `Caption`. An assignment of `Accelerator` from code is RDC40001.|

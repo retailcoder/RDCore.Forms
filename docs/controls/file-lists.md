@@ -103,7 +103,7 @@ Setting `ItemCount` or `List` is error 383. The items of these lists are text, s
 On Linux and macOS a drive is its root's path, such as `/`, and `Path` takes and gives that system's paths.
 
 > [!NOTE]
-> **Not implemented.** `TopIndex` is error 438.
+> **Not implemented.** These lists have no `TopIndex`.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | [CONTROLS](index.md) | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

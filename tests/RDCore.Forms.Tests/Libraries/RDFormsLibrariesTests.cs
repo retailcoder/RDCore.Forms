@@ -861,13 +861,15 @@ public sealed class RDFormsLibrariesTests
     [DataRow("Label")]
     [DataRow("Menu")]
     [DataRow("UserControl")]
-    public void APortedClass_HasTheMembersAndEventsVBDescribes_First(string name)
+    public void APortedClass_HasTheMembersOfVBsThatItKeeps_AndItsEvents_First(string name)
     {
         var described = VB().Classes.Single(declared => declared.Name == name);
         var own = Own(name);
         // A member the port renames (VB's DrawWidth, RDForms' LineWidth) is declared where VB has it, under its RDForms name.
         var members = described.Members.Select(member => FormsPortMap.VB6.MemberOf(name, member.Name) is { IsRenamed: true } port ? port.RDFormsName : member.Name)
-            .Distinct().ToArray();
+            .Distinct().Where(member => Has(own, member)).ToArray();
+
+        Assert.IsNotEmpty(members);
 
         CollectionAssert.AreEqual(members, own.Members.Select(member => member.Name).Distinct().Take(members.Length).ToArray());
         // The events RDForms replaced are not among the first: Change by Changed, BeforeUpdate and AfterUpdate by Validated, and a Click the class has none of.
@@ -884,7 +886,6 @@ public sealed class RDFormsLibrariesTests
     [DataRow("TextBox", "Name", "String")]
     [DataRow("Label", "Name", "String")]
     [DataRow("TextBox", "MultiLine", "Boolean")]
-    [DataRow("TextBox", "HideSelection", "Boolean")]
     [DataRow("TextBox", "ScrollBars", "Integer")]
     [DataRow("Form", "ScrollBars", "Integer")]
     [DataRow("Frame", "ScrollBars", "Integer")]
@@ -1043,8 +1044,7 @@ public sealed class RDFormsLibrariesTests
         var toggle = Own("ToggleButton");
 
         Assert.IsTrue(Has(toggle, "TripleState"));
-        Assert.IsTrue(Has(toggle, "BoundValue"));
-        Assert.IsTrue(Has(toggle, "OldLeft"));
+        Assert.IsTrue(Has(toggle, "Visible"));
         Assert.IsTrue(Has(toggle, "ToolTipText"));
         Assert.IsFalse(Has(toggle, "ControlTipText"));
         Assert.IsTrue(toggle.Events.Any(raised => raised.Name == "Validate"));
@@ -1052,7 +1052,7 @@ public sealed class RDFormsLibrariesTests
     }
 
     [TestMethod]
-    [DataRow("DataObject", "Clear GetFormat GetText SetText PutInClipboard GetFromClipboard StartDrag")]
+    [DataRow("DataObject", "Clear GetFormat GetText SetText")]
     [DataRow("ReturnEffect", "Value")]
     [DataRow("Tab", "Name Tag Caption ToolTipText Enabled Visible Index")]
     [DataRow("Font", "Name Size Bold Italic Underline Strikethrough Weight Charset")]
@@ -1099,13 +1099,12 @@ public sealed class RDFormsLibrariesTests
         Assert.IsTrue(containers.Values.All(type => type == "Controls"), string.Join(", ", containers));
     }
 
-    // One edge property: Appearance, with VB's Integer. A ToggleButton has no Appearance, and keeps MSForms' SpecialEffect.
+    // One edge property: Appearance, with VB's Integer.
     [TestMethod]
-    public void SpecialEffect_IsNoMemberButAToggleButtons_AndAppearanceIsAnInteger()
+    public void SpecialEffect_IsNoMember_AndAppearanceIsAnInteger()
     {
-        CollectionAssert.AreEqual(new[] { "ToggleButton" },
-            RDForms().Classes.Where(declared => Has(declared, "SpecialEffect")).Select(declared => declared.Name).ToArray());
-        foreach (var className in new[] { "Form", "Frame", "Image", "TextBox" })
+        Assert.IsFalse(RDForms().Classes.Any(declared => Has(declared, "SpecialEffect")));
+        foreach (var className in new[] { "Form", "Image", "TextBox" })
             Assert.AreEqual("Integer", Own(className).Members.Single(candidate => candidate.Name == "Appearance"
                 && candidate.Kind == MemberKind.PropertyGet).Type, className);
     }
