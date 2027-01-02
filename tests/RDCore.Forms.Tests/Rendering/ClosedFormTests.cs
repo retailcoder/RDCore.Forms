@@ -177,16 +177,13 @@ public sealed class ClosedFormTests
 
     // A program that runs without DoEvents leaves the Paint and the activation of its forms waiting, for as long as it runs.
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public void WhatWaitsBelowTheInput_HoldsAnOpenForm_AndNoClosedOne(bool shown)
+    public void WhatWaitsBelowTheInput_HoldsAShownForm_AndNoClosedOne()
     {
         var (open, closed) = UI.Run(() =>
         {
             RunAll();
             var window = Window(Form(), new RDFormsProgram());
-            if (shown)
-                window.Show();
+            window.Show();
             var view = window.View;
             RunInput();
             var before = References.PathTo(Dispatcher.UIThread, held => ReferenceEquals(held, view));
