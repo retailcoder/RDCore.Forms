@@ -20,7 +20,7 @@ The `Controls` of a Frame, of a page and of a panel that has a name is a [`Conta
 |Member|Behaviour|
 |---|---|
 |`Count`, `Item`|The controls, by index from 0 or by name without regard to case. A name is error 730 where no control in the container has it, even where another control of the form does. An index outside them is error 5.|
-|`Add`|Adds a control to the container, hidden. On a form in the format [2026.1](../format/index.md#20261), it is on top of the controls already there, and on any other form, under them. Its name must be free on the whole form (727). With no name, it takes its class's and the first free number, such as `Text1`.|
+|`Add`|Adds a control to the container, hidden. On a form in the format [2026.1](../format/index.md#20261), it is on top of the controls already there, and on any other form, under them. No other control or menu item of the form can have its name (727). With no name, it takes its class's and the first free number, such as `Text1`.|
 |`Remove`|Removes a control a program added, with the controls it holds. A control of the form's file is error 729.|
 |`Clear`|Removes them all. Where one is of the form's file, it is error 729 and none is removed.|
 
