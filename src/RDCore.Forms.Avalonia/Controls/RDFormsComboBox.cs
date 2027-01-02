@@ -13,8 +13,8 @@ using Avalonia.Interactivity;
 using Avalonia.Controls.Presenters;
 using Avalonia.Layout;
 using Avalonia.Styling;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
 
@@ -998,7 +998,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         if (matches.Count == 0)
         {
             if (narrowed is not null)
-                Dispatcher.UIThread.Post(CloseUnmatched);
+                WaitingWork.Post(this, CloseUnmatched);
             return;
         }
         // A narrowed list shows its matches from its first row, not its top.

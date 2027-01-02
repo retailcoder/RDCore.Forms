@@ -4,7 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
-using Avalonia.Threading;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
 
@@ -118,7 +118,7 @@ internal sealed class RDFormsScroller : ScrollViewer
         if (posted)
             return;
         posted = true;
-        Dispatcher.UIThread.Post(RaiseScrolled);
+        WaitingWork.Post(this, RaiseScrolled);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

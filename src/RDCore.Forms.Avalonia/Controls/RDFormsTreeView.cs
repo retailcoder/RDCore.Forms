@@ -3,7 +3,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.Threading;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
 
@@ -285,7 +285,7 @@ public sealed class RDFormsTreeView : Control, IRaisesKeyEvents
         if (waiting)
             return;
         waiting = true;
-        Dispatcher.UIThread.Post(Update);
+        WaitingWork.Post(this, Update);
     }
 
     private void Update()

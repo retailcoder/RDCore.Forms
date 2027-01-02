@@ -122,7 +122,7 @@ internal sealed class RDFormsFormInside : DockPanel
     {
         if (UnloadRequestHandler is not { } handler)
             return Unloads(mode);
-        Dispatcher.UIThread.Post(() => handler(mode));
+        WaitingWork.Post(this, () => handler(mode));
         return false;
     }
 
@@ -240,6 +240,7 @@ internal sealed class RDFormsFormInside : DockPanel
         follows = false;
         View.Form.ControlAdded -= OnControlAdded;
         View.Form.ControlRemoved -= OnControlRemoved;
+        WaitingWork.LetGo(this);
         View.LetGo();
         MenuBar.LetGo();
         Root.PropertyChanged -= OnControlChanged;
@@ -746,7 +747,7 @@ internal sealed class RDFormsFormInside : DockPanel
         if (ReferenceEquals(control, View))
         {
             if (!ReferenceEquals(Program.Active, this))
-                Dispatcher.UIThread.Post(frame.Activate);
+                WaitingWork.Post(this, frame.Activate);
             return;
         }
         if (!CanTakeTheFocus(control))
@@ -754,7 +755,7 @@ internal sealed class RDFormsFormInside : DockPanel
         if (!ReferenceEquals(Program.Active, this))
         {
             activeControl = control;
-            Dispatcher.UIThread.Post(frame.Activate);
+            WaitingWork.Post(this, frame.Activate);
         }
         else if (move is { Stage: MoveStage.Asking } asking)
         {
@@ -792,7 +793,7 @@ internal sealed class RDFormsFormInside : DockPanel
                 move = null;
                 throw new FormErrorException(FormError.InvalidProcedureCall);
             case MoveAnswer.Allowed:
-                Dispatcher.UIThread.Post(() => Arrive(started));
+                WaitingWork.Post(this, () => Arrive(started));
                 break;
         }
     }
@@ -813,7 +814,7 @@ internal sealed class RDFormsFormInside : DockPanel
                 move = null;
                 throw new FormErrorException(FormError.InvalidPropertyValue);
             case MoveAnswer.Allowed when !ReferenceEquals(asking.To, from):
-                Dispatcher.UIThread.Post(() => Arrive(asking));
+                WaitingWork.Post(this, () => Arrive(asking));
                 break;
             case MoveAnswer.Allowed:
                 move = null;
@@ -1036,7 +1037,7 @@ internal sealed class RDFormsFormInside : DockPanel
             move = null;
             return true;
         }
-        Dispatcher.UIThread.Post(() => Arrive(moving));
+        WaitingWork.Post(this, () => Arrive(moving));
         return false;
     }
 

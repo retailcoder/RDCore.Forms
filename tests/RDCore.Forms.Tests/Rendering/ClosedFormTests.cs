@@ -1,6 +1,9 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using Microsoft.Extensions.Time.Testing;
 using RDCore.Forms.Avalonia.Controls;
@@ -176,43 +179,91 @@ public sealed class ClosedFormTests
         Assert.IsNull(inModel, $"the closed form's model holds a control: {inModel}");
     }
 
-    // A program that runs without DoEvents leaves the Paint and the timers' ticks of its forms waiting, for as long as it runs.
+    // What leaves work of a form's waiting on the UI thread, after the form is shown and all that waited is done.
+    private static readonly Dictionary<string, Action<RDFormsFormWindow, FormDefinition, FakeTimeProvider>> Causes = new()
+    {
+        ["a Paint"] = (_, form, _) => form.Find("Picture1")!.Set(P.Width, 100d),
+        ["a Timer's tick"] = (_, _, clock) => clock.Advance(TimeSpan.FromSeconds(1)),
+        ["an activation"] = (window, _, _) =>
+        {
+            window.Hide();
+            RunAll();
+            window.Show();
+        },
+        ["a TreeView's rows"] = (_, form, _) => form.Find("Tree1")!.Set(P.TreeItems, [new TreeItem("a")]),
+        ["a ListBox's top, after a layout"] = (window, form, _) =>
+        {
+            form.Find("List1")!.Set(P.Items, [.. Enumerable.Range(0, 20).Select(item => new ListItem($"item{item}"))]);
+            window.UpdateLayout();
+        },
+        ["a Frame's Scroll"] = (window, form, _) => ((RDFormsFrame)window.View.ControlOf(form.Find("Frame1")!)!).Scroller.Offset = new Vector(0, 30),
+        ["a ComboBox's list to close"] = (window, form, _) =>
+        {
+            form.Find("Combo1")!.Set(P.Items, [new("Oak")]);
+            window.View.ControlOf(form.Find("Combo1")!)!.Focus();
+            RunAll();
+            window.KeyTextInput("o");
+            RunAll();
+            window.KeyTextInput("z");
+        },
+        ["SetFocus"] = (window, form, _) => window.Invoke(form.Find("Option1")!, Methods.SetFocus, []),
+        ["SetFocus, another form active"] = (window, form, _) =>
+        {
+            var other = Window(Form("Form2"), window.Program);
+            other.Show();
+            RunAll();
+            window.Invoke(form.Find("Option1")!, Methods.SetFocus, []);
+            other.Close();
+        },
+        ["an unload its host is asked for"] = (window, _, _) =>
+        {
+            window.UnloadRequestHandler = _ => window.Unload();
+            // Off Avalonia's public API: reached as the window system reaches it.
+            ((Func<WindowCloseReason, bool>)typeof(IWindowImpl).GetProperty("Closing")!.GetValue(window.PlatformImpl)!)(WindowCloseReason.WindowClosing);
+        },
+    };
+
+    public static IEnumerable<object[]> CauseNames => Causes.Keys.Select(name => new object[] { name });
+
+    // A program that runs without DoEvents has only its calls made on the UI thread, at the priority Send: whatever else its forms left there waits for as
+    // long as it runs.
     [TestMethod]
-    [DataRow(false, DisplayName = "its first Paint")]
-    [DataRow(true, DisplayName = "a tick of its Timer")]
-    public void WhatWaitsBelowTheInput_HoldsAShownForm_AndNoClosedOne(bool tick)
+    [DynamicData(nameof(CauseNames))]
+    public void WorkThatWaits_HoldsAnOpenForm_AndNoClosedOne(string cause)
     {
         var (open, closed) = UI.Run(() =>
         {
-            RunAll();
-            var window = Window(Form(), new RDFormsProgram());
-            var clock = new FakeTimeProvider();
+            var form = Form();
+            form.Find("Frame1")!.Set(P.ContainerScrollBars, ScrollBars.Vertical).Set(P.ScrollHeight, 400d);
+            var (window, clock) = (Window(form, new RDFormsProgram()), new FakeTimeProvider());
             RDFormsControl.SetTimeProvider(window, clock);
             window.Show();
+            RunAll();
             var view = window.View;
-            if (tick)
-            {
-                RunAll();
-                clock.Advance(TimeSpan.FromSeconds(1));
-            }
-            RunInput();
-            var before = References.PathTo(Dispatcher.UIThread, held => ReferenceEquals(held, view));
+            Causes[cause](window, form, clock);
+            Dispatcher.UIThread.RunJobs(DispatcherPriority.Send);
+            var before = WaitingWorkThatHolds(view);
             window.Close();
-            RunInput();
-            var after = References.PathTo(Dispatcher.UIThread, held => ReferenceEquals(held, view));
+            Dispatcher.UIThread.RunJobs(DispatcherPriority.Send);
+            var after = WaitingWorkThatHolds(view);
             RunAll();
             return (before, after);
         });
 
-        Assert.IsNotNull(open, "premise: the walk finds a form for which something waits");
+        Assert.IsNotNull(open, "premise: nothing waits for the open form");
         Assert.IsNull(closed, $"what waits holds the closed form: {closed}");
+    }
 
-        static void RunInput()
-        {
-            Dispatcher.UIThread.RunJobs(DispatcherPriority.Input);
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            Dispatcher.UIThread.RunJobs(DispatcherPriority.Input);
-        }
+    // The way to a form's view from a job of RDForms' own in the dispatcher's queue. Avalonia's own jobs are let through as the program closes the form.
+    private static string? WaitingWorkThatHolds(RDFormsFormView view)
+    {
+        string? path = null;
+        _ = References.PathTo(Dispatcher.UIThread, held =>
+            held is DispatcherOperation { Status: DispatcherOperationStatus.Pending } job
+            && typeof(DispatcherOperation).GetField("Callback", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(job) is Delegate { Target: { } target }
+            && target.GetType().Assembly == typeof(RDFormsFormWindow).Assembly
+            && (path = References.PathTo(target, each => ReferenceEquals(each, view))) is not null);
+        return path;
     }
 
     // The walk finds what is held: without this, a walk that reaches nothing would pass every test here.

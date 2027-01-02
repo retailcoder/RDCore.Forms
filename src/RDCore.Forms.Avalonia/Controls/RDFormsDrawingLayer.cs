@@ -5,6 +5,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Drawing;
 using RDCore.Forms.Model;
@@ -56,7 +57,7 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
     private int[]? paintedPixels;
     private PixelSize inside;
     private bool attached;
-    private WaitingPost? waitingPaint;
+    private bool paintPending;
 
     /// <summary>
     /// Creates the drawing surface of a form's root or a PictureBox.
@@ -574,8 +575,6 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         attached = false;
-        waitingPaint?.LetGo();
-        waitingPaint = null;
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -616,14 +615,15 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
     // window does under its user's drag, raises one.
     private void PostPaint()
     {
-        if (waitingPaint is not null || Component.Class.Has(P.AutoRedraw) && Component.Get(P.AutoRedraw))
+        if (paintPending || Component.Class.Has(P.AutoRedraw) && Component.Get(P.AutoRedraw))
             return;
-        waitingPaint = WaitingPost.Background(() =>
+        paintPending = true;
+        WaitingWork.Post(this, () =>
         {
-            waitingPaint = null;
+            paintPending = false;
             if (attached)
                 RDFormsControl.RaiseFor(this, Component, Events.Paint);
-        });
+        }, DispatcherPriority.Background);
     }
 
     private int LineWidth => Component.Class.Has(P.LineWidth) ? Component.Get(P.LineWidth) : 1;

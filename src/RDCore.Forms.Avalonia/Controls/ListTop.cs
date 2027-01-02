@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Threading;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -152,7 +152,7 @@ internal sealed class ListTop
     {
         // A layout that changes the extent or the rows shown scrolls the viewer to the top again: nobody scrolled.
         if (e.Property == ScrollViewer.ExtentProperty || e.Property == ScrollViewer.ViewportProperty)
-            Dispatcher.UIThread.Post(Place);
+            WaitingWork.Post(owner, Place);
         // A viewer not laid out, or hidden, shows no rows: its offset says nothing of the top.
         if (e.Property != ScrollViewer.OffsetProperty || placing || viewer is null || viewer.Viewport.Height <= 0)
             return;
@@ -175,7 +175,7 @@ internal sealed class ListTop
         if (posted)
             return;
         posted = true;
-        Dispatcher.UIThread.Post(Settle);
+        WaitingWork.Post(owner, Settle);
     }
 
     private void Settle()
