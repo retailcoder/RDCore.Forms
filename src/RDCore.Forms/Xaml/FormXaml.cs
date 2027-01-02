@@ -202,8 +202,8 @@ public static class FormXaml
     /// <param name="name">The component's name, matched ignoring case.</param>
     /// <returns>
     /// The ranges, in the document's order: one for the <c>Name</c> of each component of the form that <see cref="Read(string)"/> reads with
-    /// that name, the root and menu items included, and each element of a control array, which all have the array's name, but of no page where
-    /// anything else has it: a page's name is one among its MultiPage's pages, not among the form's; and, where a
+    /// that name, the root and menu items included, and each element of a control array, which all have the array's name. Pages are among them only
+    /// where no other component has the name, as a page's name is one among its MultiPage's pages and not among the form's; and, where a
     /// menu item of the form has the name, one for each <c>ContextMenu</c> attribute, on the form or on a control, that has it; and,
     /// where a button of the form has the name, one for each of <c>DefaultButtonName</c> and <c>CancelButtonName</c> that names it,
     /// without the index of an element of a control array. The
