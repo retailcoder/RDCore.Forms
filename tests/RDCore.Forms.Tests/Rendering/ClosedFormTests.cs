@@ -1,7 +1,11 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Platform;
 using Avalonia.Threading;
+using Microsoft.Extensions.Time.Testing;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Drawing;
@@ -173,6 +177,89 @@ public sealed class ClosedFormTests
 
         Assert.IsNull(inProgram, $"the program holds the closed form: {inProgram}");
         Assert.IsNull(inModel, $"the closed form's model holds a control: {inModel}");
+    }
+
+    // What leaves work of a form waiting on the UI thread, after the form is shown and all that waited is done.
+    private static readonly Dictionary<string, Action<RDFormsFormWindow, FormDefinition, FakeTimeProvider>> Causes = new()
+    {
+        ["a Paint"] = (_, form, _) => form.Find("Picture1")!.Set(P.Width, 100d),
+        ["a Timer's tick"] = (_, _, clock) => clock.Advance(TimeSpan.FromSeconds(1)),
+        ["an activation"] = (window, _, _) =>
+        {
+            window.Hide();
+            RunAll();
+            window.Show();
+        },
+        ["a TreeView's rows"] = (_, form, _) => form.Find("Tree1")!.Set(P.TreeItems, [new TreeItem("a")]),
+        ["a ListBox's top, after a layout"] = (window, form, _) =>
+        {
+            form.Find("List1")!.Set(P.Items, [.. Enumerable.Range(0, 20).Select(item => new ListItem($"item{item}"))]);
+            window.UpdateLayout();
+        },
+        ["a Frame's Scroll"] = (window, form, _) => ((RDFormsFrame)window.View.ControlOf(form.Find("Frame1")!)!).Scroller.Offset = new Vector(0, 30),
+        ["a ComboBox's list to close"] = (window, form, _) =>
+        {
+            form.Find("Combo1")!.Set(P.Items, [new("Oak")]);
+            window.View.ControlOf(form.Find("Combo1")!)!.Focus();
+            RunAll();
+            window.KeyTextInput("o");
+            RunAll();
+            // Not by KeyTextInput, which does all the work that waits.
+            window.FocusManager!.GetFocusedElement()!.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = "z" });
+        },
+        ["SetFocus"] = (window, form, _) => window.Invoke(form.Find("Option1")!, Methods.SetFocus, []),
+        ["SetFocus, another form active"] = (window, form, _) =>
+        {
+            var other = Window(Form("Form2"), window.Program);
+            other.Show();
+            RunAll();
+            window.Invoke(form.Find("Option1")!, Methods.SetFocus, []);
+            other.Close();
+        },
+        ["an unload its host is asked for"] = (window, _, _) =>
+        {
+            window.UnloadRequestHandler = _ => window.Unload();
+            // Off Avalonia's public API: reached as the window system reaches it.
+            ((Func<WindowCloseReason, bool>)typeof(IWindowImpl).GetProperty("Closing")!.GetValue(window.PlatformImpl)!)(WindowCloseReason.WindowClosing);
+        },
+    };
+
+    public static IEnumerable<object[]> CauseNames => Causes.Keys.Select(name => new object[] { name });
+
+    // A program that runs without DoEvents has only its calls made on the UI thread, at the priority Send: whatever else its forms left there waits for as
+    // long as it runs, after they are closed too.
+    [TestMethod]
+    [DynamicData(nameof(CauseNames))]
+    public void WorkThatWaits_HoldsNoForm(string cause)
+    {
+        var (waiting, path) = UI.Run(() =>
+        {
+            var form = Form();
+            form.Find("Frame1")!.Set(P.ContainerScrollBars, ScrollBars.Vertical).Set(P.ScrollHeight, 400d);
+            var (window, clock) = (Window(form, new RDFormsProgram()), new FakeTimeProvider());
+            RDFormsControl.SetTimeProvider(window, clock);
+            window.Show();
+            RunAll();
+            Causes[cause](window, form, clock);
+            Dispatcher.UIThread.RunJobs(DispatcherPriority.Send);
+            var targets = TargetsOfWaitingWork();
+            var path = targets.Select(target => References.PathTo(target, held => ReferenceEquals(held, window.View))).FirstOrDefault(each => each is not null);
+            window.Close();
+            RunAll();
+            return (targets.Count, path);
+        });
+
+        Assert.AreNotEqual(0, waiting, "premise: nothing of RDForms waits");
+        Assert.IsNull(path, $"what waits holds the form: {path}");
+    }
+
+    // What the jobs of RDForms in the dispatcher's queue are called on. Avalonia's own jobs are the host's to let through as it closes a form.
+    private static List<object> TargetsOfWaitingWork()
+    {
+        const BindingFlags NotPublic = BindingFlags.Instance | BindingFlags.NonPublic;
+        var jobs = (IEnumerable<DispatcherOperation>)typeof(Dispatcher).GetMethod("GetJobs", NotPublic)!.Invoke(Dispatcher.UIThread, null)!;
+        return [.. jobs.Select(job => (typeof(DispatcherOperation).GetField("Callback", NotPublic)!.GetValue(job) as Delegate)?.Target).OfType<object>()
+            .Where(target => target.GetType().Assembly == typeof(RDFormsFormWindow).Assembly)];
     }
 
     // The walk finds what is held: without this, a walk that reaches nothing would pass every test here.

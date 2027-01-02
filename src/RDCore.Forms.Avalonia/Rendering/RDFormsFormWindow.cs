@@ -682,7 +682,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         // X11 tells the activation later, or not at all for a window hidden and shown again at once, which it had active all along. What is on
         // its way comes first, and a form that has raised its Activate by then raises no other.
         else
-            Dispatcher.UIThread.Post(TakeActivationWhileActive, DispatcherPriority.Background);
+            WaitingWork.Post(inside, TakeActivationWhileActive, DispatcherPriority.Background);
     }
 
     // A handler called since the window was activated can have hidden it, or activated another one.

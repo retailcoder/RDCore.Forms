@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
 
@@ -119,7 +120,7 @@ public sealed class RDFormsTimer : Control
     {
         if (Interlocked.Exchange(ref pending, 1) == 1)
             return;
-        Dispatcher.UIThread.Post(() => Tick(token), DispatcherPriority.Background);
+        WaitingWork.Post(this, () => Tick(token), DispatcherPriority.Background);
     }
 
     private void Tick(object token)

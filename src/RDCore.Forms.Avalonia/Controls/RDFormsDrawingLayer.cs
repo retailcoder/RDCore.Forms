@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Drawing;
 using RDCore.Forms.Model;
 using P = RDCore.Forms.Model.Properties;
@@ -617,7 +618,7 @@ public sealed class RDFormsDrawingLayer : Control, IDrawingSurface
         if (paintPending || Component.Class.Has(P.AutoRedraw) && Component.Get(P.AutoRedraw))
             return;
         paintPending = true;
-        Dispatcher.UIThread.Post(() =>
+        WaitingWork.Post(this, () =>
         {
             paintPending = false;
             if (attached)
