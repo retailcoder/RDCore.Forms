@@ -7,7 +7,7 @@ namespace RDCore.Forms.Tests.Model;
 public sealed class ItemCollectionTests
 {
     [TestMethod]
-    public void AnItem_IsTheSameItem_AfterItIsRenamedAndAnotherAddedBeforeIt_AndAnEmptyNameFindsIt()
+    public void AnItem_IsTheSameItem_AfterItIsRenamedAndAnotherAddedBeforeIt_AndAnEmptyNameFindsNone()
     {
         var items = StatusBarItems.Of(new ComponentInstance(ComponentClasses.StatusBar, "StatusBar1"));
         items.Add("a");
@@ -18,8 +18,8 @@ public sealed class ItemCollectionTests
         items.Add("First", index: 0);
 
         Assert.AreEqual(2, items.IndexOf(held));
-        Assert.AreEqual(2, items.IndexOf(""));
-        items.Remove("");
+        Assert.AreEqual(-1, items.IndexOf(""));
+        items.Remove(2);
         Assert.AreEqual(-1, items.IndexOf(held));
     }
 

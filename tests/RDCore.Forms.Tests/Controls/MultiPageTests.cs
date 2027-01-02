@@ -238,12 +238,13 @@ public sealed class MultiPageTests
             multiPage.Set(P.SelectedIndex, 1);
             var window = new RDFormsFormWindow(form, TestLetCoercion.Instance);
             object? Read(string member) => window.Invoke(multiPage, multiPage.Class.Method(member)!, []).AsObject();
-            int Error(string member) => Assert.ThrowsExactly<FormErrorException>(
-                () => window.Assign(multiPage, multiPage.Class.Method(member)!, [], FormValue.Nothing)).Error.Number;
+            int Error(string member, FormValue value) => Assert.ThrowsExactly<FormErrorException>(
+                () => window.Assign(multiPage, multiPage.Class.Method(member)!, [], value)).Error.Number;
 
             var pages = ((Pages)Read("Pages")!).Count;
             var selected = (Read("SelectedItem") as ComponentInstance)?.Name;
-            var errors = $"{Error("Pages")} {Error("SelectedItem")} {Error("ClientLeft")} {Error("ClientTop")} {Error("ClientWidth")} {Error("ClientHeight")}";
+            var errors = string.Join(" ", Error("Pages", FormValue.Nothing), Error("SelectedItem", FormValue.Nothing), Error("ClientLeft", FormValue.FromDouble(1)),
+                Error("ClientTop", FormValue.FromDouble(1)), Error("ClientWidth", FormValue.FromDouble(1)), Error("ClientHeight", FormValue.FromDouble(1)));
             Pages.Of(form, multiPage).Clear();
             return (pages, selected, Read("SelectedItem"), errors);
         });
