@@ -512,7 +512,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// assigned the value of the item to select: error 380 for a value no item has, and error 13 for an object or an array (see
     /// <see cref="RDFormsListBox.SelectedValue"/> and <see cref="RDFormsComboBox.SelectedValue"/>). <c>ItemsSource</c>, an RD-VBA addition, is an
     /// object too: an array of <see cref="FormValue"/> of two dimensions, its rows, then the cells of each, or <c>Null</c> for no rows. Assigned, it
-    /// replaces every item: <c>Nothing</c> and <c>Empty</c> leave none, any other value is error 380, and a cell that is an object or an array is error 13.
+    /// replaces every item: <c>Nothing</c> leaves none, a value that is no array, <c>Empty</c> and <c>Null</c> included, is error 381, an array of another
+    /// shape is error 380, and a cell that is an object or an array is error 13.
     /// <c>SelectedIndex</c> and <c>ItemCount</c> are Longs. <c>NewIndex</c>, <c>SelCount</c> and <c>TopIndex</c> are Integers,
     /// and past 32767 each is a Long: RDForms sets this rule.
     /// </para>

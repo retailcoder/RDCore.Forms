@@ -117,14 +117,16 @@ internal static class ListMembers
         return FormValue.FromObject(rows);
     }
 
-    // The items that an ItemsSource gives a list, in order in a Sorted list: none for Empty and Nothing. A value that is not rows is 380, and a cell that is an
-    // object or an array 13.
+    // The items that an ItemsSource gives a list, in order in a Sorted list: none for Nothing. As MS-VBA's List, a value that is no array is 381, Empty and
+    // Null included, and an array of another shape 380. A cell that is an object or an array is 13.
     public static IReadOnlyList<ListItem> ItemsOf(ComponentInstance instance, FormValue value)
     {
-        if (value is { Kind: FormValueKind.Empty } or { Kind: FormValueKind.Object, ClrValue: null })
+        if (value is { Kind: FormValueKind.Object, ClrValue: null })
             return [];
         if (value is not { Kind: FormValueKind.Object, ClrValue: FormValue[,] rows })
-            throw new FormErrorException(FormError.InvalidPropertyValue);
+            throw new FormErrorException(value.Kind == FormValueKind.Array || value.ClrValue is Array
+                ? FormError.InvalidPropertyValue
+                : FormError.InvalidPropertyArrayIndex);
         if (rows.Cast<FormValue>().Any(cell => cell.Kind is FormValueKind.Object or FormValueKind.Array))
             throw new FormErrorException(FormError.TypeMismatch);
         var items = Enumerable.Range(0, rows.GetLength(0)).Select(row =>

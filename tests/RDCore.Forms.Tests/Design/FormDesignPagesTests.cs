@@ -126,7 +126,31 @@ public sealed class FormDesignPagesTests
         StringAssert.StartsWith(elements[new("Page1", null)], "<Label");
     }
 
-    // A name alone does not say which page is meant, and a control can have it.
+    [TestMethod]
+    [DataRow(Former)]
+    [DataRow(Latest)]
+    public void APageWithANameOfItsOwn_IsFoundByIt(string format)
+    {
+        var document = $"""
+            <Form {format} Name="F">
+              <MultiPage Name="M">
+                <Page Name="First" Caption="One" />
+                <Page Name="Second" Caption="Two" />
+              </MultiPage>
+              <Label Name="Second" Index="0" Caption="L" />
+            </Form>
+            """;
+
+        var edit = FormDesign.Set(document, [new("first", null)], "Caption", "New", English);
+
+        Assert.AreEqual(document.Replace("One", "New"), Applied(document, edit));
+        Assert.AreEqual(DesignControl.OfPage(new("M", null), 0), edit.Select.Single());
+        // The label of the control array has the other page's name.
+        Assert.AreEqual("L", CaptionOf(document, new("Second", 0)));
+        Assert.IsNull(FormDesign.PropertiesOf(document, [new("Second", null)], English));
+    }
+
+    // A name alone does not say which of two pages is meant, and a control goes before a page.
     [TestMethod]
     public void AName_FindsAControl_AndNoPage()
     {

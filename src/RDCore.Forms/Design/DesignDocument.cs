@@ -148,13 +148,15 @@ internal sealed class DesignDocument
     public IReadOnlyList<XObject> Written(ComponentInstance component, PropertyDefinition property) =>
         written.TryGetValue((component, property), out var places) ? places : [];
 
-    // The component of a name, or the page of the MultiPage that has the name. Several pages can have one name, so none is found by its own.
+    // The component of a name, or the page of the MultiPage that has the name. Several pages can have one name, so a page is found by its own only where
+    // nothing else has it.
     private ComponentInstance? Named(DesignControl control)
     {
         var named = Form.Find(control.Name, control.Index);
         if (control.Page is { } page)
             return named?.Class == ComponentClasses.MultiPage ? named.Contents.ElementAtOrDefault(page) : null;
-        return named?.Class == ComponentClasses.Page ? null : named;
+        return named?.Class == ComponentClasses.Page
+            && Form.Components.Count(component => string.Equals(component.Name, control.Name, StringComparison.OrdinalIgnoreCase)) > 1 ? null : named;
     }
 
     // The components of some controls, the form's root for no control. False where one is not in the form, which `missing` then names.

@@ -21,8 +21,8 @@ public sealed record DesignControl(string Name, int? Index)
     /// For a page of a MultiPage, its number among the pages, from 0; <see langword="null"/> for anything else.
     /// </summary>
     /// <remarks>
-    /// Two MultiPages can have pages of one name, and so can a page and a control. A page's name alone therefore finds no page: <see cref="Name"/> and
-    /// <see cref="Index"/> are its MultiPage's. The number is good for one text only.
+    /// <see cref="Name"/> and <see cref="Index"/> are its MultiPage's. Two MultiPages can have pages of one name, and so can a page and a control, so a
+    /// page's own name finds it only where no other page and no control has that name. The number is good for one text only.
     /// </remarks>
     public int? Page { get; init; }
 
