@@ -136,7 +136,7 @@ public sealed class ListItemsSourceTests
 
         int Refused(FormValue value) => Assert.ThrowsExactly<FormErrorException>(() => shown.Source = value).Error.Number;
 
-        // MS-VBA's List: 381 for a value that is no array, 380 for an array of a shape it does not take.
+        // MS-VBA's List: 381 for a value that is not an array, 380 for an array of a shape it does not take.
         Assert.AreEqual(381, Refused(FormValue.Empty));
         Assert.AreEqual(381, Refused(FormValue.Null));
         Assert.AreEqual(381, Refused(Oak));

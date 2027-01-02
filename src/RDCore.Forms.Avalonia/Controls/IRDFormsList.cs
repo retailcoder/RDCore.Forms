@@ -117,7 +117,7 @@ internal static class ListMembers
         return FormValue.FromObject(rows);
     }
 
-    // The items that an ItemsSource gives a list, in order in a Sorted list: none for Nothing. As MS-VBA's List, a value that is no array is 381, Empty and
+    // The items that an ItemsSource gives a list, in order in a Sorted list: none for Nothing. As MS-VBA's List, a value that is not an array is 381, Empty and
     // Null included, and an array of another shape 380. A cell that is an object or an array is 13.
     public static IReadOnlyList<ListItem> ItemsOf(ComponentInstance instance, FormValue value)
     {
