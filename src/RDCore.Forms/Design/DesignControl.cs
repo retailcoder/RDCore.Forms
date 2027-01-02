@@ -3,8 +3,8 @@ namespace RDCore.Forms.Design;
 /// <summary>
 /// The name of a control in a form's document, as a designer names it, or the number of a panel without a name.
 /// </summary>
-/// <param name="Name">The control's name; empty for a panel without one.</param>
-/// <param name="Index">Its index in its control array; <see langword="null"/> outside one.</param>
+/// <param name="Name">The control's name; empty for a panel without one, and the MultiPage's for a page.</param>
+/// <param name="Index">The index in its control array of the control that has the name; <see langword="null"/> outside one.</param>
 public sealed record DesignControl(string Name, int? Index)
 {
     /// <summary>
@@ -18,9 +18,31 @@ public sealed record DesignControl(string Name, int? Index)
     public int? Panel { get; init; }
 
     /// <summary>
+    /// For a page of a MultiPage, its number among the pages, from 0; <see langword="null"/> for anything else.
+    /// </summary>
+    /// <remarks>
+    /// Two MultiPages can have pages of one name, and so can a page and a control. A page's name alone therefore finds no page: <see cref="Name"/> and
+    /// <see cref="Index"/> are its MultiPage's. The number is good for one text only.
+    /// </remarks>
+    public int? Page { get; init; }
+
+    /// <summary>
     /// A panel without a name.
     /// </summary>
     /// <param name="number">Its number (<see cref="Panel"/>).</param>
     /// <returns>The panel, as a designer names it.</returns>
     public static DesignControl OfPanel(int number) => new("", null) { Panel = number };
+
+    /// <summary>
+    /// A page of a MultiPage.
+    /// </summary>
+    /// <param name="multiPage">The MultiPage.</param>
+    /// <param name="page">The page's number (<see cref="Page"/>).</param>
+    /// <returns>The page, as a designer names it.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="multiPage"/> is <see langword="null"/>.</exception>
+    public static DesignControl OfPage(DesignControl multiPage, int page)
+    {
+        ArgumentNullException.ThrowIfNull(multiPage);
+        return multiPage with { Page = page };
+    }
 }
