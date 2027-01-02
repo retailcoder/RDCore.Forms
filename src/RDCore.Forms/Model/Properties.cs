@@ -1164,7 +1164,7 @@ public static class Properties
     /// button. A form in the format 2026.1 does not have it, and names the button in <see cref="DefaultButtonName"/>.
     /// </summary>
     /// <remarks>
-    /// A form has one default button at a time: setting it to True on one makes it False on the button that had it, as in VB6.
+    /// Setting it to True on one CommandButton makes it False on the button that had it, as in VB6.
     /// </remarks>
     public static readonly PropertyDefinition<bool> Default = new("Default", PropertyCategory.Behavior);
 
@@ -1173,7 +1173,7 @@ public static class Properties
     /// format 2026.1 does not have it, and names the button in <see cref="CancelButtonName"/>.
     /// </summary>
     /// <remarks>
-    /// A form has one cancel button at a time: setting it to True on one makes it False on the button that had it, as in VB6.
+    /// Setting it to True on one CommandButton makes it False on the button that had it, as in VB6.
     /// </remarks>
     public static readonly PropertyDefinition<bool> Cancel = new("Cancel", PropertyCategory.Behavior);
 

@@ -30,7 +30,7 @@ internal static class DialogButtons
             : control.Get(P.Default);
     }
 
-    // A form has one default and one cancel button at a time, as VB6 has: a button whose Default or Cancel becomes True takes it from the one that had
+    // As in VB6, a button whose Default or Cancel becomes True takes it from the one that had
     // it. Any other property or value does nothing.
     public static void TakeFromTheOthers(ComponentInstance button, PropertyDefinition property, object? value)
     {

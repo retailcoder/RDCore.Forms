@@ -208,7 +208,7 @@ A form names its default button in `DefaultButtonName` and its cancel button in 
 - A UserControl whose `DefaultCancel` is True can be named.
 - A program that renames a button it added with `Controls.Add` renames it in these properties too.
 
-A form in the former format can say it on its buttons instead: where it sets no `DefaultButtonName`, it reads the name of the first CommandButton whose `Default` is True, and `CancelButtonName` the one whose `Cancel` is True. A VB6 form that is not ported has `Default` and `Cancel` only. As in VB6, one button at a time has each of them: code that sets one to True on a button makes it False on the button that had it, and one button can have both. A form in the format 2026.1 has neither: `Default="True"` is an unknown attribute there.
+A form in the former format can say it on its buttons instead: where it sets no `DefaultButtonName`, it reads the name of the first CommandButton whose `Default` is True, and `CancelButtonName` the one whose `Cancel` is True. A VB6 form that is not ported has `Default` and `Cancel` only. As in VB6, code that sets one of them to True on a button makes it False on the button that had it, and one button can have both. A form in the format 2026.1 has neither: `Default="True"` is an unknown attribute there.
 
 > [!NOTE]
 > **Not implemented.** Enter and Esc raise nothing on a placed UserControl that is named.
