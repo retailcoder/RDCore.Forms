@@ -1,6 +1,8 @@
 using System.Globalization;
+using RDCore.Forms.Avalonia.Design;
 using RDCore.Forms.Design;
 using RDCore.Forms.Xaml;
+using UI = RDCore.Forms.Tests.Headless.Headless;
 
 namespace RDCore.Forms.Tests.Design;
 
@@ -90,6 +92,22 @@ public sealed class FormDesignPagesTests
         var document = Document(format);
 
         var edit = FormDesign.Add(document, "Page", B, null, 0, 0, null, null, English);
+
+        Assert.AreEqual(DesignControl.OfPage(B, 2), edit.Select.Single());
+        Assert.AreEqual("Page3", CaptionOf(Applied(document, edit), edit.Select.Single()));
+    }
+
+    [TestMethod]
+    public void APageThatIsAddedToTheFormShown_IsTheOneSelected()
+    {
+        var document = Document(Latest);
+
+        var edit = UI.Run(() =>
+        {
+            using var design = new DesignForm();
+            design.Read(document);
+            return design.Add(document, "Page", B, null, null, 0, 0, null, null, English);
+        });
 
         Assert.AreEqual(DesignControl.OfPage(B, 2), edit.Select.Single());
         Assert.AreEqual("Page3", CaptionOf(Applied(document, edit), edit.Select.Single()));
