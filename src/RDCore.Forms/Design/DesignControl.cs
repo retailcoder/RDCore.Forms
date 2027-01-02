@@ -1,7 +1,7 @@
 namespace RDCore.Forms.Design;
 
 /// <summary>
-/// The name of a control in a form's document, as a designer names it, or the number of a panel without a name.
+/// What a designer calls a control in a form's document: its name, the number of a panel without a name, or a MultiPage's name and the number of a page.
 /// </summary>
 /// <param name="Name">The control's name; empty for a panel without one, and the MultiPage's for a page.</param>
 /// <param name="Index">The index in its control array of the control that has the name; <see langword="null"/> outside one.</param>

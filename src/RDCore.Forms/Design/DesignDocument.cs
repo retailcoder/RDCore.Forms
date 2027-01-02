@@ -79,7 +79,7 @@ internal sealed class DesignDocument
 
         document.Form = form;
         document.root = xml.Root!;
-        // The form or the control stands for its own area. No designer names a page, so a page's has a number.
+        // The form or the control stands for its own area. A page does not stand for its own, which has a number.
         document.Components.RemoveAll(component => component.IsOwnArea && component.Container!.Class != ComponentClasses.Page);
         foreach (var panel in document.Components.Where(component => component.IsUnnamed))
             document.panels.Add(document.ElementOf(panel), panel);
