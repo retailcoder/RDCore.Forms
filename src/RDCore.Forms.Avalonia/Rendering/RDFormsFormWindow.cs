@@ -106,6 +106,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     private bool shown;
     // The window system told the activation inside the show, before Opened.
     private bool activatedInShow;
+    private WaitingPost? waitingActivation;
     // Set while the window's size goes to the root, so that the two values raise one Resize.
     private bool following;
     // The client size the window system last reported, within the window's limits.
@@ -682,7 +683,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
         // X11 tells the activation later, or not at all for a window hidden and shown again at once, which it had active all along. What is on
         // its way comes first, and a form that has raised its Activate by then raises no other.
         else
-            Dispatcher.UIThread.Post(TakeActivationWhileActive, DispatcherPriority.Background);
+            waitingActivation = WaitingPost.Background(TakeActivationWhileActive);
     }
 
     // A handler called since the window was activated can have hidden it, or activated another one.
@@ -731,6 +732,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     protected override void OnClosed(EventArgs e)
     {
         inside.Closed();
+        waitingActivation?.LetGo();
         Root.PropertyChanged -= OnRootChanged;
         Aligned.FollowsTheForm = true;
         MenuHosts.Unregister(this);

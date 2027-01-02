@@ -175,6 +175,39 @@ public sealed class ClosedFormTests
         Assert.IsNull(inModel, $"the closed form's model holds a control: {inModel}");
     }
 
+    // A program that runs without DoEvents leaves the Paint and the activation of its forms waiting, for as long as it runs.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WhatWaitsBelowTheInput_HoldsAnOpenForm_AndNoClosedOne(bool shown)
+    {
+        var (open, closed) = UI.Run(() =>
+        {
+            RunAll();
+            var window = Window(Form(), new RDFormsProgram());
+            if (shown)
+                window.Show();
+            var view = window.View;
+            RunInput();
+            var before = References.PathTo(Dispatcher.UIThread, held => ReferenceEquals(held, view));
+            window.Close();
+            RunInput();
+            var after = References.PathTo(Dispatcher.UIThread, held => ReferenceEquals(held, view));
+            RunAll();
+            return (before, after);
+        });
+
+        Assert.IsNotNull(open, "premise: the walk finds a form whose Paint waits");
+        Assert.IsNull(closed, $"what waits holds the closed form: {closed}");
+
+        static void RunInput()
+        {
+            Dispatcher.UIThread.RunJobs(DispatcherPriority.Input);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs(DispatcherPriority.Input);
+        }
+    }
+
     // The walk finds what is held: without this, a walk that reaches nothing would pass every test here.
     [TestMethod]
     public void AShownForm_IsHeldByItsProgram_AndByItsModel()
