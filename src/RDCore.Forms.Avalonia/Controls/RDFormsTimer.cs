@@ -32,11 +32,9 @@ public sealed class RDFormsTimer : Control
     private bool enabled;
     private bool attached;
     private ITimer? timer;
-    // The running timer's token: a tick posted by a timer since stopped is not raised.
-    private object? running;
-    // 1 from a tick of the clock until its event returns, so that none is queued or raised inside it. The clock's callback sets it
-    // on a thread of its own.
-    private int pending;
+    private Run? running;
+    // Set while the event runs: a tick of the clock, which comes on a thread of its own, is dropped then.
+    private volatile bool raising;
 
     /// <summary>
     /// Creates a control that shows a Timer.
@@ -106,37 +104,44 @@ public sealed class RDFormsTimer : Control
     {
         timer?.Dispose();
         timer = null;
+        running?.Stop();
         running = null;
         if (!ShouldRun)
             return;
-        var token = new object();
+        var run = new Run(this);
         var period = TimeSpan.FromMilliseconds(interval);
-        running = token;
-        timer = RDFormsControl.GetTimeProvider(this).CreateTimer(_ => Elapsed(token), null, period, period);
+        running = run;
+        timer = RDFormsControl.GetTimeProvider(this).CreateTimer(_ => run.Elapsed(), null, period, period);
     }
 
-    private void Elapsed(object token)
+    private void Tick()
     {
-        if (Interlocked.Exchange(ref pending, 1) == 1)
-            return;
-        Dispatcher.UIThread.Post(() => Tick(token), DispatcherPriority.Background);
-    }
-
-    private void Tick(object token)
-    {
-        if (!ReferenceEquals(token, running))
-        {
-            Volatile.Write(ref pending, 0);
-            return;
-        }
+        raising = true;
         try
         {
             RDFormsControl.Raise(this, Events.Timer);
         }
         finally
         {
-            Volatile.Write(ref pending, 0);
+            raising = false;
             Restart(); // VB6 counts the next interval from the event's return
+        }
+    }
+
+    // One run of the clock, from a start to the next one or a stop. It raises one tick at most, since the event's return starts another. A tick that waits
+    // holds the run only: once it is stopped the tick is not raised, and the Timer and its form are let go.
+    private sealed class Run(RDFormsTimer control)
+    {
+        private volatile RDFormsTimer? owner = control;
+        private int ticked;
+
+        public void Stop() => owner = null;
+
+        public void Elapsed()
+        {
+            if (owner is not { raising: false } || Interlocked.Exchange(ref ticked, 1) == 1)
+                return;
+            Dispatcher.UIThread.Post(() => owner?.Tick(), DispatcherPriority.Background);
         }
     }
 }

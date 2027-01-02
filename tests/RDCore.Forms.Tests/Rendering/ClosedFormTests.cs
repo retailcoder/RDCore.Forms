@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Threading;
+using Microsoft.Extensions.Time.Testing;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Drawing;
@@ -175,16 +176,25 @@ public sealed class ClosedFormTests
         Assert.IsNull(inModel, $"the closed form's model holds a control: {inModel}");
     }
 
-    // A program that runs without DoEvents leaves the Paint and the activation of its forms waiting, for as long as it runs.
+    // A program that runs without DoEvents leaves the Paint and the timers' ticks of its forms waiting, for as long as it runs.
     [TestMethod]
-    public void WhatWaitsBelowTheInput_HoldsAShownForm_AndNoClosedOne()
+    [DataRow(false, DisplayName = "its first Paint")]
+    [DataRow(true, DisplayName = "a tick of its Timer")]
+    public void WhatWaitsBelowTheInput_HoldsAShownForm_AndNoClosedOne(bool tick)
     {
         var (open, closed) = UI.Run(() =>
         {
             RunAll();
             var window = Window(Form(), new RDFormsProgram());
+            var clock = new FakeTimeProvider();
+            RDFormsControl.SetTimeProvider(window, clock);
             window.Show();
             var view = window.View;
+            if (tick)
+            {
+                RunAll();
+                clock.Advance(TimeSpan.FromSeconds(1));
+            }
             RunInput();
             var before = References.PathTo(Dispatcher.UIThread, held => ReferenceEquals(held, view));
             window.Close();
@@ -194,7 +204,7 @@ public sealed class ClosedFormTests
             return (before, after);
         });
 
-        Assert.IsNotNull(open, "premise: the walk finds a form whose Paint waits");
+        Assert.IsNotNull(open, "premise: the walk finds a form for which something waits");
         Assert.IsNull(closed, $"what waits holds the closed form: {closed}");
 
         static void RunInput()
