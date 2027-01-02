@@ -273,7 +273,6 @@ public sealed class FormUpgradeTests
     [TestMethod]
     [DataRow("", "", "")]
     [DataRow("cmdOK", "", "cmdOK")]
-    [DataRow("cmdOK cmd(1)", "", "cmdOK", DisplayName = "two: the file's first")]
     [DataRow("cmd(1)", "cmdOK", "cmd(1)")]
     public void TheForm_NamesItsDefaultAndItsCancelButton(string isDefault, string isCancel, string expected)
     {

@@ -24,12 +24,20 @@ internal static class DialogButtons
     {
         if (!control.Class.Has(P.Default))
             return false;
-        var root = control;
-        while (root.Container is { } container)
-            root = container;
+        var root = control.Root;
         return root.Class.Has(P.DefaultButtonName) && (root.IsSet(P.DefaultButtonName) || root.Format == FormFormat.V2026_1)
             ? ReferenceEquals(Named(root, root.Get(P.DefaultButtonName)), control)
             : control.Get(P.Default);
+    }
+
+    // A form has one default and one cancel button at a time, as VB6 has: a button whose Default or Cancel becomes True takes it from the one that had
+    // it. Any other property or value does nothing.
+    public static void TakeFromTheOthers(ComponentInstance button, PropertyDefinition property, object? value)
+    {
+        if (value is not true || !(ReferenceEquals(property, P.Default) || ReferenceEquals(property, P.Cancel)))
+            return;
+        foreach (var other in button.Root.Descendants().Where(c => !ReferenceEquals(c, button) && c.Class.Has(property) && c.GetBoxed(property) is true).ToArray())
+            other.Reset(property);
     }
 
     // A program renamed a control it added: the names the form holds of it follow.

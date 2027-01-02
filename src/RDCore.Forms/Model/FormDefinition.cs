@@ -343,7 +343,8 @@ public sealed class FormDefinition
         var element = new ComponentInstance(source.Class, source.Name, index);
         foreach (var (property, value) in source.SetValues)
         {
-            if (property != Properties.Visible && property != Properties.TabIndex)
+            // The form's default or cancel button stays the one it is.
+            if (property != Properties.Visible && property != Properties.TabIndex && property != Properties.Default && property != Properties.Cancel)
                 element.TryRead(property, ItemCollection.ForCopy(value));
         }
 

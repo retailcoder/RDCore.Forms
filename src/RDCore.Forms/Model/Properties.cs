@@ -1163,12 +1163,18 @@ public static class Properties
     /// Whether Enter clicks the CommandButton from any control of its form but another CommandButton or a combo's open list: the form's default
     /// button. A form in the format 2026.1 does not have it, and names the button in <see cref="DefaultButtonName"/>.
     /// </summary>
+    /// <remarks>
+    /// A form has one default button at a time: setting it to True on one makes it False on the button that had it, as in VB6.
+    /// </remarks>
     public static readonly PropertyDefinition<bool> Default = new("Default", PropertyCategory.Behavior);
 
     /// <summary>
     /// Whether Esc clicks the CommandButton from any control of its form but a combo's open list: the form's cancel button. A form in the
     /// format 2026.1 does not have it, and names the button in <see cref="CancelButtonName"/>.
     /// </summary>
+    /// <remarks>
+    /// A form has one cancel button at a time: setting it to True on one makes it False on the button that had it, as in VB6.
+    /// </remarks>
     public static readonly PropertyDefinition<bool> Cancel = new("Cancel", PropertyCategory.Behavior);
 
     /// <summary>
