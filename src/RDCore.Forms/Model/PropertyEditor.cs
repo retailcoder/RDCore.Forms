@@ -59,7 +59,7 @@ internal sealed record ValueFacts(PropertyEditor Editor, IReadOnlyList<string> C
         if (type == typeof(byte[]))
             return new(PropertyEditor.Picture, []);
         if (type == typeof(IReadOnlyList<ListItem>) || type == typeof(IReadOnlyList<StatusBarItem>) || type == typeof(IReadOnlyList<TreeItem>)
-            || type == typeof(IReadOnlyList<ListImage>) || type == typeof(IReadOnlyList<Column>) || type == typeof(IReadOnlyList<Tab>))
+            || type == typeof(IReadOnlyList<ListImage>) || type == typeof(IReadOnlyList<Column>))
             return new(PropertyEditor.Items, []);
 
         throw new NotSupportedException($"No editor is named for a property of type {type}.");

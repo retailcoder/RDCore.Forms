@@ -1,6 +1,6 @@
 # Containers and pictures
 
-Frame and PictureBox hold controls; PictureBox and Image draw pictures. The three controls' behaviour was measured with VB6. A MultiPage holds pages of controls, one shown at a time, and a TabStrip shows tabs over an area that holds nothing: the two are MSForms classes, and their behaviour is RDForms' own, not measured with MSForms.
+Frame and PictureBox hold controls; PictureBox and Image draw pictures. The three controls' behaviour was measured with VB6. A MultiPage holds pages of controls, one shown at a time. It is an MSForms class, and its behaviour is RDForms' own where this page doesn't say that it is as in MS-VBA.
 
 ## Frame
 
@@ -15,12 +15,12 @@ Frame and PictureBox hold controls; PictureBox and Image draw pictures. The thre
 
 ## The controls of a container
 
-The `Controls` of a Frame, of a page and of a panel that has a name is a [`ContainerControls`](../api/RDCore.Forms.Model.ContainerControls.yml): the controls the container holds, those of the containers in it included. Each is one of the form's `Controls` too, and they are in the same order.
+The `Controls` of a Frame, of a page and of a panel that has a name is a [`ContainerControls`](../api/RDCore.Forms.Model.ContainerControls.yml): the controls the container holds, those of the containers in it included. Each is one of the form's `Controls` too, and they are in the same order. The pages of a MultiPage are in no `Controls`, as in MS-VBA, and the controls on them are: a MultiPage's `Pages` has its pages.
 
 |Member|Behaviour|
 |---|---|
 |`Count`, `Item`|The controls, by index from 0 or by name without regard to case. A name is error 730 where no control in the container has it, even where another control of the form does. An index outside them is error 5.|
-|`Add`|Adds a control to the container, hidden. On a form in the format [2026.1](../format/index.md#20261), it is on top of the controls already there, and on any other form, under them. Its name must be free on the whole form (727). With no name, it takes its class's and the first free number, such as `Text1`.|
+|`Add`|Adds a control to the container, hidden. On a form in the format [2026.1](../format/index.md#20261), it is on top of the controls already there, and on any other form, under them. No other control or menu item of the form can have its name (727). With no name, it takes its class's and the first free number, such as `Text1`.|
 |`Remove`|Removes a control a program added, with the controls it holds. A control of the form's file is error 729.|
 |`Clear`|Removes them all. Where one is of the form's file, it is error 729 and none is removed.|
 
@@ -99,27 +99,18 @@ Its key events are RDForms' own, not measured with VB6. With the focus, it raise
 |Member|Behaviour|
 |---|---|
 |`Count`, `Item`|The pages, by index from 0 or by name without regard to case. An index outside them is 5, and a name no page has is 730.|
-|`Add`|Adds a page, by default at the end, named `Page` and the first free number, and captioned with its name. An index outside 0 to `Count` is 5.|
+|`Add`|Adds a page, by default at the end, named `Page` and the first number that none of the pages has, and captioned with its name. An index outside 0 to `Count` is 5. A name that another of the pages has, without regard to case, is 727; a control, or a page of another MultiPage, can have it too, as in MS-VBA.|
 |`Remove`, `Clear`|Remove pages, with the controls on them.|
 
 A MultiPage's `SelectedItem` is the selected page, or `Nothing`. It is a member of the MultiPage and not of its `Pages`, as in MSForms. `Pages` and `SelectedItem` are read-only (383). A page's `Index` is its place among the pages, from 0. Assigning it moves the page there, and the other pages keep their order. An index no page has is error 380. A page's `Controls` and `ActiveControl` are as [a Frame's](#the-controls-of-a-container).
 
 `SelectedIndex` follows the selected page as pages are added, removed and moved. The first page added is selected. Where the selected page is removed, the page after it is selected, or the last page where it was the last.
 
-A MultiPage added by a program gets two pages, named `Page` and the first free numbers.
+A MultiPage added by a program gets two pages, `Page1` and `Page2`.
 
-## TabStrip
+`ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` give the area of the pages in pixels from the MultiPage's top left corner: the area inside its edge that the tabs leave, or the whole MultiPage inside its edge where `TabStyle` draws no tabs. They are read-only (383).
 
-[`RDFormsTabStrip`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTabStrip.yml) shows tabs over a client area. It holds no controls: a program shows what each tab stands for in controls placed over the client area.
-
-On a new form, use a [MultiPage](#multipage), whose pages hold their own controls: the designer's toolbox doesn't offer a TabStrip. A form that has one shows it, runs it and is edited as before.
-
-- Its tabs are its `Tabs` list, two by default, `Tab1` and `Tab2`. Each tab has a `Name`, a `Caption`, a `ToolTipText`, `Enabled`, `Visible` and a `Tag`.
-- `SelectedIndex`, `TabStyle`, `TabOrientation`, `MultiRow`, `TabFixedWidth` and `TabFixedHeight`, the mouse, the keys and the events are a MultiPage's, for its tabs.
-- A disabled TabStrip draws its tabs' text in the grey text colour, as a disabled MultiPage does.
-- `ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` give the client area in pixels from the TabStrip's top left corner: the area inside its edge that the tabs leave, or the whole TabStrip inside its edge where `TabStyle` draws no tabs.
-
-[`Tabs`](../api/RDCore.Forms.Model.Tabs.yml) is a TabStrip's collection of tabs, as a program's `Tabs` is: `Count`, `Item` by index or name, `Add` (named `Tab` and the first free number by default), `Remove` and `Clear`, as a MultiPage's `Pages` has. An index outside the tabs and a name no tab has are error 381, and a name another tab has is error 5. The TabStrip's own `SelectedItem` is the tab at `SelectedIndex`, or `Nothing` where that is -1. `Tabs` and `SelectedItem` are read-only (383). Assigning a tab's `Index` moves it there, and the other tabs keep their order.
+A MultiPage whose pages hold nothing is a row of tabs: a program shows what each page stands for in controls that it places over that area.
 
 > [!NOTE]
 > **Not implemented.** A page's `Picture` is not drawn, and a page has no scroll bars. A MultiPage declares Layout, AddControl and RemoveControl and does not raise them, and it has no Scroll event. The order of the events was not measured with MSForms.
@@ -230,7 +221,7 @@ The controls given the same bytes share one decode, as VB shares one picture obj
 
 ## Converting from MSForms
 
-The names an MSForms Frame, MultiPage, Page and TabStrip take in RDForms (see [Converting from MSForms](index.md#converting-from-msforms)):
+The names an MSForms Frame, MultiPage, Page and TabStrip take in RDForms (see [Converting from MSForms](index.md#converting-from-msforms)). MSForms' TabStrip is an `RDForms.MultiPage` whose pages hold nothing:
 
 |MSForms|RDForms|
 |---|---|
@@ -238,13 +229,14 @@ The names an MSForms Frame, MultiPage, Page and TabStrip take in RDForms (see [C
 |`ScrollLeft`, `ScrollTop`, `ScrollWidth` and `ScrollHeight` of a form or a Frame, in points|The same, in pixels. A Page has none of them in RDForms.|
 |`TabFixedWidth` and `TabFixedHeight` of a MultiPage or a TabStrip, in points|The same, in pixels.|
 |`ClientLeft`, `ClientTop`, `ClientWidth` and `ClientHeight` of a TabStrip, in points|The same, in pixels.|
+|`Tabs` of a TabStrip, and a `Tab`|`Pages`, and a `Page`.|
 |`Accelerator` of a Page or a Tab|A `&` before the access key's letter in `Caption`. An assignment of `Accelerator` from code is RDC40001.|
 |`Scroll` of a form or a Frame, in points|`ViewScroll`, with the distances in pixels.|
 |AddControl and RemoveControl of a form or a Frame, and a MultiPage's Scroll, AddControl and RemoveControl|The same.|
 |A form's, a Frame's or a MultiPage's scroll parameters|`ActionX` and `ActionY` are `RDForms.ScrollAction`, and `ActualDx` and `ActualDy` are ByRef `Single`. A MultiPage's take the page's `Index` first.|
 
 > [!NOTE]
-> **Not implemented.** A Frame and a Page have no `Zoom` and no clipboard and undo members (`Copy`, `Cut`, `Paste`, `UndoAction`, `RedoAction`, `CanPaste`, `CanUndo` and `CanRedo`), and a Frame and a MultiPage raise no Zoom event. The BeforeDragOver, BeforeDropOrPaste and Error of a Frame, a MultiPage, a TabStrip and an Image are declared and never raised.
+> **Not implemented.** A Frame and a Page have no `Zoom` and no clipboard and undo members (`Copy`, `Cut`, `Paste`, `UndoAction`, `RedoAction`, `CanPaste`, `CanUndo` and `CanRedo`), and a Frame and a MultiPage raise no Zoom event. The BeforeDragOver, BeforeDropOrPaste and Error of a Frame, a MultiPage and an Image are declared and never raised.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | [CONTROLS](index.md) | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

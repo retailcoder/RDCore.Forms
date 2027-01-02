@@ -22,7 +22,7 @@ public static partial class FormDesign
             return [];
         var editor = new DesignTextEditor(read);
         var tabIndexes = TabOrder.Of(read.Form.Controls).Index().ToDictionary(place => place.Item, place => place.Index);
-        return [.. read.Components.Select(component =>
+        return [.. read.Components.Where(read.IsWritten).Select(component =>
         {
             var span = editor.SpanOf(read.ElementOf(component));
             return new DesignElement(component == read.Form.Root ? null : read.ControlOf(component), span.Start, span.End - span.Start)
@@ -335,9 +335,23 @@ public static partial class FormDesign
     }
 
     internal static DesignEdit Edit(string document, CultureInfo culture, Func<DesignDocument, DesignTextEditor, DesignEdit> action) =>
-        DesignTexts.In(culture, () => DesignDocument.Read(document, out var problem) is { } read
-            ? action(read, new DesignTextEditor(read))
-            : Refused(problem ?? ""));
+        DesignTexts.In(culture, () =>
+        {
+            if (DesignDocument.ReadToEdit(document, out var problem) is not { } read)
+                return Refused(problem ?? "");
+            var edit = action(read, new DesignTextEditor(read));
+            return read.Text == document || edit.Edits.Count == 0 ? edit : edit with { Edits = [Change(document, read.Applied(edit.Edits))] };
+        });
+
+    // The one edit that makes a text of another: what is between what they both start and end with.
+    private static DesignTextEdit Change(string text, string changed)
+    {
+        var start = text.AsSpan().CommonPrefixLength(changed.AsSpan());
+        var end = 0;
+        while (end < Math.Min(text.Length, changed.Length) - start && text[^(end + 1)] == changed[^(end + 1)])
+            end++;
+        return new(start, text.Length - start - end, changed[start..^end]);
+    }
 
     internal static DesignEdit Done(DesignTextEditor editor, IEnumerable<DesignControl> select) => new(editor.Edits, [.. select], null);
 

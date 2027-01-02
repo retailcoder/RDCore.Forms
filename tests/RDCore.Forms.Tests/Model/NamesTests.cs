@@ -19,14 +19,12 @@ public sealed class NamesTests
         var frame = form.AddControl(ComponentClasses.Frame, "Frame1");
         var inner = ContainerControls.Of(form, frame).Add("rdforms.textbox", "Inner");
         var multiPage = form.AddControl(ComponentClasses.MultiPage, "MultiPage1");
-        var strip = form.AddControl(ComponentClasses.TabStrip, "TabStrip1").Set(P.Tabs, [new Tab("First", ""), new Tab("Second", "")]);
         var data = new DataObject();
         data.SetText("text", "Html");
 
         Assert.AreSame(inner, form.Find("INNER"), "a control");
         Assert.AreSame(inner, ContainerControls.Of(form, frame)["INNER"], "a container's control");
         Assert.AreSame(multiPage.Contents[1], Pages.Of(form, multiPage)["PAGE2"], "a page");
-        Assert.AreEqual(1, Tabs.Of(strip).IndexOf("SECOND"), "a tab");
         Assert.AreEqual("text", data.GetText("HTML"), "a data format");
         Assert.AreSame(P.Caption, ComponentClasses.Form.Property("CAPTION"), "a property");
         Assert.IsFalse(Group("Color", "COLOR"), "a group");

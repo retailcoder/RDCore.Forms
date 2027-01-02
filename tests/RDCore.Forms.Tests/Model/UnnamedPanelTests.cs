@@ -202,6 +202,6 @@ public sealed class UnnamedPanelTests
         form.RemovePage(form.Find("a")!);
 
         Assert.IsNull(form.Find("lbl"));
-        Assert.HasCount(2, form.Controls);
+        Assert.AreEqual("mlt", string.Join(" ", form.Controls.Select(control => control.Name)));
     }
 }

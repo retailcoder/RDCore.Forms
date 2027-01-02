@@ -39,7 +39,7 @@ namespace RDCore.Forms.Libraries;
 /// <c>RDForms.DataObject</c>. It has the objects a ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
 /// <c>RDForms.ListItem</c>, those of a StatusBar's, <c>RDForms.StatusBarItems</c> and <c>RDForms.StatusBarItem</c>, those of a TreeView's,
 /// <c>RDForms.TreeItems</c> and <c>RDForms.TreeItem</c>, and those an ImageList's <c>ListImages</c> gives, <c>RDForms.ListImages</c> and
-/// <c>RDForms.ListImage</c>, which no legacy class ports to, and a TabStrip's <c>RDForms.Tabs</c> and <c>RDForms.Tab</c>. The model describes
+/// <c>RDForms.ListImage</c>, which no legacy class ports to. The model describes
 /// all of these classes of items and collections (<see cref="ItemClass"/>). The library also has two modules:
 /// <c>RDForms.Globals</c>, whose <c>Clipboard</c> is the system's clipboard, an <c>RDForms.DataObject</c>, and whose <c>Screen</c> is the
 /// primary screen, an <c>RDForms.Screen</c> (a class with members of VB's <c>Screen</c>, whose <c>Width</c> and <c>Height</c> are in pixels), and
@@ -205,8 +205,6 @@ public sealed class RDFormsLibraries : ILibrarySource
             Members = [.. declared.Members.Select(member => member with
             {
                 IsAddition = false,
-                // A page of an RDForms form is one of the form's controls, with a name of its own; a UserForm's is not, and MSForms does not state it.
-                GivesControlsByName = member.GivesControlsByName || member is { Kind: MemberKind.PropertyGet, Type: "Pages" },
                 Type = member.Type is { } type ? Qualified(type) : null,
                 Parameters = [.. member.Parameters.Select(QualifiedParameter)],
             }).Select(WithDoubleLengths)],

@@ -1387,13 +1387,13 @@ public static class Properties
     public static readonly PropertyDefinition<string> RowSource = new("RowSource", PropertyCategory.Misc, "");
 
     /// <summary>
-    /// Whether a MultiPage's or a TabStrip's tabs wrap onto more rows when they do not fit in one. When they do not, the tabs that do
+    /// Whether a MultiPage's tabs wrap onto more rows when they do not fit in one. When they do not, the tabs that do
     /// not fit are cut off.
     /// </summary>
     public static readonly PropertyDefinition<bool> MultiRow = new("MultiRow", PropertyCategory.Appearance);
 
     /// <summary>
-    /// How a MultiPage or a TabStrip shows its tabs: as tabs, the default, as buttons, or not at all. MSForms' <c>Style</c>.
+    /// How a MultiPage shows its tabs: as tabs, the default, as buttons, or not at all. MSForms' <c>Style</c>.
     /// </summary>
     public static readonly PropertyDefinition<TabStyle> TabStyle = new("TabStyle", PropertyCategory.Appearance, Model.TabStyle.Tabs)
     {
@@ -1401,13 +1401,13 @@ public static class Properties
     };
 
     /// <summary>
-    /// Which side of a MultiPage or a TabStrip its tabs are on, the top by default.
+    /// Which side of a MultiPage its tabs are on, the top by default.
     /// </summary>
     public static readonly PropertyDefinition<TabOrientation> TabOrientation =
         new("TabOrientation", PropertyCategory.Appearance, Model.TabOrientation.Top) { Valid = Enum.IsDefined };
 
     /// <summary>
-    /// The width of every tab of a MultiPage or a TabStrip, in DIP; 0, the default, sizes each tab to its caption.
+    /// The width of every tab of a MultiPage, in DIP; 0, the default, sizes each tab to its caption.
     /// </summary>
     public static readonly PropertyDefinition<double> TabFixedWidth = new("TabFixedWidth", PropertyCategory.Appearance)
     {
@@ -1416,7 +1416,7 @@ public static class Properties
     };
 
     /// <summary>
-    /// The height of every tab of a MultiPage or a TabStrip, in DIP; 0, the default, sizes the tabs to their captions' font.
+    /// The height of every tab of a MultiPage, in DIP; 0, the default, sizes the tabs to their captions' font.
     /// </summary>
     public static readonly PropertyDefinition<double> TabFixedHeight = new("TabFixedHeight", PropertyCategory.Appearance)
     {
@@ -1427,28 +1427,17 @@ public static class Properties
     private const double LeastTabSize = 0;
 
     /// <summary>
-    /// The index of a MultiPage's selected page, or of a TabStrip's selected tab, from 0; -1 when it has none. Setting it selects that
-    /// page or tab. MSForms' <c>Value</c>. As in MSForms, a program can set it to -1, or to the index of one of the control's pages or
-    /// tabs; any other value is error 380, and the selection stays.
+    /// The index of a MultiPage's selected page, from 0; -1 when it has none. Setting it selects that page. MSForms' <c>Value</c>. As in MSForms, a
+    /// program can set it to -1, or to the index of one of the MultiPage's pages; any other value is error 380, and the selection stays.
     /// </summary>
     public static readonly PropertyDefinition<int> SelectedIndex = new("SelectedIndex", PropertyCategory.Behavior)
     {
         Valid = i => i >= NoSelectedIndex,
         Takes = new("WholeNumberAtLeast", NoSelectedIndex),
-        ValidOn = (component, i) => i < SelectedIndexes.Count(component),
+        ValidOn = (component, i) => i < component.Contents.Count,
     };
 
     private const int NoSelectedIndex = -1;
-
-    /// <summary>
-    /// A TabStrip's tabs, in their order: two, <c>Tab1</c> and <c>Tab2</c>, by default. No two have the same name, compared without
-    /// regard to case. A program changes them through <see cref="Model.Tabs"/>.
-    /// </summary>
-    public static readonly PropertyDefinition<IReadOnlyList<Tab>> Tabs = new("Tabs", PropertyCategory.List, [new("Tab1", "Tab1"), new("Tab2", "Tab2")])
-    {
-        Valid = tabs => tabs.All(t => t is not null)
-                        && tabs.Select(t => t.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == tabs.Count,
-    };
 
     /// <summary>
     /// An ImageList's pictures, in their order: none by default. No two have the same name, compared without regard to case. A form's file

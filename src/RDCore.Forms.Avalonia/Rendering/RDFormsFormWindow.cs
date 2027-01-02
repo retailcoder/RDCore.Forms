@@ -524,8 +524,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// </para>
     /// <para>
     /// A StatusBar's <c>Items</c> is an object (<see cref="FormValue.FromObject"/>), its <see cref="StatusBarItems"/>, and so are an ImageList's
-    /// <c>ListImages</c>, its <see cref="ListImages"/>, and a TabStrip's <c>Tabs</c>, its <see cref="Tabs"/>. A TabStrip's <c>SelectedItem</c> is
-    /// the <see cref="Tab"/> at its <c>SelectedIndex</c>, or <c>Nothing</c> where that is -1.
+    /// <c>ListImages</c>, its <see cref="ListImages"/>.
     /// </para>
     /// <para>
     /// A MultiPage's <c>Pages</c> is an object, its <see cref="Pages"/>, and its <c>SelectedItem</c> the page at its <c>SelectedIndex</c>, a
@@ -641,8 +640,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFrame
     /// <exception cref="FormErrorException">
     /// The assignment is refused with VB's error, and changes nothing: the errors of <see cref="Invoke"/> for the arguments and for the
     /// value, 380 for a <c>WindowState</c> outside 0 to 2, then 383 for a read-only property, and those of the list members,
-    /// a DataGrid's, a TreeView's and a file system list's (see <see cref="Invoke"/>). <c>Items</c>, <c>ListImages</c>, <c>Tabs</c>, a list's or a
-    /// TabStrip's <c>SelectedItem</c>, a MultiPage's <c>Pages</c> and <c>SelectedItem</c>, <c>Controls</c>, <c>ActiveControl</c>, <c>Parent</c> and <c>FileTitle</c> are 383 whatever the value.
+    /// a DataGrid's, a TreeView's and a file system list's (see <see cref="Invoke"/>). <c>Items</c>, <c>ListImages</c>, a list's
+    /// <c>SelectedItem</c>, a MultiPage's <c>Pages</c> and <c>SelectedItem</c>, <c>Controls</c>, <c>ActiveControl</c>, <c>Parent</c> and
+    /// <c>FileTitle</c> are 383 whatever the value.
     /// </exception>
     public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value) =>
         inside.Assign(component, property, arguments, value);

@@ -87,7 +87,7 @@ public sealed class ContainerControlsTests
         inside.Add("RDForms.MultiPage", "mpgA");
 
         Assert.AreEqual(729, CodeOf(controls.Clear));
-        Assert.AreEqual("txtA mpgA Page1 Page2", Names(inside));
+        Assert.AreEqual("txtA mpgA", Names(inside));
         inside.Clear();
 
         Assert.AreEqual("", Names(inside));

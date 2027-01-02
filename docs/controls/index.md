@@ -33,7 +33,6 @@
 |`RDForms.Menu`|The window's [`RDFormsMenuBar`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsMenuBar.yml)|Click|[Menus](menus.md)|
 |`RDForms.MultiPage`|[`RDFormsMultiPage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsMultiPage.yml)|Changed, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, SelectionChanged, Validate, Validated|[Containers and pictures](containers.md#multipage)|
 |`RDForms.Page`|[`RDFormsPage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsPage.yml)|None; its MultiPage raises its tab's|[Containers and pictures](containers.md#multipage)|
-|`RDForms.TabStrip`|[`RDFormsTabStrip`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTabStrip.yml)|Changed, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, SelectionChanged, Validate, Validated|[Containers and pictures](containers.md#tabstrip)|
 |`RDForms.StatusBar`|[`RDFormsStatusBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsStatusBar.yml)|DblClick, ItemClick, MouseDown, MouseMove, MouseUp|[StatusBar](status-bar.md)|
 |`RDForms.TreeView`|[`RDFormsTreeView`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTreeView.yml)|Changed, DblClick, GotFocus, ItemClick, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, SelectionChanged, Validate, Validated|[TreeView](tree-view.md)|
 |A placed UserControl, such as `Project1.Gauge`|[`RDFormsUserControl`](../api/RDCore.Forms.Avalonia.Controls.RDFormsUserControl.yml)|None of its own; its UserControl's root and controls raise theirs|[UserControls](usercontrols.md)|
@@ -152,7 +151,7 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 
 The `RDForms` library declares, for each class, the members that an object of it answers. In code that names the class, as `Dim Box As RDForms.TextBox` does, any other name is an error where the code is compiled. Through an `Object` or a `Control`, it is an error when the line runs, 438 for most names. In a form's own code without `Option Explicit`, a bare name that the form does not have is a new variable, as any unknown name is.
 
-A few names are taken through an `Object` or a `Control` though the class does not declare them: `Default` and `Cancel` of a CommandButton, and `Align` of a PictureBox, a ProgressBar, a Data control and a StatusBar. RDForms names them `DefaultButtonName`, `CancelButtonName` and `Dock`.
+On a form in an earlier format, a few names are taken through an `Object` or a `Control` though the class does not declare them: `Default` and `Cancel` of a CommandButton, and `Align` of a PictureBox, a ProgressBar, a Data control and a StatusBar. On a form in the format 2026.1 they are 438, and `DefaultButtonName`, `CancelButtonName` and `Dock` are in their place.
 
 Some classes differ:
 
@@ -253,11 +252,11 @@ A program's `Set Control.Container = Frame1` is `FormDefinition.SetContainer(con
 |Rule|Behaviour|
 |---|---|
 |Class|Named by its ProgID, such as `RDForms.CommandButton`, without regard to case. A menu's or a form's class is refused.|
-|Name|Any name that no other control has, compared without regard to case, even one that starts with a digit, holds a space, is a keyword, or is the form's own name. An empty name is refused, and so is a name of white space only (RDForms' own).|
+|Name|Any name that no other control or menu item has, compared without regard to case, even one that starts with a digit, holds a space, is a keyword, or is the form's own name. An empty name is refused, and so is a name of white space only (RDForms' own).|
 |Container|The form, or a Frame, a PictureBox or a MultiPage's page of the form. A page's container is a MultiPage, which takes no other control.|
 |Defaults|Hidden, at 0, 0, and 80 by 32 pixels (1200 by 480 twips) where the class has an extent. The next `TabIndex` after the form's others. A caption or a text is "".|
 |Stacking|On a form in the format 2026.1, on top of the controls already in its container. On any other form, under the windowed ones if it is windowed, and under them all if it is windowless.|
-|Order|`FormDefinition.Controls` holds the controls of the form's file depth first, then those added, in the order added, whatever their container.|
+|Order|`FormDefinition.Controls` holds the controls of the form's file depth first, then those added, in the order added, whatever their container. A MultiPage's pages are not among them: [`Pages`](containers.md#multipage) has them.|
 |Events|An added control raises its events to the window's sink as the form's other controls do. Adding one raises no event of the form.|
 |Renaming|On an RDForms form, a program's assignment of `Name` renames a control it added ([`FormDefinition.RenameControl`](../api/RDCore.Forms.Model.FormDefinition.yml)), as Microsoft Forms 2.0 does: to any name, one taken, one that is not a legal name, or "". The control is then found by its new name only. A control of the form's file, or an element of a control array, keeps its name.|
 |Removal|Only a control added at run time, with the controls it holds, and not an element of a control array. The other `TabIndex` values close up. A control that had the focus gives it to the first control of the tab order that takes it (RDForms' own).|
@@ -302,7 +301,7 @@ The model says of each class and property what a visual designer needs to show a
 |`EmptyForm`|The text of a new form's document: an empty form with a size, and its name as its caption.|
 |`PropertiesOf`|The properties of the selected controls, those they share, with their values, descriptions and choices.|
 |`EventsOf`|The events of a control or of the form that a handler can be written for, with their parameters. The default one is marked.|
-|`Classes`|The toolbox: each class with its label, its group and the size of a new control. A toolbox leaves out a class whose `IsOffered` is False.|
+|`Classes`|The toolbox: each class with its label, its group and the size of a new control.|
 |`Elements`|Where each control's element is in the text, its place in the tab order, and whether Tab stops at it.|
 |`Set`, `Place`, `Add`, `Delete`|The replacements of the text that make the change, or a sentence that says why it is refused. The rest of the text stays as it is. `Set` takes a font as a `FormFont`, or as the document writes it, and a picture as the [path of its file](../format/index.md#pictures-by-path).|
 |`SetItems`|The same, for the items of a ListBox or a ComboBox. `PropertiesOf` gives them as the rows of a table, and they come back in their new order. An item keeps what no column shows, such as its icon.|

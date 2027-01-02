@@ -33,13 +33,12 @@ public sealed class InheritedLookTests
 
     // The control that is looked at has the focus, or the button does. Only classes with no caret are looked at: one that blinks is in some pictures and not in others.
     private static string BodyOf(string className) => $"<Frame Name=\"G\" Width=\"300\" Height=\"180\"><{className} {Held}>"
-        + (className == "MultiPage" ? "<Page Name=\"p\" Caption=\"One\"><Label Name=\"in\" Caption=\"In\" /></Page>"
-            : className == "TabStrip" ? "<TabStrip.Tabs><Tab Name=\"t\" Caption=\"One\" /></TabStrip.Tabs>" : "")
+        + (className == "MultiPage" ? "<Page Name=\"p\" Caption=\"One\"><Label Name=\"in\" Caption=\"In\" /></Page>" : "")
         + $"</{className}></Frame><CommandButton Name=\"first\" TabIndex=\"0\" Left=\"8\" Top=\"200\" />";
 
     [TestMethod]
-    [DataRow("BackColor", "CheckBox Frame Label MultiPage OptionButton PictureBox TabStrip")]
-    [DataRow("ForeColor", "CheckBox Frame Label MultiPage OptionButton TabStrip")]
+    [DataRow("BackColor", "CheckBox Frame Label MultiPage OptionButton PictureBox")]
+    [DataRow("ForeColor", "CheckBox Frame Label MultiPage OptionButton")]
     public void AChangeOfTheFormsOwn_IsDrawnByWhatItsFrameHolds(string name, string classes)
     {
         var wrong = UI.Run(() =>

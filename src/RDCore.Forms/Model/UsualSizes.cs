@@ -21,7 +21,6 @@ internal static class UsualSizes
         [C.Image] = (96, 96),
         [C.Frame] = (288, 192),
         [C.MultiPage] = (240, 160),
-        [C.TabStrip] = (240, 160),
         [C.DataGrid] = (240, 120),
         [C.TreeView] = (160, 160),
         [C.DriveListBox] = (160, 24),

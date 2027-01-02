@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 namespace RDCore.Forms.Model;
 
 /// <summary>
-/// The items a component holds as data, whatever their class: a list's items, a TabStrip's tabs, a StatusBar's items, an ImageList's pictures,
+/// The items a component holds as data, whatever their class: a list's items, a StatusBar's, an ImageList's pictures,
 /// or those of a TreeView under one of its items or under none. A host serves them to a program through this, with the members that
 /// <see cref="Class"/> describes.
 /// </summary>
@@ -146,7 +146,6 @@ public abstract class ItemCollection
             IReadOnlyList<StatusBarItem> items => Copied(items),
             IReadOnlyList<TreeItem> items => TreeItem.Copied(items),
             IReadOnlyList<ListImage> items => Copied(items),
-            IReadOnlyList<Tab> items => Copied(items),
             _ => value,
         };
     }
@@ -220,7 +219,7 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
     public virtual int IndexOf(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return IsName(name) ? IndexWhere(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)) : -1;
+        return name.Length > 0 ? IndexWhere(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)) : -1;
     }
 
     /// <summary>
@@ -284,9 +283,6 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
 
     // An item as it takes the place of the current one: its values checked, after its name is.
     private protected virtual T Checked(T item, T current) => item;
-
-    // Whether a name finds an item: an empty one is no name.
-    private protected virtual bool IsName(string name) => name.Length > 0;
 
     private int IndexWhere(Func<T, bool> matches)
     {

@@ -57,7 +57,7 @@ Le formulaire est dans le format [2026.1](../format/index.md#20261), avec l'imag
 |Un ToggleButton|Un `RDForms.ToggleButton`. Son `Value` vaut True quand le formulaire enregistre 1, et False quand il enregistre 0 ou rien.|
 |Un SpinButton|Un `RDForms.SpinButton`, avec ses `Value`, `Min`, `Max`, `SmallChange`, `Orientation` et `Delay`.|
 |Un MultiPage|Un `RDForms.MultiPage`. Chacune de ses pages est un `RDForms.Page`, avec le `Caption` de son onglet et les contrôles qu'elle contient; une page remplit son MultiPage, donc sa propre taille n'est pas gardée.|
-|Un TabStrip|Un `RDForms.TabStrip`, avec ses `Tabs` dans leur ordre : le nom de chaque onglet, son `Caption` avec son `Accelerator`, son `ControlTipText` comme `ToolTipText`, son `Tag`, son `Enabled` et son `Visible`.|
+|Un TabStrip|Un `RDForms.MultiPage` avec une page vide pour chacun de ses `Tabs`, dans leur ordre : le nom de chaque onglet, son `Caption` avec son `Accelerator`, son `ControlTipText` comme `ToolTipText`, son `Tag`, son `Enabled` et son `Visible`.|
 |`Caption` et `Accelerator`|`Caption`, chaque `&` littéral étant doublé et un `&` étant placé devant la première lettre qui correspond à `Accelerator`. La légende d'un formulaire est gardée telle quelle.|
 |`SpecialEffect`|`Appearance` : plat (0) devient 0, et enfoncé (2) devient 1 (3D). Les effets Raised (1), Etched (3) et Bump (6) deviennent 2, 3 et 4. Un Label et une Image les dessinent; un TextBox, une ListBox, un ComboBox et un formulaire les gardent et dessinent leur bordure de la même façon. Un TextBox, un Label ou une Image dont l'effet n'est pas plat prend le `BorderStyle` 1, car MSForms dessine l'effet quand `BorderStyle` vaut 0. Un Frame est dessiné gravé.|
 |Le `PictureSizeMode` d'une Image|Gardé : Clip, Stretch et Zoom.|

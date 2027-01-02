@@ -28,7 +28,6 @@ public sealed class ComponentClassTests
     [DataRow("RDForms.ScrollBar")]
     [DataRow("RDForms.ProgressBar")]
     [DataRow("RDForms.MultiPage")]
-    [DataRow("RDForms.TabStrip")]
     [DataRow("RDForms.DriveListBox")]
     [DataRow("RDForms.DirListBox")]
     public void AControlWithAValue_DeclaresChange_WithNoArguments(string typeName)
@@ -51,12 +50,10 @@ public sealed class ComponentClassTests
         Assert.IsTrue(ComponentClasses.Data.Has(Properties.ContextMenu));
     }
 
-    // Their MouseUp takes the tab's Index, and they have no context menu.
+    // Its MouseUp takes the page's Index, and it has no context menu.
     [TestMethod]
-    [DataRow("RDForms.MultiPage")]
-    [DataRow("RDForms.TabStrip")]
-    public void ATabControl_HasNoContextMenu(string typeName) =>
-        Assert.IsFalse(ComponentClasses.ByTypeName(typeName)!.Has(Properties.ContextMenu));
+    public void AMultiPage_HasNoContextMenu() =>
+        Assert.IsFalse(ComponentClasses.MultiPage.Has(Properties.ContextMenu));
 
     // The member each VB class's default member stands for, as VB6 reads and assigns it through the instance.
     [TestMethod]
@@ -85,7 +82,6 @@ public sealed class ComponentClassTests
     [DataRow("RDForms.UserControl", null)]
     [DataRow("RDForms.PropertyPage", null)]
     [DataRow("RDForms.MultiPage", "SelectedIndex")]
-    [DataRow("RDForms.TabStrip", "SelectedIndex")]
     [DataRow("RDForms.Page", null)]
     public void AVBClassesDefaultMember_IsTheMemberVB6ReadsAndAssignsThroughTheInstance(string typeName, string? member) =>
         Assert.AreEqual(member, ComponentClasses.ByTypeName(typeName)!.DefaultMember);

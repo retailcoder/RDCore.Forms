@@ -13,7 +13,7 @@ public sealed class FormDesignEventsTests
     private const string Document = $"""
         <Form xmlns="{FormXaml.Namespace}" FormatVersion="2" Name="Form1">
           <OptionButton Name="Option1" Index="2" />
-          <TabStrip Name="Tabs1" />
+          <MultiPage Name="Pages1" />
           <Shape Name="Shape1" />
           <Menu Name="mnuFile" />
         </Form>
@@ -28,7 +28,7 @@ public sealed class FormDesignEventsTests
     public void AnEvent_HasTheParametersAHandlerDeclares()
     {
         Assert.AreEqual("KeyCode As Integer, Shift As Integer", Signature(Of("option1", 2).Single(e => e.Name == "KeyDown")));
-        Assert.AreEqual("Index As Long, Button As Integer, Shift As Integer, X As Single, Y As Single", Signature(Of("Tabs1").Single(e => e.Name == "MouseDown")));
+        Assert.AreEqual("Index As Long, Button As Integer, Shift As Integer, X As Single, Y As Single", Signature(Of("Pages1").Single(e => e.Name == "MouseDown")));
         Assert.AreEqual("", Signature(Of("mnuFile").Single()));
     }
 

@@ -7,10 +7,10 @@ using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
 
-// What a MultiPage's or a TabStrip's tab shows: its caption, its tip, and whether it can be selected and is shown.
+// What a MultiPage's tab shows: its caption, its tip, and whether it can be selected and is shown.
 internal readonly record struct TabHeader(string Caption, string ToolTipText, bool Enabled, bool Visible);
 
-// The tabs of a MultiPage or a TabStrip, on the side its TabOrientation names: in one row, cut off where they do not fit, or wrapped onto
+// The tabs of a MultiPage, on the side its TabOrientation names: in one row, cut off where they do not fit, or wrapped onto
 // more rows (MultiRow). A tab is as wide as its caption, or TabFixedWidth, and as high as its font's line, or TabFixedHeight. As tabs, the
 // selected one has the page's background and stands out from the others; as buttons, the selected one is pressed. With Style None the
 // strip shows nothing and takes no room. A hidden tab takes no room either, and keeps its index.

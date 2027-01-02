@@ -83,10 +83,10 @@ internal static class ComponentBinding
             };
     }
 
-    private static bool GreysDisabledText(Control control) => control is RDFormsLabel or RDFormsFrame or RDFormsMultiPage or RDFormsTabStrip;
+    private static bool GreysDisabledText(Control control) => control is RDFormsLabel or RDFormsFrame or RDFormsMultiPage;
 
     // The colour of the text a control that is not templated draws, which what it holds inherits: its ForeColor, or, where a Label, a
-    // Frame, a MultiPage or a TabStrip is disabled, by itself or by a container, the grey text colour.
+    // Frame or a MultiPage is disabled, by itself or by a container, the grey text colour.
     private static void ShowForeColor(Control control, object? value) => control.SetValue(TextElement.ForegroundProperty,
         GreysDisabledText(control) && !control.IsEffectivelyEnabled ? Brush(control, SystemColor.GrayText) : Brush(control, value));
 

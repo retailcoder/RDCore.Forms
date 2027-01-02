@@ -314,7 +314,6 @@ internal sealed class RDFormsFormInside : DockPanel
                 : ReferenceEquals(method, Methods.FileTitle) ? FormValue.FromString(Path.GetFileName(component.Get(P.FileName)))
                 : ReferenceEquals(method, Methods.PageIndex) ? FormValue.FromLong(Pages.Of(View.Form, component.Container!).IndexOf(component))
                 : FormValue.FromObject(ItemsOf(component, method) is { } items ? items
-                    : ReferenceEquals(method, Methods.SelectedTab) ? Tabs.Of(component).SelectedItem
                     : ReferenceEquals(method, Methods.Pages) ? Pages.Of(View.Form, component)
                     : ReferenceEquals(method, Methods.SelectedPage) ? Pages.Of(View.Form, component).SelectedItem
                     : ReferenceEquals(method, Methods.Controls) ? ContainerControls.Of(View.Form, component)
@@ -354,7 +353,7 @@ internal sealed class RDFormsFormInside : DockPanel
             return FormValue.FromLong(TextOf(control).Length);
         else if (ReferenceEquals(method, Methods.MatchFound) && control is RDFormsComboBox matching)
             return FormValue.FromBoolean(matching.MatchFound);
-        else if (control is RDFormsTabStrip strip && ClientMember(strip, method) is { } place)
+        else if (control is RDFormsMultiPage && ClientMember(component, method) is { } place)
             return place;
         else if (ReferenceEquals(method, Methods.DropDown) && control is RDFormsComboBox dropping)
             dropping.ShowDropDown();
@@ -375,14 +374,14 @@ internal sealed class RDFormsFormInside : DockPanel
         return FormValue.Empty;
     }
 
-    // The area a TabStrip's tabs leave, as the TabStrip is laid out now.
-    private static FormValue? ClientMember(RDFormsTabStrip strip, MethodDefinition method)
+    // The area a MultiPage's tabs leave its pages, the same before the form is shown and after it.
+    private static FormValue? ClientMember(ComponentInstance multiPage, MethodDefinition method)
     {
-        strip.UpdateLayout();
-        return ReferenceEquals(method, Methods.ClientLeft) ? FormValue.FromDouble(strip.ClientLeft)
-            : ReferenceEquals(method, Methods.ClientTop) ? FormValue.FromDouble(strip.ClientTop)
-            : ReferenceEquals(method, Methods.ClientWidth) ? FormValue.FromDouble(strip.ClientWidth)
-            : ReferenceEquals(method, Methods.ClientHeight) ? FormValue.FromDouble(strip.ClientHeight)
+        var client = ContainerInside.ClientOf(multiPage);
+        return ReferenceEquals(method, Methods.ClientLeft) ? FormValue.FromDouble(client.X)
+            : ReferenceEquals(method, Methods.ClientTop) ? FormValue.FromDouble(client.Y)
+            : ReferenceEquals(method, Methods.ClientWidth) ? FormValue.FromDouble(client.Width)
+            : ReferenceEquals(method, Methods.ClientHeight) ? FormValue.FromDouble(client.Height)
             : null;
     }
 
@@ -393,7 +392,7 @@ internal sealed class RDFormsFormInside : DockPanel
         _ => "",
     };
 
-    // The items of a component, where the property is the one that gives them: Items, Tabs or ListImages.
+    // The items of a component, where the property is the one that gives them: Items or ListImages.
     private static ItemCollection? ItemsOf(ComponentInstance component, MethodDefinition property) =>
         ItemClass.ItemsOf(component) is { } items && property.Value?.TypeName == items.Class.CollectionName ? items : null;
 
@@ -401,7 +400,7 @@ internal sealed class RDFormsFormInside : DockPanel
     // ListImages. All are read-only but a page's Index.
     private bool IsAnsweredByTheForm(ComponentInstance component, MethodDefinition method) =>
         (ReferenceEquals(method, Methods.Parent) || ReferenceEquals(method, Methods.ActiveControl) || ReferenceEquals(method, Methods.Count)
-            || ReferenceEquals(method, Methods.SelectedTab) || ReferenceEquals(method, Methods.FileTitle) || ReferenceEquals(method, Methods.Pages)
+            || ReferenceEquals(method, Methods.FileTitle) || ReferenceEquals(method, Methods.Pages)
             || ReferenceEquals(method, Methods.SelectedPage) || ReferenceEquals(method, Methods.PageIndex) || ReferenceEquals(method, Methods.Controls)
             || ItemsOf(component, method) is not null)
         && ReferenceEquals(component.Class.Method(method.Name), method) && IsOfTheForm(component);
@@ -477,7 +476,7 @@ internal sealed class RDFormsFormInside : DockPanel
             AssignGrid(grid, property, value);
             return;
         }
-        if (control is not (IRDFormsList or IFileSystemList or RDFormsTreeView or RDFormsTextBox or RDFormsTabStrip))
+        if (control is not (IRDFormsList or IFileSystemList or RDFormsTreeView or RDFormsTextBox or RDFormsMultiPage))
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         if (property.IsReadOnly)
         {

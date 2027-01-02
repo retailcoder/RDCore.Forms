@@ -202,7 +202,8 @@ public static class FormXaml
     /// <param name="name">The component's name, matched ignoring case.</param>
     /// <returns>
     /// The ranges, in the document's order: one for the <c>Name</c> of each component of the form that <see cref="Read(string)"/> reads with
-    /// that name, the root and menu items included, and each element of a control array, which all have the array's name; and, where a
+    /// that name, the root and menu items included, and each element of a control array, which all have the array's name. Pages are among them only
+    /// where no other component has the name, as a page's name is one among its MultiPage's pages and not among the form's; and, where a
     /// menu item of the form has the name, one for each <c>ContextMenu</c> attribute, on the form or on a control, that has it; and,
     /// where a button of the form has the name, one for each of <c>DefaultButtonName</c> and <c>CancelButtonName</c> that names it,
     /// without the index of an element of a control array. The
@@ -213,8 +214,7 @@ public static class FormXaml
     /// <remarks>
     /// A range covers the attribute's value as the text writes it, between its quotes, character references included. A name kept as
     /// text is not found: a component the model cannot hold (an <see cref="UnmodelledComponent"/>), a property kept as an
-    /// <see cref="UnmodelledProperty"/>, a tab of a <c>TabStrip</c>, a column of a
-    /// <c>DataGrid</c>, or a comment.
+    /// <see cref="UnmodelledProperty"/>, a column of a <c>DataGrid</c>, or a comment.
     /// </remarks>
     public static IReadOnlyList<FormXamlNameRange> NameRangesOf(string document, string name)
     {
@@ -234,6 +234,7 @@ public static class FormXaml
         var lines = FormXamlText.LineStarts(document);
         var references = new List<FormXamlNameRange>();
         var buttonReferences = new List<FormXamlNameRange>();
+        var pages = new List<FormXamlNameRange>();
         var isButton = false;
         var isMenu = false;
         var isRoot = false;
@@ -242,6 +243,12 @@ public static class FormXaml
             {
                 if (IsNamed(attribute) && FormXamlText.ValueRange(document, lines, attribute) is { } range)
                 {
+                    if (ReferenceEquals(component.Class, ComponentClasses.Page))
+                    {
+                        pages.Add(range);
+                        return;
+                    }
+
                     ranges.Add(range);
                     isMenu |= component.Class.Kind == ComponentKind.Menu;
                     isRoot |= component.Class.Kind == ComponentKind.Root;
@@ -264,6 +271,8 @@ public static class FormXaml
             }).Read(loaded.Root!);
         if (form is null)
             return [];
+        if (ranges.Count == 0)
+            return pages;
 
         // A ContextMenu names a menu wherever in the document that menu is: what it refers to is known once the whole form is read.
         // The root's Name, which is read first, stays first: the root can write its ContextMenu before its Name.

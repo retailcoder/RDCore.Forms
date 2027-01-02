@@ -81,7 +81,7 @@ public sealed class PortedFormXamlTests
     {
         var frame = new ComponentInstance(ComponentClasses.Frame, "Frame1")
             .Set(P.ScrollLeft, 1.25).Set(P.ScrollTop, 2.75).Set(P.ScrollWidth, 100.25).Set(P.ScrollHeight, 0.25);
-        var tabs = new ComponentInstance(ComponentClasses.TabStrip, "Tabs1").Set(P.TabFixedWidth, 30.75).Set(P.TabFixedHeight, 0d);
+        var tabs = new ComponentInstance(ComponentClasses.MultiPage, "Tabs1").Set(P.TabFixedWidth, 30.75).Set(P.TabFixedHeight, 0d);
         var list = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.Columns, [new() { Width = 40.25 }, new() { Width = 0 }]);
         var bar = new ComponentInstance(ComponentClasses.StatusBar, "Status1").Set(P.StatusBarItems, [new() { Width = 50.75 }]);
         var form = FormWith(frame, tabs, list, bar);

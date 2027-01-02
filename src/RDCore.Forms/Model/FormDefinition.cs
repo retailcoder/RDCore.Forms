@@ -69,8 +69,23 @@ public sealed class FormDefinition
     /// <param name="name">The component's name.</param>
     /// <param name="index">The component's index in its control array, or <see langword="null"/> for a component not in one.</param>
     /// <returns>The component, or <see langword="null"/> when the form has none of that name and index.</returns>
-    public ComponentInstance? Find(string name, int? index = null) =>
-        Components.FirstOrDefault(c => c.Index == index && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+    /// <remarks>
+    /// A page of a MultiPage is found where nothing else has the name: its name is one among its MultiPage's pages, which <see cref="Pages"/> finds it by.
+    /// </remarks>
+    public ComponentInstance? Find(string name, int? index = null)
+    {
+        ComponentInstance? page = null;
+        foreach (var component in Components.Where(c => c.Index == index && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            if (!IsPage(component))
+                return component;
+            page ??= component;
+        }
+
+        return page;
+    }
+
+    private static bool IsPage(ComponentInstance component) => ReferenceEquals(component.Class, ComponentClasses.Page);
 
     /// <summary>
     /// The form's control array of a name, the name compared without regard to case: the controls of that name that have an index.
@@ -101,15 +116,16 @@ public sealed class FormDefinition
 
     /// <summary>
     /// The form's controls and menu items as a program's <c>Controls</c> collection holds them: those of the form's file, depth first
-    /// in its order, then those added at run time, in the order they were added. A <c>ZOrder</c> doesn't change it.
+    /// in its order, then those added at run time, in the order they were added. A <c>ZOrder</c> doesn't change it. The pages of a MultiPage are not
+    /// among them, as in MS-VBA, and the controls on them are: <see cref="Pages"/> has a MultiPage's pages.
     /// </summary>
     /// <remarks>
     /// Where the root of a document in the format 2026.1 has <c>ControlsOrder="FrontToBack"</c>, each container's controls go from the last one in the
-    /// file to the first, each before what it holds, and menu items and pages keep the file's order, after them. Where controls have a
+    /// file to the first, each before what it holds, and menu items keep the file's order, after them. Where controls have a
     /// <c>ControlsIndex</c>, as on some ported forms, they come first, in the order of their numbers over the whole form.
     /// </remarks>
     public IReadOnlyList<ComponentInstance> Controls =>
-        [.. ByIndex((ListsFrontToBack ? FrontToBack() : Root.Descendants()).Where(c => !added.Contains(c))), .. added];
+        [.. ByIndex((ListsFrontToBack ? FrontToBack() : Root.Descendants()).Where(c => !IsPage(c) && !added.Contains(c))), .. added.Where(c => !IsPage(c))];
 
     // Those with a ControlsIndex, by it, a tie in the order given, then the others.
     private static List<ComponentInstance> ByIndex(IEnumerable<ComponentInstance> components)
@@ -123,7 +139,7 @@ public sealed class FormDefinition
 
     // What ControlsOrder turns round. A menu item and a page aren't stacked: their order is the one they are shown in.
     internal static bool IsStacked(ComponentInstance component) =>
-        component.Class.Kind == ComponentKind.Control && !ReferenceEquals(component.Class, ComponentClasses.Page);
+        component.Class.Kind == ComponentKind.Control && !IsPage(component);
 
     private IEnumerable<ComponentInstance> FrontToBack()
     {
@@ -181,7 +197,8 @@ public sealed class FormDefinition
         {
             if (copies.TryGetValue(component, out var made))
                 return made;
-            var copy = component.IsUnnamed ? ComponentInstance.Unnamed(component.Class) : new ComponentInstance(component.Class, component.Name);
+            var copy = component.IsUnnamed ? ComponentInstance.Unnamed(component.Class)
+                : new ComponentInstance(component.Class, component.Name) { LegacyClass = component.LegacyClass };
             copy.Index = component.Index;
             copy.ControlsIndex = component.ControlsIndex;
             foreach (var (property, value) in component.SetValues)
@@ -226,9 +243,10 @@ public sealed class FormDefinition
     /// <returns>The control added.</returns>
     /// <exception cref="FormErrorException">
     /// <paramref name="type"/> is a menu's or a root's class: 720, not a valid control type. <paramref name="name"/> is empty or
-    /// white space: 728, not a legal control name. A component of the form other than its root has the name, compared without regard
-    /// to case: 727. <paramref name="container"/> holds no controls, or none of the class: 721, not a valid control container. A page goes in
-    /// a MultiPage only, and a MultiPage holds pages only (<see cref="ComponentClasses.CanHold"/>).
+    /// white space: 728, not a legal control name. A component of the form other than its root and the pages has the name, compared without
+    /// regard to case, or, for a page, another page of its MultiPage has it: 727. <paramref name="container"/> holds no controls, or none of the
+    /// class: 721, not a valid control container. A page goes in a MultiPage only, and a MultiPage holds pages only
+    /// (<see cref="ComponentClasses.CanHold"/>).
     /// </exception>
     /// <exception cref="ArgumentException"><paramref name="container"/> is not a component of this form.</exception>
     /// <remarks>
@@ -238,8 +256,8 @@ public sealed class FormDefinition
     /// after the form's others. Its other properties are not set, so that a caption or a text is "".
     /// </para>
     /// <para>
-    /// A page is shown, as a MultiPage shows its selected page. A MultiPage starts with two pages, captioned as they are named:
-    /// <c>Page1</c> and <c>Page2</c>, or the next names no component of the form has.
+    /// A page is shown, as a MultiPage shows its selected page. A MultiPage starts with two pages, <c>Page1</c> and <c>Page2</c>, captioned as they
+    /// are named.
     /// </para>
     /// <para>
     /// Any other name is accepted, even one that starts with a digit, holds a space, is a keyword, or is the form's own name.
@@ -249,7 +267,7 @@ public sealed class FormDefinition
         AddControl(type, name, container, -1);
 
     // AddControl, at index among the container's contents (last where it is negative). A page is shown, and a MultiPage starts with two
-    // of them, Page1 and Page2 or the next names the form has free, as MSForms gives one; they are among the controls added. placed runs once the
+    // of them, Page1 and Page2, as MSForms gives one; they are added at run time as it is. placed runs once the
     // control is in its container, before ControlAdded.
     internal ComponentInstance AddControl(ComponentClass type, string name, ComponentInstance? container, int index, Action<ComponentInstance>? placed = null)
     {
@@ -263,7 +281,7 @@ public sealed class FormDefinition
             throw new FormErrorException(FormError.NotAValidControlType(type.ClassName));
         if (string.IsNullOrWhiteSpace(name))
             throw new FormErrorException(FormError.NotALegalControlName(name));
-        if (IsNameTaken(name))
+        if (IsNameTaken(name, ReferenceEquals(type, ComponentClasses.Page) ? container : null))
             throw new FormErrorException(FormError.ControlNameTaken(name));
         if (!ComponentClasses.CanHold(container.Class, type))
             throw new FormErrorException(FormError.NotAValidControlContainer(container.Class.ClassName));
@@ -274,7 +292,7 @@ public sealed class FormDefinition
         {
             foreach (var _ in Enumerable.Range(0, 2))
             {
-                var page = New(ComponentClasses.Page, FreeName(ComponentClasses.Page.DefaultName));
+                var page = New(ComponentClasses.Page, FreeName(ComponentClasses.Page.DefaultName, control));
                 page.Set(Properties.Caption, page.Name).SetContainer(control);
                 added.Add(page);
             }
@@ -285,14 +303,16 @@ public sealed class FormDefinition
         return control;
     }
 
-    // Whether a component of the form other than its root has the name, compared without regard to case.
-    internal bool IsNameTaken(string name) => Root.Descendants().Any(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+    // Whether the name is taken, compared without regard to case: for a page of a MultiPage by another of its pages, and for anything else by a component of
+    // the form other than its root and the pages.
+    private bool IsNameTaken(string name, ComponentInstance? multiPage) =>
+        (multiPage?.Contents ?? Root.Descendants().Where(c => !IsPage(c))).Any(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
 
-    // The first of stem1, stem2, ... that no component of the form has.
-    internal string FreeName(string stem)
+    // The first of stem1, stem2, ... that is not taken: for a page, in its MultiPage.
+    internal string FreeName(string stem, ComponentInstance? multiPage = null)
     {
         var number = 1;
-        while (IsNameTaken(stem + number.ToString(CultureInfo.InvariantCulture)))
+        while (IsNameTaken(stem + number.ToString(CultureInfo.InvariantCulture), multiPage))
             number++;
         return stem + number.ToString(CultureInfo.InvariantCulture);
     }

@@ -13,7 +13,7 @@ public sealed class FormsPortMapTests
 
     private static readonly string[] MSFormsControls =
         ["CommandButton", "Label", "TextBox", "ComboBox", "ListBox", "CheckBox", "OptionButton", "Frame", "Image", "ToggleButton", "ScrollBar",
-         "SpinButton", "MultiPage", "Page", "TabStrip"];
+         "SpinButton", "MultiPage", "Page"];
 
     [TestMethod]
     public void EachMap_NamesItsLibrary_AndItsUnit()
@@ -48,7 +48,7 @@ public sealed class FormsPortMapTests
 
     // The classes only MSForms has: a VB6 form has none of them.
     private static readonly ComponentClass[] MSFormsOnly =
-        [ComponentClasses.ToggleButton, ComponentClasses.SpinButton, ComponentClasses.MultiPage, ComponentClasses.Page, ComponentClasses.TabStrip];
+        [ComponentClasses.ToggleButton, ComponentClasses.SpinButton, ComponentClasses.MultiPage, ComponentClasses.Page];
 
     // MSComctlLib's ImageList, ProgressBar, StatusBar and TreeView (MSCOMCTL.OCX), and RDForms' own CommonDialog, DataGrid and panels: VB's
     // library has none of them.
@@ -139,7 +139,7 @@ public sealed class FormsPortMapTests
     [TestMethod]
     public void EveryMSFormsControlClass_PortsToTheRDFormsClassOfItsName()
     {
-        foreach (var name in MSFormsControls.Append("Control").Append("Tab").Append("Controls").Append("Pages").Append("Tabs"))
+        foreach (var name in MSFormsControls.Append("Control").Append("Controls").Append("Pages"))
         {
             var port = MSForms.TypeOf("MSForms." + name);
             Assert.IsNotNull(port, name);
@@ -149,6 +149,21 @@ public sealed class FormsPortMapTests
             Assert.IsNull(port.Orientation);
         }
     }
+
+    // The classes of a TabStrip port to those of a MultiPage, which its own classes still name.
+    [TestMethod]
+    [DataRow("TabStrip", "MultiPage")]
+    [DataRow("Tab", "Page")]
+    [DataRow("Tabs", "Pages")]
+    public void ATabStripsClasses_PortToAMultiPages(string legacyClass, string name)
+    {
+        Assert.AreEqual(("RDForms." + name, TypePortKind.Class), (MSForms.TypeOf("MSForms." + legacyClass)?.RDFormsName, MSForms.TypeOf(legacyClass)?.Kind));
+        Assert.AreEqual(name, MSForms.LegacyTypeOf("RDForms." + name)?.LegacyName);
+    }
+
+    [TestMethod]
+    public void ATabStripsTabs_AreItsPages() =>
+        Assert.AreEqual(("Pages", PortUnit.None), (MSForms.MemberOf("TabStrip", "Tabs")?.RDFormsName, MSForms.MemberOf("TabStrip", "Tabs")?.Unit));
 
     [TestMethod]
     public void MSFormsHelperClasses_PortToTheirRDFormsClasses()
@@ -1170,11 +1185,12 @@ public sealed class FormsPortMapTests
     public void AnMSFormsProgID_NamesItsRDFormsClass()
     {
         foreach (var name in new[] { "CommandButton", "Label", "TextBox", "ListBox", "ComboBox", "CheckBox", "OptionButton", "ToggleButton",
-                     "Frame", "Image", "ScrollBar", "SpinButton", "MultiPage", "TabStrip" })
+                     "Frame", "Image", "ScrollBar", "SpinButton", "MultiPage" })
         {
             Assert.AreEqual("RDForms." + name, MSForms.ProgIdOf("Forms." + name + ".1"), name);
         }
 
+        Assert.AreEqual("RDForms.MultiPage", MSForms.ProgIdOf("Forms.TabStrip.1"));
         Assert.AreEqual("RDForms.Form", MSForms.ProgIdOf("Forms.Form.1"));
         Assert.IsNull(MSForms.ProgIdOf("Forms.HTMLText.1"));
         Assert.IsNull(MSForms.ProgIdOf("VB.TextBox"));

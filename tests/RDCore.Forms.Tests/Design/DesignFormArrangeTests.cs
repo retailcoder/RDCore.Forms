@@ -170,7 +170,7 @@ public sealed class DesignFormArrangeTests
     [TestMethod]
     public void TheTabsOfAMultiPage_AreInThePicture_ThoseOfAHiddenOneNowhere()
     {
-        var text = $"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"F\" Width=\"400\" Height=\"300\"><MultiPage Name=\"m\" Left=\"20\" Top=\"10\"><Page Name=\"p1\" Caption=\"One\"><TabStrip Name=\"strip\" /></Page>"
+        var text = $"<Form xmlns=\"{FormXaml.Namespace2026_1}\" Name=\"F\" Width=\"400\" Height=\"300\"><MultiPage Name=\"m\" Left=\"20\" Top=\"10\"><Page Name=\"p1\" Caption=\"One\"><Frame Name=\"box\" /></Page>"
             + "<Page Name=\"p2\" Caption=\"Two\"><MultiPage Name=\"inner\"><Page Name=\"p3\" /></MultiPage></Page></MultiPage></Form>";
         var places = UI.Run(() =>
         {
@@ -183,6 +183,6 @@ public sealed class DesignFormArrangeTests
         Assert.IsTrue(tabs.All(tab => tab.Width > 0 && tab.Height > 0 && outer.Bounds.Contains(tab)));
         Assert.IsGreaterThanOrEqualTo(tabs[0].Right, tabs[1].X);
         CollectionAssert.AreEqual(new[] { default(Rect) }, places["inner"].Tabs.ToArray());
-        Assert.IsEmpty(places["strip"].Tabs);
+        Assert.IsEmpty(places["box"].Tabs);
     }
 }

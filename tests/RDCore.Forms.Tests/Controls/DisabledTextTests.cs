@@ -11,7 +11,7 @@ using UI = RDCore.Forms.Tests.Headless.Headless;
 
 namespace RDCore.Forms.Tests.Controls;
 
-// The text of a disabled Label, Frame, MultiPage or TabStrip is the grey text colour, whatever its ForeColor.
+// The text of a disabled Label, Frame or MultiPage is the grey text colour, whatever its ForeColor.
 [TestClass]
 public sealed class DisabledTextTests
 {
@@ -33,8 +33,7 @@ public sealed class DisabledTextTests
         {
             "Label" => ComponentClasses.Label,
             "Frame" => ComponentClasses.Frame,
-            "MultiPage" => ComponentClasses.MultiPage,
-            _ => ComponentClasses.TabStrip,
+            _ => ComponentClasses.MultiPage,
         };
         var instance = new ComponentInstance(componentClass, "Control1").Set(P.ForeColor, Red);
         if (componentClass == ComponentClasses.Label || componentClass == ComponentClasses.Frame)
@@ -43,8 +42,7 @@ public sealed class DisabledTextTests
         {
             "Label" => new RDFormsLabel(instance),
             "Frame" => new RDFormsFrame(instance),
-            "MultiPage" => new RDFormsMultiPage(instance),
-            _ => new RDFormsTabStrip(instance),
+            _ => new RDFormsMultiPage(instance),
         };
         if (control is RDFormsMultiPage multiPage)
         {
@@ -59,7 +57,6 @@ public sealed class DisabledTextTests
     [DataRow("Label")]
     [DataRow("Frame")]
     [DataRow("MultiPage")]
-    [DataRow("TabStrip")]
     public void ADisabledControlsText_IsTheGreyTextColour_AndAForeColorSetMeanwhileShowsOnceItIsEnabled(string name)
     {
         var (enabled, disabled, recoloured, kept, again) = UI.Run(() =>

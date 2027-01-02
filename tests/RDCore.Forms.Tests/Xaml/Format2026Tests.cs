@@ -401,7 +401,6 @@ public sealed class Format2026Tests
         Put(new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.Items, [new ListItem(text) { Name = text, Tag = text, Value = FormValue.FromString(text + "v") }]));
         Put(new ComponentInstance(ComponentClasses.StatusBar, "Status1").Set(P.StatusBarItems, [new StatusBarItem { Name = text, Caption = text, ToolTipText = text, Tag = text }]));
         Put(new ComponentInstance(ComponentClasses.TreeView, "Tree1").Set(P.TreeItems, [new TreeItem(text) { Items = [new TreeItem(text)] }]));
-        Put(new ComponentInstance(ComponentClasses.TabStrip, "Tabs1").Set(P.Tabs, [new Tab(text, text)]));
         Put(new ComponentInstance(ComponentClasses.DataGrid, "Grid1").Set(P.Columns, [new Column(text) { Name = text }]));
         Put(new ComponentInstance(ComponentClasses.ImageList, "Images1").Set(P.ListImages, [new ListImage([1, 2, 3]) { Name = text }]));
 

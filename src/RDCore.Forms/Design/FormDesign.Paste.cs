@@ -216,7 +216,7 @@ public static partial class FormDesign
         if (copied.Any(element => element.Name.LocalName.Contains('.')))
             return Refused("NotControls");
         var version = string.Concat(read.ElementOf(read.Form.Root).Attributes("FormatVersion").Select(attribute => $" FormatVersion=\"{Escaped(attribute.Value)}\""));
-        from = DesignDocument.Read($"<Form xmlns=\"{root.Name.NamespaceName}\"{version} Name=\"{NameBeside(elements)}\">{elements}</Form>", out var problem);
+        from = DesignDocument.ReadToEdit($"<Form xmlns=\"{root.Name.NamespaceName}\"{version} Name=\"{NameBeside(elements)}\">{elements}</Form>", out var problem);
         if (from is null)
             return Refused(problem ?? "NotControls");
         // A class that RDForms does not have, or a second control of one name.

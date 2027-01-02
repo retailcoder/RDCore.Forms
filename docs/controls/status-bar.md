@@ -26,7 +26,7 @@ It also has `Font`, `Enabled`, `MousePointer`, `MouseIcon`, `ToolTipText`, and t
 
 ## Items
 
-`Items` has the same members as a TabStrip's `Tabs`, and its errors are a list's.
+`Items` has these members, and its errors are a list's.
 
 |Member|Behaviour|
 |---|---|

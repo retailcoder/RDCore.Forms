@@ -178,18 +178,6 @@ public static class Methods
     public static readonly MethodDefinition ListImages = new("ListImages") { Value = new MethodParameter("ListImages", "ListImages"), IsReadOnly = true };
 
     /// <summary>
-    /// <c>Tabs</c>, a read-only property: the tabs of a TabStrip. The window gives it as an object (<see cref="FormValue.FromObject"/>): the
-    /// component's <see cref="Model.Tabs"/>.
-    /// </summary>
-    public static readonly MethodDefinition Tabs = new("Tabs") { Value = new MethodParameter("Tabs", "Tabs"), IsReadOnly = true };
-
-    /// <summary>
-    /// <c>SelectedItem</c>, a read-only property: the tab of a TabStrip at its <c>SelectedIndex</c>, or <c>Nothing</c> where that is -1. The window
-    /// gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="Tab"/>.
-    /// </summary>
-    public static readonly MethodDefinition SelectedTab = new("SelectedItem") { Value = new MethodParameter("SelectedItem", "Tab"), IsReadOnly = true };
-
-    /// <summary>
     /// <c>Pages</c>, a read-only property: the pages of a MultiPage. The window gives it as an object (<see cref="FormValue.FromObject"/>): a
     /// <see cref="Model.Pages"/>.
     /// </summary>
@@ -282,22 +270,22 @@ public static class Methods
     public static readonly MethodDefinition MatchFound = new("MatchFound") { Value = new MethodParameter("MatchFound", "Boolean"), IsReadOnly = true };
 
     /// <summary>
-    /// <c>ClientLeft</c>, a read-only property: the left of the area a TabStrip's tabs leave, from the TabStrip's left, in pixels.
+    /// <c>ClientLeft</c>, a read-only property: the left of the area a MultiPage's tabs leave its pages, from the MultiPage's left, in pixels.
     /// </summary>
     public static readonly MethodDefinition ClientLeft = new("ClientLeft") { Value = new MethodParameter("ClientLeft", "Double"), IsReadOnly = true };
 
     /// <summary>
-    /// <c>ClientTop</c>, a read-only property: the top of the area a TabStrip's tabs leave, from the TabStrip's top, in pixels.
+    /// <c>ClientTop</c>, a read-only property: the top of the area a MultiPage's tabs leave its pages, from the MultiPage's top, in pixels.
     /// </summary>
     public static readonly MethodDefinition ClientTop = new("ClientTop") { Value = new MethodParameter("ClientTop", "Double"), IsReadOnly = true };
 
     /// <summary>
-    /// <c>ClientWidth</c>, a read-only property: the width of the area a TabStrip's tabs leave, in pixels.
+    /// <c>ClientWidth</c>, a read-only property: the width of the area a MultiPage's tabs leave its pages, in pixels.
     /// </summary>
     public static readonly MethodDefinition ClientWidth = new("ClientWidth") { Value = new MethodParameter("ClientWidth", "Double"), IsReadOnly = true };
 
     /// <summary>
-    /// <c>ClientHeight</c>, a read-only property: the height of the area a TabStrip's tabs leave, in pixels.
+    /// <c>ClientHeight</c>, a read-only property: the height of the area a MultiPage's tabs leave its pages, in pixels.
     /// </summary>
     public static readonly MethodDefinition ClientHeight = new("ClientHeight") { Value = new MethodParameter("ClientHeight", "Double"), IsReadOnly = true };
 

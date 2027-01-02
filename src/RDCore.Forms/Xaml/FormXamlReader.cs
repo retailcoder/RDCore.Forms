@@ -40,6 +40,9 @@ internal sealed class FormXamlReader(
     // A former document's FormatVersion, or 0 where it has none that can be read.
     public int Version { get; private set; }
 
+    // The TabStrips of an older version that the document has, each read as a MultiPage.
+    public IReadOnlyList<FormerTabStrip> TabStrips { get; private set; } = [];
+
     // Why a document of a later version of RDForms is not read; null where it is not one.
     public FormDesignerFormatException? Refusal { get; private set; }
 
@@ -71,8 +74,6 @@ internal sealed class FormXamlReader(
         new(ComponentClasses.OptionButton, "Alignment", P.CheckAlign),
         new(ComponentClasses.MultiPage, "Style", P.TabStyle),
         new(ComponentClasses.MultiPage, "Value", P.SelectedIndex),
-        new(ComponentClasses.TabStrip, "Style", P.TabStyle),
-        new(ComponentClasses.TabStrip, "Value", P.SelectedIndex),
         new(ComponentClasses.Shape, "BorderStyle", P.LineStyle),
         new(ComponentClasses.Shape, "BorderWidth", P.LineWidth),
         new(ComponentClasses.Line, "BorderStyle", P.LineStyle),
@@ -109,6 +110,7 @@ internal sealed class FormXamlReader(
 
         ns = root.Name.Namespace;
         format = known!.Value;
+        TabStrips = FormerTabStrips.ToMultiPages(root);
         var name = NameOf(root);
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -496,9 +498,6 @@ internal sealed class FormXamlReader(
             case "Items" when instance.Class.Has(P.TreeItems):
                 instance.Set(P.TreeItems, ReadTreeItems(element, instance));
                 return;
-            case "Tabs" when instance.Class.Has(P.Tabs):
-                ReadTabs(element, instance);
-                return;
             case "ListImages" when instance.Class.Has(P.ListImages):
                 ReadListImages(element, instance);
                 return;
@@ -715,35 +714,7 @@ internal sealed class FormXamlReader(
         string Place() => string.Join('.', above.Reverse().Append(current).Select(level => $"Items({level.Items.Count})"));
     }
 
-    // One Tab for each tab, with its Name and Caption, and its ToolTipText, Enabled, Visible and Tag where it has them. A tab with no
-    // name, or with another tab's, is kept as text, and so is a value that is not one.
-    private void ReadTabs(XElement element, ComponentInstance instance)
-    {
-        var tabs = new List<Tab>();
-        foreach (var item in element.Elements())
-        {
-            var name = item.Name == ns + "Tab" ? (string?)Item(item).Attribute("Name") : null;
-            if (string.IsNullOrEmpty(name)
-                || tabs.Any(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
-            {
-                Unmodelled(item, instance);
-                continue;
-            }
-
-            var index = tabs.Count;
-            tabs.Add(new Tab(name, (string?)item.Attribute("Caption") ?? "")
-            {
-                ToolTipText = (string?)item.Attribute("ToolTipText") ?? "",
-                Enabled = Member(item, "Enabled", true, $"Tabs({index})", instance),
-                Visible = Member(item, "Visible", true, $"Tabs({index})", instance),
-                Tag = (string?)item.Attribute("Tag") ?? "",
-            });
-        }
-
-        instance.Set(P.Tabs, [.. tabs]);
-    }
-
-    // A member of a tab, of an item of a StatusBar or a tree, or of a picture: its default where it is not written, or is not a value of its own.
+    // A member of an item of a StatusBar or a tree, or of a picture: its default where it is not written, or is not a value of its own.
     private T Member<T>(XElement item, string name, T byDefault, string place, ComponentInstance instance, Func<T, bool>? isValid = null)
         => Member(item, name, byDefault, () => place, instance, isValid);
 

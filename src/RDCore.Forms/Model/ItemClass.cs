@@ -50,14 +50,6 @@ public sealed class ItemClass
             Properties.ListImages, ListImages.Of, new("Picture", "Picture", IsOptional: true),
             OfEveryItem(Property<ListImage>("Picture", "Picture", item => FormValue.FromObject(item.Picture is { Length: > 0 } picture ? picture : null),
                 (item, value) => item with { Picture = MethodArguments.Picture(value) ?? [] }))),
-        new(nameof(Tab), "A tab of a TabStrip.", nameof(Tabs), "The tabs of a TabStrip.",
-            Properties.Tabs, Tabs.Of, new("Caption", "String", IsOptional: true),
-            OfEveryItem(
-                Text<Tab>("Caption", item => item.Caption, (item, text) => item with { Caption = text }),
-                Text<Tab>("ToolTipText", item => item.ToolTipText, (item, text) => item with { ToolTipText = text }),
-                Flag<Tab>("Enabled", item => item.Enabled, (item, flag) => item with { Enabled = flag }),
-                Flag<Tab>("Visible", item => item.Visible, (item, flag) => item with { Visible = flag }),
-                Index((tabs, item, value) => ((Tabs)tabs).Move((Tab)item, MethodArguments.Long(tabs.Component, value))))),
     ];
 
     private readonly PropertyDefinition property;
@@ -126,17 +118,14 @@ public sealed class ItemClass
     // What the item of a list or a tree stands for.
     private static ItemMember Value => Property<TextItem>("Value", "Variant", item => item.Value, (item, value) => item with { Value = value });
 
-    // The members of a class of items: its own, between the two every item can be given and its place.
+    // The members of a class of items: its own, between the two every item can be given and its place, which is read-only.
     private static ItemMember[] OfEveryItem(params ItemMember[] own) =>
     [
         Text<ComponentItem>("Name", item => item.Name, (item, text) => item with { Name = text }),
         Text<ComponentItem>("Tag", item => item.Tag, (item, text) => item with { Tag = text }),
-        .. own.Any(member => member.Name == "Index") ? own : [.. own, Index()],
+        .. own,
+        new("Index", "Long", (items, item) => FormValue.FromLong(items.IndexOf(item))),
     ];
-
-    // Its place among the others, read-only where nothing moves it.
-    private static ItemMember Index(Func<ItemCollection, ComponentItem, FormValue, ComponentItem>? move = null) =>
-        new("Index", "Long", (items, item) => FormValue.FromLong(items.IndexOf(item)), move);
 
     private static ItemMember Text<T>(string name, Func<T, string> read, Func<T, string, T> change) where T : ComponentItem =>
         Property<T, string>(name, "String", item => FormValue.FromString(read(item)), MethodArguments.String, change);
@@ -208,8 +197,7 @@ public sealed class ItemMember
     }
 
     /// <summary>
-    /// Assigns the property of an item, as a program's code does: the component's items change, and its view follows. Assigning the <c>Index</c> of a
-    /// <see cref="Tab"/> moves the tab.
+    /// Assigns the property of an item, as a program's code does: the component's items change, and its view follows.
     /// </summary>
     /// <param name="component">The component that has the item.</param>
     /// <param name="item">The item, as it is or as it was before it was changed or moved.</param>

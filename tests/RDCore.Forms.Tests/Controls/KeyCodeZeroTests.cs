@@ -355,20 +355,6 @@ public sealed class KeyCodeZeroTests
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public void ATabStrip_KeepsItsSelectedTab(bool zero)
-    {
-        var instance = new ComponentInstance(ComponentClasses.TabStrip, "TabStrip1");
-
-        var stroke = On(() => new RDFormsTabStrip(instance), _ => { }, _ => $"{instance.Get(P.SelectedIndex)}", zero, Key.Right,
-            PhysicalKey.ArrowRight);
-
-        // The tab's Changed and Click are not key events.
-        AssertStopped(stroke, zero, "TabStrip1", 39);
-    }
-
-    [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
     public void AMultiPage_KeepsItsSelectedPage(bool zero)
     {
         var stroke = UI.Run(() =>

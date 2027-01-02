@@ -16,7 +16,7 @@ using UI = RDCore.Forms.Tests.Headless.Headless;
 
 namespace RDCore.Forms.Tests.Controls;
 
-// MSForms' members of the text boxes, the lists, the TabStrip and the form, on RDForms' controls.
+// MSForms' members of the text boxes, the lists and the form, on RDForms' controls.
 [TestClass]
 public sealed class TextAndListMemberTests
 {
@@ -342,24 +342,6 @@ public sealed class TextAndListMemberTests
 
         Assert.AreEqual(Colors.Yellow, opaque);
         Assert.AreEqual(Colors.Transparent, transparent);
-    }
-
-    [TestMethod]
-    public void ATabStripsClientArea_IsTheOneItsTabsLeave_AndIsReadOnly()
-    {
-        var (area, strip, error) = UI.Run(() =>
-        {
-            var shown = new Shown("TabStrip", c => c.Set(P.Height, 90d));
-            var control = (RDFormsTabStrip)shown.Control;
-            var area = new[] { Methods.ClientLeft, Methods.ClientTop, Methods.ClientWidth, Methods.ClientHeight }.Select(m => shown.Get(m).AsDouble()).ToArray();
-            var strip = new[] { control.ClientLeft, control.ClientTop, control.ClientWidth, control.ClientHeight };
-            var error = Assert.ThrowsExactly<FormErrorException>(() => shown.Window.Assign(shown.Tested, Methods.ClientTop, [], FormValue.FromLong(1)));
-            return shown.Closing((area, strip, error.Error.Number));
-        });
-
-        CollectionAssert.AreEqual(strip, area);
-        Assert.IsTrue(area[1] > 0 && area[2] is > 0 and <= 120 && area[3] is > 0 and < 90, string.Join(", ", area));
-        Assert.AreEqual(FormError.PropertyIsReadOnly("ClientTop").Number, error);
     }
 
     [TestMethod]

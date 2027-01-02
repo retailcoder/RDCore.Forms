@@ -4,7 +4,8 @@ namespace RDCore.Forms.Model;
 
 /// <summary>
 /// The controls a container holds, at any depth, as a program reaches them: the <c>Controls</c> of a Frame or of a page. They are the form's
-/// <see cref="FormDefinition.Controls"/> that are in the container, in the same order, and each is one of the form's controls too.
+/// <see cref="FormDefinition.Controls"/> that are in the container, in the same order, and each is one of the form's controls too. The pages of a
+/// MultiPage that the container holds are not among them, and the controls on those pages are.
 /// </summary>
 /// <remarks>
 /// The collection reads the form at each call: it holds no control itself, and follows the controls added, removed and moved.
@@ -72,7 +73,7 @@ public sealed class ContainerControls : IReadOnlyList<ComponentInstance>
     /// </summary>
     /// <param name="progId">The ProgID of the control's class, such as <c>RDForms.CommandButton</c>, without regard to case.</param>
     /// <param name="name">
-    /// The control's name, which no other component of the form has; <see langword="null"/> gives it its class's name and the first free number,
+    /// The control's name, which no other control or menu item of the form has; <see langword="null"/> gives it its class's name and the first free number,
     /// such as <c>Text1</c>.
     /// </param>
     /// <returns>The control added.</returns>

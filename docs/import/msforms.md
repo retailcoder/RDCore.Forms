@@ -57,7 +57,7 @@ The form is in the format [2026.1](../format/index.md#20261), with the picture M
 |A ToggleButton|An `RDForms.ToggleButton`. Its `Value` is True where the form stores 1, and False where it stores 0 or nothing.|
 |A SpinButton|An `RDForms.SpinButton`, with its `Value`, `Min`, `Max`, `SmallChange`, `Orientation` and `Delay`.|
 |A MultiPage|An `RDForms.MultiPage`. Each of its pages is an `RDForms.Page`, with its tab's `Caption` and the controls it holds; a page fills its MultiPage, so its own size is not kept.|
-|A TabStrip|An `RDForms.TabStrip`, with its `Tabs` in their order: each tab's name, its `Caption` with its `Accelerator`, its `ControlTipText` as `ToolTipText`, its `Tag`, `Enabled` and `Visible`.|
+|A TabStrip|An `RDForms.MultiPage` with an empty page for each of its `Tabs`, in their order: each tab's name, its `Caption` with its `Accelerator`, its `ControlTipText` as `ToolTipText`, its `Tag`, `Enabled` and `Visible`.|
 |`Caption` and `Accelerator`|`Caption`, with each literal `&` doubled and a `&` before the first letter that matches the `Accelerator`. A form's caption is kept as it is.|
 |`SpecialEffect`|`Appearance`: flat (0) is 0, and sunken (2) is 1 (3D). Raised (1), etched (3) and bump (6) are 2, 3 and 4. A Label and an Image draw them; a TextBox, a ListBox, a ComboBox and a form read them back and draw their border the same. A TextBox, a Label or an Image with any effect but flat takes `BorderStyle` 1, as MSForms draws the effect where `BorderStyle` is 0. A Frame is drawn etched.|
 |An Image's `PictureSizeMode`|Kept: Clip, Stretch and Zoom.|

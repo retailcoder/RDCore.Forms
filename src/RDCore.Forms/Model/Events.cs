@@ -289,7 +289,7 @@ public static class Events
 
     /// <summary>
     /// The selection changed: the selected item of a ListBox or a ComboBox, by the user, from code or as the items change, or the
-    /// selected page or tab of a MultiPage or a TabStrip, raised after the <see cref="Changed"/> it causes; or the controls a
+    /// selected page of a MultiPage, raised after the <see cref="Changed"/> it causes; or the controls a
     /// PropertyPage edits. Clicking the item already selected raises neither. A VB6 form that is not ported hears it from a PropertyPage
     /// only, and hears the Click VB6 raises for an item of a list or a combo chosen.
     /// </summary>
@@ -312,35 +312,35 @@ public static class Events
     /// </summary>
     public static readonly EventDefinition Reposition = new("Reposition") { IsRaised = false };
 
-    // The page or tab a MultiPage's or a TabStrip's event is about, from 0; -1 where it is about none. Declared before the events that
+    // The page a MultiPage's event is about, from 0; -1 where it is about none. Declared before the events that
     // take it, as the class's fields are set in their order.
     private static readonly EventParameter Index = new("Index", "Long");
 
     /// <summary>
-    /// The user clicked a MultiPage's or a TabStrip's tab, or chose it with the keyboard. <c>Index</c> is the tab's. No class declares it:
+    /// The user clicked a MultiPage's tab, or chose it with the keyboard. <c>Index</c> is the tab's. No class declares it:
     /// the control raises it, after <see cref="Changed"/>, for a program that hears the legacy events of a Visual Basic 6.0 form that is not
     /// ported, and an RDForms form's program has <see cref="Changed"/> alone.
     /// </summary>
     public static readonly EventDefinition TabClick = new("Click", Index);
 
     /// <summary>
-    /// The user double-clicked a MultiPage's or a TabStrip's tab. <c>Index</c> is the tab's; a handler that sets <c>Cancel</c> to
+    /// The user double-clicked a MultiPage's tab. <c>Index</c> is the tab's; a handler that sets <c>Cancel</c> to
     /// <see langword="true"/> says it handled the double click.
     /// </summary>
     public static readonly EventDefinition TabDblClick = new("DblClick", Index, new EventParameter("Cancel", "Boolean"));
 
     /// <summary>
-    /// The user pressed a mouse button over a MultiPage or a TabStrip. <c>Index</c> is the tab under the pointer's, or -1 over none.
+    /// The user pressed a mouse button over a MultiPage. <c>Index</c> is the tab under the pointer's, or -1 over none.
     /// </summary>
     public static readonly EventDefinition TabMouseDown = new("MouseDown", Index, Button, Shift, X, Y);
 
     /// <summary>
-    /// The user moved the pointer over a MultiPage or a TabStrip. <c>Index</c> is the tab under the pointer's, or -1 over none.
+    /// The user moved the pointer over a MultiPage. <c>Index</c> is the tab under the pointer's, or -1 over none.
     /// </summary>
     public static readonly EventDefinition TabMouseMove = new("MouseMove", Index, Button, Shift, X, Y);
 
     /// <summary>
-    /// The user released a mouse button over a MultiPage or a TabStrip. <c>Index</c> is the tab under the pointer's, or -1 over none.
+    /// The user released a mouse button over a MultiPage. <c>Index</c> is the tab under the pointer's, or -1 over none.
     /// </summary>
     public static readonly EventDefinition TabMouseUp = new("MouseUp", Index, Button, Shift, X, Y);
 
@@ -428,18 +428,6 @@ public static class Events
         new EventParameter("Number", "Integer"), new EventParameter("Description", "String"), new EventParameter("SCode", "Long"),
         new EventParameter("Source", "String"), new EventParameter("HelpFile", "String"), new EventParameter("HelpContext", "Long"),
         new EventParameter("CancelDisplay", "Boolean")) { IsRaised = false };
-
-    /// <summary>
-    /// Something is dragged over a TabStrip. <c>Index</c> is the tab under the pointer's, or -1 over none. Declared and not raised:
-    /// RDForms does not implement drag and drop.
-    /// </summary>
-    public static readonly EventDefinition TabBeforeDragOver = new("BeforeDragOver", [Index, .. BeforeDragOver.Parameters]) { IsRaised = false };
-
-    /// <summary>
-    /// Something is about to be dropped or pasted on a TabStrip. <c>Index</c> is the tab under the pointer's, or -1 over none. Declared
-    /// and not raised: RDForms does not implement drag and drop.
-    /// </summary>
-    public static readonly EventDefinition TabBeforeDropOrPaste = new("BeforeDropOrPaste", [Index, .. BeforeDropOrPaste.Parameters]) { IsRaised = false };
 
     /// <summary>
     /// Something is dragged over a page of a MultiPage or a control on it, which <c>Control</c> names. <c>Index</c> is the page's.

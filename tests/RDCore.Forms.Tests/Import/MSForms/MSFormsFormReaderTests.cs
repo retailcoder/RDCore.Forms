@@ -5,6 +5,7 @@ using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Import.MSForms;
 using RDCore.Forms.Model;
+using RDCore.Forms.Porting;
 using RDCore.Forms.Xaml;
 using RDCore.SDK.Forms;
 using static RDCore.Forms.Tests.Controls.PictureControlTests;
@@ -140,7 +141,7 @@ public sealed class MSFormsFormReaderTests
             ("Caption1", "RDForms.Label"), ("Entry", "RDForms.TextBox"), ("Choices", "RDForms.ComboBox"), ("Items", "RDForms.ListBox"),
             ("Toggle1", "RDForms.CheckBox"), ("Option1", "RDForms.OptionButton"), ("Go", "RDForms.CommandButton"),
             ("Scroller", "RDForms.ScrollBar"), ("Picture1", "RDForms.Image"), ("Outer", "RDForms.Frame"), ("Inner", "RDForms.Frame"),
-            ("Switch", "RDForms.ToggleButton"), ("Spinner", "RDForms.SpinButton"), ("Tabs", "RDForms.TabStrip"), ("Pages", "RDForms.MultiPage"),
+            ("Switch", "RDForms.ToggleButton"), ("Spinner", "RDForms.SpinButton"), ("Tabs", "RDForms.MultiPage"), ("Pages", "RDForms.MultiPage"),
             ("Page1", "RDForms.Page"), ("Page2", "RDForms.Page"),
         })
         {
@@ -227,19 +228,52 @@ public sealed class MSFormsFormReaderTests
         Assert.IsEmpty(import.Diagnostics, string.Join("\n", import.Diagnostics));
     }
 
-    // a TabStrip is an RDForms.TabStrip with its tabs, in their order, each with its name and its caption.
+    // a TabStrip is an RDForms.MultiPage with an empty page for each of its tabs, in their order, each with its name and its caption.
     [TestMethod]
-    public void ATabStrip_IsAnRDFormsTabStrip_WithItsTabsCaptions()
+    public void ATabStrip_IsAnRDFormsMultiPage_WithAPageForEachTab()
     {
         // the second tab's caption; its name follows the captions.
         var storage = Patched(Bytes("AllControls.storage"), [0x04, 0, 0, 0x80, .. "Tab2"u8], [0x04, 0, 0, 0x80, .. "Last"u8]);
         var import = MSFormsFormReader.Read(UserForm("AllControls", "Caption = \"All controls\""), MSFormsReader.Read(storage));
         var tabs = Find(import, "Tabs");
 
-        Assert.AreSame(ComponentClasses.TabStrip, tabs.Class);
-        CollectionAssert.AreEqual(new[] { new Tab("Tab1", "Tab1"), new Tab("Tab2", "Last") }, tabs.Get(P.Tabs).ToArray());
+        Assert.AreSame(ComponentClasses.MultiPage, tabs.Class);
+        Assert.AreEqual("Tab1:Tab1 Tab2:Last", string.Join(" ", tabs.Contents.Select(page => $"{page.Name}:{page.Get(P.Caption)}")));
+        Assert.IsTrue(tabs.Contents.All(page => page.Class == ComponentClasses.Page && page.Contents.Count == 0));
         Assert.IsFalse(tabs.UnmodelledProperties.Any(p => p.Name == "Tabs"));
         Assert.IsEmpty(import.Diagnostics, string.Join("\n", import.Diagnostics));
+    }
+
+    // Each of a tab's values goes on its page, and a tab without a name has one: a component of a form has a name.
+    [TestMethod]
+    public void ATabsValues_AreItsPages_AndATabWithNoName_HasOne()
+    {
+        var import = AllControls(control => control.Name == "Tabs" ? control with
+        {
+            Properties = WithValue(control.Properties, "Tabs", (IReadOnlyList<MSFormsTab>)
+            [
+                new("R&D first", "Tab1", "the tip", "t", 'f', Visible: false, Enabled: false),
+                new("Plain", "", "", "", '\0', Visible: true, Enabled: true),
+                new("Other", "Entry", "", "", 'z', Visible: true, Enabled: true),
+            ]),
+        } : control);
+        var pages = Find(import, "Tabs").Contents;
+
+        Assert.AreEqual("Tab1|R&&D &first|the tip|t|False|False; Tab2|Plain|||True|True; Entry|Other|||True|True", string.Join("; ", pages.Select(page =>
+            string.Join("|", page.Name, page.Get(P.Caption), page.Get(P.ToolTipText), page.Get(P.Tag), page.Get(P.Visible), page.Get(P.Enabled)))));
+        Assert.AreSame(ComponentClasses.TextBox, Find(import, "Entry").Class);
+        Assert.AreEqual((MSFormsImportDiagnosticKind.AcceleratorNotInCaption, "Tabs"), (import.Diagnostics.Single().Kind, import.Diagnostics.Single().Component));
+    }
+
+    // What code that is not ported calls the class: a MultiPage of a UserForm was a MultiPage or a TabStrip.
+    [TestMethod]
+    public void AnUnportedForm_StillNamesItsTabStripAndItsTabs_ByTheirMSFormsClasses()
+    {
+        var copy = AllControls().Form!.Copy();
+
+        string? Legacy(ComponentInstance component) => FormsPortMap.MSForms.LegacyTypeOf(component)?.LegacyName;
+        Assert.AreEqual("TabStrip Tab", $"{Legacy(copy.Find("Tabs")!)} {Legacy(copy.Find("Tabs")!.Contents[0])}");
+        Assert.AreEqual("MultiPage Page", $"{Legacy(copy.Find("Pages")!)} {Legacy(copy.Find("Page1")!)}");
     }
 
     // a ToggleButton is an RDForms.ToggleButton: its size in DIP, the Value "0" it stores as False, its tip as ToolTipText; the sunken edge

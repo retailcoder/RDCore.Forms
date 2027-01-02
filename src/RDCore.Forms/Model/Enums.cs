@@ -955,7 +955,7 @@ public enum ScrollAction
 }
 
 /// <summary>
-/// How a MultiPage or a TabStrip shows its tabs: its <c>TabStyle</c>.
+/// How a MultiPage shows its tabs: its <c>TabStyle</c>.
 /// </summary>
 public enum TabStyle
 {
@@ -974,7 +974,7 @@ public enum TabStyle
 }
 
 /// <summary>
-/// Which side of a MultiPage or a TabStrip its tabs are on: its <c>TabOrientation</c>.
+/// Which side of a MultiPage its tabs are on: its <c>TabOrientation</c>.
 /// </summary>
 public enum TabOrientation
 {

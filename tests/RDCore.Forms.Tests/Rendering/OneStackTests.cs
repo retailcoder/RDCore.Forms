@@ -179,8 +179,8 @@ public sealed class OneStackTests
         var inOrder = New(Everything);
         var frontToBack = New(Everything, " ControlsOrder=\"FrontToBack\"");
 
-        Assert.AreEqual("m L F T1 T2 M P1 a b P2 n n1 n2", Names(inOrder.Controls));
-        Assert.AreEqual("M P1 b a P2 F T2 T1 L m n n1 n2", Names(frontToBack.Controls));
+        Assert.AreEqual("m L F T1 T2 M a b n n1 n2", Names(inOrder.Controls));
+        Assert.AreEqual("M b a F T2 T1 L m n n1 n2", Names(frontToBack.Controls));
         Assert.AreEqual("T2 T1", Names(ContainerControls.Of(frontToBack, frontToBack.Find("F")!)));
         Assert.AreEqual(Names(frontToBack.Controls), Names(frontToBack.Copy().Controls));
     }

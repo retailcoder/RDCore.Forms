@@ -155,7 +155,7 @@ internal sealed class FormXamlWriter
         }
     }
 
-    // The font, the list, the tabs, and the properties the model does not have.
+    // The font, the items, and the properties the model does not have.
     private void WritePropertyElements(ComponentInstance component)
     {
         var owner = component.Class.ClassName;
@@ -186,9 +186,6 @@ internal sealed class FormXamlWriter
             WriteTreeItems(component.Get(P.TreeItems));
             writer.WriteEndElement();
         }
-
-        if (component.Class.Has(P.Tabs) && component.IsSet(P.Tabs))
-            WriteTabs(component, owner);
 
         if (component.Class.Has(P.ListImages) && component.IsSet(P.ListImages))
             WriteListImages(component, owner);
@@ -284,25 +281,6 @@ internal sealed class FormXamlWriter
             WriteMember("Alignment", item.Alignment, TextAlignment.LeftJustify);
             if (FormXamlValues.FormatPicture(item.IconPath, item.Icon) is { } icon)
                 WriteValue("Icon", icon);
-            writer.WriteEndElement();
-        }
-
-        writer.WriteEndElement();
-    }
-
-    // One Tab for each tab, with its Name and Caption, and its other properties where they are not a tab's defaults.
-    private void WriteTabs(ComponentInstance component, string owner)
-    {
-        writer.WriteStartElement($"{owner}.Tabs", ns);
-        foreach (var tab in component.Get(P.Tabs))
-        {
-            writer.WriteStartElement("Tab", ns);
-            WriteValue("Name", tab.Name);
-            WriteValue("Caption", tab.Caption);
-            WriteMember("ToolTipText", tab.ToolTipText, "");
-            WriteMember("Enabled", tab.Enabled, true);
-            WriteMember("Visible", tab.Visible, true);
-            WriteMember("Tag", tab.Tag, "");
             writer.WriteEndElement();
         }
 

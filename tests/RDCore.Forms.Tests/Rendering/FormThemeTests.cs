@@ -152,7 +152,6 @@ public sealed class FormThemeTests
         Assert.AreEqual((ThemeVariant.Dark, ThemeVariant.Dark), (form, window));
     }
 
-    // RDCore gives each dialog App.KeepSystemTheme, False unless the program sets it: it does not decide the dialog's theme.
     [TestMethod]
     [DataRow("Light", "Dark", "Light")]
     [DataRow("Dark", "Light", "Dark")]
@@ -173,8 +172,8 @@ public sealed class FormThemeTests
                 return variant;
             }
 
-            var messageBox = new RDFormsMessageBox("Prompt", "Title", VBMsgBoxStyle.VBOKOnly) { KeepSystemTheme = false };
-            var inputBox = new RDFormsInputBox("Prompt", "Title", "") { KeepSystemTheme = false };
+            var messageBox = new RDFormsMessageBox("Prompt", "Title", VBMsgBoxStyle.VBOKOnly);
+            var inputBox = new RDFormsInputBox("Prompt", "Title", "");
             var shown = (Shown(messageBox, () => _ = messageBox.ShowAsync(owner)), Shown(inputBox, () => _ = inputBox.ShowAsync(owner)));
             owner?.Close();
             return shown;

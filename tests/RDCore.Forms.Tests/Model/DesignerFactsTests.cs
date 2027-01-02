@@ -31,7 +31,6 @@ public sealed class DesignerFactsTests
     [DataRow(nameof(P.TreeItems), PropertyEditor.Items)]
     [DataRow(nameof(P.ListImages), PropertyEditor.Items)]
     [DataRow(nameof(P.Columns), PropertyEditor.Items)]
-    [DataRow(nameof(P.Tabs), PropertyEditor.Items)]
     public void TheEditor_ComesFromTheValueType(string field, PropertyEditor editor) =>
         Assert.AreEqual(editor, ((PropertyDefinition)typeof(P).GetField(field)!.GetValue(null)!).Editor);
 
@@ -92,7 +91,7 @@ public sealed class DesignerFactsTests
             "CommandButton:Click", "Label:Click", "Image:Click", "PictureBox:Click", "Frame:Click", "ListBox:Click", "FileListBox:Click",
             "Menu:Click",
             "CheckBox:Changed", "OptionButton:Changed", "ToggleButton:Changed", "TextBox:Changed", "ComboBox:Changed", "ScrollBar:Changed",
-            "SpinButton:Changed", "MultiPage:Changed", "TabStrip:Changed", "DriveListBox:Changed", "DirListBox:Changed", "ProgressBar:Changed",
+            "SpinButton:Changed", "MultiPage:Changed", "DriveListBox:Changed", "DirListBox:Changed", "ProgressBar:Changed",
             "DataGrid:SelectionChanged", "TreeView:SelectionChanged", "StatusBar:ItemClick", "Timer:Timer",
             "Data:", "Shape:", "Line:", "ImageList:", "CommonDialog:", "Page:",
             "StackPanel:", "WrapPanel:", "DockPanel:", "GridPanel:",

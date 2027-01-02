@@ -130,12 +130,6 @@ public sealed class RDFormsInputBox : Window
     public event EventHandler? HelpRequested;
 
     /// <summary>
-    /// What a host gives for <c>App.KeepSystemTheme</c>. The dialog does not read it: it is drawn in the theme of the form it is shown over, and in
-    /// the application's, which follows the desktop's, where it is shown over none.
-    /// </summary>
-    public bool KeepSystemTheme { get; set; }
-
-    /// <summary>
     /// Shows the dialog, and waits for it to be confirmed or cancelled.
     /// </summary>
     /// <param name="owner">The window the dialog is shown over, which it disables until it is closed; <see langword="null"/> to show it on its own.</param>

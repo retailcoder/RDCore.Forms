@@ -1,7 +1,7 @@
 namespace RDCore.Forms.Model;
 
 /// <summary>
-/// One of the items a component holds as data, such as a list's items or a TabStrip's tabs, which a program reaches through an
+/// One of the items a component holds as data, such as a list's items or a StatusBar's, which a program reaches through an
 /// <see cref="ItemCollection{T}"/>. Two are equal where they are of one class and every value of theirs is the same, whatever their
 /// <see cref="Identity"/>.
 /// </summary>
@@ -11,7 +11,7 @@ public abstract record ComponentItem
 
     /// <summary>
     /// The text a program finds the item by. No two items of a component have the same name, compared without regard to case, but any
-    /// number of them can have none, "". A <see cref="Tab"/> always has one, and "" is a name like another.
+    /// number of them can have none, "".
     /// </summary>
     public string Name { get; init; }
 

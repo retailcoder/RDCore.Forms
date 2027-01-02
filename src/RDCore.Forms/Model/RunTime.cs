@@ -9,6 +9,27 @@ namespace RDCore.Forms.Model;
 public static class RunTime
 {
     /// <summary>
+    /// The property that a running program reaches on <paramref name="component"/> by a name, where its code is late bound.
+    /// </summary>
+    /// <param name="component">The component.</param>
+    /// <param name="name">The property's name, in any case.</param>
+    /// <returns>
+    /// The property; <see langword="null"/> where there is none, which is error 438, Object doesn't support this property or method. A component of a form in
+    /// the format 2026.1 has no <c>Align</c>, <c>Default</c> or <c>Cancel</c>, though its class has them for the forms in an earlier format and the Visual
+    /// Basic 6.0 forms: <c>Dock</c>, and the form's <c>DefaultButtonName</c> and <c>CancelButtonName</c>, are in their place.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="component"/> or <paramref name="name"/> is <see langword="null"/>.</exception>
+    public static PropertyDefinition? PropertyOf(ComponentInstance component, string name)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(name);
+        return component.Class.Property(name) is { } property && IsReached(component, property) ? property : null;
+    }
+
+    private static bool IsReached(ComponentInstance component, PropertyDefinition property) =>
+        component.Format != FormFormat.V2026_1 || FormLayout.Has(FormFormat.V2026_1, property);
+
+    /// <summary>
     /// A running program's assignment of <paramref name="value"/> to <paramref name="property"/> on <paramref name="component"/>:
     /// refused with VB's error where VB6 refuses it, dropped where VB6 drops it (<see cref="Drops"/>), otherwise set.
     /// </summary>
@@ -21,10 +42,11 @@ public static class RunTime
     /// </param>
     /// <exception cref="ArgumentException">The component's class does not have <paramref name="property"/>.</exception>
     /// <exception cref="FormErrorException">
-    /// 382 for a property a program cannot set (<see cref="ComponentClass.IsReadOnlyAtRunTime"/>, and on a Visual Basic 6.0 form
-    /// <see cref="ComponentClass.IsReadOnlyAtRunTimeOnAVisualBasic6Form"/>); 380 for a value the property cannot
-    /// hold; 387 for an extent of an aligned or a docked control that its edge fixes (<see cref="AlignLayout.Refusal"/>); a menu item's
-    /// errors for its <c>Caption</c>, <c>Checked</c>, <c>Enabled</c> and <c>Visible</c> (<see cref="FormMenuItem"/>).
+    /// 438 for a property that the component's form does not have (<see cref="PropertyOf"/>); 382 for a property a program cannot set
+    /// (<see cref="ComponentClass.IsReadOnlyAtRunTime"/>, and on a Visual Basic 6.0 form
+    /// <see cref="ComponentClass.IsReadOnlyAtRunTimeOnAVisualBasic6Form"/>); 380 for a value the property cannot hold; 387 for an extent of an
+    /// aligned or a docked control that its edge fixes (<see cref="AlignLayout.Refusal"/>); a menu item's errors for its <c>Caption</c>,
+    /// <c>Checked</c>, <c>Enabled</c> and <c>Visible</c> (<see cref="FormMenuItem"/>).
     /// </exception>
     public static void Assign(ComponentInstance component, PropertyDefinition property, object? value, bool onAVisualBasic6Form = true)
     {
@@ -32,6 +54,8 @@ public static class RunTime
         ArgumentNullException.ThrowIfNull(property);
         if (!component.Class.Has(property))
             throw new ArgumentException($"{component.Class.ClassName} has no property {property.Name}.", nameof(property));
+        if (!IsReached(component, property))
+            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         if (onAVisualBasic6Form ? component.Class.IsReadOnlyAtRunTimeOnAVisualBasic6Form(property) : component.Class.IsReadOnlyAtRunTime(property))
             throw new FormErrorException(FormError.SetNotSupportedAtRuntime);
         if (!property.Accepts(value) || !property.AcceptsOn(component, value))

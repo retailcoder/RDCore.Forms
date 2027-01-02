@@ -57,7 +57,6 @@ public static class ComponentClasses
         ["RDForms.ToggleButton"] = "Value",
         ["RDForms.SpinButton"] = "Value",
         ["RDForms.MultiPage"] = "SelectedIndex",
-        ["RDForms.TabStrip"] = "SelectedIndex",
     };
 
     /// <summary>
@@ -399,11 +398,12 @@ public static class ComponentClasses
     /// <see cref="Pages"/>. Its events name the page they are about first.
     /// </summary>
     public static readonly ComponentClass MultiPage = Control("RDForms.MultiPage", "MultiPage",
-        [P.BackColor, P.ForeColor, P.Font, P.MultiRow, P.TabStyle, P.TabOrientation, P.Enabled, P.SelectedIndex, P.TabFixedWidth, P.TabFixedHeight,
-         P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
+        [P.BackColor, P.ForeColor, P.Font, P.MultiRow, P.TabStyle, P.TabOrientation, P.Enabled, P.MousePointer, P.MouseIcon, P.SelectedIndex,
+         P.TabFixedWidth, P.TabFixedHeight, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
         [Changed, SelectionChanged, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp,
          PageLayout, PageAddControl, PageRemoveControl, Validate, Validated, PageBeforeDragOver, PageBeforeDropOrPaste, PageError],
-        isContainer: true, methods: [M.Pages, M.SelectedPage], defaultEvent: Changed);
+        isContainer: true, methods: [M.Pages, M.SelectedPage, M.ClientLeft, M.ClientTop, M.ClientWidth, M.ClientHeight],
+        defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.Page</c>: a page of a <see cref="MultiPage"/>, and nothing else holds one. It fills its MultiPage's client area, so it has
@@ -412,18 +412,6 @@ public static class ComponentClasses
     public static readonly ComponentClass Page = new("RDForms.Page", "Page", ComponentKind.Control,
         [P.Caption, P.ToolTipText, P.Picture, P.PicturePosition, P.Enabled, P.Visible, P.Opacity, P.Tag], [], isContainer: true, hasExtent: false,
         methods: [M.Parent, M.PageIndex, M.Controls, M.ActiveControl]);
-
-    /// <summary>
-    /// <c>RDForms.TabStrip</c>: a row of tabs, one selected, which holds no controls: a program shows what the selected tab stands for.
-    /// Its tabs are its <c>Tabs</c>, which a program reaches through <see cref="Model.Tabs"/>, and its <c>SelectedIndex</c> is the selected tab's
-    /// index. Its events name the tab they are about first.
-    /// </summary>
-    public static readonly ComponentClass TabStrip = Control("RDForms.TabStrip", "TabStrip",
-        [P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MouseIcon, P.MousePointer, P.MultiRow, P.TabStyle, P.TabOrientation, P.Tabs, P.SelectedIndex,
-         P.TabFixedWidth, P.TabFixedHeight, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
-        [Changed, SelectionChanged, TabDblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, TabMouseDown, TabMouseMove, TabMouseUp,
-         Validate, Validated, TabBeforeDragOver, TabBeforeDropOrPaste, Error], methods: [M.Tabs, M.SelectedTab, M.ClientLeft, M.ClientTop, M.ClientWidth, M.ClientHeight],
-        defaultEvent: Changed);
 
     /// <summary>
     /// <c>RDForms.StatusBar</c>: a bar of items, docked to the bottom of its form by default. A program reaches its items through its
@@ -477,7 +465,7 @@ public static class ComponentClasses
     /// </summary>
     public static IReadOnlyList<ComponentClass> All { get; } =
         [Form, MDIForm, UserControl, PropertyPage, CommandButton, TextBox, Label, CheckBox, OptionButton, Frame, ListBox, ComboBox, PictureBox, Image,
-         Timer, ScrollBar, ProgressBar, Shape, Line, Menu, DriveListBox, DirListBox, FileListBox, Data, ToggleButton, SpinButton, MultiPage, Page, TabStrip,
+         Timer, ScrollBar, ProgressBar, Shape, Line, Menu, DriveListBox, DirListBox, FileListBox, Data, ToggleButton, SpinButton, MultiPage, Page,
          ImageList, StatusBar, TreeView, CommonDialog, DataGrid, StackPanel, WrapPanel, DockPanel, GridPanel];
 
     private static readonly Dictionary<string, ComponentClass> byTypeName =

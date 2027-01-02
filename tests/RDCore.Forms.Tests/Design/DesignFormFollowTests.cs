@@ -107,7 +107,6 @@ public sealed class DesignFormFollowTests
         Enum e => Enum.GetValues(e.GetType()).Cast<object>().Where(other => !other.Equals(e)).Take(3),
         IReadOnlyList<ListItem> => [new ListItem[] { new("one") { Icon = Picture }, new("two") }],
         IReadOnlyList<TreeItem> => [new TreeItem[] { new("one") { Expanded = true, Items = [new("in")] }, new("two") }],
-        IReadOnlyList<Tab> => [new Tab[] { new("a", "First"), new("b", "Second") }],
         IReadOnlyList<StatusBarItem> => [new StatusBarItem[] { new() { Icon = Picture } }],
         IReadOnlyList<ListImage> => [new ListImage[] { new(Picture) }],
         IReadOnlyList<Column> => [new Column[] { new("A"), new("B") }],
