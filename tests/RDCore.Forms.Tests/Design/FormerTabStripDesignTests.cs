@@ -12,7 +12,7 @@ public sealed class FormerTabStripDesignTests
 {
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
 
-    private static readonly DesignControl Label = new("L", null), Second = new("Tab2", null);
+    private static readonly DesignControl Label = new("L", null), Second = DesignControl.OfPage(new("Strip", null), 1);
 
     private const string WithTabs = $"""
         <Form xmlns="{FormXaml.Namespace2026_1}" Name="F">

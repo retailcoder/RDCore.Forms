@@ -79,7 +79,7 @@ internal sealed class DesignDocument
 
         document.Form = form;
         document.root = xml.Root!;
-        // The form or the control stands for its own area. No designer names a page, so a page's has a number.
+        // The form or the control stands for its own area. A page does not stand for its own, which has a number.
         document.Components.RemoveAll(component => component.IsOwnArea && component.Container!.Class != ComponentClasses.Page);
         foreach (var panel in document.Components.Where(component => component.IsUnnamed))
             document.panels.Add(document.ElementOf(panel), panel);
@@ -114,7 +114,11 @@ internal sealed class DesignDocument
     // How a designer names a component. A panel without a name has the number of its element's place among the others, also once the element is moved.
     public DesignControl ControlOf(ComponentInstance component) => component.IsUnnamed
         ? DesignControl.OfPanel(root.Descendants().Where(panels.ContainsKey).TakeWhile(element => element != ElementOf(component)).Count())
+        : component.Class == ComponentClasses.Page ? PageOf(component.Container!, component.Container!.Contents.TakeWhile(page => page != component).Count())
         : new(component.Name, component.Index);
+
+    // How a designer names a page: by its place in its MultiPage, as its name can be another page's or a control's.
+    public static DesignControl PageOf(ComponentInstance multiPage, int page) => DesignControl.OfPage(new(multiPage.Name, multiPage.Index), page);
 
     // Puts a component's element where an edit puts its text, so that the panels without a name have the numbers of the text after the edit.
     public void Put(ComponentInstance component, XElement element, XElement owner, XElement? after)
@@ -144,6 +148,17 @@ internal sealed class DesignDocument
     public IReadOnlyList<XObject> Written(ComponentInstance component, PropertyDefinition property) =>
         written.TryGetValue((component, property), out var places) ? places : [];
 
+    // The component of a name, or the page of the MultiPage that has the name. Several pages can have one name, so a page is found by its own only where
+    // nothing else has it.
+    private ComponentInstance? Named(DesignControl control)
+    {
+        var named = Form.Find(control.Name, control.Index);
+        if (control.Page is { } page)
+            return named?.Class == ComponentClasses.MultiPage ? named.Contents.ElementAtOrDefault(page) : null;
+        return named?.Class == ComponentClasses.Page
+            && Form.Components.Count(component => string.Equals(component.Name, control.Name, StringComparison.OrdinalIgnoreCase)) > 1 ? null : named;
+    }
+
     // The components of some controls, the form's root for no control. False where one is not in the form, which `missing` then names.
     public bool TryFind(IReadOnlyList<DesignControl> controls, out IReadOnlyList<ComponentInstance> found,
         [NotNullWhen(false)] out DesignControl? missing)
@@ -156,7 +171,7 @@ internal sealed class DesignDocument
         {
             var component = control.Panel is { } number
                 ? root.Descendants().Where(panels.ContainsKey).Skip(number).Take(number < 0 ? 0 : 1).Select(element => panels[element]).FirstOrDefault()
-                : Form.Find(control.Name, control.Index);
+                : Named(control);
             if (component is null)
             {
                 missing = control;

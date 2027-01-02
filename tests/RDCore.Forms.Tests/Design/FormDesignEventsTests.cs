@@ -53,7 +53,7 @@ public sealed class FormDesignEventsTests
             if (ComponentClasses.IsPanel(componentClass))
                 text = text.Replace($"'{FormXaml.Namespace}' FormatVersion='2'", $"'{FormXaml.Namespace2026_1}'");
 
-            var events = FormDesign.EventsOf(text, isRoot ? null : new("C", null), English)!;
+            var events = FormDesign.EventsOf(text, isRoot ? null : componentClass == ComponentClasses.Page ? DesignControl.OfPage(new("M", null), 0) : new("C", null), English)!;
 
             CollectionAssert.AreEqual(
                 componentClass.Events.Where(e => e.IsRaised).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Select(e => e.Name).ToArray(),

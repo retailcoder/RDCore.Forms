@@ -346,7 +346,7 @@ public sealed class FormDesignEditsTests
             ("a list", FormDesign.Set(Document, [new("List1", null)], "Items", "a", English)),
             ("no such property", FormDesign.Set(Document, [Label1, Line1], "Caption", "x", English)),
             ("no such control", FormDesign.Set(Document, [new("Option1", null)], "Caption", "x", English)),
-            ("a page's place", FormDesign.Place(Document, [new(Label1, 0, 0, 1, 1), new(new("First", null), 0, 0, 1, 1)], English)),
+            ("a page's place", FormDesign.Place(Document, [new(Label1, 0, 0, 1, 1), new(DesignControl.OfPage(Multi1, 0), 0, 0, 1, 1)], English)),
             ("a place that is no number", FormDesign.Place(Document, [new(Label1, double.NaN, 0, 1, 1)], English)),
             ("the form", FormDesign.Delete(Document, [new("Form1", null)], English)),
             ("no such class", FormDesign.Add(Document, "Gauge", null, null, 0, 0, null, null, English)),
@@ -393,9 +393,10 @@ public sealed class FormDesignEditsTests
         var elements = FormDesign.Elements(Document);
 
         CollectionAssert.AreEqual(
-            new[] { null, "Label1", "Label2", "Option1", "Option1", "List1", "Frame1", "Line1", "Multi1", "First", "Text1", "Second" },
+            new[] { null, "Label1", "Label2", "Option1", "Option1", "List1", "Frame1", "Line1", "Multi1", "Multi1", "Text1", "Multi1" },
             elements.Select(e => e.Control?.Name).ToArray());
         CollectionAssert.AreEqual(new int?[] { 0, 1 }, elements.Where(e => e.Control?.Name == "Option1").Select(e => e.Control!.Index).ToArray());
+        CollectionAssert.AreEqual(new int?[] { null, 0, 1 }, elements.Where(e => e.Control?.Name == "Multi1").Select(e => e.Control!.Page).ToArray());
         string TextOf(DesignElement element) => Document.Substring(element.Offset, element.Length);
         Assert.AreEqual(Document[Document.IndexOf("<Form", StringComparison.Ordinal)..], TextOf(elements[0]));
         Assert.AreEqual("<Page Name=\"Second\" Caption=\"Two\"></Page>", TextOf(elements[^1]));

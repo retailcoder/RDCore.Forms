@@ -117,16 +117,14 @@ public sealed class ListItemsSourceTests
     [TestMethod]
     [DataRow(ListBox)]
     [DataRow(ComboBox)]
-    public void NothingAndEmpty_LeaveNoItems_AndAListWithNone_ReadsEmpty(string type) => On(type, shown =>
+    public void Nothing_LeavesNoItems_AndAListWithNone_ReadsNull(string type) => On(type, shown =>
     {
-        foreach (var none in new[] { FormValue.Nothing, FormValue.Empty })
-        {
-            shown.Add("Oak");
-            shown.Source = none;
+        shown.Add("Oak");
 
-            Assert.AreEqual("", shown.Texts);
-            Assert.AreEqual(FormValue.Empty, shown.Source);
-        }
+        shown.Source = FormValue.Nothing;
+
+        Assert.AreEqual("", shown.Texts);
+        Assert.AreEqual(FormValue.Null, shown.Source);
     });
 
     [TestMethod]
@@ -136,10 +134,16 @@ public sealed class ListItemsSourceTests
     {
         shown.Add("Elm");
 
-        var notRows = Assert.ThrowsExactly<FormErrorException>(() => shown.Source = Oak);
+        int Refused(FormValue value) => Assert.ThrowsExactly<FormErrorException>(() => shown.Source = value).Error.Number;
+
+        // MS-VBA's List: 381 for a value that is not an array, 380 for an array of a shape it does not take.
+        Assert.AreEqual(381, Refused(FormValue.Empty));
+        Assert.AreEqual(381, Refused(FormValue.Null));
+        Assert.AreEqual(381, Refused(Oak));
+        Assert.AreEqual(380, Refused(FormValue.FromArray(new FormArray(FormValueKind.Empty, 0, [Oak]))));
+        Assert.AreEqual(380, Refused(FormValue.FromObject(new[] { "Oak" })));
         var notACell = Assert.ThrowsExactly<FormErrorException>(() => shown.Rows = new[,] { { Oak }, { FormValue.Nothing } });
 
-        Assert.AreEqual(FormError.InvalidPropertyValue, notRows.Error);
         Assert.AreEqual(FormError.TypeMismatch, notACell.Error);
         Assert.AreEqual("Elm", shown.Texts);
     });

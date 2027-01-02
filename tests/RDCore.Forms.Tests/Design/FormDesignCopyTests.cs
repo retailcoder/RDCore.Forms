@@ -90,7 +90,7 @@ public sealed class FormDesignCopyTests
     public void Copy_OfThePageOfAMultiPage_OrOfTheForm_IsRefused()
     {
         var text = Form("  <MultiPage Name=\"m\"><Page Name=\"p\" /></MultiPage>");
-        Assert.IsNotNull(FormDesign.Copy(text, [Named("p")], English).Problem);
+        Assert.IsNotNull(FormDesign.Copy(text, [DesignControl.OfPage(Named("m"), 0)], English).Problem);
         var form = FormDesign.Copy(text, [], English);
         Assert.IsNotNull(form.Problem);
         Assert.AreEqual("", form.Elements);

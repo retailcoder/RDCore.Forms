@@ -310,6 +310,8 @@ The model says of each class and property what a visual designer needs to show a
 
 A panel without a name has a number in their place, `DesignControl.OfPanel`: its place among those of the document, from 0. An edit can change it, and says the new one of what it selects.
 
+A page is `DesignControl.OfPage`: its MultiPage, and its place among the pages, from 0. Two MultiPages can have pages of one name, so a page's name alone finds it only where no other page and no control has that name.
+
 [`DesignForm`](../api/RDCore.Forms.Avalonia.Design.DesignForm.yml), in `RDCore.Forms.Avalonia.Design`, draws the form of a document without running its code. It works on the UI thread of an [`RDFormsApplication`](../api/RDCore.Forms.Avalonia.RDFormsApplication.yml), which a process with no screen starts on Avalonia's headless platform.
 
 |Member|What it gives|
