@@ -240,7 +240,6 @@ internal sealed class RDFormsFormInside : DockPanel
         follows = false;
         View.Form.ControlAdded -= OnControlAdded;
         View.Form.ControlRemoved -= OnControlRemoved;
-        WaitingWork.LetGo(this);
         View.LetGo();
         MenuBar.LetGo();
         Root.PropertyChanged -= OnControlChanged;

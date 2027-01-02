@@ -1,63 +1,42 @@
-using Avalonia;
+using System.Runtime.CompilerServices;
 using Avalonia.Controls;
-using Avalonia.LogicalTree;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 
 namespace RDCore.Forms.Avalonia.Rendering;
 
-// The work the controls of a form post to the UI thread, below the priority of a program's calls. A program that runs without DoEvents leaves it waiting,
-// and it holds the control that posted it, so its form: a form that closes lets go of its own. What is left in the dispatcher's queue then is an empty job.
-// It is not an operation that could be aborted there, which would keep the errors of the program's handlers to itself.
+// The work a control posts to the UI thread, below the priority of a program's calls. A program that runs without DoEvents leaves it waiting, for as long as
+// it runs, and the dispatcher's queue would hold the control meanwhile, and its form, closed or not. So the control holds its work, and the queue only looks
+// for it: what is waiting for a control that nothing else holds goes with it, and the rest is done in its turn.
 internal sealed class WaitingWork
 {
-    // What waits, of every form: a control can post before it is on one. A Timer posts from its clock's thread.
-    private static readonly HashSet<WaitingWork> Waiting = [];
+    // Each control's work that waits. A Timer posts from its clock's thread.
+    private static readonly ConditionalWeakTable<Control, HashSet<WaitingWork>> Left = [];
 
-    private Control? poster;
-    private Action? work;
+    private readonly Action work;
+    private readonly HashSet<WaitingWork> left;
+
+    private WaitingWork(Action work, HashSet<WaitingWork> left) => (this.work, this.left) = (work, left);
 
     public static void Post(Control poster, Action work, DispatcherPriority priority = default)
     {
-        if (FormsAround(poster).Any(form => form.IsClosed))
-            return;
-        var waiting = new WaitingWork { poster = poster, work = work };
-        lock (Waiting)
-            Waiting.Add(waiting);
-        Dispatcher.UIThread.Post(waiting.Run, priority);
+        var left = Left.GetOrCreateValue(poster);
+        var waiting = new WaitingWork(work, left);
+        lock (left)
+            left.Add(waiting);
+        Dispatcher.UIThread.Post(Finder(new WeakReference<WaitingWork>(waiting)), priority);
     }
 
-    // The form has closed: the work that waits for it is not done.
-    public static void LetGo(RDFormsFormInside closed)
+    // Of its own, so that it captures the weak reference alone.
+    private static Action Finder(WeakReference<WaitingWork> waiting) => () =>
     {
-        lock (Waiting)
-        {
-            foreach (var waiting in Waiting.Where(waiting => FormsAround(waiting.poster!).Contains(closed)).ToList())
-                waiting.Take();
-        }
-    }
+        if (waiting.TryGetTarget(out var found))
+            found.Run();
+    };
 
     private void Run()
     {
-        Action? taken;
-        lock (Waiting)
-            taken = Take();
-        taken?.Invoke();
-    }
-
-    private Action? Take()
-    {
-        var taken = work;
-        (poster, work) = (null, null);
-        Waiting.Remove(this);
-        return taken;
-    }
-
-    // A control whose parent's template is not applied yet, as on a form never shown, has a logical parent only.
-    private static IEnumerable<RDFormsFormInside> FormsAround(Control poster)
-    {
-        for (StyledElement? at = poster; at is not null; at = ((ILogical)at).LogicalParent as StyledElement ?? (at as Visual)?.GetVisualParent() as StyledElement)
-            if (at is RDFormsFormInside form)
-                yield return form;
+        lock (left)
+            left.Remove(this);
+        work();
     }
 }

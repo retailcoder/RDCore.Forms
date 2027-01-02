@@ -179,7 +179,7 @@ public sealed class ClosedFormTests
         Assert.IsNull(inModel, $"the closed form's model holds a control: {inModel}");
     }
 
-    // What leaves work of a form's waiting on the UI thread, after the form is shown and all that waited is done.
+    // What leaves work of a form waiting on the UI thread, after the form is shown and all that waited is done.
     private static readonly Dictionary<string, Action<RDFormsFormWindow, FormDefinition, FakeTimeProvider>> Causes = new()
     {
         ["a Paint"] = (_, form, _) => form.Find("Picture1")!.Set(P.Width, 100d),
@@ -204,7 +204,8 @@ public sealed class ClosedFormTests
             RunAll();
             window.KeyTextInput("o");
             RunAll();
-            window.KeyTextInput("z");
+            // Not by KeyTextInput, which does all the work that waits.
+            window.FocusManager!.GetFocusedElement()!.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = "z" });
         },
         ["SetFocus"] = (window, form, _) => window.Invoke(form.Find("Option1")!, Methods.SetFocus, []),
         ["SetFocus, another form active"] = (window, form, _) =>
@@ -226,12 +227,12 @@ public sealed class ClosedFormTests
     public static IEnumerable<object[]> CauseNames => Causes.Keys.Select(name => new object[] { name });
 
     // A program that runs without DoEvents has only its calls made on the UI thread, at the priority Send: whatever else its forms left there waits for as
-    // long as it runs.
+    // long as it runs, after they are closed too.
     [TestMethod]
     [DynamicData(nameof(CauseNames))]
-    public void WorkThatWaits_HoldsAnOpenForm_AndNoClosedOne(string cause)
+    public void WorkThatWaits_HoldsNoForm(string cause)
     {
-        var (open, closed) = UI.Run(() =>
+        var (waiting, path) = UI.Run(() =>
         {
             var form = Form();
             form.Find("Frame1")!.Set(P.ContainerScrollBars, ScrollBars.Vertical).Set(P.ScrollHeight, 400d);
@@ -239,31 +240,26 @@ public sealed class ClosedFormTests
             RDFormsControl.SetTimeProvider(window, clock);
             window.Show();
             RunAll();
-            var view = window.View;
             Causes[cause](window, form, clock);
             Dispatcher.UIThread.RunJobs(DispatcherPriority.Send);
-            var before = WaitingWorkThatHolds(view);
+            var targets = TargetsOfWaitingWork();
+            var path = targets.Select(target => References.PathTo(target, held => ReferenceEquals(held, window.View))).FirstOrDefault(each => each is not null);
             window.Close();
-            Dispatcher.UIThread.RunJobs(DispatcherPriority.Send);
-            var after = WaitingWorkThatHolds(view);
             RunAll();
-            return (before, after);
+            return (targets.Count, path);
         });
 
-        Assert.IsNotNull(open, "premise: nothing waits for the open form");
-        Assert.IsNull(closed, $"what waits holds the closed form: {closed}");
+        Assert.AreNotEqual(0, waiting, "premise: nothing of RDForms waits");
+        Assert.IsNull(path, $"what waits holds the form: {path}");
     }
 
-    // The way to a form's view from a job of RDForms' own in the dispatcher's queue. Avalonia's own jobs are let through as the program closes the form.
-    private static string? WaitingWorkThatHolds(RDFormsFormView view)
+    // What the jobs of RDForms in the dispatcher's queue are called on. Avalonia's own jobs are the host's to let through as it closes a form.
+    private static List<object> TargetsOfWaitingWork()
     {
-        string? path = null;
-        _ = References.PathTo(Dispatcher.UIThread, held =>
-            held is DispatcherOperation { Status: DispatcherOperationStatus.Pending } job
-            && typeof(DispatcherOperation).GetField("Callback", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(job) is Delegate { Target: { } target }
-            && target.GetType().Assembly == typeof(RDFormsFormWindow).Assembly
-            && (path = References.PathTo(target, each => ReferenceEquals(each, view))) is not null);
-        return path;
+        const BindingFlags NotPublic = BindingFlags.Instance | BindingFlags.NonPublic;
+        var jobs = (IEnumerable<DispatcherOperation>)typeof(Dispatcher).GetMethod("GetJobs", NotPublic)!.Invoke(Dispatcher.UIThread, null)!;
+        return [.. jobs.Select(job => (typeof(DispatcherOperation).GetField("Callback", NotPublic)!.GetValue(job) as Delegate)?.Target).OfType<object>()
+            .Where(target => target.GetType().Assembly == typeof(RDFormsFormWindow).Assembly)];
     }
 
     // The walk finds what is held: without this, a walk that reaches nothing would pass every test here.
