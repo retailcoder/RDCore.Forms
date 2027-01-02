@@ -103,12 +103,13 @@ internal static class ListMembers
         items.Replace(index, change(items[index]));
     }
 
-    // The rows of a list's ItemsSource, a cell for each column of the list and of its longest row, or Empty for no rows. A cell that was never given is Null.
+    // The rows of a list's ItemsSource, a cell for each column of the list and of its longest row, or Null for no rows, as
+    // MSForms' List gives. A cell that was never given is Null.
     public static FormValue Rows(ComponentInstance instance)
     {
         var items = instance.Get(Properties.Items);
         if (items.Count == 0)
-            return FormValue.Empty;
+            return FormValue.Null;
         var rows = new FormValue[items.Count, Math.Max(Math.Max(1, instance.Get(Properties.Columns).Count), items.Max(item => item.Cells.Count))];
         for (var row = 0; row < rows.GetLength(0); row++)
             for (var column = 0; column < rows.GetLength(1); column++)

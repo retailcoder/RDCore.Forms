@@ -117,7 +117,7 @@ public sealed class ListItemsSourceTests
     [TestMethod]
     [DataRow(ListBox)]
     [DataRow(ComboBox)]
-    public void NothingAndEmpty_LeaveNoItems_AndAListWithNone_ReadsEmpty(string type) => On(type, shown =>
+    public void NothingAndEmpty_LeaveNoItems_AndAListWithNone_ReadsNull(string type) => On(type, shown =>
     {
         foreach (var none in new[] { FormValue.Nothing, FormValue.Empty })
         {
@@ -125,7 +125,7 @@ public sealed class ListItemsSourceTests
             shown.Source = none;
 
             Assert.AreEqual("", shown.Texts);
-            Assert.AreEqual(FormValue.Empty, shown.Source);
+            Assert.AreEqual(FormValue.Null, shown.Source);
         }
     });
 
