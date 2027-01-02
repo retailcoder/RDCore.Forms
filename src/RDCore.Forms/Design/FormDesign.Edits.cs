@@ -116,7 +116,8 @@ public static partial class FormDesign
             }
 
             editor.Add(added, holder, last: entry.Class == C.Page || read.Form.Format == FormFormat.V2026_1, ElementOf(read, editor, holder, added));
-            return Done(editor, [read.ControlOf(added)]);
+            // A page goes after the others.
+            return Done(editor, [added.Class == C.Page ? DesignDocument.PageOf(holder, holder.Contents.Count) : read.ControlOf(added)]);
         });
     }
 
@@ -369,7 +370,8 @@ public static partial class FormDesign
         return $"({panel.Class.ClassName}{(held.Count == 0 ? "" : ": ")}{names}{(held.Count > 2 ? ", …" : "")})";
     }
 
-    private static string TextOf(DesignControl control) => control.Index is { } index ? $"{control.Name}({index})" : control.Name;
+    private static string TextOf(DesignControl control) =>
+        (control.Index is { } index ? $"{control.Name}({index})" : control.Name) + (control.Page is { } page ? $".Pages({page})" : "");
 
     // Two decimals at most, four for a Line's end, whose unit can be larger than a pixel; never -0.
     internal static string Number(PropertyDefinition property, double value) =>

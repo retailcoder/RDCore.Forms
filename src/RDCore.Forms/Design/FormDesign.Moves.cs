@@ -82,7 +82,7 @@ public static partial class FormDesign
         if (added.Class == C.Page)
         {
             editor.Add(added, into, last: true, ElementOf(read, editor, into, added));
-            return Done(editor, [read.ControlOf(added)]);
+            return Done(editor, [DesignDocument.PageOf(into, into.Contents.Count)]);
         }
 
         var slots = new DesignSlots(read, live);
